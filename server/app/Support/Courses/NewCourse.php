@@ -6,12 +6,13 @@ namespace App\Support\Courses;
 
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
+use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
 
 /**
  * A course to make (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
- * who can come and whether the waiver is asked, and each default it gives, null for none and never read as
- * zero.
+ * who can come and whether the waiver is asked, its roster type, and each default it gives, null for none
+ * and never read as zero.
  */
 final readonly class NewCourse
 {
@@ -28,6 +29,7 @@ final readonly class NewCourse
      * @param  EventAudience  $audience  Who every class of it is for.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
      * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
+     * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      */
     public function __construct(
         public string $name,
@@ -41,5 +43,6 @@ final readonly class NewCourse
         public EventAudience $audience = EventAudience::Everyone,
         public bool $waiverAsked = true,
         public array $categoryIds = [],
+        public string $rosterType = RosterTypes::STANDARD,
     ) {}
 }

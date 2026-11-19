@@ -20,6 +20,7 @@ use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventsSearchSource;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
@@ -52,6 +53,7 @@ final class EventsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SeatsTaken::class);
+        $this->app->singleton(RosterTypes::class);
         $this->app->singleton(AreaBook::class, EventAreas::class);
         $this->app->singleton(Teaching::class, EventInstructors::class);
     }

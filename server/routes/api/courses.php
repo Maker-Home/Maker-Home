@@ -4,7 +4,8 @@
  * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
  * courses, the reusable definitions of classes, which the admins who schedule events read, make, change and
  * retire, with their defaults and their lines for the age bands, and each course's list of instructors. A
- * person signed in also reads the courses they can come to. No operation here is public. Loaded under
+ * person signed in also reads the courses they can come to, and the roster types a course chooses among
+ * are listed. No operation here is public. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
 use App\Http\Controllers\Api\Courses\CreateCourse;
 use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Controllers\Api\Courses\ListCourses;
+use App\Http\Controllers\Api\Courses\ListRosterTypes;
 use App\Http\Controllers\Api\Courses\ReadCourse;
 use App\Http\Controllers\Api\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Api\Courses\RetireCourse;
@@ -104,4 +106,11 @@ Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstruc
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(204),
+]);
+// The roster types a course chooses among: which page its classes' instructors use for each class's people.
+Route::get('/rosterTypes', [ListRosterTypes::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);

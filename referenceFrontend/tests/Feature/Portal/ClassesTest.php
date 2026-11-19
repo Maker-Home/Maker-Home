@@ -70,7 +70,7 @@ final class ClassesTest extends PortalTestCase
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
-            'needsMoreInstructors' => false,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'needsMoreInstructors' => false,
             'nextClass' => null,
             'yours' => self::yours(),
             'retiredAt' => null,

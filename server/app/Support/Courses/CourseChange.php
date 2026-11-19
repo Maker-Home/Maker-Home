@@ -33,6 +33,7 @@ final readonly class CourseChange
      * @param  ?EventAudience  $audience  Who every class of it is for, sent with the lines as who can come; null where it was not sent.
      * @param  ?bool  $waiverAsked  Whether every class of it asks the waiver; null where it was not sent.
      * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
+     * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
      */
     public function __construct(
         public ?string $name,
@@ -51,5 +52,6 @@ final readonly class CourseChange
         public ?EventAudience $audience = null,
         public ?bool $waiverAsked = null,
         public ?array $categoryIds = null,
+        public ?string $rosterType = null,
     ) {}
 }

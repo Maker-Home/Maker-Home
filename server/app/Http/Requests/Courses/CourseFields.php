@@ -9,13 +9,15 @@ use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\OneLine;
 use App\Services\Courses\CourseCertifications;
+use App\Support\Events\RosterType;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
  * name, its description, its categories, who can come, whether the waiver is asked, its three prices, its
- * length and seats, and what a class's registrations open, with the checks the rules cannot state. A
+ * length and seats, what a class's registrations open and its roster type, with the checks the rules
+ * cannot state. A
  * price, the length or the seats sent as null is none, and zero is free. The certifications it grants and
  * those it requires before registering are two lists, each sent whole (CERT-1, CERT-5).
  */
@@ -54,6 +56,9 @@ final class CourseFields
     /** What a public id is. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
+    /** What the roster type sent says: in the contract. */
+    public const string ROSTER_TYPE_WORDS = 'The key of the roster type its classes\' instructors use: which page they use for each class\'s people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.';
+
     /** The three price fields. */
     public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
 
@@ -82,6 +87,7 @@ final class CourseFields
             'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'waiverAsked' => ['sometimes', 'boolean:strict'],
+            'rosterType' => ['sometimes', 'string', 'regex:'.RosterType::KEY_PATTERN],
             'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
             'grantedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'requiredCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_REQUIRED],

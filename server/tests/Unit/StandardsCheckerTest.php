@@ -611,6 +611,58 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
+    public function test_no_server_code_branches_on_a_roster_types_key(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\Events;
+            use App\Support\Events\RosterType;
+            use App\Support\Events\RosterTypes;
+            final class Sample
+            {
+                /**
+                 * Branch on a key.
+                 *
+                 * @param  object  $course  The course.
+                 * @param  string  $rosterType  A key.
+                 * @param  object  $query  A query.
+                 */
+                public function branch(object $course, string $rosterType, object $query): void
+                {
+                    if ($course->roster_type === 'onboarding') {
+                    }
+                    if (RosterTypes::STANDARD != $rosterType) {
+                    }
+                    $words = match ($course->rosterType) {
+                        default => '',
+                    };
+                    in_array($rosterType, ['onboarding'], true);
+                    $query->where('roster_type', 'onboarding');
+                    new RosterType('onboarding', 'Onboarding');
+                }
+
+                /**
+                 * Read a key without branching on it.
+                 *
+                 * @param  RosterTypes  $types  The types.
+                 * @param  ?string  $rosterType  A key.
+                 */
+                public function read(RosterTypes $types, ?string $rosterType): string
+                {
+                    return $rosterType === null ? $types->inForce(null) : $types->inForce($rosterType);
+                }
+            }
+            PHP;
+        $found = array_fill(0, 6, 'rosterTypeKey');
+
+        $this->assertSame($found, $this->rules('server/app/Services/Events/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/plugins/Sample/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/database/fixtures/Samples/Sample.php', $code));
+        $this->assertSame(array_fill(0, 5, 'rosterTypeKey'), $this->rules('server/app/Providers/SampleServiceProvider.php', $code), 'A service provider declares a type with its key.');
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
+    }
+
     public function test_every_php_file_in_the_repository_is_parsed_the_frontend_and_the_proofs_included(): void
     {
         $root = sys_get_temp_dir().'/standardsRoot'.bin2hex(random_bytes(6));

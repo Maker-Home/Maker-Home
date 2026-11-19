@@ -53,7 +53,7 @@ final class ClassRulesOnCourseMigrationTest extends TestCase
                 $access = ['access_starts_before_seconds' => 900, 'access_ends_after_seconds' => 900, 'instructor_first_at_outside_doors' => true];
                 $course = static function (?int $nonmember) use ($ids, $now, $access): int {
                     return (int) DB::table('courses')->insertGetId(['public_id' => $ids->next()->value, 'name' => 'Course '.$ids->next()->value, 'description' => 'Text.', 'member_price_amount' => 0, 'member_price_currency' => 'USD',
-                        'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', ...$access, 'created_at' => $now, 'updated_at' => $now]);
+                        'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', ...$access, 'roster_type' => 'standard', 'created_at' => $now, 'updated_at' => $now]);
                 };
                 $event = static function (?int $course, string $audience, bool $waiver, array $marks, int $minutesAgo, ?int $nonmember = null) use ($ids, $now, $categories, $access): int {
                     $at = $now->subMinutes($minutesAgo);

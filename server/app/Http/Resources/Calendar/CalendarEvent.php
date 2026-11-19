@@ -63,6 +63,7 @@ final readonly class CalendarEvent
      * @param  ?list<CalendarInstructor>  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  ?int  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
      * @param  ?int  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
+     * @param  ?string  $rosterType  The key of the roster type in force, which page its instructors use for its people: a class's course's where that type is declared, and the standard roster otherwise, a general event's included; left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
@@ -101,6 +102,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?array $instructors = null,
         #[MayBeLeftOut] public ?int $registeredCount = null,
         #[MayBeLeftOut] public ?int $registeredGuestCount = null,
+        #[MayBeLeftOut] public ?string $rosterType = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $teachingClosedAt = null,
         #[MayBeLeftOut] public ?PendingChangeRequest $pendingChangeRequest = null,

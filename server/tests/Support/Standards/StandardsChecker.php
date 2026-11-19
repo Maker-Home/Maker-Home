@@ -87,6 +87,12 @@ use PhpParser\ParserFactory;
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
  *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
  *   `pg_*()` function, since a statement sent that way never meets the write guard. The tests are exempt.
+ * - `rosterTypeKey`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` compares a roster
+ *   type's key with a literal (docs/design.md D38, D41): no `===`, `!==`, `==` or `!=` between an expression
+ *   that names a roster type and a quoted string or a constant of the roster types, no `match` or `switch`
+ *   on one, no `in_array()` or `array_search()` of one, and no query's `where` on its column. No rule of
+ *   the server branches on a key, so no type is special. `new RosterType(...)`, which declares a type with
+ *   its key, is written in a service provider alone. The tests are exempt.
  */
 final class StandardsChecker
 {

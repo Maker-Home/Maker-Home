@@ -57,6 +57,8 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Events\RosterType;
+use App\Support\Events\RosterTypes;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
@@ -113,10 +115,12 @@ final class PeopleServiceProvider extends ServiceProvider
     /**
      * Declare the settings and their checks, resolve the part's path parameters, register the part's own
      * holder, name the records whose kept-apart values in the trail are a person's fields, offer the
-     * people to search, and declare and schedule the notice ahead of a change of age band.
+     * people to search, declare and schedule the notice ahead of a change of age band, and declare the
+     * onboarding tool's roster type, whose reads the part owns.
      */
     public function boot(): void
     {
+        $this->app->make(RosterTypes::class)->declare(new RosterType('onboarding', 'Onboarding'));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {
             $settings->declare($declaration);

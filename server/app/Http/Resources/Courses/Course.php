@@ -33,7 +33,9 @@ use App\Support\PublicId;
  * them, and not what a class's registrations open or the certification its instructors hold, which an
  * admin who manages every course is given too. Its demand, in numbers, is given to an admin who reads
  * the demand for every course and to a person who teaches it (EVT-20, REP-10). How the instructors of its
- * classes are paid is given to a caller who sees money (INS-3). The permission of a field
+ * classes are paid is given to a caller who sees money (INS-3). Its roster type, the page its classes'
+ * instructors use for each class's people, is given to every reader, with whether any part still declares
+ * it: a key that is not declared is kept as stored, and its classes use the standard roster. The permission of a field
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
  * course, the demand for every course or the pay of instructors, or who is on its list of instructors,
  * so for anyone else such a field is left out without asking.
@@ -58,6 +60,8 @@ final readonly class Course implements ShownForRecord
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
+     * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
@@ -86,6 +90,8 @@ final readonly class Course implements ShownForRecord
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,
+        public string $rosterType,
+        public bool $rosterTypeDeclared,
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,

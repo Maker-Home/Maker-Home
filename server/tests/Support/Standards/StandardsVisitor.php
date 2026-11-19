@@ -7,6 +7,7 @@ namespace Tests\Support\Standards;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Facade;
 use PhpParser\Node;
+use PhpParser\NodeFinder;
 use PhpParser\NodeVisitorAbstract;
 
 /**
@@ -179,6 +180,9 @@ final class StandardsVisitor extends NodeVisitorAbstract
     #[\Override]
     public function enterNode(Node $node): null
     {
+        if ($this->guardsRosterTypes()) {
+            $this->checkRosterTypeKey($node);
+        }
         if ($node instanceof Node\Stmt\ClassLike) {
             $this->enterClass($node);
         } elseif ($node instanceof Node\Stmt\ClassMethod) {
@@ -551,6 +555,97 @@ final class StandardsVisitor extends NodeVisitorAbstract
         if ($class instanceof Node\Name && in_array(strtolower($this->resolvedName($class)), self::DRIVER_CLASSES, true) && $this->guardsTheDriver()) {
             $this->report('databaseDriver', $this->resolvedName($class).' opens the database around the write guard; only the audit path may');
         }
+    }
+
+    /**
+     * Whether this file is server code that must not branch on a roster type's key: under the server's
+     * `app/`, `plugins/` or `database/fixtures/`. The tests are free to.
+     */
+    private function guardsRosterTypes(): bool
+    {
+        foreach (['server/app/', 'server/plugins/', 'server/database/fixtures/'] as $place) {
+            if (str_starts_with($this->relative, $place)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A roster type's key compared with a literal (docs/design.md D38, D41): `===`, `!==`, `==` or `!=`
+     * with a quoted key or a constant of the roster types, a `match` or a `switch` on one, `in_array()` of
+     * one, or a query's `where` on its column. A roster type is declared with its key, by
+     * `new RosterType(...)`, only in a service provider.
+     *
+     * @param  Node  $node  The node.
+     */
+    private function checkRosterTypeKey(Node $node): void
+    {
+        $found = false;
+        if ($node instanceof Node\Expr\BinaryOp\Identical || $node instanceof Node\Expr\BinaryOp\NotIdentical
+            || $node instanceof Node\Expr\BinaryOp\Equal || $node instanceof Node\Expr\BinaryOp\NotEqual) {
+            $found = (self::namesRosterType($node->left) && self::isKeyLiteral($node->right))
+                || (self::namesRosterType($node->right) && self::isKeyLiteral($node->left));
+        } elseif ($node instanceof Node\Expr\Match_ || $node instanceof Node\Stmt\Switch_) {
+            $found = self::namesRosterType($node->cond);
+        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && in_array(strtolower($node->name->getLast()), ['in_array', 'array_search'], true)) {
+            $arguments = $node->getArgs();
+            $found = isset($arguments[0]) && self::namesRosterType($arguments[0]->value);
+        } elseif (($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\StaticCall) && $node->name instanceof Node\Identifier
+            && in_array(strtolower($node->name->toString()), ['where', 'wherein', 'wherenot', 'wherenotin', 'orwhere'], true)) {
+            $arguments = $node->getArgs();
+            $found = isset($arguments[0]) && $arguments[0]->value instanceof Node\Scalar\String_ && self::namesRosterType($arguments[0]->value);
+        } elseif ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && $this->resolvedName($node->class) === 'App\\Support\\Events\\RosterType'
+            && ! str_ends_with($this->relative, 'ServiceProvider.php')) {
+            $this->report('rosterTypeKey', 'a roster type is declared in a service provider alone');
+
+            return;
+        }
+        if ($found) {
+            $this->report('rosterTypeKey', 'a roster type\'s key is compared with a literal; no rule of the server branches on one');
+        }
+    }
+
+    /**
+     * Whether an expression names a roster type: a variable, property, method, array key, column or
+     * constant whose name holds `rosterType` or `roster_type`, in any case.
+     *
+     * @param  Node  $expression  The expression.
+     */
+    private static function namesRosterType(Node $expression): bool
+    {
+        $names = [];
+        if ($expression instanceof Node\Scalar\String_) {
+            $names[] = $expression->value;
+        }
+        foreach ((new NodeFinder)->find($expression, static fn (Node $part): bool => true) as $part) {
+            if ($part instanceof Node\Identifier) {
+                $names[] = $part->toString();
+            } elseif ($part instanceof Node\Expr\Variable && is_string($part->name)) {
+                $names[] = $part->name;
+            } elseif ($part instanceof Node\Expr\ArrayDimFetch && $part->dim instanceof Node\Scalar\String_) {
+                $names[] = $part->dim->value;
+            }
+        }
+        foreach ($names as $name) {
+            if (str_contains(strtolower(str_replace('_', '', $name)), 'rostertype')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether an expression is a literal a key could be: a quoted string, or a constant of the roster types.
+     *
+     * @param  Node  $expression  The expression.
+     */
+    private static function isKeyLiteral(Node $expression): bool
+    {
+        return $expression instanceof Node\Scalar\String_
+            || ($expression instanceof Node\Expr\ClassConstFetch && $expression->class instanceof Node\Name && str_ends_with($expression->class->getLast(), 'RosterTypes'));
     }
 
     /**

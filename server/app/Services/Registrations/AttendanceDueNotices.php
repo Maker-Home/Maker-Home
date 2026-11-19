@@ -40,7 +40,7 @@ final class AttendanceDueNotices
     public static function entries(): array
     {
         $subject = 'Attendance for {class} is due';
-        $body = 'Hello {name}. The attendance of {class} on {day} at {organization} has not been submitted, and it is due now. Please take it and submit it on the class\'s roster: {link}';
+        $body = 'Hello {name}. The attendance of {class} on {day} at {organization} has not been submitted, and it is due now. Please take it and submit it on the class\'s page: {link}';
 
         return [new NotificationEntry(
             key: self::DUE,

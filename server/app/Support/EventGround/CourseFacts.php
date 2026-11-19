@@ -31,6 +31,7 @@ final readonly class CourseFacts
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  bool  $retired  Whether the course is retired.
      * @param  EventAccess  $access  What a class's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
+     * @param  ?string  $rosterType  The key of the roster type it stores, declared or not; null for a course read while the migration that adds it is pending.
      */
     public function __construct(
         public int $key,
@@ -47,5 +48,6 @@ final readonly class CourseFacts
         public array $categoryKeys,
         public bool $retired,
         public EventAccess $access,
+        public ?string $rosterType = null,
     ) {}
 }

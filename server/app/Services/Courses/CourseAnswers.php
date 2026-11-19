@@ -24,6 +24,7 @@ use App\Services\EventGround\EventAccessPlaces;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Support\Api\Caller;
 use App\Support\EventGround\EventAccess;
+use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
@@ -60,6 +61,7 @@ final readonly class CourseAnswers
      * @param  PayArrangementReader  $pay  How the instructors of each are paid.
      * @param  InstructorNeeds  $needs  Whether each needs more instructors.
      * @param  CourseInstructorCheck  $listed  The courses on whose list of instructors the caller's person is, and whether they are active for each.
+     * @param  RosterTypes  $rosterTypes  Whether each one's roster type is declared.
      */
     public function __construct(
         private Courses $courses,
@@ -76,6 +78,7 @@ final readonly class CourseAnswers
         private PayArrangementReader $pay,
         private InstructorNeeds $needs,
         private CourseInstructorCheck $listed,
+        private RosterTypes $rosterTypes,
     ) {}
 
     /**
@@ -117,6 +120,8 @@ final readonly class CourseAnswers
                     $named[] = new CalendarNamed($categories[$key]->id, $categories[$key]->name);
                 }
             }
+            // A course read while the migration that adds its roster type is pending is the standard roster's.
+            $rosterType = $course->roster_type ?? RosterTypes::STANDARD;
             $answers[] = new CourseAnswer(
                 $course->publicId(),
                 $course->name,
@@ -130,6 +135,8 @@ final readonly class CourseAnswers
                 $named,
                 new WhoCanCome($course->audience, $everyBand),
                 $course->waiver_asked,
+                $rosterType,
+                $this->rosterTypes->isDeclared($rosterType),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['granted'] : $toAnyone[0][$course->id] ?? []),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),

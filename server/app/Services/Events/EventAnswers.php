@@ -60,6 +60,7 @@ use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
+use App\Support\Events\RosterTypes;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionInterface;
 
@@ -69,8 +70,8 @@ use Illuminate\Database\ConnectionInterface;
  * answer names no person but those who teach each event, and never carries an online link; the admins'
  * adds it to it. A caller who may read an event's roster is also told how many are registered, when its
  * attendance was submitted, and at each meeting how many are checked in and marked no-shows, each a count
- * of people registered by name, with the guests among those registered and those checked in; the counts
- * are read only for those events. The caller who has just submitted an event's attendance is told when.
+ * of people registered by name, with the guests among those registered and those checked in, and its
+ * roster type in force; the counts are read only for those events. The caller who has just submitted an event's attendance is told when.
  */
 final readonly class EventAnswers
 {
@@ -96,6 +97,7 @@ final readonly class EventAnswers
      * @param  EventChangeRequestReader  $changeRequests  The request each class has waiting, for a caller who may read it.
      * @param  ClassSignUps  $signUps  Which classes anybody is signed up for, for an instructor who may ask to move or cancel them.
      * @param  PayArrangementReader  $pay  How each event's instructors are paid, for a caller who sees money.
+     * @param  RosterTypes  $rosterTypes  Each class's roster type in force, from its course's.
      */
     public function __construct(
         private EventBook $book,
@@ -119,6 +121,7 @@ final readonly class EventAnswers
         private EventChangeRequestReader $changeRequests,
         private ClassSignUps $signUps,
         private PayArrangementReader $pay,
+        private RosterTypes $rosterTypes,
     ) {}
 
     /**
@@ -340,6 +343,7 @@ final readonly class EventAnswers
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
                 registeredGuestCount: isset($counts[$event->id]) ? $counts[$event->id]->registeredGuests : null,
+                rosterType: isset($counts[$event->id]) ? $this->rosterTypes->inForce($course?->rosterType) : null,
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
                 teachingClosedAt: $closed[$event->id] ?? null,
                 pendingChangeRequest: $pending[$event->id] ?? null,

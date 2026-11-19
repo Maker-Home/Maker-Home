@@ -151,7 +151,7 @@ final readonly class PracticeClass
             cancellation: null, forWhom: null, description: null, type: null, course: null, categories: null, place: null, registration: null,
             seats: null, prices: null, priceFor: null, asks: null, waiverAsked: true, dateOfBirthAsked: null, over: false, move: null, terms: null,
             yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::CERTIFICATION)], waitlistMode: null, instructors: null,
-            registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)),
+            registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)), rosterType: 'standard',
             attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null,
         );
     }

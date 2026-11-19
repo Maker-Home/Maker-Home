@@ -30,6 +30,7 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -61,6 +62,8 @@ use Psr\Clock\ClockInterface;
  * the class is made: a course made with none sent starts with {@see EventAccess::starting()}, one sent
  * replaces it whole, and a later change of it changes no class.
  * Its places come here found and reached by the caller; this decides nothing of who may enter.
+ * Its roster type is a key some part declares ({@see RosterTypes}); a key that is not declared is refused,
+ * and one kept that is no longer declared stays as it is until a change sends another.
  */
 final readonly class Courses implements CourseBook
 {
@@ -79,6 +82,8 @@ final readonly class Courses implements CourseBook
      * @param  ClassDemand  $demand  Whether a course needs a teacher or is meeting demand, which a list is filtered by.
      * @param  InstructorNeeds  $needs  Whether a course needs more instructors, which a list is filtered by.
      * @param  CourseInstructorCheck  $instructors  The courses a person is on the list of instructors of, which a list is filtered by.
+     * @param  RosterTypes  $rosterTypes  The roster types declared, which a course's is one of.
+     * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -92,6 +97,8 @@ final readonly class Courses implements CourseBook
         private ClassDemand $demand,
         private InstructorNeeds $needs,
         private CourseInstructorCheck $instructors,
+        private RosterTypes $rosterTypes,
+        private RosterTypeColumn $rosterTypeColumn,
     ) {}
 
     /**
@@ -101,10 +108,15 @@ final readonly class Courses implements CourseBook
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
      *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
-     *                        `unknownReference` naming `categoryIds` for a category not on record or retired.
+     *                        `unknownReference` naming `categoryIds` for a category not on record or retired,
+     *                        or `rosterType` for a roster type that is not declared.
      */
     public function create(NewCourse $course, ?EventAccess $access = null): Course|Refusal
     {
+        $undeclared = $this->rosterTypeRefusal($course->rosterType);
+        if ($undeclared !== null) {
+            return $undeclared;
+        }
         $categoryKeys = $this->categoryKeys($course->categoryIds, []);
         if ($categoryKeys instanceof Refusal) {
             return $categoryKeys;
@@ -132,6 +144,7 @@ final readonly class Courses implements CourseBook
                 'audience' => $course->audience,
                 'waiver_asked' => $course->waiverAsked,
                 ...self::accessColumns($access),
+                ...($this->rosterTypeColumn->isThere() ? ['roster_type' => $course->rosterType] : []),
             ]);
             $record->save();
             $this->setLines($record, $lines);
@@ -154,10 +167,15 @@ final readonly class Courses implements CourseBook
      *                        `unknownReference` naming `categoryIds` for a category not on record, or
      *                        retired and not the course's already; `eventIncomplete` naming
      *                        `memberPrice`, or `nonmemberPrice` on a course for everyone, cleared while a
-     *                        published class of it that is not over takes registrations here.
+     *                        published class of it that is not over takes registrations here;
+     *                        `unknownReference` naming `rosterType` for a roster type that is not declared.
      */
     public function change(Course $course, CourseChange $change, ?EventAccess $access = null): Course|Refusal
     {
+        $undeclared = $change->rosterType === null ? null : $this->rosterTypeRefusal($change->rosterType);
+        if ($undeclared !== null) {
+            return $undeclared;
+        }
         $categoryKeys = $change->categoryIds === null ? null : $this->categoryKeys($change->categoryIds, $this->categoryKeysOf([$course])[$course->id]);
         if ($categoryKeys instanceof Refusal) {
             return $categoryKeys;
@@ -204,6 +222,9 @@ final readonly class Courses implements CourseBook
             if ($change->waiverAsked !== null) {
                 $columns['waiver_asked'] = $change->waiverAsked;
             }
+            if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {
+                $columns['roster_type'] = $change->rosterType;
+            }
             if ($access !== null) {
                 $columns = [...$columns, ...self::accessColumns($access)];
             }
@@ -224,6 +245,17 @@ final readonly class Courses implements CourseBook
 
             return $course;
         });
+    }
+
+    /**
+     * Why a course may not take a roster type: no part declares it.
+     *
+     * @param  string  $key  The key sent.
+     * @return ?Refusal A refusal with code `unknownReference` naming `rosterType`; null where the key is declared.
+     */
+    private function rosterTypeRefusal(string $key): ?Refusal
+    {
+        return $this->rosterTypes->isDeclared($key) ? null : new Refusal(RefusalCode::UnknownReference, 'That is not a roster type of this system.', 'rosterType names no roster type that is declared: read listRosterTypes.', ['rosterType' => 'It is not a roster type of this system.']);
     }
 
     /**
@@ -469,6 +501,7 @@ final readonly class Courses implements CourseBook
                 $categoryKeys[$course->id],
                 $course->retired_at !== null,
                 $access[$course->id],
+                $course->roster_type,
             );
         }
 

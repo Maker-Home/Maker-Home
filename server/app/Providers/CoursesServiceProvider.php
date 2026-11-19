@@ -18,6 +18,7 @@ use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
+use App\Services\Courses\RosterTypeColumn;
 use App\Support\Api\PathRecords;
 use App\Support\Courses\CourseSettings;
 use App\Support\People\PersonReferenceHolders;
@@ -48,6 +49,7 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(CourseInstructorList::class, CourseInstructorCheck::class);
         $this->app->singleton(CourseActiveInstructorsTable::class);
         $this->app->singleton(NewlyCertified::class, CourseActiveInstructors::class);
+        $this->app->singleton(RosterTypeColumn::class);
     }
 
     /**

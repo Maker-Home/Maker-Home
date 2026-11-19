@@ -62,6 +62,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
                 ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
             ]],
             'waiverAsked' => true,
+            'rosterType' => 'standard',
+            'rosterTypeDeclared' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],

@@ -12,6 +12,7 @@ use App\Services\Courses\Courses;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -19,11 +20,14 @@ use App\Support\System\SystemSettings;
 /**
  * The third chapter of the sample set: the courses, each with its description, prices, length, seats
  * and age lines. A course is found by its name among those in use, or among the courses the set's events
- * already name, which a retired one is; one that is not there is made. A course the set retires is
- * retired once the walk is past its last class.
+ * already name, which a retired one is; one that is not there is made, with the roster type the set
+ * gives it or the standard roster. A course the set retires is retired once the walk is past its last class.
  */
 final readonly class CourseSamples implements SampleChapter
 {
+    /** The roster type of each course that does not take the standard roster, by its key in {@see SampleSetWords::COURSES}. */
+    private const array ROSTER_TYPES = ['newMemberOrientation' => 'onboarding'];
+
     /**
      * @param  Courses  $courses  The courses.
      * @param  SampleEventsFound  $found  The set's events there already.
@@ -98,6 +102,7 @@ final readonly class CourseSamples implements SampleChapter
                 $seats,
                 array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
                 ...self::rulesOf($context, $key),
+                rosterType: self::ROSTER_TYPES[$key] ?? RosterTypes::STANDARD,
             ));
             if ($course instanceof Refusal) {
                 throw new \LogicException("The sample course {$name} was refused: {$course->devMessage}");

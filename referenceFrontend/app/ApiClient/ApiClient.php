@@ -10046,6 +10046,23 @@ final readonly class ApiClient
     }
 
     /**
+     * List the roster types a course may choose among.
+     *
+     * `GET /api/v1/rosterTypes`, permission events.course.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRosterTypes(): RosterTypeList|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/rosterTypes', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RosterTypeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Schedule a class of a course one is an instructor of, from the member's side.
      *
      * `POST /api/v1/courses/{courseId}/classes`, permission events.class.schedule.

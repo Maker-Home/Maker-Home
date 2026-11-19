@@ -444,6 +444,7 @@ final class OperationReauthentications
         'addCourseInstructor' => Reauthentication::Recent,
         'changeCourseInstructor' => Reauthentication::None,
         'removeCourseInstructor' => Reauthentication::None,
+        'listRosterTypes' => Reauthentication::None,
         'scheduleClass' => Reauthentication::None,
         'listEventAreas' => Reauthentication::None,
         'listEvents' => Reauthentication::None,

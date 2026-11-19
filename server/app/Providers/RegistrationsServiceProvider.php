@@ -83,6 +83,8 @@ use App\Support\EventGround\ClassEndings;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\RosterType;
+use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
 use App\Support\Hooks\HookListeners;
 use App\Support\Ledger\DueItem;
@@ -153,10 +155,11 @@ final class RegistrationsServiceProvider extends ServiceProvider
 
     /**
      * Register with the seats, the price quote, the ledger and the charger, and declare the part's path
-     * parameter, holder, settings and notices.
+     * parameter, holder, settings and notices, and the standard roster among the roster types.
      */
     public function boot(): void
     {
+        $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys));
         $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys));
         $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys));

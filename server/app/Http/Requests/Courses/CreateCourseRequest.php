@@ -13,12 +13,13 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccessInput;
+use App\Support\Events\RosterTypes;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
- * description, its categories, who can come, whether the waiver is asked, its three prices and its length
- * and seats, which every class of it reads. Who can come left out is everyone, with every band alone.
+ * description, its categories, who can come, whether the waiver is asked, its three prices, its length
+ * and seats, which every class of it reads, and its roster type. Who can come left out is everyone, with every band alone.
  * A price, the fee, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
  */
@@ -38,6 +39,8 @@ use Illuminate\Validation\Validator;
 #[InputDefault('waiverAsked', true)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
+#[InputDefault('rosterType', RosterTypes::STANDARD)]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -98,6 +101,7 @@ final class CreateCourseRequest extends ApiRequest
             audience: WhoCanComeFields::audience($this) ?? EventAudience::Everyone,
             waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
             categoryIds: CourseFields::categoryIds($this) ?? [],
+            rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
         );
     }
 

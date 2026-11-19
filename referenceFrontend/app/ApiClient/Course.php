@@ -26,6 +26,8 @@ final readonly class Course
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
+     * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
@@ -52,6 +54,8 @@ final readonly class Course
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,
+        public string $rosterType,
+        public bool $rosterTypeDeclared,
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,
@@ -88,6 +92,8 @@ final readonly class Course
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
+            rosterType: Decode::asString(Decode::field($data, 'rosterType')),
+            rosterTypeDeclared: Decode::asBool(Decode::field($data, 'rosterTypeDeclared')),
             grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
             refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
@@ -123,6 +129,8 @@ final readonly class Course
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['waiverAsked'] = $this->waiverAsked;
+        $fields['rosterType'] = $this->rosterType;
+        $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
         $fields['grantedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
         $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
