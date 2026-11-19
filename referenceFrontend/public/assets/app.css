@@ -1209,61 +1209,6 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     background: var(--tblr-bg-surface);
 }
 
-/* ---------- A list's filters: one row, folded under one link on a phone ---------- */
-
-.mh-filters {
-    margin-bottom: 1.25rem;
-}
-
-.mh-filters__open .icon {
-    margin-right: 0.35rem;
-}
-
-.mh-filters__form {
-    display: none;
-}
-
-.mh-filters:target .mh-filters__form,
-.mh-filters--open .mh-filters__form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    margin-top: 0.75rem;
-    padding: 1rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
-}
-
-.mh-filters__form .form-label {
-    margin-bottom: 0.3rem;
-}
-
-.mh-filters__actions {
-    display: flex;
-    gap: 0.5rem;
-}
-
-@media (min-width: 62rem) {
-    .mh-filters__open {
-        display: none;
-    }
-
-    .mh-filters__form,
-    .mh-filters:target .mh-filters__form,
-    .mh-filters--open .mh-filters__form {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 0.75rem 1.25rem;
-        margin-top: 0;
-        padding: 0;
-        background: transparent;
-        border: 0;
-    }
-}
-
 /* ---------- A question with a few answers, as plain choices ---------- */
 
 .mh-choices {

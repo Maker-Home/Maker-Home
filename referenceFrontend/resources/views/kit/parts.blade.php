@@ -374,17 +374,6 @@
     </div>
 </section>
 
-<section class="mh-kit-part" aria-labelledby="filtersTitle" data-testid="filters">
-    <h2 class="mh-kit-part__title" id="filtersTitle">A list's filters</h2>
-    <x-filters :action="$here" id="sampleFilters" :active="1" label="Filter the sample list">
-        <div>
-            <label class="form-label" for="sampleFilterSearch">Name or email address</label>
-            <input type="search" class="form-control" id="sampleFilterSearch" name="search">
-        </div>
-        <x-choices name="standing" id="sampleStanding" label="Standing" :choices="['' => 'Any', 'current' => 'Current', 'lapsed' => 'Lapsed']" value="current" />
-    </x-filters>
-</section>
-
 <section class="mh-kit-part" aria-labelledby="chipsTitle" data-testid="chips">
     <h2 class="mh-kit-part__title" id="chipsTitle">Filters that are links</h2>
     <x-chips label="Sample filters" :chips="[

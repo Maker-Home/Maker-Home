@@ -291,23 +291,6 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('mh-table--scroll', $html);
     }
 
-    public function test_filters_fold_under_a_link_to_their_own_id_and_open_while_one_is_on(): void
-    {
-        $off = (string) $this->blade('<x-filters action="/admin/people" label="Filter people"><x-choices name="standing" label="Standing" :choices="[\'\' => \'Any\', \'current\' => \'Current\']" /></x-filters>');
-        $on = (string) $this->blade('<x-filters action="/admin/people" :active="2"><x-choices name="standing" label="Standing" :choices="[\'\' => \'Any\', \'current\' => \'Current\']" value="current" /></x-filters>');
-
-        $this->assertStringContainsString('<div class="mh-filters" id="filters">', $off);
-        $this->assertStringContainsString('href="#filters"', $off);
-        $this->assertStringContainsString('<form method="get" action="/admin/people" class="mh-filters__form" aria-label="Filter people">', $off);
-        $this->assertStringNotContainsString('Clear', $off);
-        $this->assertMatchesRegularExpression('#<input type="radio" id="standing-0" name="standing" value=""\s+checked#', $off);
-        $this->assertStringContainsString('<div class="mh-filters mh-filters--open" id="filters">', $on);
-        $this->assertStringContainsString('2 on', $on);
-        $this->assertStringContainsString('<a class="btn btn-link" href="/admin/people">Clear</a>', $on);
-        $this->assertMatchesRegularExpression('#<input type="radio" id="standing-1" name="standing" value="current"\s+checked#', $on);
-        $this->assertDoesNotMatchRegularExpression('#value=""\s+checked#', $on);
-    }
-
     public function test_chips_are_links_with_the_chosen_ones_marked(): void
     {
         $html = (string) $this->blade('<x-chips label="Show" :chips="[[\'label\' => \'Everything\', \'href\' => \'/events\', \'current\' => false], [\'label\' => \'Free\', \'href\' => \'/events?show=free\', \'current\' => true]]" />');
@@ -497,7 +480,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');
