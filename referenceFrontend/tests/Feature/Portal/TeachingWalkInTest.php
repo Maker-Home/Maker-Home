@@ -57,7 +57,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->app->instance(LoggerInterface::class, $this->log);
     }
 
-    public function test_add_a_walk_in_is_drawn_beside_scan_a_code_where_the_person_teaches_the_class_with_the_script_and_the_encoder(): void
+    public function test_add_a_walk_in_is_drawn_under_scan_a_code_where_the_person_teaches_the_class_with_the_script_and_the_encoder(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -66,8 +66,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCodes" id="walkInNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
-        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="addWalkIn">Add a walk-in</button>', $html);
-        $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'id="scanPanel"'), 'Beside Scan a code, after it.');
+        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn mh-btn--soft w-100" data-testid="addWalkIn">Add a walk-in</button>', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'id="scanPanel"'), 'Under Scan a code.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="addWalkIn"'));
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertMatchesRegularExpression('#data-mh-walk-in-encoder="/assets/vendor/qrcode-generator/qrcode\.js\?v=\d+"#', $html);
@@ -165,7 +165,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#data-testid="codePanelStatus"><svg.*?</svg>\s*<span class="mh-code__word visually-hidden">Paying:</span>\s*A person is paying\.</p>#s', $html);
         $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelLetIn">Add another walk-in</button>', $html);
         $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
-        $this->assertMatchesRegularExpression('#<p class="alert alert-warning mb-3" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</p>#s', $html);
+        $this->assertMatchesRegularExpression('#<p class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</p>#s', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="walkInPaying"'));
         $this->assertStringContainsString('data-mh-walk-in-live="true"', $html);
     }

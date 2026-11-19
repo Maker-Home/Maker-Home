@@ -2,7 +2,8 @@
     An event's roster on the admin's side (App\Http\Controllers\Admin\Events\ShowAttendance, EVT-9,
     EVT-10): the event's title with the way back to its page, its facts ($facts), the meetings as a choice
     by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
-    (<x-roster.row>) whose forms post to this page's routes, and under it Submit attendance behind a box
+    (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
+    routes, and under it Submit attendance behind a box
     that counts what is about to be submitted ($submit). Once attendance is submitted ($submitted) the
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
@@ -11,16 +12,10 @@
     drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
-    Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
-    the orientation photo with the device's camera when that form opens in the modal here.
+    Check ID and Photo are on the person's sheet, each a page of its own, which loads the camera's script.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$event->title">
-    @if ($camera)
-        <x-slot:scripts>
-            <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Event" />
     @include('admin.shared.done')
     @if ($early !== null)
@@ -54,12 +49,9 @@
                 <x-roster.row :name="$row['line']->name" :guests="$row['line']->guests" :waiver-signed="$row['line']->waiverSigned"
                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :no-show="$row['line']->noShow"
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
-                              :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
-                              :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
-                              :completion-form="$row['completionForm']" :earned="$row['earned']"
-                              :guests-present="$row['line']->guestsPresent" :guests-change="$row['guestsChange']"
-                              :identity-checked="$row['line']->identityChecked" :identity-check="$row['identityCheck']"
-                              :orientation-photo="$row['orientationPhoto']" />
+                              :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
+                              :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
+                              :guests-present="$row['line']->guestsPresent" :more="$row['more']" />
             @endforeach
         </x-roster>
     @endif

@@ -14,9 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  * the roster page for an admin who may take it; each mark's call and where it comes back to; the choice
  * of meeting; Submit attendance; after submission, with and without the right to manage events; a refusal
  * shown; the link and the words on the event's page, and none for an admin who may not take attendance;
- * and the words of attendance in the list of registrations. Then the ID check step and the guests: each
- * state of the row and the counts with the guests apart, Check ID and Photo through this page's routes,
- * and no guest button once attendance is submitted.
+ * and the words of attendance in the list of registrations. Then the guests and the ID check step: each
+ * state of the row and the counts with the guests apart, the person's sheet that More opens with the
+ * guests, Check ID and Photo through this page's routes, and no guest button once attendance is submitted.
  */
 final class AttendanceScreensTest extends EventsScreenTestCase
 {
@@ -138,7 +138,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
         $page->assertSeeTextInOrder(['Safety class one', 'When', 'Where', 'Area one', 'Registered', '3', 'Checked in', '1']);
-        $page->assertSeeTextInOrder(['Amy Arrived', 'Checked in', 'Undo', 'Mark completed', 'Late', 'Left early', 'Bob Absent', 'No-show', 'Check in', 'Undo']);
+        $page->assertSeeTextInOrder(['Amy Arrived', 'Late', 'Mark completed', 'Bob Absent', 'No-show', 'Check in']);
+        $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-testid="rosterRowMore"', false);
         $page->assertDontSeeText('Held Unpaid');
         $page->assertSee('src="http://localhost/admin/events/'.self::EVENT.'/attendance/registrations/'.A::id('amy').'/photo"', false);
         $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
@@ -241,8 +242,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         $page = $this->get(self::roster())->assertOk();
 
-        $page->assertSeeText('Attendance submitted')->assertSeeTextInOrder(['Amy Arrived', 'Not checked in']);
-        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false);
+        $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
+        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false)->assertDontSee('data-testid="rosterRowMore"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
@@ -346,11 +347,17 @@ final class AttendanceScreensTest extends EventsScreenTestCase
             self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false]),
         ]);
 
+        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false])], [
+            self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false]),
+        ]);
+
         $page = $this->get(self::roster())->assertOk();
 
-        $page->assertSeeTextInOrder(['Zed Waiting', 'Arrived, waiver not signed', 'Undo', 'Mark completed']);
-        $page->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
-        $page->assertDontSeeText('Not checked in');
+        $page->assertSeeTextInOrder(['Zed Waiting', 'Waiting on the waiver', 'Ask them to sign it on their phone.']);
+        $page->assertDontSee('data-testid="rosterRowCheckIn"', false)->assertDontSeeText('Mark completed');
+        $sheet = $this->get(self::person('zed'))->assertOk();
+        self::assertAdminPage($sheet);
+        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting on the waiver.', 'Undo'])->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
     }
 
     /**
@@ -373,15 +380,20 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->scriptGuestsAndChecks();
+        $this->scriptGuestsAndChecks();
+        $this->scriptGuestsAndChecks();
 
         $page = $this->get(self::roster())->assertOk();
 
         $page->assertSeeTextInOrder(['Registered', '3, and 3 guests', 'Checked in', '1, and 1 guest']);
-        $page->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'ID not checked', 'Check ID', 'Bob Waiting', '1 guest', 'ID checked', 'Photo', 'Not checked in']);
-        $page->assertSee('href="'.self::person('amy').'/identityCheck" data-mh-modal', false)->assertSee('href="'.self::person('bob').'/orientationPhoto" data-mh-modal', false);
-        $page->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterRowGuestsFewer"', false)
-            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterRowGuestsMore"', false);
-        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $page->getContent());
+        $page->assertSeeTextInOrder(['Amy Arrived', '1 of 2 guests here', 'Bob Waiting', 'with 1 guest']);
+        $page->assertDontSee('camera.js', false)->assertDontSee('/identityCheck"', false);
+        $amy = $this->get(self::person('amy'))->assertOk();
+        $amy->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'Fewer', 'More', 'Late', 'Left early', 'Undo check-in', 'Check ID']);
+        $amy->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsFewer"', false)
+            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false)
+            ->assertSee('href="'.self::person('amy').'/identityCheck" data-testid="rosterSheetCheckId"', false);
+        $this->get(self::person('bob'))->assertOk()->assertSeeTextInOrder(['Bob Waiting', 'No-show', 'Photo'])->assertSee('href="'.self::person('bob').'/orientationPhoto" data-testid="rosterSheetOrientationPhoto"', false);
     }
 
     public function test_check_id_and_photo_on_the_admins_side_send_their_calls_in_order_and_come_back_to_the_roster(): void
@@ -418,11 +430,12 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventManage);
         $this->scriptGuestsAndChecks(self::at('-1 hour'));
+        $this->scriptGuestsAndChecks(self::at('-1 hour'));
 
-        $page = $this->get(self::roster())->assertOk();
-
-        $page->assertSeeText('Attendance submitted')->assertSeeText('Guests here: 1 of 2')->assertDontSee('name="guestsPresent"', false);
-        $page->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
+        $this->get(self::roster())->assertOk()->assertSeeText('Attendance submitted')->assertSeeText('1 of 2 guests here')->assertSee('data-testid="rosterRowMore"', false);
+        $sheet = $this->get(self::person('amy'))->assertOk();
+        $sheet->assertDontSee('name="guestsPresent"', false)->assertSeeText('Late');
+        $sheet->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
     }
 
     public function test_photo_for_a_person_with_a_photo_is_not_offered_to_an_admin_who_may_not_replace_an_orientation_photo(): void
@@ -430,7 +443,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->scriptPhotoHolder();
 
-        $this->get(self::roster())->assertOk()->assertSeeText('ID checked')->assertDontSee('data-testid="rosterRowOrientationPhoto"', false);
+        $this->get(self::person('bob'))->assertOk()->assertSeeText('Bob Waiting')->assertDontSee('data-testid="rosterSheetOrientationPhoto"', false);
     }
 
     public function test_photo_for_a_person_with_a_photo_is_offered_to_an_admin_who_may_replace_an_orientation_photo(): void
@@ -438,7 +451,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersOrientationPhotoSet);
         $this->scriptPhotoHolder();
 
-        $this->get(self::roster())->assertOk()->assertSee('href="'.self::person('bob').'/orientationPhoto" data-mh-modal', false);
+        $this->get(self::person('bob'))->assertOk()->assertSee('href="'.self::person('bob').'/orientationPhoto" data-testid="rosterSheetOrientationPhoto"', false);
     }
 
     /**

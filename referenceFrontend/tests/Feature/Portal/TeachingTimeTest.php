@@ -131,12 +131,14 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptClass(1, $submitted ? ['attendanceSubmittedAt' => $this->now->format(C::MOMENT)] : []);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped)]);
 
-        $page = $this->get(self::card())->assertOk()->assertSee('data-testid="teachingTime"', false);
+        $page = $this->get(self::card())->assertOk();
 
         if ($words === null) {
             $page->assertDontSee('data-testid="teachingTimeWords"', false);
+        } elseif ($submitted) {
+            $page->assertSee('data-testid="attendanceSubmitted"', false)->assertSeeText($words);
         } else {
-            $page->assertSee('data-testid="teachingTimeWords">'.$words.'</p>', false);
+            $page->assertSee('data-testid="teachingTimeWords">'.$words.'</span>', false);
         }
         $this->assertSame($start, str_contains((string) $page->getContent(), 'action="'.self::card().'/start"'), 'Start class');
         $this->assertStringNotContainsString(self::card().'/end', (string) $page->getContent(), 'No button ends the class.');
@@ -167,7 +169,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
 
         $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="submitAttendance"', false)->assertDontSeeText('Submit attendance')
-            ->assertSee('data-testid="teachingTimeWords">Started 6:02 pm</p>', false)->assertSee('action="'.self::card().'/end"', false);
+            ->assertSee('data-testid="teachingTimeWords">Started 6:02 pm</span>', false)->assertSee('action="'.self::card().'/end"', false);
         $page->assertSeeTextInOrder(['End class', 'End class?']);
     }
 
@@ -176,7 +178,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptClass(3, [], true);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05')]);
 
-        $this->get(self::card())->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:02 pm. Ended 8:05 pm.</p>', false)
+        $this->get(self::card())->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:02 pm. Ended 8:05 pm.</span>', false)
             ->assertDontSee('action="'.self::card().'/end"', false);
     }
 
@@ -241,7 +243,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptClass(3);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05'), $this->entry($this->personId, self::CLASS_WORD.'m2', '18:04', null)]);
 
-        $this->get(self::card(self::CLASS_WORD.'m2'))->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:04 pm</p>', false)
+        $this->get(self::card(self::CLASS_WORD.'m2'))->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:04 pm</span>', false)
             ->assertDontSeeText('Ended 8:05 pm');
 
         $calls = $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries');

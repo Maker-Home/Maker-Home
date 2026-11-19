@@ -1,14 +1,30 @@
 {{--
-    The roster: the list of who is registered, one <x-roster.row> for each, in the order the page gives
-    them. `label` names the list for a screen reader; `testid` names it for the tests.
+    The roster: a list of people, one <x-roster.row> for each, in the order the page gives them. `label`
+    names the list for a screen reader; `testid` names it for the tests. Where `heading` is given, the
+    list is one group of the roster ("Not here yet") and stands under a small heading with the group's
+    `count`, in a section named by that heading: a page draws one such group for each state, so the next
+    person is near the top.
 
         <x-roster label="Registered">
-            <x-roster.row name="Sample Person" :check-in="$checkIn" :completion="$completion" />
+            <x-roster.row name="Sample Person" :check-in="$checkIn" />
         </x-roster>
 
-    Classes: .mh-roster.
+        <x-roster heading="Not here yet" :count="2" testid="notHereYet">
+            <x-roster.row name="Sample Person" :check-in="$checkIn" />
+        </x-roster>
+
+    Classes: .mh-roster, .mh-roster-group, .mh-roster-group__heading.
 --}}
-@props(['label' => 'Registered', 'testid' => 'roster'])
-<ul {{ $attributes->class(['mh-roster']) }} aria-label="{{ $label }}" data-testid="{{ $testid }}">
-    {{ $slot }}
-</ul>
+@props(['label' => 'Registered', 'testid' => 'roster', 'heading' => null, 'count' => null])
+@if (is_string($heading) && $heading !== '')
+    <section class="mh-roster-group" aria-labelledby="{{ $testid }}Heading" data-testid="{{ $testid }}Group">
+        <h2 class="mh-roster-group__heading" id="{{ $testid }}Heading">{{ $heading }}@if ($count !== null) ({{ (int) $count }})@endif</h2>
+        <ul {{ $attributes->class(['mh-roster']) }} aria-labelledby="{{ $testid }}Heading" data-testid="{{ $testid }}">
+            {{ $slot }}
+        </ul>
+    </section>
+@else
+    <ul {{ $attributes->class(['mh-roster']) }} aria-label="{{ $label }}" data-testid="{{ $testid }}">
+        {{ $slot }}
+    </ul>
+@endif

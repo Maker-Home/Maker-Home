@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\FormFaults;
+use App\Support\Api\ShownRefusal;
+use App\Support\Events\RosterLine;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * What one person's sheet of a roster draws (<x-roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
+ * page More on their row opens, for any page that takes attendance: the line of their marks and each rare
+ * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Waiting
+ * on the waiver: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
+ * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
+ * sending the value it would change to, and Undo check-in. Every act is one of the forms the row's marks
+ * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
+ * server's rules. A refusal of one of them comes back to the sheet, in the server's words.
+ *
+ * The page of a real roster ({@see self::page()}) reads the roster at the meeting as the roster does, and
+ * is drawn in the layout of the roster it was opened from, by the view events/rosterPerson.
+ */
+final readonly class RosterSheet
+{
+    /** The page's title where the roster cannot be read. */
+    public const string TITLE = 'Roster';
+
+    /**
+     * @param  OrganizationTime  $organization  The time zone the time of a check-in is written in.
+     * @param  RosterReader  $roster  The roster at the meeting.
+     * @param  Session  $session  A refusal of one of the sheet's acts.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private OrganizationTime $organization,
+        private RosterReader $roster,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page of one person's sheet on a real roster.
+     *
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $registrationId  The registration.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, links?: list<array{words: string, href: string, testid: string}>}  $addresses  Where the person's acts send, by their line.
+     * @param  bool  $editable  Whether the marks can still be changed.
+     * @param  string  $back  The roster.
+     * @param  string  $layout  The layout of the roster it was opened from.
+     *
+     * @throws NotFoundHttpException For a registration that is not a confirmed one of the event.
+     */
+    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout): Response
+    {
+        $lines = $this->roster->lines($eventId, $meetingId);
+        $readRefused = $lines instanceof ShownRefusal ? $lines : null;
+        $line = null;
+        foreach (is_array($lines) ? $lines : [] as $candidate) {
+            if ($candidate->registrationId === $registrationId) {
+                $line = $candidate;
+            }
+        }
+        if ($readRefused === null && $line === null) {
+            throw new NotFoundHttpException('The roster has no such registration.');
+        }
+        $faults = FormFaults::fromSession($this->session);
+        $refusal = $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) ?? $faults->refusalFor(RosterActions::form('noShow', $registrationId));
+        $at = $line === null ? null : $addresses($line);
+
+        return new Response($this->views->make('events.rosterPerson', [
+            'layout' => $layout,
+            'title' => $line->name ?? self::TITLE,
+            'back' => $back,
+            'readRefused' => $readRefused,
+            'sheet' => $line === null || $at === null ? null : [
+                ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal),
+                'links' => $editable ? ($at['links'] ?? []) : [],
+            ],
+        ])->render());
+    }
+
+    /**
+     * The sheet of one person.
+     *
+     * @param  RosterLine  $line  The person.
+     * @param  ?string  $checkIn  The address of their check-in at the meeting, which Late, Left early,
+     *                            the guests and each Undo of it send to; null where they have none.
+     * @param  string  $noShow  The address No-show and Undo no-show send to.
+     * @param  bool  $editable  Whether the marks can still be changed; where not, the sheet has no act.
+     * @param  bool  $guestsChange  Whether how many guests came may still change.
+     * @param  string  $back  The roster.
+     * @param  ?ShownRefusal  $refusal  A refusal of one of its acts, in the server's words.
+     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, pressed?: bool}>, guests: ?array{present: int, of: int, action: string}, back: string, refusal: ?ShownRefusal}
+     */
+    public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null): array
+    {
+        $here = $line->checkedInAt !== null;
+        $waiting = ! $here && $line->arrived;
+        $acts = [];
+        if ($editable && $here && $checkIn !== null) {
+            $acts[] = ['words' => 'Late', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LATE => $line->late ? '0' : '1'], 'testid' => 'Late', 'pressed' => $line->late];
+            $acts[] = ['words' => 'Left early', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LEFT_EARLY => $line->leftEarly ? '0' : '1'], 'testid' => 'LeftEarly', 'pressed' => $line->leftEarly];
+            $acts[] = ['words' => 'Undo check-in', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'];
+        } elseif ($editable && $waiting && $checkIn !== null) {
+            $acts[] = ['words' => 'Undo', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo'];
+        } elseif ($editable && ! $here && ! $waiting) {
+            $acts[] = $line->noShow
+                ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow']
+                : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow'];
+        }
+        $guests = $editable && $here && $checkIn !== null && $guestsChange && $line->guests > 0
+            ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn]
+            : null;
+
+        return ['name' => $line->name, 'line' => $this->line($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal];
+    }
+
+    /**
+     * The line of a person's marks under their name: where they stand at the meeting, and Completed.
+     *
+     * @param  RosterLine  $line  The person.
+     */
+    private function line(RosterLine $line): string
+    {
+        $said = match (true) {
+            $line->checkedInAt !== null => 'Checked in '.$line->checkedInAt->setTimezone($this->organization->zone())->format('g:i').'.',
+            $line->arrived => 'Waiting on the waiver.',
+            $line->noShow => 'No-show.',
+            default => 'Not here yet.',
+        };
+        $marks = array_keys(array_filter(['Late.' => $line->late, 'Left early.' => $line->leftEarly, 'Completed.' => $line->completed]));
+
+        return implode(' ', [$said, ...($line->checkedInAt !== null ? $marks : array_diff($marks, ['Late.', 'Left early.']))]);
+    }
+}

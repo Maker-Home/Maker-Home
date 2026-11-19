@@ -6,15 +6,14 @@ namespace App\Services\Portal;
 
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
+use App\ApiClient\CertificationSummary;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventChangeRequestType;
-use App\ApiClient\RefusalCode;
 use App\ApiClient\WhoCanCome;
 use App\Enums\CodePanelState;
 use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\RosterActions;
-use App\Support\Api\ShownRefusal;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
@@ -24,15 +23,18 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The practice class on the Teaching page (docs/design.md POR-21, POR-12): a class of made-up people that
  * the real card's view draws, where every control can be pressed and nothing is saved, charged or sent.
  * It calls no operation of the API. What was pressed is one key of the frontend's session,
- * {@see self::SESSION}, until Start over or sign-out; submitting attendance clears it, and leaves only the
- * mark that the list says so once.
+ * {@see self::SESSION}, until Start over or sign-out; submitting attendance draws the card as submitted,
+ * and the list then says so once and forgets the class, which starts again from the beginning.
  *
- * The class is "Practice class": one meeting, today, two hours after the card was first opened since Start
- * over, so the first Start class, Check in or scan is too early and asks to be confirmed, once. It is timed,
- * and its one certification requires an ID check. Its people are each named for the case they start in,
- * and Walk-in Person joins by the event walk-in. A scan reads no code: each press gives the next answer of
- * {@see self::SCANS}, then round again. Nobody scans a practice code, so each other press on the card moves
- * the code panel one step: paying, then Walk-in Person on the roster; a code made after that runs out.
+ * The class is "Practice class": one meeting, today, which started minutes before the card was first
+ * opened since Start over, so Start class, Mark completed and Submit attendance are each offered as a real
+ * class offers them, and can be tried in that order. It is timed and grants one certification. Its people
+ * are each named for the case they start in, and Walk-in Person joins by the event walk-in. Person without
+ * a waiver arrives and waits on it; on their sheet, and on the practice class alone, a press stands for
+ * them signing it on their phone, and they are then checked in. A scan reads no code: each press gives the
+ * next answer of {@see self::SCANS}, then round again. Nobody scans a practice code, so each other press on
+ * the card moves the code panel one step: paying, then Walk-in Person on the roster; a code made after that
+ * runs out.
  *
  * Where the server writes the words, the sentences here are the server's own as it writes them, with the
  * made-up names in them; every other word is the real card's, from the functions that write it.
@@ -64,18 +66,20 @@ final readonly class PracticeClass
     public const string WALK_IN = 'walkIn';
 
     /** The pattern of a person's id in an address. */
-    public const string PERSON_PATTERN = 'sample|guests|noWaiver|noIdCheck|walkIn';
+    public const string PERSON_PATTERN = 'sample|guests|noWaiver|walkIn';
+
+    /** The person who has not signed the waiver. */
+    public const string NO_WAIVER = 'noWaiver';
 
     /**
-     * The people, in the roster's order, by name: each one's name, the guests they bring, whether they
-     * signed the waiver and whether their ID check is on record as they start.
+     * The people, in the roster's order, by name: each one's name, the guests they bring and whether they
+     * signed the waiver as they start.
      */
     private const array PEOPLE = [
-        'guests' => ['name' => 'Person with guests', 'guests' => 3, 'waiver' => true, 'idChecked' => true],
-        'noWaiver' => ['name' => 'Person without a waiver', 'guests' => 0, 'waiver' => false, 'idChecked' => true],
-        'noIdCheck' => ['name' => 'Person without an ID check', 'guests' => 0, 'waiver' => true, 'idChecked' => false],
-        'sample' => ['name' => 'Sample Person', 'guests' => 0, 'waiver' => true, 'idChecked' => true],
-        self::WALK_IN => ['name' => 'Walk-in Person', 'guests' => 0, 'waiver' => true, 'idChecked' => true],
+        'guests' => ['name' => 'Person with guests', 'guests' => 3, 'waiver' => true],
+        self::NO_WAIVER => ['name' => 'Person without a waiver', 'guests' => 0, 'waiver' => false],
+        'sample' => ['name' => 'Sample Person', 'guests' => 0, 'waiver' => true],
+        self::WALK_IN => ['name' => 'Walk-in Person', 'guests' => 0, 'waiver' => true],
     ];
 
     /** The answers a scan gives, in order, then round again. */
@@ -93,22 +97,10 @@ final readonly class PracticeClass
     /** The server's words for a code not known (CheckInScans). */
     private const string UNKNOWN = 'This code is not known. Ask the person to show their badge or their pass again.';
 
-    /** The server's words for a press too early (EarlyStarts): the meeting's day, its time, and the question. */
-    private const string TOO_EARLY = 'This class starts %s at %s. %s';
+    /** How long before the card is first opened the meeting started. */
+    private const string STARTED = '-10 minutes';
 
-    /** The server's question of a check-in too early. */
-    private const string CHECK_IN_ANYWAY = 'Check in anyway?';
-
-    /** The server's question of Start class too early. */
-    private const string START_ANYWAY = 'Start it anyway?';
-
-    /** The server's words where one person marked completed has no ID check (AttendanceSubmissions). */
-    private const string ID_CHECK_NEEDED = 'A person marked as completed has no ID check on record. Record their ID check, or clear the mark, before submitting attendance.';
-
-    /** The server's words where several people marked completed have no ID check (AttendanceSubmissions). */
-    private const string ID_CHECKS_NEEDED = 'Some people marked as completed have no ID checks on record. Record their ID checks, or clear the marks, before submitting attendance.';
-
-    /** How long after the card is first opened the meeting starts, and how long it lasts. */
+    /** How long the meeting lasts. */
     private const string HOURS = '+2 hours';
 
     /**
@@ -138,7 +130,7 @@ final readonly class PracticeClass
 
     /**
      * The class, as the card draws it: its one meeting, the people registered and their guests, its one
-     * certification, its ID check, its instructor and the request that waits.
+     * certification, and when its attendance was submitted.
      */
     public function event(): CalendarEvent
     {
@@ -149,15 +141,15 @@ final readonly class PracticeClass
             id: self::ID, title: self::TITLE, whoCanCome: new WhoCanCome(EventAudience::Everyone, []), meetings: [$meeting], whole: true,
             cancellation: null, forWhom: null, description: null, type: null, course: null, categories: null, place: null, registration: null,
             seats: null, prices: null, priceFor: null, asks: null, waiverAsked: true, dateOfBirthAsked: null, over: false, move: null, terms: null,
-            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: null, waitlistMode: null, instructors: null,
+            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::CERTIFICATION)], waitlistMode: null, instructors: null,
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)),
-            asksIdentityCheck: true, attendanceSubmittedAt: null, teachingClosedAt: null, pendingChangeRequest: null,
+            asksIdentityCheck: false, attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null,
         );
     }
 
     /**
-     * The one meeting: two hours after the card was first opened since Start over, for two hours, with the
-     * people checked in and their guests there.
+     * The one meeting: started minutes before the card was first opened since Start over, for two hours,
+     * with the people checked in and their guests there.
      */
     public function meeting(): CalendarMeeting
     {
@@ -186,15 +178,16 @@ final readonly class PracticeClass
             }
             $marks = $state['people'][$id] ?? [];
             $in = $marks['in'] ?? null;
+            $signed = $person['waiver'] || ($marks['signed'] ?? false) === true;
             $checkedIn = is_int($in) ? (new \DateTimeImmutable('@'.$in)) : null;
             $completed = ($marks['completed'] ?? false) === true;
             $lines[] = new RosterLine(
-                registrationId: $id, name: $person['name'], guests: $person['guests'], waiverSigned: $person['waiver'], hasPhoto: false,
+                registrationId: $id, name: $person['name'], guests: $person['guests'], waiverSigned: $signed, hasPhoto: false,
                 checkInId: $checkedIn !== null || ($marks['arrived'] ?? false) === true ? $id : null, checkedInAt: $checkedIn,
                 late: ($marks['late'] ?? false) === true, leftEarly: ($marks['leftEarly'] ?? false) === true, noShow: ($marks['noShow'] ?? false) === true,
                 completed: $completed, attended: $checkedIn !== null, arrived: ($marks['arrived'] ?? false) === true,
                 earned: $completed ? [self::CERTIFICATION] : [], guestsPresent: $checkedIn !== null ? ($marks['guestsPresent'] ?? $person['guests']) : null,
-                identityChecked: ($marks['idChecked'] ?? $person['idChecked']) === true, hasOrientationPhoto: false,
+                identityChecked: null, hasOrientationPhoto: false,
             );
         }
 
@@ -213,6 +206,16 @@ final readonly class PracticeClass
         }
 
         return self::PEOPLE[$id]['name'];
+    }
+
+    /**
+     * When practice attendance was submitted; null while it was not.
+     */
+    public function submittedAt(): ?\DateTimeImmutable
+    {
+        $submitted = $this->state()['submitted'];
+
+        return $submitted === null ? null : new \DateTimeImmutable('@'.$submitted);
     }
 
     /**
@@ -260,11 +263,10 @@ final readonly class PracticeClass
     }
 
     /**
-     * What the last press left for the card, taken once as a flashed answer is: the scan panel's answer,
-     * the confirm box of a press too early with its words, a refusal at the top and the sentence that
-     * something was done.
+     * What the last press left for the card, taken once as a flashed answer is: the scan panel's answer
+     * and the sentence that something was done.
      *
-     * @return array{scan: ?array{answer: string, tone: ScanTone, notRegistered: bool, tooEarly: bool}, early: ?array{press: string, words: string}, refusal: ?ShownRefusal, done: ?string}
+     * @return array{scan: ?array{answer: string, tone: ScanTone, notRegistered: bool, tooEarly: bool}, done: ?string}
      */
     public function takeOnce(): array
     {
@@ -274,35 +276,43 @@ final readonly class PracticeClass
         $this->keep($state);
         $scan = is_array($once['scan'] ?? null) ? $once['scan'] : null;
         $tone = ScanTone::tryFrom((string) ($scan['tone'] ?? ''));
-        $early = $once['early'] ?? null;
-        $refusal = $once['refusal'] ?? null;
 
         return [
-            'scan' => $scan === null || $tone === null ? null : ['answer' => (string) $scan['answer'], 'tone' => $tone, 'notRegistered' => ($scan['notRegistered'] ?? false) === true, 'tooEarly' => ($scan['tooEarly'] ?? false) === true],
-            'early' => is_string($early) ? ['press' => $early, 'words' => $this->tooEarly($early === 'start' ? self::START_ANYWAY : self::CHECK_IN_ANYWAY)] : null,
-            'refusal' => is_string($refusal) ? new ShownRefusal(RefusalCode::IdentityCheckNeeded->value, $refusal) : null,
+            'scan' => $scan === null || $tone === null ? null : ['answer' => (string) $scan['answer'], 'tone' => $tone, 'notRegistered' => ($scan['notRegistered'] ?? false) === true, 'tooEarly' => false],
             'done' => is_string($once['done'] ?? null) ? $once['done'] : null,
         ];
     }
 
     /**
-     * Check a person in: too early until the meeting is confirmed, which the confirm box does; a person who
-     * has not signed the waiver arrives and waits on it.
+     * Check a person in, and say so as the real card does; a person who has not signed the waiver arrives
+     * and waits on it.
      *
      * @param  string  $id  The person.
-     * @param  bool  $confirming  Whether the confirm box sent it.
      */
-    public function checkIn(string $id, bool $confirming): void
+    public function checkIn(string $id): void
+    {
+        $state = $this->arrive($this->pressed(), $id);
+        $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], ! $this->signed($state, $id))[0];
+        $this->keep($state);
+    }
+
+    /**
+     * Stand for a person signing the waiver on their phone: they are signed, and where they arrived and
+     * waited on it, checked in now with all their guests, as the server checks them in once they sign.
+     *
+     * @param  string  $id  The person.
+     */
+    public function signWaiver(string $id): void
     {
         $state = $this->pressed();
-        if (! $state['early'] && ! $confirming) {
-            $state['once']['early'] = 'checkIn.'.$id;
-            $this->keep($state);
-
-            return;
+        $marks = is_array($state['people'][$id] ?? null) ? $state['people'][$id] : [];
+        $marks['signed'] = true;
+        $state['people'][$id] = $marks;
+        if (($marks['arrived'] ?? false) === true) {
+            $state['people'][$id]['arrived'] = false;
+            $state = $this->arrive($state, $id);
         }
-        $state['early'] = true;
-        $this->keep($this->arrive($state, $id));
+        $this->keep($state);
     }
 
     /**
@@ -342,8 +352,8 @@ final readonly class PracticeClass
     }
 
     /**
-     * Mark a person completed, or clear the mark. A person not checked in is not marked, as the row draws
-     * the button disabled.
+     * Mark a person completed, or clear the mark. A person not checked in is not marked, as the row offers
+     * Mark completed only to a person here.
      *
      * @param  string  $id  The person.
      * @param  bool  $set  Whether to set it.
@@ -356,51 +366,24 @@ final readonly class PracticeClass
     }
 
     /**
-     * Record a person's ID check.
-     *
-     * @param  string  $id  The person.
+     * A press of Scan a code: the next answer.
      */
-    public function checkIdentity(string $id): void
-    {
-        $this->mark($id, ['idChecked' => true]);
-    }
-
-    /**
-     * A press of Scan a code: too early until the meeting is confirmed, and then the next answer. The scan
-     * panel's Check in under an answer too early confirms the meeting alone, and asks for the code again.
-     *
-     * @param  bool  $confirming  Whether the panel's Check in sent it.
-     */
-    public function scan(bool $confirming): void
+    public function scan(): void
     {
         $state = $this->pressed();
-        if ($confirming) {
-            $state['early'] = true;
-            $state['once']['scan'] = ['answer' => RosterActions::SCAN_AGAIN, 'tone' => ScanTone::Warning->value];
-        } elseif (! $state['early']) {
-            $state['once']['scan'] = ['answer' => $this->tooEarly(self::CHECK_IN_ANYWAY), 'tone' => ScanTone::Warning->value, 'tooEarly' => true];
-        } else {
-            [$state, $answer] = $this->answer($state, self::SCANS[$state['scans'] % count(self::SCANS)]);
-            $state['scans']++;
-            $state['once']['scan'] = $answer;
-        }
+        [$state, $answer] = $this->answer($state, self::SCANS[$state['scans'] % count(self::SCANS)]);
+        $state['scans']++;
+        $state['once']['scan'] = $answer;
         $this->keep($state);
     }
 
     /**
-     * Start class: too early until the meeting is confirmed, and then the time it was pressed.
-     *
-     * @param  bool  $confirming  Whether the confirm box sent it.
+     * Start class: the time it was pressed.
      */
-    public function start(bool $confirming): void
+    public function start(): void
     {
         $state = $this->pressed();
-        if (! $state['early'] && ! $confirming) {
-            $state['once']['early'] = 'start';
-        } else {
-            $state['early'] = true;
-            $state['started'] ??= $this->now()->getTimestamp();
-        }
+        $state['started'] ??= $this->now()->getTimestamp();
         $this->keep($state);
     }
 
@@ -425,33 +408,37 @@ final readonly class PracticeClass
     }
 
     /**
-     * Submit attendance and end class: refused while a person marked completed has no ID check, in the
-     * server's words; otherwise the state is cleared, and the list says so once.
-     *
-     * @return bool Whether it was taken.
+     * Submit attendance and end class: the card is drawn as submitted, with the times, and the code panel
+     * is no longer drawn.
      */
-    public function submit(): bool
+    public function submit(): void
     {
         $state = $this->pressed();
-        $unchecked = array_filter($this->lines(), static fn (RosterLine $line): bool => $line->completed && $line->identityChecked !== true);
-        if ($unchecked !== []) {
-            $state['once']['refusal'] = count($unchecked) === 1 ? self::ID_CHECK_NEEDED : self::ID_CHECKS_NEEDED;
-            $this->keep($state);
-
-            return false;
-        }
-        $this->session->put(self::SESSION, ['done' => true]);
-
-        return true;
+        $now = $this->now()->getTimestamp();
+        $state['submitted'] ??= $now;
+        $state['ended'] ??= $now;
+        $state['walkIn'] = null;
+        $this->keep($state);
     }
 
     /**
-     * Whether practice attendance was just submitted, said once: the mark is taken.
+     * When the class was ended, by submitting its attendance; null while it was not.
+     */
+    public function endedAt(): ?\DateTimeImmutable
+    {
+        $ended = $this->state()['ended'];
+
+        return $ended === null ? null : new \DateTimeImmutable('@'.$ended);
+    }
+
+    /**
+     * Whether practice attendance was submitted, said once by the list: the class is then forgotten, and
+     * starts again from the beginning.
      */
     public function takeDone(): bool
     {
         $kept = $this->session->get(self::SESSION);
-        if (! is_array($kept) || ($kept['done'] ?? false) !== true) {
+        if (! is_array($kept) || ! is_int($kept['submitted'] ?? null)) {
             return false;
         }
         $this->session->forget(self::SESSION);
@@ -496,23 +483,11 @@ final readonly class PracticeClass
     }
 
     /**
-     * The words of a press too early, as the server writes them: the meeting's day and time and the question.
-     *
-     * @param  string  $question  The question.
-     */
-    private function tooEarly(string $question): string
-    {
-        $starts = $this->startsAt()->setTimezone($this->organization->zone());
-
-        return sprintf(self::TOO_EARLY, $starts->format('l, F j'), $starts->format('g:i a'), $question);
-    }
-
-    /**
-     * When the meeting starts: two hours after the card was first opened since Start over.
+     * When the meeting started: minutes before the card was first opened since Start over.
      */
     private function startsAt(): \DateTimeImmutable
     {
-        return (new \DateTimeImmutable('@'.$this->state()['opened']))->modify(self::HOURS);
+        return (new \DateTimeImmutable('@'.$this->state()['opened']))->modify(self::STARTED);
     }
 
     /**
@@ -533,8 +508,8 @@ final readonly class PracticeClass
             return [$state, ['answer' => $words, 'tone' => $tone->value]];
         }
         if ($which === 'waiver') {
-            $state = $this->arrive($state, 'noWaiver');
-            [$words, $tone] = RosterActions::acceptedLine(self::PEOPLE['noWaiver']['name'], true);
+            $state = $this->arrive($state, self::NO_WAIVER);
+            [$words, $tone] = RosterActions::acceptedLine(self::PEOPLE[self::NO_WAIVER]['name'], ! $this->signed($state, self::NO_WAIVER));
 
             return [$state, ['answer' => $words, 'tone' => $tone->value]];
         }
@@ -561,7 +536,7 @@ final readonly class PracticeClass
     private function arrive(array $state, string $id): array
     {
         $marks = is_array($state['people'][$id] ?? null) ? $state['people'][$id] : [];
-        if (self::PEOPLE[$id]['waiver']) {
+        if ($this->signed($state, $id)) {
             $marks['in'] ??= $this->now()->getTimestamp();
             $marks['guestsPresent'] ??= self::PEOPLE[$id]['guests'];
         } else {
@@ -571,6 +546,17 @@ final readonly class PracticeClass
         $state['people'][$id] = $marks;
 
         return $state;
+    }
+
+    /**
+     * Whether a person has signed the waiver: as they start, or by the practice press that stands for it.
+     *
+     * @param  array<string, mixed>  $state  The state.
+     * @param  string  $id  The person.
+     */
+    private function signed(array $state, string $id): bool
+    {
+        return self::PEOPLE[$id]['waiver'] || ($state['people'][$id]['signed'] ?? false) === true;
     }
 
     /**
@@ -612,7 +598,7 @@ final readonly class PracticeClass
      * What was pressed, with the moment the card was first opened since Start over, which is now where it
      * was not opened yet.
      *
-     * @return array{opened: int, early: bool, started: ?int, people: array<string, array<string, mixed>>, walkIn: ?string, joined: bool, scans: int, once: array<string, mixed>, pending: ?array<string, mixed>}
+     * @return array{opened: int, started: ?int, submitted: ?int, ended: ?int, people: array<string, array<string, mixed>>, walkIn: ?string, joined: bool, scans: int, once: array<string, mixed>, pending: ?array<string, mixed>}
      */
     private function state(): array
     {
@@ -620,8 +606,9 @@ final readonly class PracticeClass
         $kept = is_array($kept) && is_int($kept['opened'] ?? null) ? $kept : [];
         $state = [
             'opened' => is_int($kept['opened'] ?? null) ? $kept['opened'] : $this->now()->getTimestamp(),
-            'early' => ($kept['early'] ?? false) === true,
             'started' => is_int($kept['started'] ?? null) ? $kept['started'] : null,
+            'submitted' => is_int($kept['submitted'] ?? null) ? $kept['submitted'] : null,
+            'ended' => is_int($kept['ended'] ?? null) ? $kept['ended'] : null,
             'people' => is_array($kept['people'] ?? null) ? $kept['people'] : [],
             'walkIn' => is_string($kept['walkIn'] ?? null) ? $kept['walkIn'] : null,
             'joined' => ($kept['joined'] ?? false) === true,

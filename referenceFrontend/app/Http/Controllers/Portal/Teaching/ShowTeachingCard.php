@@ -35,52 +35,47 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/teaching/{eventId}`, and `/meetings/{meetingId}` under it: a class's roster, on the
- * member's side, made for a phone (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6). The class as
- * the server answers it (`readEvent`): its title, then When, Where, Registered and Checked in. For a
- * class of several meetings, the meetings as a choice by date, the one on today chosen, or else the
- * next, or else the last ({@see MeetingChoice}); the check-ins, the no-shows and the count are those of
- * the meeting chosen. Then the roster ({@see RosterReader}), by name, each person a row of the kit with
- * their photo, their guests, "Waiver not signed", and Check in, No-show, Late, Left early and Mark
- * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
- * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
- * server's words, with the roster as it stands; a check-in or Start class answered as too early opens the
- * kit's confirm box with the server's words and one button that sends it again confirmed
- * ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that
- * counts what is about to be submitted. Under that, Ask to move and Ask to cancel, each opening its form
- * ({@see ShowAskToMove}, {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this
- * person would be made at once (`yours.mayMoveOrCancel`), they read Move and Cancel class. While a
- * request of the class waits for an admin, a notice above the roster says so, with its reason and the day
- * it was asked, read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's
- * "are you sure" ({@see WithdrawChangeRequest}); the two buttons are then drawn only where they read Move
- * and Cancel class, since a change made at once withdraws the request.
+ * member's side, laid out in the order an instructor works (docs/design.md POR-12, EVT-9, EVT-10, EVT-11,
+ * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readEvent`).
  *
- * Above the scan panel, where the class's time entries give one for the person at the meeting, which they
- * do only for a timed class, a line about their own time there, with Start class until it is pressed while
- * attendance is not submitted ({@see TeachingTime}); it costs the card one call. Submit attendance is
- * drawn only where attendance can be submitted now, once the last meeting has started; for a timed class
- * it reads Submit attendance and end class, since submitting ends it. Where it is not drawn, as at a
- * meeting before the last, a timed class's line offers End class once the person has started.
+ * The top, always: the title, one line of when the meeting chosen is and where ({@see self::whenWhere()}),
+ * for a class of several meetings the meetings as a choice by date, the one on today chosen, or else the
+ * next, or else the last ({@see MeetingChoice}), and the summary ({@see self::summary()}): how many of
+ * the roster are here, the guests, how many wait on the waiver and how many completed, and, from the
+ * person's own time at the meeting for a timed class, when it started ({@see TeachingTime}); once
+ * attendance is submitted, "Attendance submitted" with the counts in its place. Under it, while the
+ * person may take attendance: Start class for a timed class until it is pressed, End class at a meeting
+ * before the last once started, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
+ * to show where the browser can open a camera, with the answer kept for this page,
+ * {@see RosterActions::scanned()}), and Add a walk-in with its code panel and the line of people paying
+ * ({@see TeachingWalkIns}); none of them once attendance is submitted.
  *
- * Above the roster, where the person may take attendance and the roster was read, the scan panel, drawn
- * hidden for public/assets/portal/scan.js to show where the browser can open a camera: a code read is
- * sent by the page's one scan form ({@see ScanCode}), and the panel shows the answer kept for this page
- * ({@see RosterActions::scanned()}).
+ * Then the roster ({@see RosterReader}) in groups, each a heading with its count, so the next person is
+ * near the top ({@see self::groups()}): Waiting on the waiver while anyone is, Not here yet, Here; once
+ * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Check
+ * in for a person not here yet; for a person here, once the last meeting has started and the class grants
+ * a certification, Mark completed, or the form that names which were earned where it grants more than one;
+ * and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
+ * posts to a route of this page and comes back to the roster at the same meeting ({@see RosterActions}).
+ * A refusal of one is shown at the top, in the server's words; a check-in or Start class answered as too
+ * early opens the kit's confirm box with the server's words and one button that sends it again confirmed
+ * ({@see EarlyCheckIns}). Submit attendance stands at the foot of the roster once the last meeting has
+ * started, behind a box that counts what is about to be submitted; for a timed class it reads Submit
+ * attendance and end class, since submitting ends it.
  *
- * Beside Scan a code, where the person may make an event walk-in code for the class, Add a walk-in, which
- * is offered again under a scan answered that the person is not registered; under the scan panel, the
- * kit's code panel of the newest code the person made here, and above the roster the line that says how
- * many people are paying, each while attendance is not submitted ({@see TeachingWalkIns}, EVT-40). That
- * costs the card one call, and public/assets/portal/walkIn.js draws the code and reads the card again
- * while a code is open or a person pays. Each read of the card, whatever it draws, drops the secret of a
- * code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}). A read the script marks as
- * its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press flashed (a scan's answer,
- * a refusal, the sentence that something was done, the key kept for a repeat) for the page it was flashed
- * for, as a read from the modal is told apart by its own header.
+ * At the very foot, quiet: Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove},
+ * {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this person would be made at
+ * once (`yours.mayMoveOrCancel`), Move and Cancel class. While a request of the class waits for an admin,
+ * its notice stands there, with its reason and the day it was asked, read from the class's requests
+ * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
+ * the two buttons are then drawn only where they read Move and Cancel class.
  *
- * While the person's second factor is not live the server refuses the roster, and the refusal leads
- * them to give it again, or to set one up, and back here. A class the person may no longer take
- * attendance for shows its marks in words, with no button. The page does not read itself again: the
- * roster is a list of forms, and swapping it while a person reaches for a button would lose the press.
+ * The walk-in costs the card one call, and the time one more, for a timed class's entries; each read of
+ * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
+ * A read the script marks as its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press
+ * flashed for the page it was flashed for. While the person's second factor is not live the server
+ * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here. A
+ * class the person may no longer take attendance for shows its marks in words, with no button.
  */
 final readonly class ShowTeachingCard
 {
@@ -161,17 +156,19 @@ final readonly class ShowTeachingCard
         $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting, $submittable);
         $walkIn = $editable && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
         $faults = FormFaults::fromSession($this->session);
+        $roster = is_array($lines) && $meeting !== null;
+        $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [];
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
-            'facts' => self::facts($event, $meeting, $zone),
+            'whenWhere' => self::whenWhere($event, $meeting, $zone),
+            'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
-            'rosterRefused' => is_array($lines) ? null : $lines,
+            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $completes)) : [],
+            'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $editable && is_array($lines),
-            'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
-            'submit' => $editable && $submittable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
-            'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
+            'submit' => $editable && $submittable && $roster ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
+            'scan' => $editable && $roster ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
             'time' => $time['line'],
             'faults' => $faults,
@@ -207,35 +204,92 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * The class's facts: when the meeting chosen is, where, how many are registered, and how many are
-     * checked in at that meeting, each where the server says, with the guests apart for an event that
-     * brings any ({@see GuestWords}). The practice class draws its own facts with it.
+     * The one line under the title: the day of the meeting chosen, its times, and where the class is,
+     * each where the server says. The practice class draws its own with it.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return list<array{label: string, value: string|list<string>}>
      */
-    public static function facts(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
+    public static function whenWhere(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): string
     {
-        $facts = [];
+        $said = [];
         if ($meeting !== null) {
             $starts = $meeting->startsAt->setTimezone($zone);
-            $facts[] = ['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a')]];
+            $said[] = $starts->format('D j F');
+            $said[] = $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a');
         }
         $where = TeachingClasses::where($event);
         if ($where !== null && $where !== '') {
-            $facts[] = ['label' => 'Where', 'value' => $where];
-        }
-        $guests = $event->registeredGuestCount;
-        if ($event->registeredCount !== null) {
-            $facts[] = ['label' => 'Registered', 'value' => GuestWords::fact($event->registeredCount, GuestWords::apart($guests, $guests))];
-        }
-        if ($meeting?->checkedInCount !== null) {
-            $facts[] = ['label' => 'Checked in', 'value' => GuestWords::fact($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
+            $said[] = $where;
         }
 
-        return $facts;
+        return implode(' · ', $said);
+    }
+
+    /**
+     * The summary at the top: how many of the roster are here of how many are on it, the guests (those
+     * here once anyone is, and otherwise those coming), how many wait on the waiver, how many completed,
+     * and the person's own times at the meeting where the class is timed. Where the roster could not be
+     * read, the counts are the server's own for the class and the meeting. Once attendance is submitted,
+     * `submitted` holds the words that count what was submitted, empty where the roster could not be read,
+     * as it cannot once an instructor's reach over the class has ended. The practice class draws its own with it.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
+     * @param  ?list<RosterLine>  $lines  The roster at the meeting; null where it could not be read.
+     * @param  ?string  $times  What the person's own time entry says; null for none.
+     * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, completed: int, times: ?string, submitted: ?string}
+     */
+    public static function summary(CalendarEvent $event, ?CalendarMeeting $meeting, ?array $lines, ?string $times): array
+    {
+        $here = $lines === null ? null : array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt !== null));
+        $coming = $lines === null ? $event->registeredGuestCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines));
+        $guestsHere = $here === null ? $meeting?->guestsCheckedInCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guestsPresent ?? 0, $here));
+        $anyHere = $here === null ? ($meeting->checkedInCount ?? 0) > 0 : $here !== [];
+        $guests = match (true) {
+            $coming === null || $coming < 1 => null,
+            $anyHere => GuestWords::guests($guestsHere ?? 0).' here',
+            default => GuestWords::guests($coming),
+        };
+
+        return [
+            'here' => $here === null ? $meeting?->checkedInCount : count($here),
+            'of' => $lines === null ? $event->registeredCount : count($lines),
+            'guests' => $guests,
+            'waiting' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived)),
+            'completed' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed)),
+            'times' => $times,
+            'submitted' => $event->attendanceSubmittedAt === null ? null : ($lines === null ? '' : RosterActions::counts($lines)),
+        ];
+    }
+
+    /**
+     * The roster in groups, each with its heading and the rows the page gives for its people, by name, and
+     * each drawn only where it has anyone: Waiting on the waiver, Not here yet and Here; once attendance is
+     * submitted, Here and Did not come. The practice class draws its own with it.
+     *
+     * @param  list<RosterLine>  $lines  The roster at the meeting.
+     * @param  bool  $submitted  Whether attendance is submitted.
+     * @param  \Closure(RosterLine): array<string, mixed>  $row  What one row is given.
+     * @return list<array{heading: string, testid: string, rows: list<array<string, mixed>>}>
+     */
+    public static function groups(array $lines, bool $submitted, \Closure $row): array
+    {
+        $here = static fn (RosterLine $line): bool => $line->checkedInAt !== null;
+        $waiting = static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived;
+        $sorted = $submitted
+            ? [['Here', 'here', $here], ['Did not come', 'didNotCome', static fn (RosterLine $line): bool => ! $here($line)]]
+            : [['Waiting on the waiver', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
+        $groups = [];
+        foreach ($sorted as [$heading, $testid, $belongs]) {
+            $people = array_values(array_filter($lines, $belongs));
+            if ($people !== []) {
+                $groups[] = ['heading' => $heading, 'testid' => $testid, 'rows' => array_map($row, $people)];
+            }
+        }
+
+        return $groups;
     }
 
     /**
@@ -260,38 +314,32 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * What one row of the kit's roster is given: the person's marks and the address of each form. Where
-     * the course grants more than one certification, Mark completed opens the form that names which were
-     * earned, and a row marked completed names those earned where they are fewer than it grants. A row
-     * checked in with guests changes how many came while attendance is not submitted, and a row of a class
-     * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
-     * person with no orientation photo, since an instructor sets an orientation photo only where there is none.
+     * What one row of the kit's roster is given: the person's marks, Check in with its key, More, and,
+     * where the row offers it ($completes), Mark completed: where the course grants more than one
+     * certification, it opens the form that names which were earned, and a row marked completed names
+     * those earned where they are fewer than it grants.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
+     * @param  bool  $completes  Whether Mark completed is the button of a row here: the last meeting has started and the class grants a certification.
      * @return array<string, mixed>
      */
-    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
+    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
-        $checkIn = $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]);
 
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('portal.teaching.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $checkIn ?? $this->urls->route('portal.teaching.checkIn', $at),
-            'checkInChange' => $line->checkedInAt !== null ? $checkIn : null,
-            'noShow' => $this->urls->route('portal.teaching.noShow', $at),
-            'completion' => $this->urls->route('portal.teaching.completion', $at),
-            'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
-            'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
+            'checkIn' => $line->checkInId === null ? $this->urls->route('portal.teaching.checkIn', $at) : null,
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
-            'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
-            'identityCheck' => $line->identityChecked === false ? $this->urls->route('portal.teaching.identityCheck.show', $at) : null,
-            'orientationPhoto' => $line->identityChecked === true && ! $line->hasOrientationPhoto ? $this->urls->route('portal.teaching.orientationPhoto.show', $at) : null,
+            'completion' => $completes ? $this->urls->route('portal.teaching.completion', $at) : null,
+            'completionForm' => $completes && count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
+            'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
+            'more' => $this->urls->route('portal.teaching.person', $at),
         ];
     }
 

@@ -18,12 +18,15 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/practice`: the practice class (docs/design.md POR-21, POR-12), drawn by the real
- * card's view and parts with the made-up values of {@see PracticeClass}, and with every control on it at
- * once: Start class, Scan a code, Add a walk-in, each row's marks with Check ID, Submit attendance and end
- * class, Ask to move and Ask to cancel. Every form posts to a route of its own under the practice class,
- * which changes the session and comes back here; nothing is read from the API. At the top, the banner
- * that says it is practice, with Start over. The scan panel is shown, with no camera view, and its button
- * sends the practice scan; the code panel is drawn not live, so the card is not read again.
+ * card's view and parts with the made-up values of {@see PracticeClass}, each control shown when a real
+ * class would show it: its meeting started minutes ago, so Start class, Mark completed and Submit attendance
+ * and end class are offered, to be tried in that order; Scan a code and Add a walk-in; the roster in its
+ * groups, each row with its one button and More, the person's sheet ({@see PracticeMarks::sheet()}); and
+ * Ask to move and Ask to cancel. Once submitted, the card is drawn as submitted, with the roster in words.
+ * Every form posts to a route of its own under the practice class, which changes the session and comes
+ * back here; nothing is read from the API. At the top, the one-line banner that says it is practice, with
+ * Start over. The scan panel is shown, with no camera view, and its button sends the practice scan; the
+ * code panel is drawn not live, so the card is not read again.
  */
 final readonly class ShowPracticeCard
 {
@@ -53,45 +56,47 @@ final readonly class ShowPracticeCard
         $zone = $this->organization->zone();
         $walkIn = $this->practice->walkIn();
         $started = $this->practice->startedAt();
+        $submitted = $event->attendanceSubmittedAt !== null;
         $scanned = $once['scan'];
         $pending = $this->practice->pending();
+        $times = TeachingTime::timesWords($started, $this->practice->endedAt(), $submitted, $zone);
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
-            'facts' => ShowTeachingCard::facts($event, $meeting, $zone),
+            'whenWhere' => ShowTeachingCard::whenWhere($event, $meeting, $zone),
+            'summary' => ShowTeachingCard::summary($event, $meeting, $lines, $times),
             'meetings' => [],
-            'rows' => array_map($this->row(...), $lines),
+            'groups' => ShowTeachingCard::groups($lines, $submitted, fn (RosterLine $line): array => $this->row($line, ! $submitted)),
             'rosterRefused' => null,
-            'editable' => true,
-            'camera' => false,
-            'submit' => [
+            'editable' => ! $submitted,
+            'submit' => $submitted ? null : [
                 'label' => RosterActions::submitLabel(true),
                 'action' => $this->route('submit'),
                 'key' => '',
                 'words' => RosterActions::counts($lines),
                 'paying' => RosterActions::stillPaying($walkIn['paying']),
             ],
-            'scan' => [
+            'scan' => $submitted ? null : [
                 'action' => $this->route('scan'),
                 'answer' => $scanned['answer'] ?? null,
                 'tone' => $scanned['tone'] ?? null,
                 'offer' => ($scanned['notRegistered'] ?? false) ? ShowTeachingCard::WALK_IN_FORM : null,
-                'early' => $scanned['tooEarly'] ?? false,
+                'early' => false,
             ],
-            'walkIn' => [
+            'walkIn' => $submitted ? null : [
                 'make' => ['action' => $this->route('walkInCodes'), 'key' => ''],
                 'close' => $this->route('walkInCode.close'),
                 'panel' => $walkIn['panel'],
                 'paying' => $walkIn['paying'],
                 'live' => false,
             ],
-            'time' => [
-                'words' => TeachingTime::timesWords($started, null, false, $zone),
+            'time' => $submitted ? null : [
+                'words' => $times,
                 'start' => $started === null ? $this->route('start') : null,
                 'end' => null,
             ],
-            'faults' => new FormFaults(null, $once['refusal'], $once['done']),
-            'early' => $once['early'] === null ? null : $this->early($once['early']['press'], $once['early']['words']),
+            'faults' => new FormFaults(null, null, $once['done']),
+            'early' => null,
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $pending === null ? null : [
                 'words' => ChangeRequestWords::yours($pending['type']) ?? '',
@@ -99,7 +104,7 @@ final readonly class ShowPracticeCard
                 'asked' => $pending['asked']->setTimezone($zone)->format('l j F'),
                 'withdraw' => $this->route('changeRequests.withdraw'),
             ],
-            'ask' => $pending !== null ? null : [
+            'ask' => $pending !== null || $submitted ? null : [
                 'move' => $this->route('changeRequests.move'),
                 'cancel' => $this->route('changeRequests.cancel'),
                 'moveWords' => ShowTeachingCard::ASK_TO_MOVE,
@@ -110,47 +115,27 @@ final readonly class ShowPracticeCard
     }
 
     /**
-     * The confirm box of a press too early: a row's Check in, or Start class, sent again confirmed.
-     *
-     * @param  string  $press  Which press: `start`, or `checkIn.` and the person.
-     * @param  string  $words  The server's words, with the meeting's day and time.
-     * @return array{words: string, action: string, method: string, confirm: string, key: ?string}
-     */
-    private function early(string $press, string $words): array
-    {
-        if ($press === 'start') {
-            return ['words' => $words, 'action' => $this->route('start'), 'method' => 'put', 'confirm' => 'Start class', 'key' => null];
-        }
-
-        return ['words' => $words, 'action' => $this->person('checkIn', substr($press, strlen('checkIn.'))), 'method' => 'post', 'confirm' => 'Check in', 'key' => null];
-    }
-
-    /**
-     * What one row of the kit's roster is given, as the real card gives it: the marks, and each form's
-     * address under the practice class. Check ID leads to its form while it is needed; there is no photo.
+     * What one row of the kit's roster is given, as the real card gives it: the marks, Check in, Mark
+     * completed, since the class's one meeting has started and it grants a certification, and More, each
+     * address under the practice class; there is no photo.
      *
      * @param  RosterLine  $line  The person.
+     * @param  bool  $open  Whether attendance is not submitted yet.
      * @return array<string, mixed>
      */
-    private function row(RosterLine $line): array
+    private function row(RosterLine $line, bool $open): array
     {
         $id = $line->registrationId;
-        $checkIn = $this->person('checkIn', $id);
-        $checkedIn = $line->checkedInAt !== null;
 
         return [
             'line' => $line,
             'photo' => null,
-            'checkIn' => $checkIn,
-            'checkInChange' => $checkedIn ? $checkIn : null,
-            'noShow' => $this->person('noShow', $id),
-            'completion' => $this->person('completion', $id),
-            'completionForm' => null,
-            'earned' => $line->earned,
+            'checkIn' => $line->checkInId === null ? $this->person('checkIn', $id) : null,
             'key' => null,
-            'guestsChange' => $checkedIn && $line->guests > 0 ? $checkIn : null,
-            'identityCheck' => $line->identityChecked === false ? $this->person('identityCheck.show', $id) : null,
-            'orientationPhoto' => null,
+            'completion' => $open ? $this->person('completion', $id) : null,
+            'completionForm' => null,
+            'earned' => [],
+            'more' => $this->person('person', $id),
         ];
     }
 

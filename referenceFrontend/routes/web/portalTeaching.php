@@ -2,15 +2,16 @@
 
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
- * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
- * with its Undo, the form that names the certifications a person earned, Check ID and Photo, each a form of its own, a code scanned, Add a walk-in and
- * Close of its code (EVT-40), Start class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at.
+ * person teaches, a class's roster at one meeting, the photo of a person on it, a person's sheet that More
+ * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
+ * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), Start class, End class, and Submit
+ * attendance. Each mark and each press comes back to the roster at the meeting it was made at.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
- * The practice class (POR-21) is its card under `portal/teaching/practice`, with one route for each form
- * the real card sends and Start over; each changes the session alone, calls no operation, and comes back
- * to the practice card.
+ * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
+ * for each form the real card sends, the press that stands for a person signing the waiver, and Start over;
+ * each changes the session alone, calls no operation, and comes back to the practice card.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
  */
@@ -24,11 +25,9 @@ use App\Http\Controllers\Portal\Teaching\ClearCompleted;
 use App\Http\Controllers\Portal\Teaching\ClearNoShow;
 use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
 use App\Http\Controllers\Portal\Teaching\EndClass;
-use App\Http\Controllers\Portal\Teaching\IdentityCheckMarks;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeChangeRequests;
-use App\Http\Controllers\Portal\Teaching\Practice\PracticeIdentityCheck;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeMarks;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticePresses;
 use App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard;
@@ -38,8 +37,8 @@ use App\Http\Controllers\Portal\Teaching\ScanCode;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
-use App\Http\Controllers\Portal\Teaching\ShowIdentityCheck;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
+use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowTeaching;
@@ -66,6 +65,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
         $practicePerson = ['person' => PracticeClass::PERSON_PATTERN];
         Route::get('/', ShowPracticeCard::class)->name('.card');
         Route::delete('/', [PracticePresses::class, 'startOver'])->name('.startOver');
+        Route::get('/people/{person}', [PracticeMarks::class, 'sheet'])->where($practicePerson)->name('.person');
         Route::post('/people/{person}/checkIn', [PracticeMarks::class, 'checkIn'])->where($practicePerson)->name('.checkIn');
         Route::patch('/people/{person}/checkIn', [PracticeMarks::class, 'changeCheckIn'])->where($practicePerson)->name('.checkIn.change');
         Route::delete('/people/{person}/checkIn', [PracticeMarks::class, 'removeCheckIn'])->where($practicePerson)->name('.checkIn.remove');
@@ -73,8 +73,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
         Route::delete('/people/{person}/noShow', [PracticeMarks::class, 'clearNoShow'])->where($practicePerson)->name('.noShow.clear');
         Route::put('/people/{person}/completion', [PracticeMarks::class, 'markCompleted'])->where($practicePerson)->name('.completion');
         Route::delete('/people/{person}/completion', [PracticeMarks::class, 'clearCompleted'])->where($practicePerson)->name('.completion.clear');
-        Route::get('/people/{person}/identityCheck', [PracticeIdentityCheck::class, 'show'])->where($practicePerson)->name('.identityCheck.show');
-        Route::post('/people/{person}/identityCheck', [PracticeIdentityCheck::class, 'check'])->where($practicePerson)->name('.identityCheck');
+        Route::put('/people/{person}/waiver', [PracticeMarks::class, 'signWaiver'])->where($practicePerson)->name('.waiver');
         Route::post('/scan', [PracticePresses::class, 'scan'])->name('.scan');
         Route::post('/walkInCodes', [PracticePresses::class, 'makeWalkIn'])->name('.walkInCodes');
         Route::delete('/walkInCode', [PracticePresses::class, 'closeWalkIn'])->name('.walkInCode.close');
@@ -88,6 +87,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');
+    Route::get($person, ShowRosterPerson::class)->where($registration)->name('.person');
     Route::post($person.'/checkIn', CheckIn::class)->where($registration)->name('.checkIn');
     Route::patch($person.'/checkIns/{eventCheckInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');
     Route::delete($person.'/checkIns/{eventCheckInId}', RemoveCheckIn::class)->where($checkIn)->name('.checkIns.remove');
@@ -96,10 +96,6 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::get($person.'/completion', ShowMarkCompleted::class)->where($registration)->name('.completion.show');
     Route::put($person.'/completion', MarkCompleted::class)->where($registration)->name('.completion');
     Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
-    Route::get($person.'/identityCheck', [ShowIdentityCheck::class, 'check'])->where($registration)->name('.identityCheck.show');
-    Route::post($person.'/identityCheck', [IdentityCheckMarks::class, 'check'])->where($registration)->name('.identityCheck');
-    Route::get($person.'/orientationPhoto', [ShowIdentityCheck::class, 'photo'])->where($registration)->name('.orientationPhoto.show');
-    Route::put($person.'/orientationPhoto', [IdentityCheckMarks::class, 'photo'])->where($registration)->name('.orientationPhoto');
     Route::post('/{eventId}/meetings/{meetingId}/scan', ScanCode::class)->where($meeting)->name('.scan');
     Route::post('/{eventId}/meetings/{meetingId}/walkInCodes', AddWalkIn::class)->where($meeting)->name('.walkInCodes');
     Route::delete('/{eventId}/meetings/{meetingId}/walkInCode', CloseWalkInCode::class)->where($meeting)->name('.walkInCode.close');

@@ -14,7 +14,8 @@ use Illuminate\Http\Request;
  * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, how many
  * guests came, No-show and Mark completed, each with its Undo, Check ID and Photo, and Submit attendance. Each calls its one operation
  * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
- * ({@see ShowAttendance}), with a refusal in the server's words where there is one.
+ * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
+ * on the person's sheet goes back to the sheet ({@see ShowAttendancePerson}).
  */
 final readonly class AttendanceMarks
 {
@@ -51,7 +52,7 @@ final readonly class AttendanceMarks
      */
     public function changeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
     }
 
     /**
@@ -65,7 +66,7 @@ final readonly class AttendanceMarks
      */
     public function removeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->actions->removeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+        return $this->actions->removeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
     }
 
     /**
@@ -78,7 +79,7 @@ final readonly class AttendanceMarks
      */
     public function markNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->markNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId));
+        return $this->actions->markNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
     }
 
     /**
@@ -91,7 +92,7 @@ final readonly class AttendanceMarks
      */
     public function clearNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId));
+        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
     }
 
     /**
@@ -168,6 +169,18 @@ final readonly class AttendanceMarks
         $roster = $this->roster($eventId, $meetingId);
 
         return $this->actions->submit($request, $eventId, $roster, $roster, null);
+    }
+
+    /**
+     * The sheet of one person on the roster at the meeting.
+     *
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    private function sheet(string $eventId, string $meetingId, string $eventRegistrationId): string
+    {
+        return $this->urls->route('admin.events.attendance.person', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
     }
 
     /**

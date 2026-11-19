@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/noShow`: Undo a
- * no-show, on a class's roster (docs/design.md POR-12, EVT-9), and go back to the roster at that meeting.
+ * no-show, on a class's roster (docs/design.md POR-12, EVT-9), and go back to the roster at that meeting. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */
 final readonly class ClearNoShow
 {
@@ -34,7 +34,7 @@ final readonly class ClearNoShow
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->card($eventId, $meetingId));
+        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->card($eventId, $meetingId), $this->urls->route('portal.teaching.person', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]));
     }
 
     /**

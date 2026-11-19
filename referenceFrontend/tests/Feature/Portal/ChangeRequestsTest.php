@@ -153,7 +153,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $page = $this->get(self::card());
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['You asked to cancel this class.', 'The saw is out for repair.', 'Asked '.$this->now->subDays(2)->format('l j F'), 'Withdraw', 'No one is registered.']);
+        $page->assertSeeTextInOrder(['No one is registered.', 'You asked to cancel this class.', 'The saw is out for repair.', 'Asked '.$this->now->subDays(2)->format('l j F'), 'Withdraw']);
         $page->assertSee('action="'.self::card('/changeRequests/'.A::id(self::REQUEST_WORD)).'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertDontSee('data-testid="askToMove"', false)->assertDontSee('data-testid="askToCancel"', false);
     }

@@ -1,8 +1,11 @@
 // The practice class on the Teaching page (docs/design.md POR-21, POR-12), for a person who teaches: an
 // admin named instructor of an open night opens Teaching, where the practice class is the first row. At
-// 360 pixels its card passes the checks every page owes and shows every control at once, with no camera.
-// Submitting its attendance comes back to the list, which says so, and the browser then keeps that it was
-// done: the row moves to the foot of the list, dimmed, and stays a link, on that page and the next.
+// 360 pixels its card passes the checks every page owes, with no camera: the phone's first screen shows the
+// summary, Scan a code and the first names; Start class, a check-in, More with Late, Mark completed and
+// Submit are tried in order; the person without a waiver waits at the top and moves to Here once the press
+// that stands for signing is made. Submitting draws the card as submitted; the list then says so, and the
+// browser keeps that it was done: the row moves to the foot of the list, dimmed, and stays a link, on that
+// page and the next.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
@@ -34,7 +37,7 @@ async function signInTeaching(page, request) {
 test.describe('at 360 pixels', () => {
     test.use({ viewport: { width: NARROWEST, height: 740 } });
 
-    test('the practice card shows every control at once, with the banner and no camera', async ({ page, request }) => {
+    test('the practice card is laid out in the order an instructor works, and each step is tried in order', async ({ page, request }) => {
         await signInTeaching(page, request);
         await openPage(page, '/portal/teaching');
         await expect(page.getByTestId('practiceClass').first()).toBeVisible();
@@ -44,21 +47,47 @@ test.describe('at 360 pixels', () => {
         await openPage(page, '/portal/teaching/practice');
 
         await expect(page.getByTestId('practiceBanner')).toContainText('Practice class. These people are made up, and nothing here is saved, charged or sent.');
-        for (const control of ['startClass', 'scanPanelButton', 'addWalkIn', 'submitBox', 'askToMove', 'askToCancel']) {
-            await expect(page.getByTestId(control).first(), `${control} is shown`).toBeVisible();
+        const fold = page.viewportSize().height;
+        for (const part of ['classSummary', 'scanPanelButton']) {
+            const box = await page.getByTestId(part).boundingBox();
+            expect(box.y + box.height, `${part} is on the first screen`).toBeLessThanOrEqual(fold);
         }
-        for (const control of ['rosterRowCheckIn', 'rosterRowNoShow', 'rosterRowCompletion', 'rosterRowCheckId']) {
-            await expect(page.getByTestId(control).first(), `${control} is shown`).toBeVisible();
-        }
+        await expect(page.getByTestId('notHereYetGroup')).toBeVisible();
         await expect(page.locator('video')).toHaveCount(0);
+        await expect(page.getByText('ID', { exact: false })).toHaveCount(0);
 
-        await page.getByTestId('scanPanelButton').click();
-        await expect(page.getByTestId('scanPanelAnswer')).toContainText('Check in anyway?');
-        await page.getByTestId('scanEarly').click();
-        await expect(page.getByTestId('scanPanelAnswer')).toContainText('Scan the code again to check them in.');
+        await page.getByTestId('startClass').getByRole('button', { name: 'Start class' }).click();
+        await expect(page.getByTestId('teachingTimeWords')).toContainText('Started');
+
+        const sample = page.getByTestId('notHereYetGroup').getByTestId('rosterRow').filter({ hasText: 'Sample Person' });
+        await sample.getByRole('button', { name: 'Check in Sample Person' }).click();
+        await expect(page.getByTestId('done')).toHaveText('Sample Person is checked in.');
+        const here = page.getByTestId('hereGroup').getByTestId('rosterRow').filter({ hasText: 'Sample Person' });
+        await expect(here).toBeVisible();
+
+        await here.getByRole('link', { name: 'More for Sample Person' }).click();
+        await page.getByTestId('modalDialog').getByRole('button', { name: 'Late' }).click();
+        await expect(page.getByTestId('hereGroup').getByTestId('rosterRow').filter({ hasText: 'Sample Person' })).toContainText('Late');
+
+        await page.getByTestId('hereGroup').getByRole('button', { name: 'Mark completed for Sample Person' }).click();
+        await expect(page.getByTestId('summaryCompleted')).toHaveText('1 completed');
+
+        const unsigned = page.getByTestId('rosterRow').filter({ hasText: 'Person without a waiver' });
+        await unsigned.getByRole('button', { name: 'Check in Person without a waiver' }).click();
+        await expect(page.getByTestId('waitingGroup')).toContainText('Ask them to sign it on their phone.');
+        await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
+        await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();
+        await expect(page.getByTestId('waitingGroup')).toHaveCount(0);
+        await expect(page.getByTestId('hereGroup')).toContainText('Person without a waiver');
+
         await page.getByTestId('addWalkIn').click();
         await expect(page.locator('[data-testid="codePanelPlace"] svg')).toHaveCount(1);
         await checkNoSidewaysScroll(page);
+
+        await page.getByTestId('submitBox').locator('summary').click();
+        await page.getByTestId('modalDialog').getByRole('button', { name: 'Submit attendance and end class' }).click();
+        await expect(page.getByTestId('attendanceSubmitted')).toContainText('Attendance submitted');
+        await expect(page.getByTestId('scanPanelButton')).toHaveCount(0);
     });
 });
 
@@ -73,8 +102,9 @@ test('after practice attendance is submitted the row moves to the foot of the li
     await openPage(page, '/portal/teaching/practice');
     await page.getByTestId('submitBox').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Submit attendance and end class' }).click();
+    await expect(page.getByTestId('attendanceSubmitted')).toBeVisible();
 
-    await expect(page).toHaveURL(/\/portal\/teaching$/);
+    await openPage(page, '/portal/teaching');
     await expect(page.getByTestId('practiceDone')).toHaveText('Practice attendance submitted. Nothing was saved.');
     expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
     await expect(list.locator('> *').last()).toHaveAttribute('data-testid', 'practiceClass');

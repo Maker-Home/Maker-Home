@@ -13,10 +13,10 @@ use Illuminate\Contracts\View\View;
 /**
  * `GET /components/roster`: the roster's parts, in the member's layout, with sample words: the scan
  * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
- * three tones; the roster's row in each state, not checked in, with guests, with the waiver not
- * signed, checked in with its time, completed, with a photo, a no-show, late and left early, with
- * marks that can no longer be changed, arrived while the waiver is not signed, with the ID check needed
- * and done, and checked in with guests, none here, some and all. Under the samples, a
+ * three tones; the roster in its groups, its row in each state, not here yet, with guests, with the
+ * waiver not signed, with a photo, a no-show, waiting on the waiver, here with guests all or some, late,
+ * left early, with Mark completed and Completed, and with marks that can no longer be changed; and a
+ * person's sheet, which each row's More opens, taken from this page. Under the samples, a
  * live scan panel: the teaching card's own, with its script, whose form sends to an address of the kit
  * that answers as the card does to a code accepted, or to one too early (SendScanSample). So the parts can be seen at a phone's width and a desktop's, and
  * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
@@ -55,6 +55,7 @@ final readonly class ShowRosterParts
         return $this->views->make('kit.roster', [
             'arrived' => $this->samples->today()->modify('-25 minutes'),
             'send' => $this->urls->route('kit.roster.send', [], false),
+            'more' => $this->urls->route('kit.roster', [], false).'#sampleSheet',
             'photo' => self::PHOTO,
             'photoSize' => self::PHOTO_SIZE,
             'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),

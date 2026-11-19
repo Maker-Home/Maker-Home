@@ -117,7 +117,7 @@ final class TeachingScanTest extends PortalTestCase
         $already = self::checkInAnswer(['checkedInAt' => $this->now->setTime(11, 42)->format(C::MOMENT)]);
         $answers = [
             [201, self::checkInAnswer(), 'accepted', 'Accepted', 'Amy Arrived is checked in.'],
-            [201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false]), 'warning', 'Warning', 'Amy Arrived has arrived. Waiver not signed.'],
+            [201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false]), 'warning', 'Warning', 'Amy Arrived has arrived. They can\'t be checked in until they sign the waiver.'],
             [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => $already]], 'warning', 'Warning', 'Amy Arrived was already checked in at 11:42 AM.'],
             [409, A::refusal('alreadyCheckedIn', 'This person is checked in already.'), 'warning', 'Warning', 'This person is checked in already.'],
             [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]], 'refused', 'Not accepted', 'This person is not registered for this class. A seat is free.', true],

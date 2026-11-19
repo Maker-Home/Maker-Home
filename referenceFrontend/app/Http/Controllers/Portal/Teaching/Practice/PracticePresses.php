@@ -4,25 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Practice;
 
-use App\Services\Events\EarlyCheckIns;
 use App\Services\Portal\PracticeClass;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The presses of the practice class's card that are not a row's (docs/design.md POR-21, POR-12, EVT-9,
- * EVT-40, INS-2), each a form the real card sends, under `portal/teaching/practice`: Scan a code, and the
- * scan panel's Check in under an answer too early; Start class, and its confirm box; Add a walk-in, New
- * code and Close; Submit attendance and end class, which leads to the list once taken; and Start over.
+ * EVT-40, INS-2), each a form the real card sends, under `portal/teaching/practice`: Scan a code; Start
+ * class; Add a walk-in, New code and Close; Submit attendance and end class, after which the card is drawn
+ * as submitted; and Start over.
  * Each changes the practice class in the session and calls nothing; no code is read.
  */
 final readonly class PracticePresses
 {
     /**
      * @param  PracticeClass  $practice  The practice class.
-     * @param  UrlGenerator  $urls  The card's address and the list's.
+     * @param  UrlGenerator  $urls  The card's address.
      */
     public function __construct(
         private PracticeClass $practice,
@@ -30,31 +28,27 @@ final readonly class PracticePresses
     ) {}
 
     /**
-     * Scan a code: the next answer, or the confirmation of the meeting from the panel's Check in.
-     *
-     * @param  Request  $request  The form.
+     * Scan a code: the next answer.
      *
      * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
      */
-    public function scan(Request $request): RedirectResponse
+    public function scan(): RedirectResponse
     {
         $this->practice->ensureOffered();
-        $this->practice->scan(EarlyCheckIns::confirming($request));
+        $this->practice->scan();
 
         return $this->card();
     }
 
     /**
-     * Start class, or its confirm box.
-     *
-     * @param  Request  $request  The form.
+     * Start class.
      *
      * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
      */
-    public function start(Request $request): RedirectResponse
+    public function start(): RedirectResponse
     {
         $this->practice->ensureOffered();
-        $this->practice->start(EarlyCheckIns::confirming($request));
+        $this->practice->start();
 
         return $this->card();
     }
@@ -86,8 +80,7 @@ final readonly class PracticePresses
     }
 
     /**
-     * Submit attendance and end class: to the list once taken, and back to the card with the refusal at
-     * its top where it is not.
+     * Submit attendance and end class: back to the card, drawn as submitted.
      *
      * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
      */
@@ -95,7 +88,9 @@ final readonly class PracticePresses
     {
         $this->practice->ensureOffered();
 
-        return $this->practice->submit() ? new RedirectResponse($this->urls->route('portal.teaching'), 303) : $this->card();
+        $this->practice->submit();
+
+        return $this->card();
     }
 
     /**

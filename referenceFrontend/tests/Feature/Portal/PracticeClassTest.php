@@ -13,12 +13,13 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\RoutedApiTransport;
 
 /**
- * The practice class on the Teaching page (docs/design.md POR-21, POR-12, EVT-9, EVT-40, INS-2, CERT-15),
+ * The practice class on the Teaching page (docs/design.md POR-21, POR-12, EVT-9, EVT-40, INS-2, AGR-6),
  * with the client faked: its row on the list, first, for a person Teaching is offered to and for nobody
- * else; the card drawn by the real view with every control at once; each case of the real card reached
- * by its press, each changing the session alone; submitting, refused and then taken; Start over; and
- * every practice route sent with a transport that answers the page frame's own reads and fails on any
- * other call.
+ * else; the card drawn by the real view in the order an instructor works, with nothing of an ID check;
+ * Start class, Mark completed and Submit tried in order, and the card once submitted; each case of the
+ * real card reached by its press, the person's sheet and the waiting row among them, each changing the
+ * session alone; Start over; and every practice route sent with a transport that answers the page
+ * frame's own reads and fails on any other call.
  */
 final class PracticeClassTest extends PortalTestCase
 {
@@ -82,7 +83,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->assertStringNotContainsString('data-mh-practice', $html);
     }
 
-    public function test_the_card_is_drawn_by_the_real_view_with_every_control_at_once_and_no_camera(): void
+    public function test_the_card_is_drawn_by_the_real_view_in_the_order_an_instructor_works_with_no_camera_and_nothing_of_an_id_check(): void
     {
         $this->signInTeaching();
 
@@ -90,81 +91,66 @@ final class PracticeClassTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeTextInOrder(['Practice class', 'Practice class. These people are made up, and nothing here is saved, charged or sent.', 'Start over']);
-        foreach (['startClass', 'scanPanelButton', 'addWalkIn', 'submitBox', 'askToMove', 'askToCancel', 'rosterRowCheckIn', 'rosterRowNoShow', 'rosterRowCompletion', 'rosterRowCheckId'] as $control) {
+        $page->assertSeeTextInOrder(['Practice class. These people are made up, and nothing here is saved, charged or sent.', 'Start over', 'Practice class', '0', 'of 3 here', '3 guests', 'Start class', 'Scan a code', 'Add a walk-in', 'Not here yet (3)', 'Person with guests', 'with 3 guests', 'Person without a waiver', 'Waiver not signed', 'Sample Person', 'Submit attendance and end class', 'Ask to move', 'Ask to cancel']);
+        foreach (['startClass', 'scanPanelButton', 'addWalkIn', 'submitBox', 'askToMove', 'askToCancel', 'rosterRowCheckIn', 'rosterRowMore'] as $control) {
             $this->assertStringContainsString('data-testid="'.$control.'"', $html, $control.' is drawn.');
         }
-        $page->assertSeeTextInOrder(['Person with guests', '3 guests', 'Person without a waiver', 'Waiver not signed', 'Person without an ID check', 'ID not checked', 'Sample Person']);
-        $page->assertDontSeeText('Walk-in Person');
+        $page->assertDontSeeText('Walk-in Person')->assertDontSeeText('ID')->assertDontSeeText('Mark completed');
         $this->assertStringContainsString('<button type="submit" form="scanForm" class="btn btn-primary w-100 mh-scan__button" data-testid="scanPanelButton">', $html);
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/scan" id="scanForm"', $html);
-        $this->assertStringNotContainsString('<video', $html);
-        $this->assertStringNotContainsString('data-mh-scan', $html);
-        $this->assertStringNotContainsString('id="scanNoCamera"', $html);
-        $this->assertStringNotContainsString('scan.js', $html);
-        $this->assertStringNotContainsString('camera.js', $html);
-        $this->assertStringNotContainsString('rosterRowOrientationPhoto', $html, 'There is no photo.');
-        $page->assertSeeText('Submit attendance and end class');
-        $page->assertSeeText('0 checked in, 0 completed, 4 did not come.');
-        $page->assertSeeTextInOrder(['When', 'Registered', '4, and 3 guests']);
+        foreach (['<video', 'data-mh-scan', 'id="scanNoCamera"', 'scan.js', 'camera.js', 'identityCheck'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
+        $page->assertSeeText('0 checked in, 0 completed, 3 did not come.');
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/sample/checkIn"', $html);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/sample" data-mh-modal data-testid="rosterRowMore"', $html);
+        $this->get(self::CARD.'/people/noIdCheck/identityCheck')->assertNotFound();
     }
 
-    public function test_too_early_by_a_button_asks_once_and_once_confirmed_nothing_asks_again_until_start_over(): void
+    public function test_start_class_mark_completed_and_submit_are_tried_in_order_and_the_card_is_then_drawn_as_submitted(): void
     {
         $this->signInTeaching();
         $this->get(self::CARD)->assertOk();
-        $early = 'This class starts '.$this->now->format('l, F j').' at 2:00 pm.';
 
         $this->put(self::CARD.'/start')->assertRedirect(self::CARD);
-        $html = (string) $this->get(self::CARD)->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="earlyCheckIn"', $html);
-        $this->assertStringContainsString(e($early.' Start it anyway?'), $html);
-        $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/start"', $html);
-        $this->assertStringContainsString('data-testid="startClass"', $html, 'Not started yet.');
-
-        $this->put(self::CARD.'/start', ['allowEarly' => '1'])->assertRedirect(self::CARD);
-        $page = $this->get(self::CARD)->assertOk();
-        $page->assertSeeText('Started 12:00 pm');
-        $this->assertStringNotContainsString('data-testid="startClass"', (string) $page->getContent());
-        $this->assertStringNotContainsString('data-testid="earlyCheckIn"', (string) $page->getContent());
+        $page = $this->get(self::CARD);
+        $page->assertSeeText('Started '.$this->now->format('g:i a'))->assertDontSee('data-testid="startClass"', false);
 
         $this->post(self::CARD.'/people/sample/checkIn')->assertRedirect(self::CARD);
-        $this->assertStringNotContainsString('data-testid="earlyCheckIn"', (string) $this->get(self::CARD)->getContent(), 'Confirmed once.');
+        $page = $this->get(self::CARD);
+        $page->assertSeeTextInOrder(['Sample Person is checked in.', '1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Sample Person', 'Mark completed']);
+        $this->assertStringNotContainsString('Mark completed', substr((string) $page->getContent(), 0, (int) strpos((string) $page->getContent(), 'data-testid="hereGroup"')), 'Only a person here is marked completed.');
 
-        $this->delete(self::CARD)->assertRedirect(self::CARD);
-        $this->post(self::CARD.'/people/guests/checkIn')->assertRedirect(self::CARD);
-        $html = (string) $this->get(self::CARD)->getContent();
-        $this->assertStringContainsString(e($early.' Check in anyway?'), $html);
-        $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/guests/checkIn"', $html);
-        $this->assertStringContainsString('data-testid="startClass"', $html, 'Start over forgot the start.');
-    }
+        $this->put(self::CARD.'/people/sample/completion')->assertRedirect(self::CARD);
+        $row = $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Sample Person');
+        $this->assertStringContainsString('aria-pressed="true"', $row);
+        $this->assertStringContainsString('Completed', $row);
 
-    public function test_too_early_by_a_scan_is_said_in_the_panel_and_its_check_in_confirms_the_meeting(): void
-    {
-        $this->signInTeaching();
+        $this->post(self::CARD.'/attendanceSubmission')->assertRedirect(self::CARD);
+        $page = $this->get(self::CARD);
+        $html = (string) $page->getContent();
+        $page->assertSeeTextInOrder(['Attendance submitted', '1 checked in, 1 completed, 2 did not come.', 'Started', 'Ended', 'Here (1)', 'Sample Person', 'Completed', 'Did not come (2)', 'Person with guests', 'Person without a waiver']);
+        $this->assertStringContainsString('data-testid="practiceStartOver"', $html);
+        foreach (['scanPanelButton', 'addWalkIn', 'submitBox', 'rosterRowMore', 'rosterRowCheckIn', 'askToMove'] as $gone) {
+            $this->assertStringNotContainsString('data-testid="'.$gone.'"', $html, $gone.' is gone once submitted.');
+        }
 
-        $this->post(self::CARD.'/scan', ['credential' => ''])->assertRedirect(self::CARD);
-        $html = (string) $this->get(self::CARD)->getContent();
-        $this->assertStringContainsString(e('This class starts '.$this->now->format('l, F j').' at 2:00 pm. Check in anyway?'), $html);
-        $this->assertStringContainsString('form="scanEarly" class="btn btn-primary" data-testid="scanEarly">Check in</button>', $html);
-
-        $this->post(self::CARD.'/scan', ['allowEarly' => '1'])->assertRedirect(self::CARD);
-        $this->get(self::CARD)->assertSeeText('Scan the code again to check them in.');
-
-        $this->post(self::CARD.'/scan')->assertRedirect(self::CARD);
-        $this->get(self::CARD)->assertSeeText('Sample Person is checked in.');
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $list = (string) $this->get('/portal/teaching')->assertOk()->getContent();
+        $this->assertStringContainsString('<div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>Practice attendance submitted. Nothing was saved.</div>', $list);
+        $this->assertStringNotContainsString('data-mh-practice-done', (string) $this->get('/portal/teaching')->getContent(), 'Said once.');
+        $this->get(self::CARD)->assertSeeText('Not here yet (3)');
     }
 
     public function test_the_scans_answer_in_order_and_then_round_again(): void
     {
         $this->signInTeaching();
-        $this->confirmEarly();
+        $this->get(self::CARD)->assertOk();
         $tomorrow = $this->now->modify('+1 day')->format('l, F j');
         $answers = [
             ['Sample Person is checked in.', 'accepted'],
             ['Sample Person was already checked in at 12:00 PM.', 'warning'],
-            ['Person without a waiver has arrived. Waiver not signed.', 'warning'],
+            ['Person without a waiver has arrived. They can\'t be checked in until they sign the waiver.', 'warning'],
             ['This pass is for another class, Sample Class, on '.$tomorrow.'.', 'refused'],
             ['That registration was canceled.', 'refused'],
             ['This person is not registered for this class.', 'refused'],
@@ -178,78 +164,72 @@ final class PracticeClassTest extends PortalTestCase
             $this->assertMatchesRegularExpression('#mh-scan__answer--'.$tone.'" role="status" data-testid="scanPanelAnswer">.*?'.preg_quote(e($words), '#').'#s', $html, 'Answer '.($at + 1).'.');
             $this->assertSame($at === 5, str_contains($html, 'data-testid="scanWalkIn"'), 'Add a walk-in only under not registered.');
             if ($at === 0) {
-                $this->assertStringContainsString('Checked in <time', $this->rowOf($html, 'Sample Person'));
+                $this->assertStringContainsString('<time', $this->rowOf($html, 'Sample Person'));
             }
             if ($at === 2) {
-                $this->assertStringContainsString('Arrived, waiver not signed', $this->rowOf($html, 'Person without a waiver'));
+                $this->assertStringContainsString('Waiting on the waiver', $this->rowOf($html, 'Person without a waiver'));
             }
         }
     }
 
-    public function test_each_mark_of_a_row_and_its_undo_changes_the_row(): void
+    public function test_the_person_without_a_waiver_waits_at_the_top_and_once_they_sign_moves_to_here(): void
     {
         $this->signInTeaching();
-        $this->confirmEarly();
+        $this->get(self::CARD)->assertOk();
+
+        $this->post(self::CARD.'/people/noWaiver/checkIn')->assertRedirect(self::CARD);
+        $page = $this->get(self::CARD);
+        $page->assertSeeTextInOrder(['Person without a waiver has arrived. They can\'t be checked in until they sign the waiver.', '1 waiting on the waiver', 'Waiting on the waiver (1)', 'Person without a waiver', 'Ask them to sign it on their phone.', 'Not here yet (2)']);
+        $this->assertStringNotContainsString('<form', $this->rowOf((string) $page->getContent(), 'Person without a waiver'), 'Nothing to press but More.');
+
+        $sheet = $this->get(self::CARD.'/people/noWaiver')->assertOk();
+        $sheet->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Person without a waiver', 'Waiting on the waiver.', 'Undo', 'They signed it', 'Close']);
+        $this->put(self::CARD.'/people/noWaiver/waiver', ['fromSheet' => '1'])->assertRedirect(self::CARD);
+
+        $page = $this->get(self::CARD);
+        $page->assertSeeTextInOrder(['1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Person without a waiver'])->assertDontSeeText('Waiting on the waiver');
+        $this->assertStringContainsString('<time', $this->rowOf((string) $page->getContent(), 'Person without a waiver'));
+        $this->assertStringNotContainsString('They signed it', (string) $this->get(self::CARD.'/people/sample')->getContent(), 'Only the waiting row stands for signing.');
+    }
+
+    public function test_more_marks_late_and_lowers_the_guests_in_two_presses_each_and_each_undo_changes_the_row(): void
+    {
+        $this->signInTeaching();
         $guests = self::CARD.'/people/guests';
+        $this->get(self::CARD)->assertOk();
 
         $this->post($guests.'/checkIn')->assertRedirect(self::CARD);
         $row = $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests');
-        $this->assertStringContainsString('Checked in <time', $row);
-        $this->assertStringContainsString('Guests here: 3 of 3', $row);
+        $this->assertStringContainsString('3 guests here', $row);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/guests" data-mh-modal', $row);
 
-        $this->patch($guests.'/checkIn', ['guestsPresent' => '2'])->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Guests here: 2 of 3', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
-        $this->patch($guests.'/checkIn', ['guestsPresent' => '3'])->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Guests here: 3 of 3', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
+        $sheet = $this->get($guests)->assertOk();
+        $sheet->assertSeeTextInOrder(['Person with guests', 'Checked in', 'Guests here: 3 of 3', 'Fewer', 'Late', 'Left early', 'Undo check-in']);
+        $this->patch($guests.'/checkIn', ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->assertStringContainsString('2 of 3 guests here', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
 
-        $this->patch($guests.'/checkIn', ['late' => '1'])->assertRedirect(self::CARD);
-        $this->patch($guests.'/checkIn', ['leftEarly' => '1'])->assertRedirect(self::CARD);
-        $row = $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests');
-        $this->assertSame(2, substr_count($row, 'aria-pressed="true"'), 'Late and Left early are set.');
+        $this->get($guests)->assertOk()->assertSee('name="late" value="1"', false);
+        $this->patch($guests.'/checkIn', ['late' => '1', 'fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->assertStringContainsString('<span class="mh-roster__mark">Late</span>', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
+        $this->get($guests)->assertOk()->assertSee('aria-pressed="true"', false)->assertSee('name="late" value="0"', false);
 
-        $this->put($guests.'/completion')->assertRedirect(self::CARD);
-        $page = $this->get(self::CARD);
-        $row = $this->rowOf((string) $page->getContent(), 'Person with guests');
-        $this->assertStringContainsString('Completed', $row);
-        $this->assertStringContainsString('data-testid="rosterRowEarned">Practice certification</span>', $row);
-        $page->assertSeeText('1 checked in, 1 completed, 3 did not come.');
-        $this->delete($guests.'/completion')->assertRedirect(self::CARD);
-        $this->assertStringNotContainsString('Completed', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
+        $this->delete($guests.'/checkIn', ['fromSheet' => '1'])->assertRedirect(self::CARD);
+        $html = (string) $this->get(self::CARD)->getContent();
+        $this->assertStringContainsString('Check in', $this->rowOf($html, 'Person with guests'));
 
-        $this->delete($guests.'/checkIn')->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Not checked in', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
-
-        $this->put($guests.'/noShow')->assertRedirect(self::CARD);
+        $this->get($guests)->assertOk()->assertSeeTextInOrder(['Not here yet.', 'No-show']);
+        $this->put($guests.'/noShow', ['fromSheet' => '1'])->assertRedirect(self::CARD);
         $this->assertStringContainsString('No-show', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
-        $this->delete($guests.'/noShow')->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Not checked in', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
-
-        $this->post(self::CARD.'/people/noWaiver/checkIn')->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Arrived, waiver not signed', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person without a waiver'));
-    }
-
-    public function test_check_id_is_the_real_form_with_the_document_type_and_no_photo_then_the_row_says_id_checked(): void
-    {
-        $this->signInTeaching();
-        $form = self::CARD.'/people/noIdCheck/identityCheck';
-
-        $page = $this->get($form);
-
-        $page->assertOk()->assertSeeTextInOrder(['Check ID', 'Person without an ID check', 'Document type', 'Driving license', 'ID card', 'Passport']);
-        $this->assertStringNotContainsString('identityCheckCamera', (string) $page->getContent());
-        $this->get(self::CARD.'/people/sample/identityCheck')->assertNotFound();
-
-        $this->post($form, ['documentType' => 'passport'])->assertRedirect(self::CARD);
-        $row = $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person without an ID check');
-        $this->assertStringContainsString('ID checked', $row);
-        $this->assertStringNotContainsString('rosterRowCheckId', $row);
-        $this->assertStringNotContainsString('rosterRowOrientationPhoto', $row);
+        $this->get($guests)->assertOk()->assertSeeText('Undo no-show');
+        $this->delete($guests.'/noShow', ['fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->assertStringNotContainsString('No-show', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
+        $this->get(self::CARD.'/people/nobody')->assertNotFound();
     }
 
     public function test_the_walk_in_opens_a_practice_code_and_each_other_press_moves_it_on_and_a_second_code_runs_out(): void
     {
         $this->signInTeaching();
-        $this->confirmEarly();
+        $this->get(self::CARD)->assertOk();
 
         $this->post(self::CARD.'/walkInCodes')->assertRedirect(self::CARD);
         $html = (string) $this->get(self::CARD)->getContent();
@@ -257,12 +237,15 @@ final class PracticeClassTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-walk-in-live="false"', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertStringContainsString('data-testid="codePanelNewCode">New code</button>', $html);
+        $this->assertStringNotContainsString('data-testid="addWalkIn"', $html, 'The open code stands in Add a walk-in\'s place.');
 
         $this->post(self::CARD.'/walkInCodes')->assertRedirect(self::CARD);
         $this->assertStringContainsString('data-mh-walk-in-code="Practice code"', (string) $this->get(self::CARD)->getContent(), 'New code is open.');
 
         $this->delete(self::CARD.'/walkInCode')->assertRedirect(self::CARD);
-        $this->assertStringNotContainsString('data-testid="codePanel"', (string) $this->get(self::CARD)->getContent(), 'Closed.');
+        $html = (string) $this->get(self::CARD)->getContent();
+        $this->assertStringNotContainsString('data-testid="codePanel"', $html, 'Closed.');
+        $this->assertStringContainsString('data-testid="addWalkIn"', $html);
 
         $this->post(self::CARD.'/walkInCodes');
         $this->put(self::CARD.'/people/sample/noShow');
@@ -274,53 +257,30 @@ final class PracticeClassTest extends PortalTestCase
         $this->delete(self::CARD.'/people/sample/noShow');
         $page = $this->get(self::CARD);
         $page->assertSeeText('Walk-in Person is on the roster. Check them in.');
-        $this->assertStringContainsString('Not checked in', $this->rowOf((string) $page->getContent(), 'Walk-in Person'));
+        $this->assertStringContainsString('Check in', $this->rowOf((string) $page->getContent(), 'Walk-in Person'));
         $this->assertStringNotContainsString('data-testid="walkInPaying"', (string) $page->getContent());
 
         $this->post(self::CARD.'/walkInCodes');
         $this->post(self::CARD.'/people/walkIn/checkIn');
         $page = $this->get(self::CARD);
         $page->assertSeeText('The code ran out. Nobody used it.');
-        $this->assertStringContainsString('Checked in <time', $this->rowOf((string) $page->getContent(), 'Walk-in Person'));
-    }
-
-    public function test_submit_is_refused_while_a_person_marked_completed_has_no_id_check_then_taken_and_the_state_is_cleared(): void
-    {
-        $this->signInTeaching();
-        $this->confirmEarly();
-        $this->post(self::CARD.'/people/noIdCheck/checkIn');
-        $this->put(self::CARD.'/people/noIdCheck/completion');
-
-        $this->post(self::CARD.'/attendanceSubmission')->assertRedirect(self::CARD);
-        $html = (string) $this->get(self::CARD)->getContent();
-        $this->assertStringContainsString('data-code="identityCheckNeeded"', $html);
-        $this->assertStringContainsString('A person marked as completed has no ID check on record. Record their ID check, or clear the mark, before submitting attendance.', $html);
-        $this->assertLessThan(strpos($html, 'id="cardFacts"'), strpos($html, 'data-code="identityCheckNeeded"'), 'At the top.');
-
-        $this->post(self::CARD.'/people/noIdCheck/identityCheck', ['documentType' => 'idCard']);
-        $this->post(self::CARD.'/attendanceSubmission')->assertRedirect('http://localhost/portal/teaching');
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();
-        $this->assertStringContainsString('<div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>Practice attendance submitted. Nothing was saved.</div>', $html);
-        $this->assertStringNotContainsString('data-mh-practice-done', (string) $this->get('/portal/teaching')->getContent(), 'Said once.');
-
-        $this->assertStringContainsString('Not checked in', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person without an ID check'), 'The state is cleared.');
+        $this->assertStringContainsString('<time', $this->rowOf((string) $page->getContent(), 'Walk-in Person'));
     }
 
     public function test_start_over_forgets_every_press(): void
     {
         $this->signInTeaching();
-        $this->confirmEarly();
+        $this->get(self::CARD)->assertOk();
         $this->post(self::CARD.'/people/sample/checkIn');
         $this->post(self::CARD.'/walkInCodes');
+        $this->post(self::CARD.'/attendanceSubmission');
 
         $this->delete(self::CARD)->assertRedirect(self::CARD);
 
         $html = (string) $this->get(self::CARD)->getContent();
-        $this->assertStringContainsString('Not checked in', $this->rowOf($html, 'Sample Person'));
+        $this->assertStringContainsString('Check in', $this->rowOf($html, 'Sample Person'));
         $this->assertStringNotContainsString('data-testid="codePanel"', $html);
-        $this->post(self::CARD.'/scan');
-        $this->get(self::CARD)->assertSeeText('Check in anyway?');
+        $this->assertStringNotContainsString('Attendance submitted', $html);
     }
 
     public function test_a_request_to_move_is_the_real_form_and_once_sent_waits_with_its_reason_and_withdraw(): void
@@ -357,9 +317,9 @@ final class PracticeClassTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $person = self::CARD.'/people/sample';
         $sent = [
-            ['GET', self::CARD], ['PUT', self::CARD.'/start'], ['PUT', self::CARD.'/start', ['allowEarly' => '1']], ['POST', self::CARD.'/scan'], ['POST', self::CARD.'/scan', ['allowEarly' => '1']],
+            ['GET', self::CARD], ['PUT', self::CARD.'/start'], ['POST', self::CARD.'/scan'], ['GET', $person],
             ['POST', $person.'/checkIn'], ['PATCH', $person.'/checkIn', ['late' => '1']], ['DELETE', $person.'/checkIn'], ['PUT', $person.'/noShow'], ['DELETE', $person.'/noShow'],
-            ['PUT', $person.'/completion'], ['DELETE', $person.'/completion'], ['GET', self::CARD.'/people/noIdCheck/identityCheck'], ['POST', self::CARD.'/people/noIdCheck/identityCheck', ['documentType' => 'passport']],
+            ['PUT', $person.'/completion'], ['DELETE', $person.'/completion'], ['POST', self::CARD.'/people/noWaiver/checkIn'], ['PUT', self::CARD.'/people/noWaiver/waiver'],
             ['POST', self::CARD.'/walkInCodes'], ['DELETE', self::CARD.'/walkInCode'], ['GET', self::CARD.'/changeRequests/move'], ['GET', self::CARD.'/changeRequests/cancel'],
             ['POST', self::CARD.'/changeRequests', ['type' => 'cancel', 'reason' => 'Unwell.']], ['DELETE', self::CARD.'/changeRequests'], ['POST', self::CARD.'/attendanceSubmission'], ['DELETE', self::CARD],
         ];
@@ -385,16 +345,6 @@ final class PracticeClassTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-    }
-
-    /**
-     * Open the card, and confirm the meeting early by the scan panel's Check in.
-     */
-    private function confirmEarly(): void
-    {
-        $this->get(self::CARD)->assertOk();
-        $this->post(self::CARD.'/scan', ['allowEarly' => '1'])->assertRedirect(self::CARD);
-        $this->get(self::CARD)->assertOk();
     }
 
     /**

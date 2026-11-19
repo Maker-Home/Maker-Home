@@ -2,12 +2,13 @@
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
     words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, open
     under an answer in each of its three tones, and with its button sending a form of the page to $send; the code panel (<x-code-panel>) in each of its four
-    states, open with a stand-in for the code, its buttons sending the page's own forms to $send; then the roster (<x-roster>) with a row in each state,
-    with a photo, marked a no-show, late or left early, with marks that can no longer be changed, and
-    arrived while the waiver is not signed, with the ID check needed and done, and checked in with
-    guests, none of them here, some, and all.
-    The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which
-    keeps nothing and comes back here.
+    states, open with a stand-in for the code, its buttons sending the page's own forms to $send; then the
+    roster (<x-roster>) in its groups with a row in each state: not here yet, with guests, with the waiver
+    not signed, with a photo, a no-show, waiting on the waiver, here with guests all or some, late, with
+    Mark completed and Completed, and with marks that can no longer be changed; and a person's sheet
+    (<x-roster.sheet>), which each row's More ($more) opens in the modal, taken from this page.
+    The panel's button opens nothing and nothing reads a code. Each row's and the sheet's forms send to
+    $send, which keeps nothing and comes back here.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
     and height, $components the component page in the member's layout.
 
@@ -100,27 +101,37 @@
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">
         <h2 class="mh-kit-part__title" id="rosterPartsTitle">The roster</h2>
         <p class="mh-kit-part__line">Each button is a form of its own and works with script off. Nothing here is kept.</p>
-        <x-roster label="Registered for the sample class" testid="sampleRoster">
-            <x-roster.row name="Sample Person" :check-in="$send" :completion="$send" key="sampleKeyOne" testid="sampleRowWaiting" />
-            <x-roster.row name="Another Person" :guests="2" :check-in="$send" :completion="$send" key="sampleKeyTwo" testid="sampleRowGuests" />
-            <x-roster.row name="A Third Person" :waiver-signed="false" :check-in="$send" :completion="$send" key="sampleKeyThree" testid="sampleRowWaiver" />
-            <x-roster.row name="A Fourth Person" :guests="1" :checked-in-at="$arrived" :check-in="$send" :completion="$send" testid="sampleRowCheckedIn" />
-            <x-roster.row name="A Fifth Person" :checked-in-at="$arrived" :completed="true" :check-in="$send" :completion="$send" testid="sampleRowCompleted" />
-            <x-roster.row name="A Sixth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :guests="1" :check-in="$send" :completion="$send" key="sampleKeySix" testid="sampleRowPhoto" />
-            <x-roster.row name="A Seventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedDone" />
-            <x-roster.row name="An Eighth Person" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedAbsent" />
-            <x-roster.row name="A Ninth Person" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" key="sampleKeyNine" testid="sampleRowOffersNoShow" />
-            <x-roster.row name="A Tenth Person" :no-show="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" key="sampleKeyTen" testid="sampleRowNoShow" />
-            <x-roster.row name="An Eleventh Person" :checked-in-at="$arrived" :late="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowLate" />
-            <x-roster.row name="A Twelfth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowLateLeftEarly" />
-            <x-roster.row name="A Thirteenth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedMarks" />
-            <x-roster.row name="A Fourteenth Person" :no-show="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedNoShow" />
-            <x-roster.row name="A Fifteenth Person" :waiver-signed="false" :arrived="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowArrived" />
-            <x-roster.row name="A Sixteenth Person" :identity-checked="false" :identity-check="$send" :check-in="$send" :completion="$send" key="sampleKeySixteen" testid="sampleRowIdNotChecked" />
-            <x-roster.row name="A Seventeenth Person" :identity-checked="true" :orientation-photo="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" testid="sampleRowIdChecked" />
-            <x-roster.row name="An Eighteenth Person" :guests="2" :guests-present="0" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsNone" />
-            <x-roster.row name="A Nineteenth Person" :guests="2" :guests-present="1" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsSome" />
-            <x-roster.row name="A Twentieth Person" :guests="2" :guests-present="2" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsAll" />
+        <x-roster heading="Waiting on the waiver" :count="1" testid="sampleWaitingGroup">
+            <x-roster.row name="A Third Person" :waiver-signed="false" :arrived="true" :more="$more" testid="sampleRowArrived" />
         </x-roster>
+        <x-roster heading="Not here yet" :count="5" testid="sampleRoster">
+            <x-roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />
+            <x-roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests" />
+            <x-roster.row name="A Fourth Person" :waiver-signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowWaiver" />
+            <x-roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
+            <x-roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
+        </x-roster>
+        <x-roster heading="Here" :count="5" testid="sampleHereGroup">
+            <x-roster.row name="A Seventh Person" :guests="3" :guests-present="3" :checked-in-at="$arrived" :more="$more" testid="sampleRowCheckedIn" />
+            <x-roster.row name="An Eighth Person" :guests="2" :guests-present="1" :checked-in-at="$arrived" :late="true" :more="$more" testid="sampleRowGuestsSome" />
+            <x-roster.row name="A Ninth Person" :checked-in-at="$arrived" :completion="$send" :more="$more" testid="sampleRowMarkCompleted" />
+            <x-roster.row name="A Tenth Person" :checked-in-at="$arrived" :left-early="true" :completed="true" :completion="$send" :more="$more" testid="sampleRowCompleted" />
+            <x-roster.row name="An Eleventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" testid="sampleRowLockedDone" />
+        </x-roster>
+        <x-roster heading="Did not come" :count="1" testid="sampleLockedGroup">
+            <x-roster.row name="A Twelfth Person" :no-show="true" :editable="false" testid="sampleRowLockedNoShow" />
+        </x-roster>
+        <div class="mh-kit-samples">
+            <div class="mh-kit-sample" id="sampleSheet">
+                <h3 class="mh-kit-sample__title">A person's sheet, which More opens</h3>
+                <x-roster.sheet name="An Eighth Person" line="Checked in 9:52. Late." :back="$components" testid="sampleSheet" :level="4"
+                                :guests="['present' => 1, 'of' => 2, 'action' => $send]"
+                                :acts="[
+                                    ['words' => 'Late', 'action' => $send, 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
+                                    ['words' => 'Left early', 'action' => $send, 'method' => 'PATCH', 'fields' => ['leftEarly' => '1'], 'testid' => 'LeftEarly', 'pressed' => false],
+                                    ['words' => 'Undo check-in', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'],
+                                ]" />
+            </div>
+        </div>
     </section>
 </x-layouts.portal>

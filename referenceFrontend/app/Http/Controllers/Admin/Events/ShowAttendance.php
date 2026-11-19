@@ -37,8 +37,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * too: its title, with the way back to its page, then
  * When, Where, Registered and Checked in. For an event of several meetings, the meetings as a choice by
  * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
- * ({@see RosterReader}), each person a row of the kit with every mark and its Undo, each a form that posts
- * to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. A refusal of one is
+ * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
+ * they are here, and More, the person's sheet ({@see ShowAttendancePerson}) with No-show, Late, Left
+ * early, the guests, each Undo, and Check ID and Photo for an event with an ID check step; each a form that
+ * posts to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. A refusal of one is
  * shown at the top, in the server's words; a check-in answered as too early opens the kit's confirm box
  * with the server's words and one button that sends it again confirmed ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that counts
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
@@ -120,7 +122,6 @@ final readonly class ShowAttendance
             'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable,
-            'camera' => $editable && $event->asksIdentityCheck === true,
             'submitted' => $submitted,
             'submit' => $mayTake && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
@@ -186,12 +187,10 @@ final readonly class ShowAttendance
     }
 
     /**
-     * What one row of the kit's roster is given: the person's marks and the address of each form. Where
-     * the course grants more than one certification, Mark completed opens the form that names which were
-     * earned, and a row marked completed names those earned where they are fewer than it grants. A row
-     * checked in with guests changes how many came while attendance is not submitted, and a row of a class
-     * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
-     * person with no orientation photo, or for any where the admin may replace an orientation photo.
+     * What one row of the kit's roster is given: the person's marks, Check in with its key, Mark completed,
+     * and More. Where the course grants more than one certification, Mark completed opens the form that
+     * names which were earned, and a row marked completed names those earned where they are fewer than it
+     * grants.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The event.
@@ -203,21 +202,16 @@ final readonly class ShowAttendance
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
-        $checkIn = $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]);
 
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('admin.events.attendance.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $checkIn ?? $this->urls->route('admin.events.attendance.checkIn', $at),
-            'checkInChange' => $line->checkedInAt !== null ? $checkIn : null,
-            'noShow' => $this->urls->route('admin.events.attendance.noShow', $at),
+            'checkIn' => $line->checkInId === null ? $this->urls->route('admin.events.attendance.checkIn', $at) : null,
             'completion' => $this->urls->route('admin.events.attendance.completion', $at),
             'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('admin.events.attendance.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
-            'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
-            'identityCheck' => $line->identityChecked === false ? $this->urls->route('admin.events.attendance.identityCheck.show', $at) : null,
-            'orientationPhoto' => $line->identityChecked === true && (! $line->hasOrientationPhoto || $this->person->holds(PermissionKey::MembersOrientationPhotoSet)) ? $this->urls->route('admin.events.attendance.orientationPhoto.show', $at) : null,
+            'more' => $this->urls->route('admin.events.attendance.person', $at),
         ];
     }
 

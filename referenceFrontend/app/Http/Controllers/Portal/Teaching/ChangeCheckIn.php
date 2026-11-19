@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/checkIns/{eventCheckInId}`:
- * Late or Left early, on a class's roster (docs/design.md POR-12, EVT-9): sets or clears the one mark the
- * form sends, and goes back to the roster at that meeting.
+ * Late, Left early or how many guests came, on a class's roster (docs/design.md POR-12, EVT-9): sets or clears the one mark the
+ * form sends, and goes back to the roster at that meeting. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */
 final readonly class ChangeCheckIn
 {
@@ -36,7 +36,7 @@ final readonly class ChangeCheckIn
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->card($eventId, $meetingId));
+        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->card($eventId, $meetingId), $this->urls->route('portal.teaching.person', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]));
     }
 
     /**

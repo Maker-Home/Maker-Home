@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Refusal;
+use App\Services\Events\RosterSheet;
+use App\Services\Portal\PortalAnswers;
+use App\Support\Events\RosterLine;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `GET /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}`: one person's
+ * sheet on a class's roster (docs/design.md POR-12, EVT-9), which More on their row opens: No-show and its
+ * Undo, Late, Left early, how many guests came and Undo check-in, each a form to the route the row's marks
+ * always had, which comes back to the roster at the meeting ({@see RosterSheet}). The class is read as the
+ * roster reads it (`readEvent`), and where the person may not take its attendance, or it is submitted and
+ * no guest may change, the sheet shows the marks with no act.
+ */
+final readonly class ShowRosterPerson
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RosterSheet  $sheet  The sheet.
+     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  UrlGenerator  $urls  The roster's routes.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RosterSheet $sheet,
+        private PortalAnswers $answers,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $eventId  The class.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     *
+     * @throws NotFoundHttpException For a meeting the class does not have, or a registration that is not a confirmed one of it.
+     */
+    public function __invoke(string $eventId, string $meetingId, string $eventRegistrationId): Response
+    {
+        $event = $this->api->readEvent($eventId);
+        if ($event instanceof Refusal) {
+            return $this->answers->refusedPage($event, 'readEvent', RosterSheet::TITLE);
+        }
+        $meetingIds = array_map(static fn (CalendarMeeting $meeting): string => $meeting->id, $event->meetings);
+        if (! in_array($meetingId, $meetingIds, true)) {
+            throw new NotFoundHttpException('The class has no such meeting.');
+        }
+        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+        $open = $event->attendanceSubmittedAt === null;
+
+        return $this->sheet->page($eventId, $meetingId, $eventRegistrationId, fn (RosterLine $line): array => [
+            'checkIn' => $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
+            'noShow' => $this->urls->route('portal.teaching.noShow', $at),
+            'guestsChange' => $open,
+        ], $event->yours?->mayTakeAttendance === true, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal');
+    }
+}

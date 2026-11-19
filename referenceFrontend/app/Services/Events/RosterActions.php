@@ -83,6 +83,12 @@ final readonly class RosterActions
     /** The form field that carries the orientation photo. */
     public const string PHOTO = 'photo';
 
+    /**
+     * The form field each form of a person's sheet carries (<x-roster.sheet>), so its refusal goes back
+     * to the sheet, where it was pressed, and not to the roster.
+     */
+    public const string FROM_SHEET = 'fromSheet';
+
     /** The form field that carries the code scanned. */
     public const string CREDENTIAL = 'credential';
 
@@ -191,7 +197,9 @@ final readonly class RosterActions
 
     /**
      * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key, and with
-     * `allowEarly` where the form confirms it or the class was confirmed early already.
+     * `allowEarly` where the form confirms it or the class was confirmed early already. Taken, the page
+     * says so in the scan panel's words: "{name} is checked in.", or that they arrived and wait on the
+     * waiver.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -205,6 +213,9 @@ final readonly class RosterActions
         $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($early && $answer instanceof EventCheckIn) {
             $this->early->remember($meetingId);
+        }
+        if ($answer instanceof EventCheckIn) {
+            return $this->outcome->done($request, $backTo, self::accepted($answer)[0]);
         }
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
@@ -278,12 +289,13 @@ final readonly class RosterActions
      * @param  string  $checkInId  The check-in.
      * @param  string  $registrationId  Its registration, which names the form.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function changeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo): RedirectResponse
+    public function changeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
         $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest(self::mark($request, self::LATE), self::mark($request, self::LEFT_EARLY), self::count($request, self::GUESTS_PRESENT)));
 
-        return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo);
+        return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -293,10 +305,11 @@ final readonly class RosterActions
      * @param  string  $checkInId  The check-in.
      * @param  string  $registrationId  Its registration, which names the form.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function removeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo): RedirectResponse
+    public function removeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->removeEventCheckIn($checkInId), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo);
+        return $this->after($request, $this->api->removeEventCheckIn($checkInId), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -306,10 +319,11 @@ final readonly class RosterActions
      * @param  string  $registrationId  The registration.
      * @param  string  $meetingId  The meeting.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function markNoShow(Request $request, string $registrationId, string $meetingId, string $backTo): RedirectResponse
+    public function markNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo);
+        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -319,10 +333,11 @@ final readonly class RosterActions
      * @param  string  $registrationId  The registration.
      * @param  string  $meetingId  The meeting.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function clearNoShow(Request $request, string $registrationId, string $meetingId, string $backTo): RedirectResponse
+    public function clearNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo);
+        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -427,18 +442,22 @@ final readonly class RosterActions
     }
 
     /**
-     * Back to the page: with the refusal where there is one.
+     * Back to the page: with the refusal where there is one, which goes back to the person's sheet where
+     * the form was sent from it.
      *
      * @param  Request  $request  The form.
      * @param  object|true  $answer  The operation's answer: a refusal, or what it did.
      * @param  string  $operation  The operation, for the log.
      * @param  string  $form  The form's name.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet; null for none.
      */
-    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo): RedirectResponse
+    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
         if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, $operation, $form, $backTo);
+            $fromSheet = $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1';
+
+            return $this->outcome->refused($request, $answer, $operation, $form, $fromSheet ? $sheetAt : $backTo);
         }
 
         return new RedirectResponse($backTo, 303);
@@ -507,7 +526,7 @@ final readonly class RosterActions
      */
     public static function acceptedLine(string $name, bool $waiting): array
     {
-        return $waiting ? [$name.' has arrived. Waiver not signed.', ScanTone::Warning] : [$name.' is checked in.', ScanTone::Accepted];
+        return $waiting ? [$name.' has arrived. They can\'t be checked in until they sign the waiver.', ScanTone::Warning] : [$name.' is checked in.', ScanTone::Accepted];
     }
 
     /**
