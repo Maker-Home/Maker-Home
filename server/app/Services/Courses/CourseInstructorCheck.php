@@ -11,8 +11,8 @@ use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationStandings;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Database\Query\JoinClause;
 
 /**
  * Who is on a course's list of instructors, as the events part asks it when a class's instructors are set,
@@ -20,7 +20,9 @@ use Illuminate\Database\Query\JoinClause;
  * and the form that schedules a class ask which courses a person teaches (docs/design.md CERT-11, EVT-11):
  * a person who holds the certification the course names for its teachers, current or due for renewal, read
  * from their holdings each time (CERT-6, P6). Of them, those with a row in `course_active_instructors`
- * are active, and are the ones told that the course needs a teacher. It asks nothing
+ * are active, and are the ones told that the course needs a teacher; how many are active is the one rule
+ * a course needs more instructors by (EVT-41). The list of courses is narrowed to those a person is on the
+ * list of, and a course's answer reads whether the caller is on its list and active. It asks nothing
  * of a caller, so the permission function, which asks the events part who teaches, is not among what it
  * needs.
  */
@@ -73,21 +75,49 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     #[\Override]
     public function activeInstructorsOf(int $courseKey): array
     {
-        $today = $this->holdings->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-        $query = $this->database->table('courses')
+        $query = $this->active($this->database->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
-            ->where('courses.id', $courseKey)
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
-        if ($this->table->isThere()) {
-            $query->join('course_active_instructors', static function (JoinClause $join): void {
-                $join->on('course_active_instructors.course_id', '=', 'courses.id')->on('course_active_instructors.person_id', '=', 'certification_holdings.person_id');
-            });
-        }
+            ->where('courses.id', $courseKey));
 
         return array_values(array_unique(array_map(intval(...), $query->orderBy('certification_holdings.id')->pluck('certification_holdings.person_id')->all())));
+    }
+
+    /**
+     * How many people are active for the course of the row of `courses`, by the rule
+     * {@see activeInstructorsOf()} asks of one course, as a query that counts them, for a query of courses
+     * to read beside each course or to filter by (EVT-41).
+     */
+    public function activeCount(): QueryBuilder
+    {
+        return $this->active($this->database->table('certification_holdings')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereColumn('certification_holdings.certification_id', 'courses.instructor_certification_id'))
+            ->selectRaw('count(DISTINCT certification_holdings.person_id)');
+    }
+
+    /**
+     * The courses, retired ones included, on whose list of instructors a person is today, by the rule
+     * {@see listedOn()} asks, each with whether they are active for it, found in one statement. While the
+     * migration that adds who is active is pending, active for each.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return array<int, bool> Whether they are active, by the courses' row keys.
+     */
+    public function listedOnWithActive(int $personKey): array
+    {
+        $query = $this->listing($personKey)->select('courses.id');
+        if ($this->table->isThere()) {
+            $query->selectRaw('EXISTS (SELECT 1 FROM course_active_instructors WHERE course_active_instructors.course_id = courses.id AND course_active_instructors.person_id = ?) AS active', [$personKey]);
+        } else {
+            $query->selectRaw('true AS active');
+        }
+        $listed = [];
+        foreach ($query->distinct()->get()->all() as $row) {
+            $listed[(int) $row->id] = (bool) $row->active;
+        }
+
+        return $listed;
     }
 
     /**
@@ -112,6 +142,18 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     public function listedOn(int $personKey): array
     {
         return array_values(array_unique(array_map(intval(...), $this->listing($personKey)->pluck('courses.id')->all())));
+    }
+
+    /**
+     * Narrow a query of courses to those on whose list of instructors a person is today, by the rule
+     * {@see listedOn()} asks, in the query itself so that its pages stay whole.
+     *
+     * @param  Builder<Course>  $courses  The query.
+     * @param  int  $personKey  The person's row key.
+     */
+    public function narrowToListedOn(Builder $courses, int $personKey): void
+    {
+        $courses->whereIn('courses.id', $this->listing($personKey)->select('courses.id'));
     }
 
     /**
@@ -154,5 +196,28 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $personKey)
             ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+    }
+
+    /**
+     * Keep, of a query that reads `certification_holdings` joined to `certifications` and refers to a row
+     * of `courses`, the holdings of people active for that course: a holding current or due for renewal
+     * today, of a person with a row for the course in `course_active_instructors`. While the migration that
+     * adds that table is pending, every such holding (CERT-11).
+     *
+     * @param  QueryBuilder  $holdings  The query.
+     */
+    private function active(QueryBuilder $holdings): QueryBuilder
+    {
+        $today = $this->holdings->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        $holdings->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+        if ($this->table->isThere()) {
+            $holdings->whereExists(static fn (QueryBuilder $row): QueryBuilder => $row->from('course_active_instructors')
+                ->whereColumn('course_active_instructors.course_id', 'courses.id')
+                ->whereColumn('course_active_instructors.person_id', 'certification_holdings.person_id'));
+        }
+
+        return $holdings;
     }
 }

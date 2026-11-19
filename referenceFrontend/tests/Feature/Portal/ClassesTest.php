@@ -66,6 +66,7 @@ final class ClassesTest extends PortalTestCase
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
+            'needsMoreInstructors' => false,
             'nextClass' => null,
             'yours' => self::yours(),
             'retiredAt' => null,
@@ -85,7 +86,7 @@ final class ClassesTest extends PortalTestCase
      */
     private static function yours(?array $request = null, bool $may = true, ?array $missing = null): array
     {
-        return ['classRequest' => $request, 'mayRequest' => $may, 'missing' => $missing];
+        return ['classRequest' => $request, 'mayRequest' => $may, 'missing' => $missing, 'instructor' => null];
     }
 
     /**

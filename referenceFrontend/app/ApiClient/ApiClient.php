@@ -9805,12 +9805,14 @@ final readonly class ApiClient
      * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
+     * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
+     * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    public function listCourses(?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
     {
         $query = [];
         if ($scheduled !== null) {
@@ -9821,6 +9823,12 @@ final readonly class ApiClient
         }
         if ($notMeetingDemand !== null) {
             $query['notMeetingDemand'] = $notMeetingDemand ? 'true' : 'false';
+        }
+        if ($needsMoreInstructors !== null) {
+            $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -10070,12 +10078,13 @@ final readonly class ApiClient
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
+     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         $query['from'] = $from;
@@ -10103,6 +10112,9 @@ final readonly class ApiClient
         }
         if ($mine !== null) {
             $query['mine'] = $mine ? 'true' : 'false';
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

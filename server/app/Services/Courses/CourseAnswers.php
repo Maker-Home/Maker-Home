@@ -38,7 +38,9 @@ use App\Support\Memberships\Money as MoneyValue;
  * requests, however many courses it holds. The demand for each is worked out in one statement more, and
  * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
  * every course, and those they teach to anyone else, which are read in one statement (EVT-20). How the
- * instructors of each are paid is read in one statement more (INS-3).
+ * instructors of each are paid is read in one statement more (INS-3). Whether each needs more instructors
+ * is worked out in one statement more, for every reader (EVT-41), and the courses on whose list of
+ * instructors the caller's person is, with whether they are active for each, in two (CERT-11).
  */
 final readonly class CourseAnswers
 {
@@ -55,6 +57,8 @@ final readonly class CourseAnswers
      * @param  CourseInstructorList  $instructors  The courses the caller teaches.
      * @param  PersonRecords  $people  The caller's person.
      * @param  PayArrangementReader  $pay  How the instructors of each are paid.
+     * @param  InstructorNeeds  $needs  Whether each needs more instructors.
+     * @param  CourseInstructorCheck  $listed  The courses on whose list of instructors the caller's person is, and whether they are active for each.
      */
     public function __construct(
         private Courses $courses,
@@ -69,6 +73,8 @@ final readonly class CourseAnswers
         private CourseInstructorList $instructors,
         private PersonRecords $people,
         private PayArrangementReader $pay,
+        private InstructorNeeds $needs,
+        private CourseInstructorCheck $listed,
     ) {}
 
     /**
@@ -91,7 +97,8 @@ final readonly class CourseAnswers
         $stored = $this->courses->accessOf($courses);
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
-        $yours = $this->asks->of($courses, $caller, $next);
+        $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
+        $needsMore = $this->needs->of($courses);
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
@@ -126,6 +133,7 @@ final readonly class CourseAnswers
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),
                 $certifications[$course->id]['teachers'] === null ? null : CertificationSummary::of($certifications[$course->id]['teachers']),
+                $needsMore[$course->id] ?? false,
                 $next[$course->id] ?? null,
                 $yours[$course->id] ?? null,
                 $demand[$course->id] ?? null,
@@ -180,6 +188,22 @@ final readonly class CourseAnswers
         $taught = $person === null ? [] : $this->instructors->taughtBy($person->id);
 
         return $taught;
+    }
+
+    /**
+     * The courses on whose list of instructors the caller's person is, retired ones included, each with
+     * whether they are active for it, read in one statement after the person: none for a caller with no
+     * person or no course.
+     *
+     * @param  list<Course>  $courses  The courses.
+     * @param  Caller  $caller  Who is calling.
+     * @return array<int, bool> By the courses' row keys.
+     */
+    private function instructing(array $courses, Caller $caller): array
+    {
+        $person = $caller->personId === null || $courses === [] ? null : $this->people->find($caller->personId->value);
+
+        return $person === null ? [] : $this->listed->listedOnWithActive($person->id);
     }
 
     /**

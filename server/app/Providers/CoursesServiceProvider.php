@@ -19,8 +19,11 @@ use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
 use App\Support\Api\PathRecords;
+use App\Support\Courses\CourseSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Search\SearchSources;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -30,7 +33,8 @@ use Illuminate\Support\ServiceProvider;
  * It answers the courses to the other parts through {@see CourseBook}, and who may teach each through
  * {@see CourseInstructorList}, makes a person newly certified to teach a course active for it
  * ({@see NewlyCertified}), and resolves the path parameter `courseId`, which names its record. A merge of
- * two people moves who is active for each course.
+ * two people moves who is active for each course. It declares how few active instructors a course may have
+ * before it needs more (EVT-41), a whole number never under zero.
  */
 final class CoursesServiceProvider extends ServiceProvider
 {
@@ -47,11 +51,16 @@ final class CoursesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter, offer the courses to search, and hold who is active for each course
-     * as references to people.
+     * Declare the part's setting with its check and the path parameter, offer the courses to search, and
+     * hold who is active for each course as references to people.
      */
     public function boot(): void
     {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (CourseSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $this->app->make(SettingChecks::class)->add(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
         $this->app->make(PathRecords::class)->register('courseId', fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CourseActiveInstructorReferenceHolder::class));

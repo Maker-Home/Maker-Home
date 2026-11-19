@@ -26,6 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only events of this type.', field: 'type')]
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events this person teaches.', field: 'instructorId')]
+#[Describes('`true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.', field: 'needsTeacher')]
 #[Describes('Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.', field: 'free')]
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
 #[Describes('True for only the events still to come or under way: those with a meeting that has not ended by the server\'s clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.', field: 'coming')]
@@ -36,6 +37,7 @@ use Illuminate\Validation\Validator;
 #[Filter('type')]
 #[Filter('courseId', reads: 'course')]
 #[Filter('instructorId', reads: 'instructors')]
+#[Filter('needsTeacher', reads: 'instructors')]
 #[Filter('free', reads: 'prices')]
 #[Filter('registration')]
 #[Filter('coming', reads: 'meetings')]
@@ -66,6 +68,7 @@ final class ListEventsRequest extends ApiRequest
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'coming' => ['sometimes', new QueryBoolean],
             'mine' => ['sometimes', new QueryBoolean],
+            'needsTeacher' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
@@ -103,6 +106,7 @@ final class ListEventsRequest extends ApiRequest
         $free = $this->validated('free');
         $coming = $this->validated('coming');
         $mine = $this->validated('mine');
+        $needsTeacher = $this->validated('needsTeacher');
 
         return new CalendarFilter(
             from: (string) $this->validated('from'),
@@ -119,6 +123,11 @@ final class ListEventsRequest extends ApiRequest
             comingOnly: $coming === true || $coming === 'true',
             mine: $mine === true || $mine === 'true',
             instructorId: $text('instructorId'),
+            needsTeacher: match (true) {
+                $needsTeacher === true || $needsTeacher === 'true' => true,
+                $needsTeacher === false || $needsTeacher === 'false' => false,
+                default => null,
+            },
         );
     }
 }

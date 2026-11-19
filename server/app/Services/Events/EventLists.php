@@ -130,6 +130,9 @@ final readonly class EventLists
         if ($filter->type !== null) {
             $filter->type === EventType::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
         }
+        if ($filter->needsTeacher !== null) {
+            $this->needs->narrowEvents($inner, $filter->needsTeacher);
+        }
         if ($filter->registration !== null) {
             $inner->where('events.registration', $filter->registration->value);
         }
@@ -408,14 +411,15 @@ final readonly class EventLists
 
     /**
      * Whether a filter of the calendar asks about what the short form of an event for members leaves out:
-     * its category, course or type, whether it is free, how a person comes, or whether the caller holds a
-     * registration for it.
+     * its category, course or type, whether it is free, how a person comes, whether the caller holds a
+     * registration for it, who teaches it, or whether it needs a teacher.
      *
      * @param  CalendarFilter  $filter  The span and the filters.
      */
     private static function filtersUnseen(CalendarFilter $filter): bool
     {
         return $filter->categoryId !== null || $filter->courseId !== null || $filter->type !== null
-            || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null;
+            || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null
+            || $filter->needsTeacher !== null;
     }
 }

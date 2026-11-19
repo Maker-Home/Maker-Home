@@ -77,6 +77,8 @@ final readonly class Courses implements CourseBook
      * @param  ClassRecords  $records  Records what each class of a course that is over ran at, before a change.
      * @param  ClassRequestReader  $classes  The coming classes, which a list is filtered by.
      * @param  ClassDemand  $demand  Whether a course needs a teacher or is meeting demand, which a list is filtered by.
+     * @param  InstructorNeeds  $needs  Whether a course needs more instructors, which a list is filtered by.
+     * @param  CourseInstructorCheck  $instructors  The courses a person is on the list of instructors of, which a list is filtered by.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -88,6 +90,8 @@ final readonly class Courses implements CourseBook
         private ClassRecords $records,
         private ClassRequestReader $classes,
         private ClassDemand $demand,
+        private InstructorNeeds $needs,
+        private CourseInstructorCheck $instructors,
     ) {}
 
     /**
@@ -294,9 +298,11 @@ final readonly class Courses implements CourseBook
      * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
      * @param  ?bool  $needsTeacher  Only the courses that need a teacher, or only those that do not; null for both (EVT-18).
      * @param  ?bool  $notMeetingDemand  Only the courses not meeting demand, or only those that are; null for both (REP-10).
+     * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
+     * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null): Page|Refusal
     {
         $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
         if ($audiences !== null) {
@@ -307,6 +313,10 @@ final readonly class Courses implements CourseBook
             $scheduled ? $query->whereExists($coming->toBase()) : $query->whereNotExists($coming->toBase());
         }
         $this->demand->narrow($query, $needsTeacher, $notMeetingDemand);
+        $this->needs->narrow($query, $needsMoreInstructors);
+        if ($instructorKey !== null) {
+            $this->instructors->narrowToListedOn($query, $instructorKey);
+        }
         /** @var Builder<Model> $query The pager takes any model's query. */
 
         /** @var Page<Course>|Refusal */

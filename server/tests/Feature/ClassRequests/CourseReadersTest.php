@@ -128,7 +128,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         [$person, $as] = $this->signedIn();
         $made = (string) $this->ask($person, ['courseId' => $asked->id], $as)->assertStatus(201)->json('id');
 
-        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($open, $as));
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null, 'instructor' => null], $this->yoursOf($open, $as));
         $yours = $this->yoursOf($asked, $as);
         $this->assertSame([$made, 'open', false], [$yours['classRequest']['id'] ?? null, $yours['classRequest']['status'] ?? null, $yours['mayRequest']]);
         foreach ([$asked, $coming] as $refused) {
@@ -140,14 +140,14 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->assertSame('alreadyRequested', $this->yoursOf($asked, $as)['missing']['code'] ?? null);
         $this->assertSame('classScheduled', $this->yoursOf($coming, $as)['missing']['code'] ?? null);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($members, $member));
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null, 'instructor' => null], $this->yoursOf($members, $member));
 
         // Outside the people who may ask: where only members may, a nonmember is told so of a course for everyone.
         $this->settings->set(ClassRequestSettings::CLASS_REQUESTS_FROM, ClassRequestsFrom::Members->value);
         $yours = $this->yoursOf($open, $as);
         $refusal = $this->ask($person, ['courseId' => $open->id], $as)->assertStatus(403)->json('error');
         $this->assertSame([false, 'audienceExcludes', $refusal['message']], [$yours['mayRequest'], $yours['missing']['code'] ?? null, $yours['missing']['words'] ?? null]);
-        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($open, $member));
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null, 'instructor' => null], $this->yoursOf($open, $member));
     }
 
     public function test_the_next_class_is_the_coming_published_class_that_starts_first_and_the_list_filters_on_it(): void
@@ -266,7 +266,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         [, $admin] = $this->eventsAdmin();
 
         foreach ([$other, $admin] as $as) {
-            $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($course, $as));
+            $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null, 'instructor' => null], $this->yoursOf($course, $as));
         }
         $this->assertNotNull($this->yoursOf($course, $askerAs)['classRequest']);
     }

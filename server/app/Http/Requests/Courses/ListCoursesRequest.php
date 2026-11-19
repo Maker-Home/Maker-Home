@@ -4,24 +4,33 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
+use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the courses (docs/design.md EVT-17, EVT-18, REP-10): only those with a class
- * coming, or only those with none; only those that need a teacher, or not; only those not meeting
- * demand, or not; a page at a time. The two filters on demand are taken only from a caller who reads the
- * demand for every course.
+ * The input of listing the courses (docs/design.md EVT-17, EVT-18, REP-10, EVT-41, CERT-11): only those
+ * with a class coming, or only those with none; only those that need a teacher, or not; only those not
+ * meeting demand, or not; only those that need more instructors, or not; only those a person is on the
+ * list of instructors of; a page at a time. The two filters on demand are taken only from a caller who
+ * reads the demand for every course, and a person other than the caller's own only from one who sees the
+ * instructors of every course.
  */
 #[Describes('`true` for only the courses with a class coming, `false` for only those with none. Left out for both.', field: 'scheduled')]
 #[Describes('`true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.', field: 'needsTeacher')]
 #[Describes('`true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.', field: 'notMeetingDemand')]
+#[Describes('`true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.', field: 'needsMoreInstructors')]
+#[Describes('Only the courses this person is on the list of instructors of. The caller\'s own person is taken from anyone; another person only from a caller who sees the instructors of every course.', field: 'instructorId')]
 #[Filter('scheduled', reads: 'nextClass')]
 #[Filter('needsTeacher', reads: 'demand')]
 #[Filter('notMeetingDemand', reads: 'demand')]
+#[Filter('needsMoreInstructors')]
+#[Filter('instructorId', shownWith: new ShownWith(Permission::EventsCourseInstructorView))]
 final class ListCoursesRequest extends ApiRequest
 {
     use PagedRequest;
@@ -38,6 +47,8 @@ final class ListCoursesRequest extends ApiRequest
             'scheduled' => ['sometimes', new QueryBoolean],
             'needsTeacher' => ['sometimes', new QueryBoolean],
             'notMeetingDemand' => ['sometimes', new QueryBoolean],
+            'needsMoreInstructors' => ['sometimes', new QueryBoolean],
+            'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...$this->pageRules(),
         ];
     }
@@ -67,9 +78,27 @@ final class ListCoursesRequest extends ApiRequest
     }
 
     /**
+     * Only the courses that need more instructors, or only those that do not; null for both.
+     */
+    public function needsMoreInstructors(): ?bool
+    {
+        return $this->flag('needsMoreInstructors');
+    }
+
+    /**
+     * Only the courses the person of this public id is on the list of instructors of; null for any.
+     */
+    public function instructorId(): ?string
+    {
+        $id = $this->validated('instructorId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
      * Whether a filter of the query asks for only true, only false, or was left out.
      *
-     * @param  'scheduled'|'needsTeacher'|'notMeetingDemand'  $field  The filter.
+     * @param  'scheduled'|'needsTeacher'|'notMeetingDemand'|'needsMoreInstructors'  $field  The filter.
      */
     private function flag(string $field): ?bool
     {

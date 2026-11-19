@@ -30,6 +30,7 @@ final readonly class Course
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
      * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
+     * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
      * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  CourseYours|null  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  CourseDemand|null  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
@@ -55,6 +56,7 @@ final readonly class Course
         public array $refreshedCertifications,
         public array $requiredCertifications,
         public ?CertificationSummary $instructorCertification,
+        public bool $needsMoreInstructors,
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
         public ?CourseDemand $demand,
@@ -90,6 +92,7 @@ final readonly class Course
             refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
             instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
+            needsMoreInstructors: Decode::asBool(Decode::field($data, 'needsMoreInstructors')),
             nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
             yours: (Decode::field($data, 'yours')) === null ? null : CourseYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             demand: ($data['demand'] ?? null) === null ? null : CourseDemand::fromArray(Decode::asObject($data['demand'] ?? null)),
@@ -124,6 +127,7 @@ final readonly class Course
         $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
+        $fields['needsMoreInstructors'] = $this->needsMoreInstructors;
         $fields['nextClass'] = $this->nextClass === null ? null : $this->nextClass->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['demand'] = $this->demand === null ? null : $this->demand->toArray();

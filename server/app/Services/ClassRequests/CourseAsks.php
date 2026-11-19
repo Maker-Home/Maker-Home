@@ -9,6 +9,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckScope;
 use App\Http\Resources\Courses\CourseMissing;
 use App\Http\Resources\Courses\CourseYours;
+use App\Http\Resources\Courses\CourseYoursInstructor;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Services\Events\EventAudiences;
@@ -20,7 +21,8 @@ use App\Support\Api\StandardRefusals;
  * request for it, and whether asking for it would be taken now, decided by the one function asking is
  * decided by ({@see ClassRequests::courseAskRefusal()}), with whether the caller is a member asked once,
  * as asking asks it. A token whose scope asking does not take, a personal token, is told it may not ask,
- * with the refusal asking would give it. A whole page is read in a fixed number of statements.
+ * with the refusal asking would give it. Whether they are on each course's list of instructors, and active
+ * for it, is handed in. A whole page is read in a fixed number of statements.
  */
 final readonly class CourseAsks
 {
@@ -52,9 +54,10 @@ final readonly class CourseAsks
      * @param  list<Course>  $courses  The courses, saved.
      * @param  Caller  $caller  Who is calling.
      * @param  array<int, mixed>  $coming  By the row keys of the courses that have a class coming ({@see ClassRequestReader::comingClassesOf()}).
+     * @param  array<int, bool>  $instructing  By the row keys of the courses on whose list of instructors the caller's person is, whether they are active for each.
      * @return array<int, CourseYours> By the courses' row keys; empty for a caller with no person.
      */
-    public function of(array $courses, Caller $caller, array $coming): array
+    public function of(array $courses, Caller $caller, array $coming, array $instructing): array
     {
         $person = $caller->personId === null || $courses === [] ? null : $this->people->find($caller->personId->value);
         if ($person === null) {
@@ -71,6 +74,7 @@ final readonly class CourseAsks
                 $answered[$course->id] ?? null,
                 $refusal === null,
                 $refusal === null ? null : new CourseMissing($refusal->code, $refusal->message),
+                isset($instructing[$course->id]) ? new CourseYoursInstructor($instructing[$course->id]) : null,
             );
         }
 

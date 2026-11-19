@@ -27,7 +27,8 @@ use App\Support\PublicId;
  * CERT-5). An admin who reads or manages every course is given those of each list they may see; a person
  * who reads it as one who can come to it is given every one it grants and requires, as a class of it
  * names them to anyone, and those it refreshes that they may see. Its instructors are the people who hold the certification
- * it names for its teachers (CERT-11). A course is read by the admins who hold the permission for every
+ * it names for its teachers (CERT-11), and it needs more of them while few are active (EVT-41), which
+ * every reader is given. A course is read by the admins who hold the permission for every
  * course, and by the people who can come to it (EVT-17), who are given its next class and what it is to
  * them, and not what a class's registrations open or the certification its instructors hold, which an
  * admin who manages every course is given too. Its demand, in numbers, is given to an admin who reads
@@ -61,6 +62,7 @@ final readonly class Course implements ShownForRecord
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
      * @param  ?CertificationSummary  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
+     * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
      * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  ?CourseYours  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  ?CourseDemand  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
@@ -88,6 +90,7 @@ final readonly class Course implements ShownForRecord
         public array $refreshedCertifications,
         public array $requiredCertifications,
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public ?CertificationSummary $instructorCertification,
+        public bool $needsMoreInstructors,
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
         #[ShownWith(Permission::EventsDemandView)] public ?CourseDemand $demand,
