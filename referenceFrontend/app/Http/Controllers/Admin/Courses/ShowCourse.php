@@ -89,7 +89,7 @@ final readonly class ShowCourse
             'course' => $course,
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'classes' => $classes,
-            'instructors' => $this->instructors->of($courseId, $course->instructorCertification !== null, $course->retiredAt !== null, FormInput::query($request, CourseInstructorCard::CURSOR)),
+            'instructors' => $this->instructors->of($courseId, FormInput::query($request, CourseInstructorCard::CURSOR)),
             'pay' => $this->pay->ofCourse($course),
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage) && $course->retiredAt === null,
             'mayOpenRequests' => $this->access->holds(PermissionKey::EventsClassRequestView),

@@ -14,6 +14,7 @@ use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -117,8 +118,10 @@ abstract class AdminScreenTestCase extends TestCase
      * Assert that a page draws every control a person lacks the permission for, disabled, in place of
      * leaving it out (docs/codingStandards.md, Pages). The page is drawn twice, from answers the test
      * scripts afresh before each: for a person who holds every permission there is, then for one who
-     * holds the page's view permissions alone. Each control the first drawing names by its `data-testid`
-     * is in the second too, but those that go with a record or a field the person is not shown (SEC-10).
+     * holds the page's view permissions alone. Each drawing makes its controllers afresh, since a route
+     * keeps the controller it made, and with it what the first drawing's person may do. Each control the
+     * first drawing names by its `data-testid` is in the second too, but those that go with a record or a
+     * field the person is not shown (SEC-10).
      *
      * @param  string  $address  The page's address.
      * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
@@ -131,6 +134,9 @@ abstract class AdminScreenTestCase extends TestCase
         foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
             $this->api->forgetAnswers();
             $this->app->forgetScopedInstances();
+            foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+                $route->flushController();
+            }
             $this->signInHolding(array_map(static fn (PermissionKey $key): string => $key->value, $permissions));
             $script();
             $pages[] = (string) $this->get($address)->assertOk()->getContent();

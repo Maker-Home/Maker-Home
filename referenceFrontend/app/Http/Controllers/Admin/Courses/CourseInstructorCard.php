@@ -14,11 +14,14 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * What the Instructors card of a course's page draws (docs/design.md CERT-11, listCourseInstructors): a
- * page of the course's instructors, by name, or the list's refusal as the page shows it, and which of its
- * controls the admin may use. Add an instructor needs managing the course, granting certifications, and
- * searching the roll to find the person; and, where the course names no certification for its teachers
- * yet, defining one. Remove needs managing the course and revoking. A name is a link where the admin may
- * see people.
+ * page of the course's instructors, by name, each active for the course or not, or the list's refusal as
+ * the page shows it, and the permissions its controls ask. Each control is drawn whether or not the admin
+ * holds them, and disabled where they do not. Add an instructor needs managing the course, granting
+ * certifications, and searching the roll to find the person (`mayAdd`); and, where the course names no
+ * certification for its teachers yet, defining one (`mayDefineCertification`), which the page joins to the
+ * course as it stands. Mark active and Mark not active need managing the course's
+ * instructors. Remove needs managing the course and revoking. A name is a link where the admin may see
+ * people.
  */
 final readonly class CourseInstructorCard
 {
@@ -43,21 +46,19 @@ final readonly class CourseInstructorCard
      * The card's facts.
      *
      * @param  string  $courseId  The course's id.
-     * @param  bool  $named  Whether the course names a certification for its teachers already.
-     * @param  bool  $retired  Whether the course is retired, which takes no new instructor.
      * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
-     * @return array{list: CourseInstructorList|ShownRefusal, mayAdd: bool, mayRemove: bool, mayOpen: bool}
+     * @return array{list: CourseInstructorList|ShownRefusal, mayAdd: bool, mayDefineCertification: bool, mayMark: bool, mayRemove: bool, mayOpen: bool}
      */
-    public function of(string $courseId, bool $named, bool $retired, ?string $cursor): array
+    public function of(string $courseId, ?string $cursor): array
     {
         $listed = $this->api->listCourseInstructors($courseId, $cursor, self::PAGE);
-        $manages = $this->access->holds(PermissionKey::EventsCourseManage);
 
         return [
             'list' => $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCourseInstructors') : $listed,
-            'mayAdd' => $manages && ! $retired && $this->access->holds(PermissionKey::CertificationsHoldingGrant) && $this->access->holds(PermissionKey::MembersPersonList)
-                && ($named || $this->access->holds(PermissionKey::CertificationsCertificationManage)),
-            'mayRemove' => $manages && $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayAdd' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsHoldingGrant) && $this->access->holds(PermissionKey::MembersPersonList),
+            'mayDefineCertification' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
+            'mayMark' => $this->access->holds(PermissionKey::EventsCourseInstructorManage),
+            'mayRemove' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
             'mayOpen' => $this->access->holds(PermissionKey::MembersPersonView),
         ];
     }

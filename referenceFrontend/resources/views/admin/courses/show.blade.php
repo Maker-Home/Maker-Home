@@ -9,12 +9,16 @@
     a link to the certification's page, of those the admin may see. Above its rules, where the API gives
     it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
     App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
-    admin may see people, with Remove behind a box that asks first, and Add an instructor, each drawn only
-    where the admin may use it; "No instructors yet" for none. Then, where $pay is given, how they are paid
-    (admin/instructorPay/card.blade.php). Then its coming classes
+    admin may see people, its Status, Active or Not active, and its actions: Mark not active or Mark active,
+    one press that asks nothing, and Remove behind a box that asks first. Add an instructor heads the card,
+    except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
+    admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
+    "Needs more instructors" where the API says the course does, which a retired course never does. Then,
+    where $pay is given, how they are paid (admin/instructorPay/card.blade.php). Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
 --}}
+@use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Support\Admin\Events\EventWords')
@@ -27,6 +31,9 @@
         @if ($course->retiredAt !== null)
             <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> It is offered to no new class. The classes created from it keep its name.
         @else
+            @if ($course->needsMoreInstructors)
+                <span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>
+            @endif
             What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
         @if ($mayManage)
@@ -94,8 +101,12 @@
         <section class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
             <div class="card-header">
                 <h2 class="card-title" id="instructorsTitle">Instructors</h2>
-                @if ($instructors['mayAdd'])
-                    <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a></div>
+                @if ($course->retiredAt === null)
+                    <div class="card-actions">
+                        <x-permitted-action :when="$instructors['mayAdd'] && ($course->instructorCertification !== null || $instructors['mayDefineCertification'])" label="Add an instructor" testid="addInstructor">
+                            <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a>
+                        </x-permitted-action>
+                    </div>
                 @endif
             </div>
             @if ($instructors['list'] instanceof ShownRefusal)
@@ -103,7 +114,7 @@
             @elseif ($instructors['list']->items === [])
                 <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
             @else
-                <x-table label="Instructors" :headings="$instructors['mayRemove'] ? ['Name', 'Remove'] : ['Name']" :actions="$instructors['mayRemove']">
+                <x-table label="Instructors" :headings="['Name', 'Status', 'Actions']" :actions="true">
                     @foreach ($instructors['list']->items as $row)
                         @php($instructor = $row->person)
                         <tr data-testid="instructor">
@@ -114,12 +125,30 @@
                                     {{ $instructor->name }}
                                 @endif
                             </td>
-                            @if ($instructors['mayRemove'])
-                                <td>
-                                    <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                      :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" />
-                                </td>
-                            @endif
+                            <td>
+                                @if ($row->active)
+                                    <span class="badge bg-success-lt" data-testid="instructorActive">Active</span>
+                                @else
+                                    <span class="badge bg-secondary-lt" data-testid="instructorNotActive">Not active</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
+                                    <x-permitted-action :when="$instructors['mayMark']" :label="$mark[0]" :testid="$mark[1]" small>
+                                        <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0">
+                                            @csrf
+                                            @method('patch')
+                                            <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
+                                        </form>
+                                    </x-permitted-action>
+                                    <x-permitted-action :when="$instructors['mayRemove']" label="Remove" testid="removeInstructor" small>
+                                        <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                          :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" />
+                                    </x-permitted-action>
+                                </div>
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>

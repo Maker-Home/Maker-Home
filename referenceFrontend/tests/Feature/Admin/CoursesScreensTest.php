@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -27,6 +29,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private const string VIEW = 'events.course.view';
 
     private const string MANAGE = 'events.course.manage';
+
+    private const string MARK = 'events.courseInstructor.manage';
 
     /** The header the modal's script sends. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
@@ -120,6 +124,32 @@ final class CoursesScreensTest extends AdminScreenTestCase
     }
 
     /**
+     * The course's instructors as listCourseInstructors answers them: Avery active, Blake not.
+     *
+     * @return array<string, mixed>
+     */
+    private static function instructors(): array
+    {
+        return A::list([
+            ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true],
+            ['person' => ['id' => A::id('blake'), 'name' => 'Blake Example'], 'active' => false],
+        ]);
+    }
+
+    /**
+     * The calls the page made but those the frame of every page makes, each as its method and path.
+     *
+     * @return list<string>
+     */
+    private function pageCalls(): array
+    {
+        return array_values(array_map(
+            static fn (array $call): string => $call['method'].' '.$call['path'],
+            array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => ! in_array($call['path'], ['/api/v1/tokens/current', '/api/v1/people/'.A::id('signedIn')], true)),
+        ));
+    }
+
+    /**
      * A course's path at the API.
      *
      * @param  string  $word  The word its id is made from.
@@ -139,27 +169,118 @@ final class CoursesScreensTest extends AdminScreenTestCase
         }
     }
 
-    public function test_the_instructors_card_names_each_with_a_link_and_offers_add_and_remove_only_to_who_may_use_them(): void
+    public function test_the_instructors_card_names_each_with_a_link_its_status_and_its_working_actions(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'certifications.holding.revoke', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);
+        $this->signInHolding([self::VIEW, self::MANAGE, self::MARK, 'certifications.holding.grant', 'certifications.holding.revoke', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]]));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
 
+        self::assertAdminPage($page);
         $page->assertSeeInOrder(['Certifications', 'Instructors']);
+        $page->assertSeeInOrder(['Avery Example', 'data-testid="instructorActive">Active</span>', 'data-testid="markNotActive">Mark not active', 'data-testid="removeInstructor"', 'Blake Example', 'data-testid="instructorNotActive">Not active</span>', 'data-testid="markActive">Mark active'], false);
         $page->assertSee('<a href="http://localhost/admin/people/'.A::id('avery').'">Avery Example</a>', false);
-        $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false)->assertSee('data-testid="removeInstructor"', false);
+        $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false);
         $page->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
+        $page->assertDontSee('disabled title="'.NoPermission::WORDS.'" data-testid="', false);
+        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors'], $this->pageCalls());
     }
 
-    public function test_the_instructors_card_draws_no_link_and_no_control_for_an_admin_who_may_not_use_them(): void
+    public function test_mark_add_and_remove_are_drawn_disabled_for_an_admin_without_each_permission(): void
     {
         $this->signInHolding([self::VIEW]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]]));
-        $plain = $this->get('/admin/courses/'.A::id('members'))->assertOk();
-        $plain->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false)->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="removeInstructor"', false);
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+
+        $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
+
+        $page->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false);
+        foreach (['markNotActive', 'markActive', 'removeInstructor', 'addInstructor'] as $testid) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$testid.'">/', (string) $page->getContent(), $testid.' is drawn disabled.');
+        }
+        $page->assertDontSee('/instructors/'.A::id('avery').'"', false)->assertDontSee('admin/courses/'.A::id('members').'/instructors/new', false);
+        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors'], $this->pageCalls());
+    }
+
+    public function test_marking_works_with_only_its_own_permission_and_the_others_stay_disabled(): void
+    {
+        $this->signInHolding([self::VIEW, self::MARK]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="markNotActive">/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="removeInstructor">/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="addInstructor">/', $html);
+    }
+
+    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control_of_the_instructors(): void
+    {
+        // Left out here and not by the Instructors card: the header's Edit, still to be swept, and Schedule a
+        // class, which goes with the upcoming classes, a card the view permission alone is not shown.
+        $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
+            $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+            $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+            $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        }, ['editCourse', 'scheduleClass']);
+    }
+
+    public function test_a_retired_course_draws_no_add_an_instructor(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'certifications.certification.manage', 'members.person.list']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="needsMoreInstructors"', false);
+    }
+
+    public function test_the_header_says_needs_more_instructors_only_where_the_course_does(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['needsMoreInstructors' => true]));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()
+            ->assertSee('<span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>', false);
+
+        $this->api->forgetAnswers();
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="needsMoreInstructors"', false);
+    }
+
+    public function test_mark_not_active_and_mark_active_send_the_change_and_come_back_with_their_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MARK]);
+        $path = $this->coursePath('members').'/instructors/'.A::id('avery');
+        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        foreach (['0' => [false, 'Marked not active.'], '1' => [true, 'Marked active.']] as $sent => [$active, $words]) {
+            $this->api->answer('PATCH', $path, 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => $active]);
+
+            $this->patch($address, ['active' => (string) $sent])
+                ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, $words);
+        }
+
+        $this->assertSame([['active' => false], ['active' => true]], array_column($this->api->callsTo('PATCH', $path), 'body'));
+    }
+
+    public function test_a_refused_mark_is_shown_in_the_servers_words_and_a_bad_active_is_refused_with_no_call(): void
+    {
+        $this->signInHolding([self::VIEW, self::MARK]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->fallback('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $path = $this->coursePath('members').'/instructors/'.A::id('avery');
+        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
+
+        $sent = $this->from('/admin/courses/'.A::id('members'))->patch($address, ['active' => '0']);
+
+        $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'There is no such instructor of this course.');
+        foreach (['yes', '', 'true'] as $bad) {
+            $this->from('/admin/courses/'.A::id('members'))->patch($address, ['active' => $bad])
+                ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::REFUSAL);
+        }
+        $this->from('/admin/courses/'.A::id('members'))->patch($address)->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 
     public function test_a_course_with_no_instructors_says_so(): void
