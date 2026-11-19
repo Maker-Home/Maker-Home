@@ -70,6 +70,25 @@ final class AgeLineCheckTest extends TestCase
         $this->assertSame(['whoCanCome.ageLines.1.fromAge'], array_keys($refusal->fields));
     }
 
+    public function test_a_refusal_names_the_field_the_lines_were_sent_in(): void
+    {
+        $unknown = $this->check->check([['fromAge' => 12, 'line' => AgeLine::NotAtAll]], 'ageLines');
+        $twice = $this->check->check([['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 0, 'line' => AgeLine::Alone]], 'ageLines');
+
+        $this->assertInstanceOf(Refusal::class, $unknown);
+        $this->assertInstanceOf(Refusal::class, $twice);
+        $this->assertSame(['ageLines.0.fromAge'], array_keys($unknown->fields));
+        $this->assertSame(['ageLines.1.fromAge'], array_keys($twice->fields));
+    }
+
+    public function test_not_at_all_is_stricter_than_with_a_guardian_which_is_stricter_than_alone(): void
+    {
+        $this->assertTrue(AgeLine::NotAtAll->isStricterThan(AgeLine::WithGuardian));
+        $this->assertTrue(AgeLine::WithGuardian->isStricterThan(AgeLine::Alone));
+        $this->assertFalse(AgeLine::WithGuardian->isStricterThan(AgeLine::WithGuardian));
+        $this->assertFalse(AgeLine::Alone->isStricterThan(AgeLine::NotAtAll));
+    }
+
     public function test_every_band_has_a_line_youngest_first_and_one_with_none_reads_alone(): void
     {
         $every = $this->check->forEveryBand(new AgeLines([16 => AgeLine::WithGuardian]));

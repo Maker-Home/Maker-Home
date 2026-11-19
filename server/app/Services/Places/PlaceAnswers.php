@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Places;
 
+use App\Contracts\Access\AccessAgeLines;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
+use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Tools\Tool as ToolAnswer;
 use App\Http\Resources\Tools\ToolYours;
@@ -39,7 +41,8 @@ use Psr\Clock\ClockInterface;
  * A read also carries what the record requires ({@see PlaceRequirements}), and a tool's read what the
  * tool is to the caller now, as the one decider answers for them at it with no credential named, so a
  * member sees what it would take to use it (CERT-10, P5). A caller who is no person is given no such
- * answer.
+ * answer. A read carries the line in force for every age band too, as the access decision reads it
+ * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4).
  */
 final readonly class PlaceAnswers
 {
@@ -53,6 +56,7 @@ final readonly class PlaceAnswers
      * @param  AccessDecision  $decision  What a tool is to the caller.
      * @param  PersonRecords  $people  The person a caller stands for.
      * @param  ClockInterface  $clock  The moment the caller is answered for.
+     * @param  AccessAgeLines  $ageLines  The line in force for every band at a tool or an area.
      */
     public function __construct(
         private HardwareAnswers $hardware,
@@ -61,6 +65,7 @@ final readonly class PlaceAnswers
         private AccessDecision $decision,
         private PersonRecords $people,
         private ClockInterface $clock,
+        private AccessAgeLines $ageLines,
     ) {}
 
     /**
@@ -75,7 +80,7 @@ final readonly class PlaceAnswers
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface($this->clock->now()), $chain->markAt($tool) === null, place: $tool)));
 
-        return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours);
+        return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
     }
 
     /**
@@ -102,7 +107,7 @@ final readonly class PlaceAnswers
         $chain = AreaChain::of($area, Area::above([$area]));
         $area->knowChain($chain);
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)));
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)));
     }
 
     /**

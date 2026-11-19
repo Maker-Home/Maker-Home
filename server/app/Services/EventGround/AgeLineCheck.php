@@ -12,15 +12,15 @@ use App\Support\People\AgeBand;
 use App\Support\Refusal;
 
 /**
- * The one check of the age lines a course or an event is given, and the one reading of them for every
- * band (docs/design.md AGE-2, AGE-4). A line is named by the age its band starts at. The bands are a
+ * The one check of the age lines a course, an event, a tool or an area is given, and the one reading of
+ * them for every band (docs/design.md AGE-2, AGE-4). A line is named by the age its band starts at. The bands are a
  * setting, so they are read as they are set at the moment each question is asked, and never copied:
  * a line given for an age that starts no band now is refused, and a band added since a line was
  * recorded reads alone until it is given one.
  */
 final readonly class AgeLineCheck
 {
-    /** The input field the lines are sent in, which a refusal names with each line's place in it. */
+    /** The input field a course's or an event's lines are sent in, which a refusal names with each line's place in it. */
     public const string FIELD = 'whoCanCome.ageLines';
 
     /**
@@ -34,14 +34,15 @@ final readonly class AgeLineCheck
      * The lines as given, once each names a band as the bands are set now and no band is given twice.
      *
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, each with the age its band starts at.
-     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `malformed` for a band given two lines. Either names the line at fault as `whoCanCome.ageLines.<its place>.fromAge`.
+     * @param  string  $field  The input field the lines were sent in: a course's or an event's by default, `ageLines` for a tool's or an area's.
+     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `malformed` for a band given two lines. Either names the line at fault as `<the field>.<its place>.fromAge`.
      */
-    public function check(array $lines): AgeLines|Refusal
+    public function check(array $lines, string $field = self::FIELD): AgeLines|Refusal
     {
         $starts = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands());
         $checked = [];
         foreach ($lines as $place => $given) {
-            $field = self::FIELD.'.'.$place.'.fromAge';
+            $at = $field.'.'.$place.'.fromAge';
             if (! in_array($given['fromAge'], $starts, true)) {
                 $named = implode(', ', $starts);
 
@@ -49,7 +50,7 @@ final readonly class AgeLineCheck
                     RefusalCode::AgeBandUnknown,
                     "No age group starts at {$given['fromAge']}. The bands start at {$named}.",
                     "fromAge {$given['fromAge']} starts no age band; the bands start at {$named}.",
-                    [$field => "No age group starts at {$given['fromAge']}."],
+                    [$at => "No age group starts at {$given['fromAge']}."],
                 );
             }
             if (isset($checked[$given['fromAge']])) {
@@ -57,7 +58,7 @@ final readonly class AgeLineCheck
                     RefusalCode::Malformed,
                     "The band that starts at {$given['fromAge']} is given two lines. Give it one.",
                     "fromAge {$given['fromAge']} is given more than one line.",
-                    [$field => 'This band is given a line already.'],
+                    [$at => 'This band is given a line already.'],
                 );
             }
             $checked[$given['fromAge']] = $given['line'];

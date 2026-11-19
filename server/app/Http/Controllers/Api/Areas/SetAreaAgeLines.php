@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Areas;
+
+use App\Http\Requests\Places\SetAgeLinesRequest;
+use App\Http\Resources\Areas\AccessArea;
+use App\Models\Areas\Area;
+use App\Services\Access\PlaceAgeLines;
+use App\Services\Places\PlaceAnswers;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Set an area's age lines (docs/design.md AGE-4, PRM-13): for each age band, whether a person of it may
+ * enter the area by themselves, only while their guardian is present, or not at all, sent whole. A band
+ * with no line reads alone. A line on an area holds for everything inside it, every area and tool there,
+ * wherever it is stricter than theirs. A retired area takes no lines.
+ */
+final readonly class SetAreaAgeLines
+{
+    /**
+     * @param  PlaceAgeLines  $ageLines  The age lines of tools and areas.
+     * @param  PlaceAnswers  $answers  The area's answer.
+     */
+    public function __construct(
+        private PlaceAgeLines $ageLines,
+        private PlaceAnswers $answers,
+    ) {}
+
+    /**
+     * Set them.
+     *
+     * @param  SetAgeLinesRequest  $request  The lines.
+     * @param  Area  $areaId  The area the path named.
+     * @return AccessArea|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
+     *                            `malformed` for a band given two lines, or `notFound` for an area that is retired.
+     */
+    public function __invoke(SetAgeLinesRequest $request, Area $areaId): AccessArea|Refusal
+    {
+        $area = $this->ageLines->setForArea($areaId, $request->ageLines());
+
+        return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
+    }
+}

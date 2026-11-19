@@ -2,8 +2,8 @@
 
 /*
  * The operations of the tools tag (docs/design.md ACC-29, ACC-12, R598, D284): the tools that access is
- * controlled to, each in one area or in none, the mark that takes one out of service, and what each
- * requires (CERT-2). An area's steward keeps those of their own area and of every area inside it, and a
+ * controlled to, each in one area or in none, the mark that takes one out of service, what each
+ * requires (CERT-2) and its line for each age band (AGE-4). An area's steward keeps those of their own area and of every area inside it, and a
  * member in good standing reads them with what each would take them to use. Loaded under /api/v1 in the
  * api group.
  */
@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Tools\ListTools;
 use App\Http\Controllers\Api\Tools\ReadTool;
 use App\Http\Controllers\Api\Tools\RetireTool;
 use App\Http\Controllers\Api\Tools\ReturnToolToService;
+use App\Http\Controllers\Api\Tools\SetToolAgeLines;
 use App\Http\Controllers\Api\Tools\SetToolRequirements;
 use App\Http\Controllers\Api\Tools\TakeToolOutOfService;
 use App\Http\Middleware\AnswerStatus;
@@ -66,4 +67,11 @@ Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invok
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::put('/tools/{toolId}/ageLines', [SetToolAgeLines::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessToolManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AgeBandUnknown),
 ]);

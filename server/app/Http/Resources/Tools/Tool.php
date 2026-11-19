@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tools;
 
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
@@ -35,6 +36,7 @@ final readonly class Tool
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.
      * @param  ?ToolYours  $yours  What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person.
+     * @param  ?list<PlaceAgeLine>  $ageLines  The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone.
      */
     public function __construct(
         public PublicId $id,
@@ -53,6 +55,8 @@ final readonly class Tool
         #[ReadAlone] public ?array $requirements = null,
         /** @var ToolYours|null What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person. */
         #[ReadAlone] #[MayBeLeftOut] public ?ToolYours $yours = null,
+        /** @var list<PlaceAgeLine>|null The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone. */
+        #[ReadAlone] public ?array $ageLines = null,
     ) {}
 
     /**
@@ -63,8 +67,9 @@ final readonly class Tool
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
      * @param  ?list<PlaceRequirement>  $requirements  What it requires; null for a row.
      * @param  ?ToolYours  $yours  What it is to the caller; null for a row, or a caller who is no person.
+     * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every band; null for a row.
      */
-    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware, ?array $requirements = null, ?ToolYours $yours = null): self
+    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware, ?array $requirements = null, ?ToolYours $yours = null, ?array $ageLines = null): self
     {
         $mark = $chain->markAt($tool);
 
@@ -82,6 +87,7 @@ final readonly class Tool
             $tool->updated_at,
             $requirements,
             $yours,
+            $ageLines,
         );
     }
 }

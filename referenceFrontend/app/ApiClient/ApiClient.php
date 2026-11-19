@@ -9535,6 +9535,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a tool's age lines.
+     *
+     * `PUT /api/v1/tools/{toolId}/ageLines`, permission access.tool.manage.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  SetToolAgeLinesRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setToolAgeLines(string $toolId, SetToolAgeLinesRequest $body): Tool|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/ageLines', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Take a tool out of service with a reason.
      *
      * `PUT /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
@@ -9703,6 +9723,26 @@ final readonly class ApiClient
     public function retireArea(string $areaId): AccessArea|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set an area's age lines.
+     *
+     * `PUT /api/v1/areas/{areaId}/ageLines`, permission access.area.manage.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  SetAreaAgeLinesRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setAreaAgeLines(string $areaId, SetAreaAgeLinesRequest $body): AccessArea|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/ageLines', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

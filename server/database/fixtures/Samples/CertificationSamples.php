@@ -6,10 +6,12 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
+use App\Enums\EventGround\AgeLine;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
@@ -29,7 +31,7 @@ use Database\Fixtures\AccessBenchFixture;
  * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some
  * lapsed, one renewed early and one revoked. The orientation requires an ID check, so the sample admin
- * records each holder's check before granting it ({@see SampleIdentityChecks}). The sample places require them ({@see REQUIREMENTS}). The short-lived resin printer gives every state in the small
+ * records each holder's check before granting it ({@see SampleIdentityChecks}). The sample places require them ({@see REQUIREMENTS}), and the table saw carries age lines ({@see AGE_LINES}). The short-lived resin printer gives every state in the small
  * set too; the long-lived ones give the rest in the whole set.
  *
  * The sample areas are the access bench's, made here where they are not there yet. The certifications are
@@ -114,6 +116,16 @@ final readonly class CertificationSamples implements SampleChapter
     ];
 
     /**
+     * The sample tools' age lines, by the age each band starts at (AGE-4): the table saw is closed to
+     * anyone under 16 and open to 16 and 17 with a guardian. Every other band and tool reads alone.
+     *
+     * @var array<string, array<int, AgeLine>>
+     */
+    public const array AGE_LINES = [
+        'Table saw' => [0 => AgeLine::NotAtAll, 16 => AgeLine::WithGuardian],
+    ];
+
+    /**
      * What a sample course requires before registering, by its key in {@see SampleSetWords::COURSES}: the
      * jointer, planer and bandsaw class asks the wood shop safety that the woodshop safety class grants
      * (CERT-5).
@@ -140,6 +152,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  Tools  $tools  Finds each sample tool by its name.
      * @param  CourseCertifications  $courseCertifications  Puts what a sample course requires on it.
      * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before a grant that requires one.
+     * @param  PlaceAgeLines  $ageLines  Puts the age lines on the sample tools.
      */
     public function __construct(
         private AccessBenchFixture $bench,
@@ -151,6 +164,7 @@ final readonly class CertificationSamples implements SampleChapter
         private Tools $tools,
         private CourseCertifications $courseCertifications,
         private SampleIdentityChecks $identityChecks,
+        private PlaceAgeLines $ageLines,
     ) {}
 
     /**
@@ -213,7 +227,8 @@ final readonly class CertificationSamples implements SampleChapter
     }
 
     /**
-     * Put the sample requirements on the sample places, and on the sample course that requires one.
+     * Put the sample requirements on the sample places, the sample age lines on the sample tools, and the
+     * requirements on the sample course that requires one.
      *
      * @param  SampleContext  $context  The load, whose courses a requirement names.
      * @param  array<string, Certification>  $byKey  The certifications made, by their key in {@see Certifications}.
@@ -230,6 +245,14 @@ final readonly class CertificationSamples implements SampleChapter
         foreach (self::REQUIREMENTS['tools'] as $toolName => $lines) {
             $tool = $this->tools->named($toolName) ?? throw new \LogicException("No sample tool {$toolName}.");
             self::accepted($this->requirements->setForTool($tool, array_map($of, $lines)));
+        }
+        foreach (self::AGE_LINES as $toolName => $lines) {
+            $tool = $this->tools->named($toolName) ?? throw new \LogicException("No sample tool {$toolName}.");
+            $given = [];
+            foreach ($lines as $fromAge => $line) {
+                $given[] = ['fromAge' => $fromAge, 'line' => $line];
+            }
+            self::accepted($this->ageLines->setForTool($tool, $given));
         }
         foreach (self::REQUIRED_BEFORE as $courseKey => $lines) {
             $course = $this->course($context, $courseKey);
