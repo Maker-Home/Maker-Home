@@ -69,9 +69,16 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
 
     protected EventCategoryFacts $category;
 
+    /** The day the test started, at its start in UTC; every moment {@see at()} gives counts from it. */
+    protected CarbonImmutable $today;
+
     #[\Override]
     protected function setUp(): void
     {
+        // The clock stands at noon UTC of the day the test starts, before anything is made, so that a run
+        // that crosses midnight makes its days from one day alone.
+        $this->today = CarbonImmutable::now()->utc()->startOfDay();
+        $this->travelTo($this->today->setTime(12, 0));
         parent::setUp();
         // The ledger's and the payments part's bases set every part's handler of a paid line and follow-up
         // of a charge aside; this one puts the registrations' back, the ones under test.
@@ -227,14 +234,15 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     }
 
     /**
-     * A moment some whole days from now, at an hour of the day in UTC.
+     * A moment some whole days from the day the test started, at an hour of the day in UTC. It reads the
+     * clock never again, so a later travel does not move it.
      *
      * @param  int  $days  How many days on.
      * @param  int  $hour  The hour, in UTC.
      */
     protected function at(int $days, int $hour = 16): \DateTimeImmutable
     {
-        return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+        return $this->today->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
     }
 
     /**

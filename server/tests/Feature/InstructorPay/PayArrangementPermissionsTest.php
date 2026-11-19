@@ -107,8 +107,15 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $this->course($course, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         $this->managed($event, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.fromCourse', true);
         $this->clearEvent($event, $setter)->assertStatus(200)->assertJsonPath('type', 'perAttendee');
-        $list = $this->callOperation('GET', '/api/v1/courses?limit=100', headers: $setter)->assertStatus(200)->json('items');
-        $this->assertSame('perAttendee', array_column((array) $list, null, 'id')[$course->public_id]['payArrangement']['type'] ?? null);
+        // Every page is followed: the courses other tests of the run left come before this one.
+        $listed = null;
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/courses?limit=100'.($cursor === null ? '' : '&cursor='.$cursor), headers: $setter)->assertStatus(200);
+            $listed = array_column((array) $page->json('items'), null, 'id')[$course->public_id] ?? null;
+            $cursor = $page->json('nextCursor');
+        } while ($listed === null && is_string($cursor));
+        $this->assertSame('perAttendee', $listed['payArrangement']['type'] ?? null);
     }
 
     public function test_a_key_reads_it_with_the_view_permission_and_sets_nothing_and_a_personal_token_neither_sets_nor_reads_it(): void

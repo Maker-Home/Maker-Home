@@ -126,7 +126,9 @@ final class SampleSetTest extends ApiTestCase
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
-        $this->assertSame(count(SampleSetWords::ITEMS), DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->count());
+        // Each item is there by its name: the set takes an item of that name as its own, and tests of other
+        // folders sharing the run's database leave items of these names behind.
+        $this->assertSame(count(SampleSetWords::ITEMS), DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->distinct()->count('name'));
         $donations = DB::table('items')->whereIn('name', array_column(SampleSetWords::DONATIONS, 0))->where('donation', true)->where('taken_by', 'anyone')->pluck('id')->all();
         $this->assertCount(count(SampleSetWords::DONATIONS), $donations, 'Each donation is there, anyone may give to it, once.');
         $this->assertTrue(DB::table('item_prices')->whereIn('item_id', $donations)->whereNull('price_amount')->exists(), 'A donation is given at an amount the giver chooses.');
@@ -473,7 +475,8 @@ final class SampleSetTest extends ApiTestCase
     public function test_the_sample_member_holds_a_seat_in_a_later_class_that_rests_on_her_woodshop_seat(): void
     {
         $ada = $this->person('Ada');
-        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereNull('canceled_at')->where('certification_on_its_way', true)->get();
+        // The registrations of loads up to today alone: a test that loads a week or two on leaves its own.
+        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
 
         $this->assertCount(1, $resting, 'One later registration taken with the certification on its way.');
         $key = (int) ($resting->first()->id ?? 0);

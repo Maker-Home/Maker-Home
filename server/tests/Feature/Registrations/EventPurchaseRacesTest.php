@@ -21,6 +21,7 @@ use Tests\Support\Registrations\ConcurrentCheckoutCompletion;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
 use Tests\Support\Registrations\ConcurrentFreeCompletion;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\TestClock;
 
 /**
  * Seats bought together (docs/design.md EVT-6, SEC-13): each purchase is opened in a process of its own,
@@ -133,7 +134,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

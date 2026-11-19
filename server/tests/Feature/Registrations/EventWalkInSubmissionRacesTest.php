@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentAttendanceSubmission;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
+use Tests\Support\TestClock;
 
 /**
  * An instructor submits attendance as a visitor opens a purchase with an event walk-in code (docs/design.md
@@ -32,7 +33,7 @@ final class EventWalkInSubmissionRacesTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        // The processes read the real clock, so the class's meeting is moved to have started an hour ago.
+        // The class's meeting is moved to have started an hour before the test's clock, which the processes share.
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
         $this->assertInstanceOf(EventMeeting::class, $meeting);
         $now = CarbonImmutable::now();
@@ -40,10 +41,10 @@ final class EventWalkInSubmissionRacesTest extends EventWalkInsTestCase
         $code = $this->code($event, $teacher);
         $gate = 'test.gate:walkInSubmission-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentAttendanceSubmission::command($event->public_id, $teacher->public_id, self::CURRENCY, $gate),
             ConcurrentEventPurchase::command($event->public_id, 'visitor-'.bin2hex(random_bytes(4)).'@example.org', '192.0.2.40', self::CURRENCY, $gate, $code['id']),
-        ]);
+        ]));
 
         $codeKey = $this->stored(EventWalkInCode::class)->where('public_id', $code['id'])->sole()->id;
         $submitted = $this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at !== null;

@@ -48,9 +48,16 @@ abstract class EventsTestCase extends MembershipsTestCase
 
     protected EventFixture $events;
 
+    /** The day the test started, at its start in UTC; every moment {@see at()} gives counts from it. */
+    protected CarbonImmutable $today;
+
     #[\Override]
     protected function setUp(): void
     {
+        // The clock stands at noon UTC of the day the test starts, before anything is made, so that a run
+        // that crosses midnight makes its days from one day alone.
+        $this->today = CarbonImmutable::now()->utc()->startOfDay();
+        $this->travelTo($this->today->setTime(12, 0));
         parent::setUp();
         $this->ground = $this->app->make(SetUpForEvents::class);
         $this->events = $this->app->make(EventFixture::class);
@@ -129,14 +136,15 @@ abstract class EventsTestCase extends MembershipsTestCase
     }
 
     /**
-     * A moment some whole days from now, at an hour of the day in UTC.
+     * A moment some whole days from the day the test started, at an hour of the day in UTC. It reads the
+     * clock never again, so a later travel does not move it.
      *
      * @param  int  $days  How many days on.
      * @param  int  $hour  The hour, in UTC.
      */
     protected function at(int $days, int $hour = 18): \DateTimeImmutable
     {
-        return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+        return $this->today->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
     }
 
     /**

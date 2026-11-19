@@ -78,6 +78,8 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $kept = $this->registrations->registered($event, $other)->registrations[0];
         $this->work();
+        // The clock stands still in a test: the move comes a minute after the seats were taken, as it would.
+        $this->travelTo(CarbonImmutable::now()->addMinute());
         $newStart = CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $book = $this->app->make(EventBook::class);

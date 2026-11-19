@@ -34,6 +34,7 @@ use App\Support\Certifications\CertificationChange;
 use App\Support\Files\FileRefused;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -213,6 +214,8 @@ final class RosterIdentityCheckTest extends AttendanceTestCase
         $this->assertStringContainsString('has an orientation photo already', (string) $exists->json('error.message'));
         $this->assertSame($first->public_id, $this->app->make(PersonOrientationPhotos::class)->fileOf($person)?->public_id, 'An instructor sets one only where there is none.');
         [, $admin] = $this->signedIn([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
+        // The clock stands still in a test: the admin's replacement comes a minute after the instructor's photo.
+        $this->travelTo(CarbonImmutable::now()->addMinute());
         $this->photo($registration, $admin, self::png(3, 3))->assertStatus(204);
 
         $this->assertNotSame($first->public_id, $this->app->make(PersonOrientationPhotos::class)->fileOf($person)->public_id, 'An admin who holds it through a role keeps the new one in place of the one before.');

@@ -309,10 +309,11 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
 
     public function test_a_cancel_between_two_moves_keeps_the_terms_of_the_person_who_made_it(): void
     {
+        $from = 0;
         foreach (['an hour' => 1, 'three days' => 72] as $case => $hours) {
-            $class = $this->movableClass(10);
+            $class = $this->movableClass($from + 10);
             $inTheMove = $this->registeredMember($class);
-            $firstStart = CarbonImmutable::instance($this->at(10))->addHour();
+            $firstStart = CarbonImmutable::instance($this->at($from + 10))->addHour();
             $this->move($class, $firstStart);
             $afterTheMove = $this->registeredMember($class);
             $this->travelTo($firstStart->subHours(12));
@@ -325,7 +326,9 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
 
             $this->assertNull($this->registrationAnswer($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), "Told the full refund ran to the start, and canceled before it: in time, the second move {$case} later.");
             $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $afterTheMove), $afterTheMove)->json('attendance'), "Canceled past the event's deadline: late, the second move {$case} later.");
-            $this->travelTo(CarbonImmutable::now()->addDays(20));
+            // The next case starts at noon on a day well past this one's class, as the first did.
+            $from += 30;
+            $this->travelTo($this->today->addDays($from)->setTime(12, 0));
         }
     }
 

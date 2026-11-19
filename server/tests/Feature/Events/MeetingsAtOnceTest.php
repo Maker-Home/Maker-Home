@@ -8,6 +8,7 @@ use App\Models\Events\EventMeeting;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Events\ConcurrentMeetings;
+use Tests\Support\TestClock;
 
 /**
  * Two events given meetings in one area at overlapping times, sent at once (docs/design.md EVT-25, R228,
@@ -66,7 +67,7 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $started = [];
         foreach ($eventIds as $index => $eventId) {
             $call = ['path' => "/api/v1/events/{$eventId}/meetings", 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:51:ff::'.dechex($index + 1), 'gate' => $gate];
-            $process = proc_open([PHP_BINARY, '-r', ConcurrentMeetings::command($call)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentMeetings::command($call))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

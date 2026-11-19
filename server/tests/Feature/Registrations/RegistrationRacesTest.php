@@ -17,6 +17,7 @@ use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\TestClock;
 
 /**
  * Registrations sent together (docs/design.md EVT-6, PAY-16; proposal N2 of the plan): each runs in a
@@ -115,7 +116,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

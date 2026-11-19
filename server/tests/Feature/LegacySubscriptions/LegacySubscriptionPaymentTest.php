@@ -175,10 +175,13 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $person = $this->people->withSignIn();
         $email = (string) $this->app->make(SignInAddressService::class)->of($person)?->value;
 
-        $this->send($this->paymentReport('I-SUB-NONE', 'PAY-NONE', 2500, $email));
+        // References of this test's own: another test of the run keeps a subscription under the plain ones.
+        $tail = bin2hex(random_bytes(4));
 
-        $this->assertSame(HeldPaymentReason::NoMembershipInForce, $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-NONE')->sole()->reason);
-        $this->assertSame(0, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-NONE')->count());
+        $this->send($this->paymentReport('I-SUB-NONE-'.$tail, 'PAY-NONE-'.$tail, 2500, $email));
+
+        $this->assertSame(HeldPaymentReason::NoMembershipInForce, $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-NONE-'.$tail)->sole()->reason);
+        $this->assertSame(0, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-NONE-'.$tail)->count());
     }
 
     public function test_a_second_subscription_of_one_membership_is_kept_as_credit_awaiting_a_decision(): void

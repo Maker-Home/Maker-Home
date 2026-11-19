@@ -17,6 +17,7 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\Registrations\ConcurrentCheckIn;
 use Tests\Support\Registrations\ConcurrentCompletion;
 use Tests\Support\Registrations\ConcurrentScan;
+use Tests\Support\TestClock;
 
 /**
  * Two check-ins of one registration at one meeting sent together (docs/design.md EVT-9), as two taps on
@@ -88,7 +89,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $submission = $this->connection();
         $gatekeeper = $this->connection();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
-        $process = proc_open([PHP_BINARY, '-r', ConcurrentCompletion::command($registration->public_id, $teacher->public_id, $this->waiver->key, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentCompletion::command($registration->public_id, $teacher->public_id, $this->waiver->key, $gate))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $ready = (string) fgets($pipes[1]);
         $this->assertStringStartsWith('ready ', $ready, 'The process did not get ready.');
@@ -127,7 +128,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $change = $this->connection();
         $gatekeeper = $this->connection();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
-        $process = proc_open([PHP_BINARY, '-r', ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $this->waiver->key, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $this->waiver->key, $gate))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The process did not get ready.');
 
@@ -185,7 +186,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

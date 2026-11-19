@@ -49,11 +49,16 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callers->withPersonalToken();
         $personalClient = $this->app->make(ClientService::class)->personalAccessClient();
 
-        $list = $this->callOperation('GET', '/api/v1/clients?limit=200', headers: $viewer['headers']);
+        // Every page is followed: the clients other tests of the run left come before this one.
+        $ids = [];
+        $cursor = null;
+        do {
+            $list = $this->callOperation('GET', '/api/v1/clients?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $viewer['headers'])->assertStatus(200);
+            $ids = [...$ids, ...array_column((array) $list->json('items'), 'id')];
+            $cursor = $list->json('nextCursor');
+        } while (is_string($cursor));
         $read = $this->callOperation('GET', '/api/v1/clients/'.$client['client']->public_id, headers: $viewer['headers']);
 
-        $list->assertStatus(200);
-        $ids = array_column((array) $list->json('items'), 'id');
         $this->assertContains($client['client']->public_id, $ids);
         $this->assertNotContains($personalClient->public_id, $ids);
         $read->assertStatus(200)->assertJsonPath('id', $client['client']->public_id)->assertJsonPath('returnAddresses', [$client['returnAddress']]);

@@ -10,6 +10,7 @@ use App\Models\Registrations\Registration;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\TestClock;
 
 /**
  * Two people at the door with one event walk-in code (docs/design.md EVT-40): each registers in a process
@@ -34,10 +35,10 @@ final class EventWalkInRacesTest extends EventWalkInsTestCase
         $second = $this->member();
         $gate = 'test.gate:walkIn-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, walkInCodeId: $code['id']),
             ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, walkInCodeId: $code['id']),
-        ]);
+        ]));
 
         $sorted = $answers;
         sort($sorted);

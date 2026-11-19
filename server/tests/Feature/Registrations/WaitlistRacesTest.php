@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
 use Tests\Support\Registrations\ConcurrentWaitlistAccept;
 use Tests\Support\Registrations\ConcurrentWaitlistRun;
+use Tests\Support\TestClock;
 
 /**
  * An event's waitlist met by things sent together (docs/design.md EVT-31, EVT-6): each in a process of its
@@ -99,7 +100,7 @@ final class WaitlistRacesTest extends WaitlistTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

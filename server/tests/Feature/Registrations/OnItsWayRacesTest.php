@@ -8,6 +8,7 @@ use App\Models\Registrations\Registration;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\TestClock;
 
 /**
  * A registration on the strength of a certification on its way, made while the earlier seat it rests on
@@ -32,7 +33,7 @@ final class OnItsWayRacesTest extends OnItsWayTestCase
         $cancel = $this->connection();
         $gatekeeper = $this->connection();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
-        $process = proc_open([PHP_BINARY, '-r', ConcurrentRegistration::command($member->public_id, $later->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentRegistration::command($member->public_id, $later->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The process did not get ready.');
 
