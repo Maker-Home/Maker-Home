@@ -1,0 +1,41 @@
+{{--
+    The No-shows page (App\Http\Controllers\Admin\NoShows\ListBlocks, EVT-21, ADM-1): $blocks is a page of
+    the API's list of blocks from registering, the newest first, and $cursor the page's cursor. Over it
+    stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\NoShows\BlockList): Views, with Waiting and Active, the Status filter and
+    Clear all. Each row names the person, with a link to their page; the missed class that called for the
+    block and its day, which leads to the block's page; how many no-shows it counts; its status; the day
+    it holds until, in the organization's time zone ($zone); and who decided it. On a phone the table is a
+    stack of blocks.
+--}}
+@use('App\Support\Admin\NoShowWords')
+<x-layouts.admin title="No-shows">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-page-header title="No-shows" />
+    @include('admin.shared.done')
+
+    <x-list-bar :bar="$bar" label="No-shows" class="mb-3" />
+
+    <x-card title="Blocks" id="blocksTitle" flush testid="blocks">
+        @if ($blocks->items === [])
+            <x-empty testid="noBlocks">No blocks</x-empty>
+        @else
+            <x-table label="Blocks" :headings="['Person', 'Missed class', 'No-shows', 'Status', 'Until', 'Decided by']">
+                @foreach ($blocks->items as $block)
+                    <tr data-testid="blockRow">
+                        <td><a href="{{ route('admin.people.show', ['personId' => $block->person->id]) }}">{{ $block->person->name }}</a></td>
+                        <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id]) }}" data-testid="blockLink">{{ $block->registration->eventTitle }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
+                        <td>{{ $block->noShowCount ?? '—' }}</td>
+                        <td><span class="{{ NoShowWords::badge($block->status) }}">{{ NoShowWords::status($block->status) }}</span></td>
+                        <td>{{ NoShowWords::day($block->endsAt, $zone) }}</td>
+                        <td>{{ $block->decidedBy?->name ?? '—' }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.noShows.index', $kept) : null"
+                       :next="$blocks->nextCursor !== null ? route('admin.noShows.index', [...$kept, 'cursor' => $blocks->nextCursor]) : null" label="Pages of the blocks" />
+    </x-card>
+</x-layouts.admin>

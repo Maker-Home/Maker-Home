@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\NoShows;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ExcuseNoShowRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `PUT /admin/noShows/registrations/{eventRegistrationId}/excuse`: Excuse, from the box of a no-show's
+ * row on a block's page or a person's page (`excuseNoShow`, docs/design.md EVT-21), with its reason. The
+ * page it was sent from then says "No-show excused" once; a refusal is shown at its top in the server's
+ * words.
+ */
+final readonly class ExcuseNoShow
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  NoShowForms  $forms  Where the form goes back to.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private NoShowForms $forms,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request, with the page it was sent from.
+     * @param  string  $eventRegistrationId  The no-show's registration.
+     */
+    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    {
+        $backTo = $this->forms->backTo($request, null);
+        $reason = FormInput::text($request, 'reason');
+        $excused = $reason === ''
+            ? NoShowForms::noReason()
+            : $this->api->excuseNoShow($eventRegistrationId, new ExcuseNoShowRequest($reason));
+        if ($excused instanceof Refusal) {
+            return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'No-show excused');
+    }
+}

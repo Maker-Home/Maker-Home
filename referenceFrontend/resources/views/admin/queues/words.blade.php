@@ -38,6 +38,7 @@
             'event' => 'A class whose attendance is due',
             'course' => 'A course',
             'teachingOffer' => 'An offer to teach',
+            'registrationBlock' => 'A block to approve',
         ],
         'per' => [
             'address' => 'IP address',

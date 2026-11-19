@@ -37,7 +37,8 @@ use Illuminate\Http\Response;
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
  * certifications the person holds, revoked ones among them (listPersonCertificationHoldings), where the
- * caller may see who holds certifications (CERT-6, CERT-9). The person's orientation photo
+ * caller may see who holds certifications (CERT-6, CERT-9), and the person's blocks from registering for
+ * missed classes (listRegistrationBlocks), where the caller may read blocks (EVT-21). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
  * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
@@ -114,6 +115,8 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
+            'noShowBlocks' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
+                ? $this->part($this->api->listRegistrationBlocks(personId: $personId), 'listRegistrationBlocks') : null,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),

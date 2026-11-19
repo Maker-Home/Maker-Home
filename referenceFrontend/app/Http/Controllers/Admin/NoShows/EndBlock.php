@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\NoShows;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\EndRegistrationBlockRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `PUT /admin/noShows/{registrationBlockId}/end`: End block, from the box of a block that holds, on its
+ * page or on a row of the person's page (`endRegistrationBlock`, docs/design.md EVT-21), with its reason.
+ * The page it was sent from then says "Block ended" once; a refusal is shown at its top in the server's
+ * words.
+ */
+final readonly class EndBlock
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  NoShowForms  $forms  Where the form goes back to.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private NoShowForms $forms,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $registrationBlockId  The block.
+     */
+    public function __invoke(Request $request, string $registrationBlockId): RedirectResponse
+    {
+        $backTo = $this->forms->backTo($request, $registrationBlockId);
+        $reason = FormInput::text($request, 'reason');
+        $ended = $reason === ''
+            ? NoShowForms::noReason()
+            : $this->api->endRegistrationBlock($registrationBlockId, new EndRegistrationBlockRequest($reason));
+        if ($ended instanceof Refusal) {
+            return $this->outcome->refused($request, $ended, 'endRegistrationBlock', NoShowForms::end($registrationBlockId), $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'Block ended');
+    }
+}

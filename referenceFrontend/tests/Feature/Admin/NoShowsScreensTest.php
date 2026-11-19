@@ -1,0 +1,403 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
+use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers;
+
+/**
+ * The admin's pages of no-shows (docs/design.md EVT-21, QUE-3), with the client faked: the list of blocks
+ * with rows and empty, its Status filter and its built-in views; a block's page in each status, with
+ * Approve, Decline and End block as the calls they send and a refusal kept on the page; Excuse and Clear
+ * excuse from a block's page and a person's, each coming back where it was sent from; the No-shows card
+ * of a person's page with and without the permission to read blocks; the queue's item and where it leads;
+ * an admin's registering of a blocked person refused in the server's words; and each control drawn
+ * disabled for a person without its permission, the menu's entry among them.
+ */
+final class NoShowsScreensTest extends EventsScreenTestCase
+{
+    /** The block the tests open. */
+    private const string BLOCK = 'BlockBlockBlockBlock01';
+
+    /** An older block of the same person. */
+    private const string OLDER = 'BlockBlockBlockBlock02';
+
+    /** The no-show that called for the block. */
+    private const string NO_SHOW = 'RegistrationRegistra01';
+
+    /** The no-show that called for the older block. */
+    private const string OLDER_NO_SHOW = 'RegistrationRegistra02';
+
+    /** The person blocked. */
+    private const string PERSON = 'PersonPersonPersonPe01';
+
+    /** The page of the block. */
+    private const string PAGE = '/admin/noShows/'.self::BLOCK;
+
+    /** The block at the API. */
+    private const string API_BLOCK = '/api/v1/registrationBlocks/'.self::BLOCK;
+
+    /** Every permission the pages ask for. */
+    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsRegistrationBlockDecide];
+
+    /**
+     * A block as the API answers it: by default one that waits, for two no-shows, 30 days.
+     *
+     * @param  string  $status  Its status.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function block(string $status = 'pending', array $fields = []): array
+    {
+        return [
+            'id' => self::BLOCK, 'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'status' => $status,
+            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => self::day('-3 days')],
+            'noShowCount' => 2, 'days' => 30, 'startsAt' => null, 'endsAt' => self::at('+30 days'),
+            'decidedBy' => null, 'decidedAt' => null, 'declineReason' => null, 'endedBy' => null, 'endReason' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * The older block of the same person: declined.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function older(array $fields = []): array
+    {
+        return self::block('declined', [
+            'id' => self::OLDER, 'registration' => ['id' => self::OLDER_NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')],
+            'startsAt' => null, 'endsAt' => null, 'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-80 days'), 'declineReason' => 'The class was moved.', ...$fields,
+        ]);
+    }
+
+    /**
+     * A day as the API writes it, some time from today.
+     *
+     * @param  string  $relative  How far from today, as PHP reads it.
+     */
+    private static function day(string $relative): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->modify($relative)->format('Y-m-d');
+    }
+
+    /**
+     * A moment as a block's page shows it: the day it falls on in the organization's zone.
+     *
+     * @param  string  $moment  The moment as the API writes it.
+     */
+    private static function shownDay(string $moment): string
+    {
+        return (new \DateTimeImmutable($moment))->setTimezone(new \DateTimeZone(self::ZONE))->format('l, F j');
+    }
+
+    /**
+     * Script the block's page: the block, and the person's blocks.
+     *
+     * @param  array<string, mixed>  $block  The block.
+     * @param  list<array<string, mixed>>  $blocks  The person's blocks; the block and the older one where none are given.
+     */
+    private function scriptBlock(array $block, ?array $blocks = null): void
+    {
+        $this->api->answer('GET', self::API_BLOCK, 200, $block);
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks ?? [$block, self::older()]));
+    }
+
+    /**
+     * Script a person's page, read by one who holds nothing beyond the pages of no-shows.
+     *
+     * @param  ?list<array<string, mixed>>  $blocks  The person's blocks; null where they are not scripted.
+     */
+    private function scriptPerson(?array $blocks): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'name' => 'Sample Blocked']);
+        if ($blocks !== null) {
+            $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks));
+        }
+    }
+
+    public function test_the_list_draws_each_block_and_the_menu_offers_it(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([
+            self::block('active', ['decidedBy' => A::personSummary('board', 'Sample Board'), 'noShowCount' => 3]), self::older(),
+        ]));
+
+        $page = $this->get('/admin/noShows');
+
+        self::assertAdminPage($page);
+        self::assertMenuOffers($page, 'No-shows');
+        $page->assertSeeInOrder(['Sample Blocked', 'Laser basics, '.(new \DateTimeImmutable(self::day('-3 days')))->format('l, F j'), '>3<', 'Active', self::shownDay(self::at('+30 days')), 'Sample Board',
+            'Welding basics', 'Declined'], false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::PERSON.'"', false);
+        $page->assertSee('href="http://localhost/admin/noShows/'.self::BLOCK.'" data-testid="blockLink"', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="blockRow"'));
+    }
+
+    public function test_the_list_with_no_block_says_so(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([]));
+
+        $this->get('/admin/noShows')->assertOk()->assertSee('data-testid="noBlocks"', false)->assertSeeText('No blocks');
+    }
+
+    public function test_the_status_filter_is_asked_of_the_api_and_the_built_in_views_set_it(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+
+        $page = $this->get('/admin/noShows?status=pending')->assertOk();
+
+        $this->assertSame(['status' => 'pending'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+        $page->assertSee('href="http://localhost/admin/noShows?status=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/noShows?status=active&amp;view=built-in-active"', false);
+        $page->assertSeeInOrder(['Waiting', 'Active'])->assertSee('name="status"', false);
+    }
+
+    public function test_a_waiting_block_offers_approve_with_its_day_and_decline(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block());
+
+        $page = $this->get(self::PAGE);
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['No-shows', 'Sample Blocked', 'Approve 30-day block', 'Decline'], false);
+        $page->assertSee('data-testid="approveWords">Sample Blocked can\'t register for classes until '.self::shownDay(self::at('+30 days')).'.</p>', false);
+        $page->assertSeeInOrder(['Person', 'Sample Blocked', 'No-shows', '2', 'Status', 'Waiting', 'Length', '30 days', 'Until', self::shownDay(self::at('+30 days'))]);
+        $page->assertSeeInOrder(['Laser basics', 'Welding basics', 'From', 'Until', 'Status', 'Days', 'Decided by', 'Reason', 'Waiting', 'Declined', 'Sample Board', 'The class was moved.']);
+        $page->assertDontSee('data-testid="endBlock"', false);
+        $this->assertSame(['personId' => self::PERSON], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+    }
+
+    public function test_an_active_block_offers_end_block_and_one_decided_offers_nothing(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block('active'));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="endBlock"', false)->assertDontSee('data-testid="approveBlock"', false)->assertDontSee('data-testid="declineBlock"', false);
+
+        foreach (['ended', 'declined', 'withdrawn'] as $status) {
+            $this->api->forgetAnswers();
+            $this->holding(...self::EVERY);
+            $this->scriptBlock(self::block($status));
+            $page = $this->get(self::PAGE)->assertOk();
+            foreach (['approveBlock', 'declineBlock', 'endBlock'] as $control) {
+                $page->assertDontSee('data-testid="'.$control.'"', false);
+            }
+        }
+    }
+
+    public function test_approve_sends_its_key_and_the_page_says_so(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', self::API_BLOCK.'/approval', 200, self::block('active'));
+
+        $this->from(self::PAGE)->post(self::PAGE.'/approval', ['idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK])
+            ->assertRedirect('http://localhost'.self::PAGE);
+
+        $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', self::API_BLOCK.'/approval')[0]['headers']['Idempotency-Key'] ?? null);
+        $this->scriptBlock(self::block('active'));
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Block approved');
+    }
+
+    public function test_decline_sends_the_reason_with_its_key_and_a_refusal_is_kept_on_the_page(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
+        $this->api->answer('POST', self::API_BLOCK.'/decline', 409, self::refused('registrationBlockDecided', 'This block was already decided.'));
+
+        $this->post(self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class was moved.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+
+        $call = $this->api->callsTo('POST', self::API_BLOCK.'/decline')[0];
+        $this->assertSame(['reason' => 'The class was moved.'], $call['body']);
+        $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptBlock(self::block('declined'));
+        $this->get(self::PAGE)->assertOk()->assertSeeText('Block declined');
+
+        $this->post(self::PAGE.'/decline', ['idempotencyKey' => str_repeat('e', 32), 'reason' => 'Again.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->scriptBlock(self::block('declined'));
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block was already decided.');
+    }
+
+    public function test_end_block_sends_the_reason_and_comes_back_to_the_page_it_was_sent_from(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('PUT', self::API_BLOCK.'/end', 200, self::block('ended'));
+        $this->api->answer('PUT', self::API_BLOCK.'/end', 200, self::block('ended'));
+        $this->api->answer('PUT', self::API_BLOCK.'/end', 409, self::refused('registrationBlockDecided', 'This block has already ended.'));
+        $this->scriptPerson([self::block('ended')]);
+
+        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+
+        $this->assertSame(['reason' => 'Talked it over.'], $this->api->callsTo('PUT', self::API_BLOCK.'/end')[0]['body']);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Block ended');
+
+        $this->put(self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block has already ended.');
+    }
+
+    public function test_a_reason_left_empty_is_refused_on_the_page_and_never_sent(): void
+    {
+        $this->holding(...self::EVERY);
+
+        $this->put(self::PAGE.'/end', ['reason' => '', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+
+        $this->assertSame([], $this->api->callsTo('PUT', self::API_BLOCK.'/end'));
+        $this->scriptBlock(self::block('active'));
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('Give the reason.');
+    }
+
+    public function test_excuse_sends_the_reason_and_comes_back_to_the_block_or_the_person(): void
+    {
+        $this->holding(...self::EVERY);
+        $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
+        $this->api->answer('PUT', $path, 200, self::registration());
+
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+
+        $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('PUT', $path)[0]['body']);
+        $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]));
+        $this->get(self::PAGE)->assertOk()->assertSeeText('No-show excused')->assertSee('data-testid="clearExcuse"', false)->assertDontSee('data-testid="excuseNoShow"', false);
+    }
+
+    public function test_clear_excuse_asks_first_and_comes_back_to_the_block_or_the_person(): void
+    {
+        $this->holding(...self::EVERY);
+        $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
+        $this->api->answer('DELETE', $path, 200, self::registration());
+        $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('Clear the excuse?');
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+
+        $this->assertCount(2, $this->api->callsTo('DELETE', $path));
+        $this->api->forgetAnswers();
+        $this->holding(...self::EVERY);
+        $this->scriptPerson([self::block()]);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Excuse cleared')->assertSee('data-testid="excuseNoShow"', false);
+    }
+
+    public function test_the_persons_card_draws_the_two_tables_with_end_block_on_an_active_block(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptPerson([self::block('active'), self::older()]);
+
+        $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
+
+        $page->assertSee('data-testid="personNoShows"', false);
+        $page->assertSeeInOrder(['No-shows', 'Laser basics', 'Excuse', 'Welding basics', 'Blocks', 'Active', 'End block', 'Declined', 'The class was moved.']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="endBlock"'));
+        $this->assertSame(['personId' => self::PERSON], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+        $page->assertSee('name="personId" value="'.self::PERSON.'"', false);
+
+        $this->api->forgetAnswers();
+        $this->holding(...self::EVERY);
+        $this->scriptPerson([]);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('data-testid="noNoShows"', false)->assertSeeText('None');
+    }
+
+    public function test_the_persons_page_reads_no_block_without_the_permission_to_read_them(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->scriptPerson(null);
+
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertDontSee('data-testid="personNoShows"', false);
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
+    }
+
+    public function test_the_queues_item_names_a_block_to_approve_and_leads_to_its_page(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
+            ['id' => self::OLDER, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER], 'person' => null,
+                'since' => self::at('-2 days'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null],
+            ['id' => self::BLOCK, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK], 'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'],
+                'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null],
+        ]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'count' => 2, 'oldestSince' => null]]));
+
+        $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm', 'A block to approve',
+            'href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="itemLeadsTo">The block</a>', 'Sample Blocked',
+            'href="http://localhost/admin/noShows/'.self::BLOCK.'" data-testid="itemLeadsTo">The block</a>'], false);
+        $this->get('/admin')->assertOk()->assertSeeText('No-shows to confirm');
+    }
+
+    public function test_an_admin_registering_a_blocked_person_is_refused_on_the_form_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage);
+        $words = 'Sample Blocked can\'t register for classes until Friday, December 18. End their block first, then register them.';
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, self::refused('registrationBlocked', $words, ['personId' => $words]));
+        $form = '/admin/events/'.self::EVENT.'/registrations/new/'.self::PERSON;
+
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.self::PERSON, ['reason' => 'Asked at the desk.', 'idempotencyKey' => str_repeat('r', 32)])->assertRedirect('http://localhost'.$form);
+
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'name' => 'Sample Blocked']);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser basics', new \DateTimeImmutable('+10 days'))));
+        $this->get($form)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee('Sample Blocked can&#039;t register for classes until Friday, December 18. End their block first, then register them.', false);
+    }
+
+    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationBlockView);
+        $this->scriptBlock(self::block(), [self::block(), self::block('withdrawn', ['id' => self::OLDER, 'noShowCount' => null, 'registration' => ['id' => self::OLDER_NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')]])]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        foreach (['approveBlock' => 'Approve 30-day block', 'declineBlock' => 'Decline', 'excuseNoShow' => 'Excuse', 'clearExcuse' => 'Clear excuse'] as $testid => $label) {
+            $page->assertSee('title="'.NoPermission::WORDS.'" data-testid="'.$testid.'">'.$label.'<span', false);
+        }
+        $page->assertDontSee('/approval"', false)->assertDontSee('/excuse"', false)->assertDontSee('<details class="mh-confirm-action"', false);
+
+        $this->api->forgetAnswers();
+        $this->holding(PermissionKey::EventsRegistrationBlockView);
+        $this->scriptPerson([self::block('active')]);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('title="'.NoPermission::WORDS.'" data-testid="endBlock">End block<span', false)->assertDontSee('/end"', false);
+    }
+
+    public function test_the_block_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+            $this->scriptBlock(self::block());
+        });
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+            $this->scriptBlock(self::block('active'));
+        });
+    }
+
+    public function test_the_menu_entry_is_drawn_disabled_without_the_permission_to_read_blocks(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $page = $this->get('/admin')->assertOk();
+
+        self::assertMenuDisables($page, 'No-shows');
+        $page->assertDontSee('href="http://localhost/admin/noShows"', false);
+    }
+
+    /**
+     * A registration as excusing or clearing an excuse answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function registration(): array
+    {
+        return [
+            'id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
+            'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'name' => 'Sample Blocked'],
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => CalendarAnswers::money(0), 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
+            'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
+        ];
+    }
+}

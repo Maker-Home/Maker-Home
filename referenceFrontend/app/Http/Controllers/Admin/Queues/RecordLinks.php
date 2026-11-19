@@ -23,7 +23,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * decision and a dispute each to its own page, even where the item is about a person ({@see OWN_PAGE}).
  * A course that is not meeting demand, or that needs a teacher, leads to the Demand tab of Class demand
  * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
- * the Offers tab.
+ * the Offers tab; a block from registering to its page.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -46,15 +46,17 @@ final readonly class RecordLinks
         'courseNeedsTeacher' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
         'classNeedsTeacher' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The class'],
         'teachingOffer' => ['admin.classDemand.offers', PermissionKey::EventsTeachingOfferView, 'The offer'],
+        'registrationBlock' => ['admin.noShows.show', PermissionKey::EventsRegistrationBlockView, 'The block'],
     ];
 
     /**
      * The types of record that lead to their own page even where the item is about a person: a payment
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
      * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
-     * on the Offers tab of Class demand (EVT-18).
+     * on the Offers tab of Class demand (EVT-18), and a block from registering, which is about its person,
+     * is decided on its own page (EVT-21).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'registrationBlock'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.
@@ -102,6 +104,7 @@ final readonly class RecordLinks
             'courseNotMeetingDemand' => ['notMeetingDemand' => 'yes'],
             'courseNeedsTeacher' => ['needsTeacher' => 'yes'],
             'classNeedsTeacher' => ['eventId' => $id],
+            'registrationBlock' => ['registrationBlockId' => $id],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);

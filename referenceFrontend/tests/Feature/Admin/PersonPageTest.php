@@ -33,6 +33,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -42,6 +43,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/certificationHoldings',
+            'GET /api/v1/registrationBlocks',
             'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
         ], $asked, 'No messages, chat services, people or history are read for the Overview.');
@@ -61,6 +63,7 @@ final class PersonPageTest extends AdminTestCase
         ]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
