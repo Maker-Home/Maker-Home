@@ -184,7 +184,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_assigning_a_membership_asks_for_a_recent_reauthentication_then_sends_what_was_entered_under_one_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
-        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
+        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
@@ -335,7 +335,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_the_assign_form_carries_one_idempotency_key_through_the_reauthentication_and_a_sending_again(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
-        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
+        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);

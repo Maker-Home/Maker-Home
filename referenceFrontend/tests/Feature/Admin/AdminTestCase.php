@@ -211,7 +211,8 @@ abstract class AdminTestCase extends TestCase
     {
         return [
             'id' => $id,
-            'name' => 'Sample Person',
+            'displayName' => 'Sample Person',
+            'legalName' => 'Sample Person',
             'email' => 'sample@example.org',
             'phone' => '+15555550100',
             'postalAddress' => null,

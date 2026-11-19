@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
+
+/**
+ * The admin's Edit details as it draws a person's two names (docs/design.md MEM-13, D312): the legal
+ * name, which only a caller who may correct a person changes, is drawn disabled with the kit's sentence
+ * for anyone else and never left out; drawn for a caller who holds the permission, it is sent by
+ * setPersonLegalName. The display name is drawn the same way against the permission to change a person.
+ */
+final class PersonNamesScreenTest extends AdminScreenTestCase
+{
+    /** The person whose details are edited. */
+    private const string PERSON = 'PersonPersonPersonPe07';
+
+    /** The form's page. */
+    private const string FORM = '/admin/people/'.self::PERSON.'/details/edit';
+
+    /**
+     * Script the person's record, whose two names differ.
+     */
+    private function scriptPerson(): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, [
+            'id' => self::PERSON, 'displayName' => 'Sam Sample', 'legalName' => 'Samira Sample-Legal', 'inChargeElsewhere' => false,
+            'email' => 'sam@example.org', 'phone' => null, 'postalAddress' => null, 'emergencyContact' => null, 'contactPoints' => [],
+        ]);
+    }
+
+    public function test_edit_details_draws_every_name_field_for_the_view_permission_alone(): void
+    {
+        $this->assertControlsDisabledNotLeftOut(self::FORM, [PermissionKey::MembersPersonView], function (): void {
+            $this->scriptPerson();
+        });
+    }
+
+    public function test_the_legal_name_is_drawn_disabled_with_the_sentence_without_the_permission_to_correct_a_person(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonUpdate->value]);
+        $this->scriptPerson();
+
+        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#id="details-legalName" name="legalName"\s+value="Samira Sample-Legal"[^>]*data-testid="legalName"[^>]*disabled#', $html);
+        $this->assertMatchesRegularExpression('#<div class="form-hint" id="details-legalName-hint">'.preg_quote(NoPermission::WORDS, '#').'</div>#', $html);
+        $this->assertDoesNotMatchRegularExpression('#id="details-displayName"[^>]*disabled#', $html, 'The display name is changed with the permission to change a person.');
+    }
+
+    public function test_with_the_permission_to_correct_a_person_the_legal_name_is_drawn_and_sent_by_set_person_legal_name(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonCorrect->value]);
+        $this->scriptPerson();
+        $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
+
+        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+        $this->post('/admin/people/'.self::PERSON.'/details', ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal']])
+            ->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+
+        $this->assertMatchesRegularExpression('#id="details-legalName" name="legalName"\s+value="Samira Sample-Legal"\s+autocomplete="name"\s+maxlength="200"\s+data-testid="legalName"\s+required\s#', $html, 'The legal name is drawn to be typed in, one long line.');
+        $this->assertDoesNotMatchRegularExpression('#id="details-legalName"[^>]*disabled#', $html);
+        $this->assertSame([['legalName' => 'Samira New-Legal']], array_column($this->api->callsTo('PUT', '/api/v1/people/'.self::PERSON.'/legalName'), 'body'));
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/people/'.self::PERSON), 'Nothing else changed, so nothing else is sent.');
+    }
+}

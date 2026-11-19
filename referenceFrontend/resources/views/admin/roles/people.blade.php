@@ -28,7 +28,7 @@
                 <div class="list-group list-group-flush">
                     @foreach ($people->items as $person)
                         <a class="list-group-item list-group-item-action" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}" data-testid="personFound">
-                            {{ $person->name }}
+                            {{ $person->displayName }}
                             @if ($person->email !== null)
                                 <span class="text-secondary d-block">{{ $person->email }}</span>
                             @endif

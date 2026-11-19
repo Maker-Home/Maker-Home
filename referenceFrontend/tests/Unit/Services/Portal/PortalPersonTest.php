@@ -41,7 +41,7 @@ final class PortalPersonTest extends TestCase
         $money = ['amount' => 0, 'currency' => 'USD'];
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, [
             'id' => self::PERSON_ID,
-            'name' => 'Sample Member',
+            'displayName' => 'Sample Member',
             'guardianOf' => [['id' => self::CHILD_ID, 'name' => 'Sample Child']],
             'memberships' => [],
             'balance' => ['owed' => $money, 'overdue' => $money, 'inCredit' => ['amount' => 700, 'currency' => 'USD'], 'awaitingDecision' => $money],

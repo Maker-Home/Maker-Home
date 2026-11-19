@@ -2,8 +2,8 @@
     The plan chosen and the form that starts joining on it (App\Http\Controllers\Public\Join\ShowPlan), at
     the reading width, under the organization's name: the way back to the plans, the plan's price as money
     is written and how many it covers, its description as text with its line breaks, then the form. A visitor types the
-    three things asked, the email address twice ("Email" and "Confirm email", which must match), and may
-    add the rest now or later on their profile; the inputs are named as
+    three things asked (the legal name, the email and the date of birth), the email address twice ("Email" and "Confirm email", which must match), and may
+    add the rest now or later on their profile. A display name left empty is the legal name. The inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
     server finds at fault is marked (portal.shared.field). Above the form a person with an account is
     offered to sign in and come back here. A person signed in ($signedIn) sees no field but the date of
@@ -19,6 +19,7 @@
 @use('App\Http\Controllers\Public\Join\StartJoining')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
+@use('App\Support\PersonNames')
 @php
     $refusal = $faults->refusalFor($form);
     $signInHref = route('signIn.start', ['returnTo' => $returnTo], false);
@@ -68,7 +69,8 @@
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
-                    @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your full name', 'autocomplete' => 'name'])
+                    @include('portal.shared.field', ['field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'autocomplete' => 'name', 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT])
+                    @include('portal.shared.field', ['field' => 'displayName', 'name' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'autocomplete' => 'nickname', 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::DISPLAY_HINT_NEW])
                     @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.', 'value' => $emailPutBack])
                     @include('portal.shared.field', ['field' => StartJoining::CONFIRM_EMAIL_FIELD, 'name' => StartJoining::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
                     @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Members are 18 or older. Under 18, come to the desk with a parent or guardian.'])

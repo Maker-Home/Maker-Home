@@ -312,9 +312,9 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_an_action_that_needs_no_reauthentication_never_begins_one(): void
     {
         $this->holding(PermissionKey::MembersPersonCorrect);
-        $this->api->answerOutsideTheContract('PUT', '/api/v1/people/'.self::OTHER.'/name', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answerOutsideTheContract('PUT', '/api/v1/people/'.self::OTHER.'/legalName', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/details', ['name' => 'A Name'])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
+        $this->post('/admin/people/'.self::OTHER.'/details', ['legalName' => 'A Name'])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }

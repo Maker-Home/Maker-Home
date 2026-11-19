@@ -7,14 +7,14 @@
     $withSignIn = array_values(array_filter([$kept, $merged], static fn (\App\ApiClient\Person $record): bool => $record->signInAddress !== null));
 @endphp
 <x-layouts.admin title="Merge two records">
-    <x-page-header title="Merge two records" :back="route('admin.people.show', ['personId' => $kept->id])" :back-label="$kept->name" />
+    <x-page-header title="Merge two records" :back="route('admin.people.show', ['personId' => $kept->id])" :back-label="$kept->displayName" />
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'merge'])
     <div class="row row-cards">
         @foreach (['kept' => $kept, 'merged' => $merged] as $which => $record)
             <div class="col-12 col-md-6">
                 <section class="card" aria-labelledby="{{ $which }}Title" data-testid="{{ $which }}">
-                    <div class="card-header"><h2 class="card-title" id="{{ $which }}Title">{{ $which === 'kept' ? 'Stays' : 'Merged into the other' }}: {{ $record->name }}</h2></div>
+                    <div class="card-header"><h2 class="card-title" id="{{ $which }}Title">{{ $which === 'kept' ? 'Stays' : 'Merged into the other' }}: {{ $record->displayName }}</h2></div>
                     <div class="card-body">
                         <dl class="row mb-0">
                             @if ($record->contactPoints !== null)
@@ -36,7 +36,7 @@
     <section class="card mt-3" aria-labelledby="mergeTitle">
         <div class="card-header"><h2 class="card-title" id="mergeTitle">The merge</h2></div>
         <div class="card-body">
-            <p>{{ $merged->name }} will be merged into {{ $kept->name }}. Both histories are kept. Anything {{ $kept->name }}'s record is missing is filled in from the other.</p>
+            <p>{{ $merged->displayName }} will be merged into {{ $kept->displayName }}. Both histories are kept. Anything {{ $kept->displayName }}'s record is missing is filled in from the other.</p>
             <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id]) }}" data-testid="mergeForm">
                 @csrf
                 <input type="hidden" name="mergedPersonId" value="{{ $merged->id }}">
@@ -46,7 +46,7 @@
                         @foreach ($withSignIn as $record)
                             <label class="form-check">
                                 <input class="form-check-input" type="radio" name="keepSignInOfPersonId" value="{{ $record->id }}" required @checked(old('keepSignInOfPersonId') === $record->id)>
-                                <span class="form-check-label">{{ $record->name }}'s, {{ $record->signInAddress }}</span>
+                                <span class="form-check-label">{{ $record->displayName }}'s, {{ $record->signInAddress }}</span>
                             </label>
                         @endforeach
                         <div class="form-hint">Only one sign-in is kept. Both email addresses get a message. You may be asked to confirm it is you.</div>

@@ -24,7 +24,7 @@ use App\Support\Admin\MembershipWords;
  * The list of people as it declares itself (docs/design.md ADM-1, listPeople, readPersonNeighbors): the
  * search by name or email; the standing, the plan, whether suspended and whether the person can sign in,
  * shown from the start; whether they have a chat account and their saved payment method, under Add
- * filter; the four orders; and the built-in views. Each filter and order names the permissions the
+ * filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
  * contract says show its field. It asks the API for a page of the list, and for a person's neighbors in it,
  * with the query as the list's reader kept it.
  */
@@ -71,8 +71,10 @@ final readonly class PeopleList implements NeighborsRead
                 ], PermissionKey::MoneyPaymentMethodView),
             ],
             orders: [
-                new ListOrder(PersonSort::Name->value, 'Name, A to Z', $person),
-                new ListOrder(PersonSort::MinusName->value, 'Name, Z to A', $person),
+                new ListOrder(PersonSort::DisplayName->value, 'Display name, A to Z', $person),
+                new ListOrder(PersonSort::MinusDisplayName->value, 'Display name, Z to A', $person),
+                new ListOrder(PersonSort::LegalName->value, 'Legal name, A to Z', $person),
+                new ListOrder(PersonSort::MinusLegalName->value, 'Legal name, Z to A', $person),
                 new ListOrder(PersonSort::CreatedAt->value, 'Oldest record first', $person),
                 new ListOrder(PersonSort::MinusCreatedAt->value, 'Newest record first', $person),
             ],

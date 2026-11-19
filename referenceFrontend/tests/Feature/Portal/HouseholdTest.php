@@ -166,7 +166,7 @@ final class HouseholdTest extends PortalTestCase
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $child = A::id('child');
-        $this->api->answer('GET', '/api/v1/people/'.$child, 200, ['id' => $child, 'name' => 'Sample Child', 'householdId' => A::id('household'), 'suspended' => false,
+        $this->api->answer('GET', '/api/v1/people/'.$child, 200, ['id' => $child, 'displayName' => 'Sample Child', 'householdId' => A::id('household'), 'suspended' => false,
             'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
         $this->api->answer('GET', '/api/v1/people/'.$child.'/recurringItems', 200, A::list([
             S::holding('tote', 'child', 'Sample Child'),
@@ -222,7 +222,7 @@ final class HouseholdTest extends PortalTestCase
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $adult = A::id('adult');
-        $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'name' => 'Sample Adult', 'standing' => null, 'plan' => null, 'paidThrough' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'displayName' => 'Sample Adult', 'standing' => null, 'plan' => null, 'paidThrough' => null]);
         $this->api->answer('GET', '/api/v1/people/'.$adult.'/recurringItems', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $this->api->answer('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([]));
 

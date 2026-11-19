@@ -60,7 +60,7 @@ final readonly class ShowGiveRole
 
         return new Response($this->views->make('admin.roles.give', [
             'personId' => $personId,
-            'name' => $person instanceof Refusal ? null : $person->name,
+            'name' => $person instanceof Refusal ? null : $person->displayName,
             'roles' => $roles->items,
             'areas' => $areas instanceof Refusal ? [] : AreaTree::of($areas)->choicesFor(null)->rows,
         ])->render());

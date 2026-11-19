@@ -8,8 +8,8 @@
     filter); then Clear all. Export of the list's report, with every filter and the order of the address,
     stands in the header, drawn disabled for a person who may not run reports. A refusal of Export, or of
     a saved view's Save view, Share, Unshare or Delete, is shown above the bar. The list is a table that
-    stacks on a phone, paged by the API's cursor. A column beside the name is drawn only where the API answered its field for
-    someone on the page, so nothing is shown that the person may not see: the plan and the paid-through
+    stacks on a phone, paged by the API's cursor. Each row leads with the display name. A column beside it is drawn only where the API answered its field for
+    someone on the page, so nothing is shown that the person may not see: the legal name, the plan and the paid-through
     day of the membership each member stands by, then the standing, each empty for a person no membership
     covers. Each row's link carries the list's address ($bar->from), so the person's page steps through
     the list as it stands. A person's page holds their membership. $people is null where the API refused,
@@ -20,6 +20,7 @@
     $items = $people !== null ? $people->items : [];
     $answered = static fn (string $field): bool => array_filter($items, static fn ($listed): bool => $listed->{$field} !== null) !== [];
     $columns = array_filter([
+        'legalName' => $answered('legalName') ? 'Legal name' : null,
         'plan' => $answered('plan') ? 'Plan' : null,
         'paidThrough' => $answered('paidThrough') ? 'Paid through' : null,
         'standing' => $answered('standing') ? 'Standing' : null,
@@ -65,15 +66,18 @@
         </div>
     @else
         <div class="card">
-            <x-table label="People" :headings="['Name', ...array_values($columns)]" data-testid="people">
+            <x-table label="People" :headings="['Display name', ...array_values($columns)]" data-testid="people">
                 @foreach ($items as $listed)
                     <tr>
                         <td>
-                            <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->name }}</a>
+                            <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->displayName }}</a>
                             @if ($listed->suspended === true)
                                 <span class="badge bg-danger-lt ms-1">Suspended</span>
                             @endif
                         </td>
+                        @isset($columns['legalName'])
+                            <td>{{ $listed->legalName ?? '' }}</td>
+                        @endisset
                         @isset($columns['plan'])
                             <td>{{ $listed->plan?->name ?? '' }}</td>
                         @endisset

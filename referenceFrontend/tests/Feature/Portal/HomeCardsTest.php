@@ -25,7 +25,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_the_membership_card_tells_the_plan_and_the_last_day_paid_for_in_words(): void
     {
         $membership = ['paidThrough' => '2030-02-15'] + self::membershipAnswer('good', 'Sample monthly');
-        $this->signInAsMember(['name' => 'Ada Sample'], [$membership]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [$membership]);
 
         $response = $this->get('/portal');
 
@@ -94,7 +94,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_on_a_phone_the_membership_card_is_hidden_and_stays_in_the_markup_for_the_offline_page(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample'], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good')]);
 
         $this->get('/portal')->assertOk()
             ->assertSee('<section class="card mh-card mh-wide-only" aria-labelledby="standingTitle" data-testid="standing"', false)

@@ -13,14 +13,14 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = ShowRaiseInvoice::FORM;
-    $title = 'Create an invoice for '.$person->name;
+    $title = 'Create an invoice for '.$person->displayName;
     $typed = $faults->form === $form;
     $types = [RaiseInvoiceRequestLinesType::Fee->value => 'Fee', RaiseInvoiceRequestLinesType::MaterialsFee->value => 'Materials fee'];
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="raiseInvoice" testid="raiseForm" save="Create the invoice" :back="route('admin.accounts.show', ['personId' => $person->id])"
                   :action="route('admin.invoices.raise', ['personId' => $person->id])" :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $person->name }} is told of it. Charging it to their saved card is a separate step, on the invoice's page. Tax is added as the tax table says.</x-slot:line>
+        <x-slot:line>{{ $person->displayName }} is told of it. Charging it to their saved card is a separate step, on the invoice's page. Tax is added as the tax table says.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
         @for ($place = 0; $place < $lineCount; $place++)

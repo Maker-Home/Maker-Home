@@ -32,7 +32,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_the_home_greets_the_person_and_says_where_their_membership_stands(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
 
         $response = $this->get('/portal');
 
@@ -274,7 +274,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_the_account_menu_names_the_person_and_their_sign_in_address(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample', 'signInAddress' => 'ada@example.org']);
+        $this->signInAsMember(['displayName' => 'Ada Sample', 'signInAddress' => 'ada@example.org']);
 
         $menu = self::accountMenuOf($this->get('/portal/profile'));
 

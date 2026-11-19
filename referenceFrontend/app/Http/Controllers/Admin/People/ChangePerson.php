@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonDateOfBirthRequest;
-use App\ApiClient\ChangePersonNameRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetPersonLegalNameRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people/{personId}/details`: save Edit details (docs/design.md ADM-2, MEM-1, MEM-13, AGE-1).
  * It sends up to three calls, in this order, each only where its fields were typed otherwise than the
- * form was drawn with: changePersonName, changePersonDateOfBirth (a date left empty is sent as none on
- * record), and changePerson with the parts of the contact details that changed
+ * form was drawn with: setPersonLegalName, changePersonDateOfBirth (a date left empty is sent as none on
+ * record), and changePerson with the display name and the parts of the contact details that changed
  * ({@see PersonInput::detailsChange()}), so a save from a form drawn before someone else's change leaves
  * that change in place. A field the form did not send, one drawn disabled because the import source is in
  * charge of it (MIG-25) or one the caller may not change, is left out. The first refusal stops the rest:
@@ -56,12 +56,12 @@ final readonly class ChangePerson
         $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
         $input = new PersonInput($request);
         $saved = [];
-        if ($input->changed('name')) {
-            $named = $this->api->changePersonName($personId, new ChangePersonNameRequest($input->text('name')));
+        if ($input->changed('legalName')) {
+            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName')));
             if ($named instanceof Refusal) {
-                return $this->outcome->refused($request, $named, 'changePersonName', self::FORM, $form);
+                return $this->outcome->refused($request, $named, 'setPersonLegalName', self::FORM, $form);
             }
-            $saved[] = 'name';
+            $saved[] = 'legal name';
         }
         if ($input->changed('dateOfBirth')) {
             $born = $this->api->changePersonDateOfBirth($personId, new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')));

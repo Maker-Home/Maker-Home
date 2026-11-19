@@ -26,7 +26,7 @@
             <div class="card-body"><x-refusal :refusal="$photo" /></div>
         @elseif (is_string($photo))
             <div class="card-body">
-                <img class="mh-orientation-photo" src="{{ $photo }}" alt="Orientation photo of {{ $person->name }}" data-testid="orientationPicture">
+                <img class="mh-orientation-photo" src="{{ $photo }}" alt="Orientation photo of {{ $person->displayName }}" data-testid="orientationPicture">
             </div>
         @else
             <x-empty icon="user" testid="noOrientationPhoto">

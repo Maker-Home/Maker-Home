@@ -104,7 +104,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_the_offline_page_holds_nothing_of_a_signed_in_person(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample']);
+        $this->signInAsMember(['displayName' => 'Ada Sample']);
 
         $response = $this->get('/portal/offline');
 

@@ -93,7 +93,7 @@ final class PersonAgreementsTest extends AdminTestCase
     public function test_the_form_offers_the_agreements_the_guardians_and_a_file_and_carries_an_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['name' => 'Sample Child', 'guardians' => [['id' => self::GUARDIAN, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', 'guardians' => [['id' => self::GUARDIAN, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]]]));
         $this->api->answer('GET', '/api/v1/agreements', 200, self::page([self::agreement('liabilityWaiver', 'Liability waiver', 3), self::agreement('toolRules', 'Tool rules', 1)]));
 
         $form = $this->get(self::FORM)->assertOk();

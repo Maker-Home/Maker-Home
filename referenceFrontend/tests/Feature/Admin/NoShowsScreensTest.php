@@ -156,7 +156,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
      */
     private function scriptPerson(?array $blocks, array $noShows = []): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'name' => 'Sample Blocked']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Blocked']);
         if ($blocks !== null) {
             $this->api->answer('GET', self::API_NO_SHOWS, 200, A::list($noShows));
             $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks));
@@ -451,7 +451,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.self::PERSON, ['reason' => 'Asked at the desk.', 'idempotencyKey' => str_repeat('r', 32)])->assertRedirect('http://localhost'.$form);
 
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'name' => 'Sample Blocked']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Blocked']);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser basics', new \DateTimeImmutable('+10 days'))));
         $this->get($form)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee('Sample Blocked can&#039;t register for classes until Friday, December 18. End their block first, then register them.', false);
     }

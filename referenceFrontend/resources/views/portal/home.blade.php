@@ -45,7 +45,7 @@
 <x-layouts.portal title="Home">
     <div class="mh-page-header">
         <div class="mh-page-header__text">
-            <h1 class="page-title" data-testid="greeting">{{ $person !== null ? 'Hello, '.$person->name : 'Your portal' }}</h1>
+            <h1 class="page-title" data-testid="greeting">{{ $person !== null ? 'Hello, '.$person->displayName : 'Your portal' }}</h1>
         </div>
     </div>
     @if ($blockedUntil !== null)
@@ -62,7 +62,7 @@
                 <x-refusal :refusal="$recordRefused" />
             @else
                 <section @class(['card', 'mh-card', 'mh-wide-only' => ! $offersMembership]) aria-labelledby="standingTitle" data-testid="standing"
-                         @if ($standing !== null) data-mh-keep data-name="{{ $person?->name }}" data-standing="{{ $standing }}" @endif>
+                         @if ($standing !== null) data-mh-keep data-name="{{ $person?->displayName }}" data-standing="{{ $standing }}" @endif>
                     <div class="card-header"><h2 class="card-title" id="standingTitle">Your membership</h2></div>
                     <div class="card-body">
                         <p @class(['mb-0' => $planName === null]) data-testid="standingWords">{{ $standing }}</p>

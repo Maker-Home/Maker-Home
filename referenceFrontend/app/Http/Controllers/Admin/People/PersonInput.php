@@ -11,7 +11,7 @@ use App\ApiClient\PostalAddressInput;
 use Illuminate\Http\Request;
 
 /**
- * A person form's fields as the people operations take them (createPerson, changePersonName,
+ * A person form's fields as the people operations take them (createPerson, setPersonLegalName,
  * changePersonDateOfBirth, changePerson). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
@@ -95,13 +95,15 @@ final readonly class PersonInput
     }
 
     /**
-     * The details to change: each part the form carries that was typed otherwise than the page was drawn
-     * with (changePerson).
+     * The details to change: the display name where it was typed otherwise than the page was drawn with,
+     * and each part of the contact details the form carries that was (changePerson). The legal name is
+     * not among them: an admin sets it apart (setPersonLegalName).
      *
      * @return ?ChangePersonRequest Null when no part was changed.
      */
     public function detailsChange(): ?ChangePersonRequest
     {
+        $displayName = $this->changed('displayName') ? $this->text('displayName') : Omitted::Field;
         $email = $this->textOrNoneIfSent('email');
         $phone = $this->textOrNoneIfSent('phone');
         $postalAddress = $this->postalAddress();
@@ -113,7 +115,7 @@ final readonly class PersonInput
             $postalAddress = $postalAddress?->toArray() === $this->postalAddress($drawn)?->toArray() ? Omitted::Field : $postalAddress;
             $emergencyContact = $emergencyContact?->toArray() === $this->emergencyContact($drawn)?->toArray() ? Omitted::Field : $emergencyContact;
         }
-        $change = new ChangePersonRequest($email, $phone, $postalAddress, $emergencyContact);
+        $change = new ChangePersonRequest(displayName: $displayName, email: $email, phone: $phone, postalAddress: $postalAddress, emergencyContact: $emergencyContact);
 
         return $change->toArray() === [] ? null : $change;
     }

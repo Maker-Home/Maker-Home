@@ -25,7 +25,7 @@
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.paperSignatures.store', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>For {{ $person->name }}. A signature is never changed or removed once it is recorded.</x-slot:line>
+        <x-slot:line>For {{ $person->displayName }}. A signature is never changed or removed once it is recorded.</x-slot:line>
         @if ($agreementsRefusal !== null)
             <x-refusal :refusal="$agreementsRefusal" />
         @endif
@@ -55,7 +55,7 @@
                 <label class="form-label" for="paperSignature-guardianPersonId">Signed by</label>
                 <select @class(['form-select', 'is-invalid' => $signerFault !== null]) id="paperSignature-guardianPersonId" name="guardianPersonId"
                         aria-describedby="paperSignature-guardianPersonId-hint{{ $signerFault !== null ? ' paperSignature-guardianPersonId-error' : '' }}" @if ($signerFault !== null) aria-invalid="true" @endif>
-                    <option value="">{{ $person->name }}</option>
+                    <option value="">{{ $person->displayName }}</option>
                     @foreach ($person->guardians as $guardian)
                         <option value="{{ $guardian->id }}" @selected($signer === $guardian->id)>{{ $guardian->name }}, guardian</option>
                     @endforeach

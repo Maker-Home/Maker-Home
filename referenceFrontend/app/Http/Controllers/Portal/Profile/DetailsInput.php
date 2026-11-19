@@ -11,16 +11,21 @@ use App\ApiClient\PostalAddressInput;
 use Illuminate\Http\Request;
 
 /**
- * The portal's contact details form as `changePerson` takes it (docs/design.md POR-9): the email
- * address messages go to, the phone, the postal address and the emergency contact. The inputs are named
- * as the operation names its fields (`postalAddress[city]`), so a field the API finds at fault is marked
- * on its input. A part left empty is sent as none; nothing is checked here that the API checks, so a
- * value at fault is answered in the API's words.
+ * The portal's details form as `changePerson` takes it (docs/design.md POR-9, MEM-13): the legal name,
+ * the display name, the email address messages go to, the phone, the postal address and the emergency
+ * contact. The inputs are named as the operation names its fields (`postalAddress[city]`), so a field the
+ * API finds at fault is marked on its input. Each name is sent only where it was typed otherwise than the
+ * page was drawn with, which the form carries under {@see DRAWN}, so an unchanged legal name is never
+ * sent where the API would refuse a change of it. A part of the contact details left empty is sent as
+ * none; nothing is checked here that the API checks, so a value at fault is answered in the API's words.
  */
 final readonly class DetailsInput
 {
     /** How many lines a postal address takes at most, as the contract allows. */
     public const int ADDRESS_LINES = 3;
+
+    /** The field under which the form carries the names its page was drawn with. */
+    public const string DRAWN = 'drawn';
 
     /**
      * @param  Request  $request  The form's request.
@@ -28,16 +33,40 @@ final readonly class DetailsInput
     public function __construct(private Request $request) {}
 
     /**
-     * The change the form asks for: every part, as typed.
+     * The change the form asks for: each name that changed, and every part of the contact details, as
+     * typed.
      */
     public function change(): ChangePersonRequest
     {
         return new ChangePersonRequest(
-            $this->textOrNone('email'),
-            $this->textOrNone('phone'),
-            $this->postalAddress(),
-            $this->emergencyContact(),
+            displayName: $this->changedName('displayName'),
+            legalName: $this->changedName('legalName'),
+            email: $this->textOrNone('email'),
+            phone: $this->textOrNone('phone'),
+            postalAddress: $this->postalAddress(),
+            emergencyContact: $this->emergencyContact(),
         );
+    }
+
+    /**
+     * A name as typed, where the form sent it and it differs from the name the page was drawn with.
+     *
+     * @param  string  $field  The name's field, `legalName` or `displayName`.
+     * @return string|Omitted Omitted when it was not sent or is unchanged.
+     */
+    private function changedName(string $field): string|Omitted
+    {
+        $sent = $this->request->request->all();
+        if (! array_key_exists($field, $sent)) {
+            return Omitted::Field;
+        }
+        $typed = $this->text($field);
+        $drawn = $sent[self::DRAWN] ?? null;
+        if (is_array($drawn) && array_key_exists($field, $drawn) && $drawn[$field] === $typed) {
+            return Omitted::Field;
+        }
+
+        return $typed;
     }
 
     /**

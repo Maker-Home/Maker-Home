@@ -31,7 +31,7 @@ final class BadgeTest extends PortalTestCase
 
     public function test_the_badge_page_is_generic_and_holds_nothing_of_the_person_signed_in(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample'], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good')]);
         $this->app->make('session.store')->flash('badgeSample', 'kept for the next page');
 
         $response = $this->get('/portal/badge');
@@ -66,7 +66,7 @@ final class BadgeTest extends PortalTestCase
 
     public function test_enrolling_enrolls_the_signed_in_persons_phone_with_its_key_and_the_browsers_name(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample']);
+        $this->signInAsMember(['displayName' => 'Ada Sample']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 201, self::enrollment('thisPhone', 'Safari on iPhone'));
 
         $response = $this->postJson('/portal/badge/enrollments', ['publicKey' => self::KEY], ['User-Agent' => self::PHONE]);
@@ -166,7 +166,7 @@ final class BadgeTest extends PortalTestCase
 
     public function test_every_portal_page_loads_the_badges_script_with_the_person_and_shows_the_button(): void
     {
-        $this->signInAsMember(['name' => 'Ada Sample']);
+        $this->signInAsMember(['displayName' => 'Ada Sample']);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));

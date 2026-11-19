@@ -12,12 +12,13 @@ use App\ApiClient\StartMembershipPurchaseRequest;
 use Illuminate\Http\Request;
 
 /**
- * A visitor's joining form as `startMembershipPurchase` takes it (docs/design.md MEM-4): the name, the
- * email address and the date of birth, which it asks, and the phone, the postal address and the
- * emergency contact, which it takes when given. The inputs are named as the operation names its fields
- * (`postalAddress[city]`), so a field the API finds at fault is marked on its input. The three asked are
- * sent as typed, empty or not, so the API says what is missing; a part it only takes is left out when
- * left empty. Nothing is checked here that the API checks.
+ * A visitor's joining form as `startMembershipPurchase` takes it (docs/design.md MEM-4, MEM-13): the
+ * legal name, the email address and the date of birth, which it asks, and the display name, the phone,
+ * the postal address and the emergency contact, which it takes when given. The inputs are named as the
+ * operation names its fields (`postalAddress[city]`), so a field the API finds at fault is marked on its
+ * input. The three asked are sent as typed, empty or not, so the API says what is missing; a part it only
+ * takes is left out when left empty, and an empty display name is then the legal name. Nothing is checked
+ * here that the API checks.
  */
 final readonly class JoinInput
 {
@@ -37,9 +38,11 @@ final readonly class JoinInput
     public function start(?ReplacementForInput $replacing = null): StartMembershipPurchaseRequest
     {
         $phone = $this->text('phone');
+        $displayName = $this->text('displayName');
 
         return new StartMembershipPurchaseRequest(
-            name: $this->text('name'),
+            legalName: $this->text('legalName'),
+            displayName: $displayName === '' ? Omitted::Field : $displayName,
             email: $this->text('email'),
             phone: $phone === '' ? Omitted::Field : $phone,
             postalAddress: $this->postalAddress() ?? Omitted::Field,

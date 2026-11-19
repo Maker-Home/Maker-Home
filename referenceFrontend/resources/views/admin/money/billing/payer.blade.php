@@ -17,7 +17,7 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Admin\PersonTabs')
-<x-layouts.admin :title="$person->name">
+<x-layouts.admin :title="$person->displayName">
     @include('admin.people.head', [
         'tabs' => PersonTabs::of($person, $mayViewAccount),
         'maySuspend' => $maySuspend && $person->suspended !== null,
@@ -51,7 +51,7 @@
         </x-slot:side>
         <x-card title="What is billed" id="thingsTitle" flush testid="billedThings">
             @if ($account->things === [])
-                <x-empty testid="noThings">Nothing is billed to {{ $person->name }}.</x-empty>
+                <x-empty testid="noThings">Nothing is billed to {{ $person->displayName }}.</x-empty>
             @else
                 <x-table label="What is billed" :headings="['What', 'Paid through', 'Next due', 'Billed by', 'Status', '']" actions>
                     @foreach ($account->things as $thing)
@@ -79,7 +79,7 @@
                                                 <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
                                                                   :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
                                                                   :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                    <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->name }}'s saved payment method. Nothing is charged now.</p>
+                                                    <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->displayName }}'s saved payment method. Nothing is charged now.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>
                                         @else
@@ -87,7 +87,7 @@
                                                 <x-confirm-action :id="'byInvoice'.$thing->forId" testid="billByInvoice" label="Bill by invoice" tone="primary" small
                                                                   :title="'Bill '.$thing->words.' by invoice?'" confirm="Bill by invoice"
                                                                   :action="route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                    <p class="text-secondary">From its next billing day, what falls due is invoiced and sent to {{ $person->name }}, who pays it by cash, check or transfer. Nothing is charged to the saved method.</p>
+                                                    <p class="text-secondary">From its next billing day, what falls due is invoiced and sent to {{ $person->displayName }}, who pays it by cash, check or transfer. Nothing is charged to the saved method.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>
                                         @endif

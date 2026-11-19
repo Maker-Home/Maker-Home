@@ -15,7 +15,7 @@
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.signInAddress', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $person->name }}</x-slot:line>
+        <x-slot:line>{{ $person->displayName }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.shared.field', ['form' => $form, 'field' => 'newAddress', 'name' => 'newAddress', 'label' => 'New sign-in email', 'type' => 'email', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
         @include('admin.shared.field', ['form' => $form, 'field' => 'idTypeSeen', 'name' => 'idTypeSeen', 'label' => 'Photo ID type', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Such as a driver license or a passport.', 'value' => ''])

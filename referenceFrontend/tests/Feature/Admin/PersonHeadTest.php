@@ -23,7 +23,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
         $paidThrough = self::on('+20 days');
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'name' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
+            'displayName' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
             'balance' => self::balance(4000, 1500),
         ]));
 

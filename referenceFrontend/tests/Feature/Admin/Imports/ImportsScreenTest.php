@@ -289,8 +289,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->answer('GET', '/api/v1/people', 200, ['items' => [
-            ['id' => self::LINKED_ID, 'name' => 'Sample Person', 'email' => 'sample.person@example.org'],
-            ['id' => 'OtherPersonId000000001', 'name' => 'Sample Person'],
+            ['id' => self::LINKED_ID, 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org'],
+            ['id' => 'OtherPersonId000000001', 'displayName' => 'Sample Person'],
         ], 'nextCursor' => 'morePeople']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links?sourceReference=source-4711&search=Sample');
@@ -323,7 +323,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
-        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'name' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
+        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711');
 
@@ -342,7 +342,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'name' => 'Sample Person']);
+        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'displayName' => 'Sample Person']);
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 404, self::refusal('notFound', 'That was not found.'));
 
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711')->assertOk()

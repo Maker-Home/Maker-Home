@@ -116,7 +116,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringContainsString('<span class="mh-header__name">'.A::organization('UTC')['name'].'</span>', $html);
         $this->assertInOrder($html, ['Sample monthly plan', '$500.00 a year', '<p data-testid="planDescription">One adult.<br> Every day. </p>', 'Your details', 'Sign the agreements', 'Pay',
             'action="/join/plans/'.$this->planId.'/purchases"', 'Have an account already?', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"',
-            'name="name"', '>Email</label>', 'name="email"', '>Confirm email</label>', 'name="emailConfirmation"', 'type="date"', 'name="dateOfBirth"', 'You can add these now, or later on your profile', 'name="phone"',
+            '>Legal name</label>', 'name="legalName"', 'As your government ID shows it.', '>Display name</label>', 'name="displayName"', 'Leave it empty to use your legal name.', '>Email</label>', 'name="email"', '>Confirm email</label>', 'name="emailConfirmation"', 'type="date"', 'name="dateOfBirth"', 'You can add these now, or later on your profile', 'name="phone"',
             'name="postalAddress[city]"', 'name="emergencyContact[name]"', '>Continue</button>', 'Nothing is charged yet.']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('type="checkbox"', $html);
@@ -127,7 +127,7 @@ final class JoinStartTest extends JoinTestCase
     {
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visiter@example.org', 'dateOfBirth' => self::day('-34 years')])
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visiter@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
@@ -135,7 +135,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertInOrder($html, [StartJoining::EMAILS_DIFFER, 'value="Sample Visitor"', 'value="visitor@example.org"',
             'class="form-control is-invalid" id="'.ShowPlan::FORM.'-emailConfirmation" name="emailConfirmation"', 'value="visiter@example.org"', 'aria-invalid="true"', StartJoining::EMAILS_DIFFER]);
         $this->assertNull($this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'Nothing is kept.');
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases'), 'A confirmation left out does not match either.');
     }
 
@@ -143,12 +143,12 @@ final class JoinStartTest extends JoinTestCase
     {
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'Visitor@Example.org', 'emailConfirmation' => ' Visitor@example.ORG ', 'dateOfBirth' => self::day('-34 years')])
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'Visitor@Example.org', 'emailConfirmation' => ' Visitor@example.ORG ', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303);
 
-        $this->assertSame(['name' => 'Sample Visitor', 'email' => 'Visitor@Example.org', 'dateOfBirth' => self::day('-34 years')], $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? null, 'The address is sent once, as typed first, and the confirmation never.');
+        $this->assertSame(['legalName' => 'Sample Visitor', 'email' => 'Visitor@Example.org', 'dateOfBirth' => self::day('-34 years')], $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? null, 'The address is sent once, as typed first, and the confirmation never.');
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('ef', 16), 'name' => 'Sample Visitor', 'email' => 'Visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('ef', 16), 'legalName' => 'Sample Visitor', 'email' => 'Visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases'), 'The part before the @ is compared as typed.');
     }
 
@@ -174,7 +174,7 @@ final class JoinStartTest extends JoinTestCase
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
         $this->assertInOrder($html, ['You join as yourself', 'Date of birth', 'name="dateOfBirth"', 'Your profile does not have it yet.', '>Continue</button>']);
         $this->assertStringNotContainsString('name="email"', $html);
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'dateOfBirth' => self::day('-40 years'), 'name' => 'Never Sent'])->assertStatus(303);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'dateOfBirth' => self::day('-40 years'), 'legalName' => 'Never Sent'])->assertStatus(303);
 
         $this->assertSame(['dateOfBirth' => self::day('-40 years')], $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? null, 'Only the date of birth is sent.');
     }
@@ -193,7 +193,7 @@ final class JoinStartTest extends JoinTestCase
         $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', $this->planId))->toArray()]]);
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
 
         $body = $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? [];
         $this->assertIsArray($body);
@@ -209,7 +209,7 @@ final class JoinStartTest extends JoinTestCase
         $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', A::id('otherPlan')))->toArray()]]);
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
 
         $this->assertArrayNotHasKey('replacementFor', (array) ($this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? []));
     }
@@ -233,14 +233,14 @@ final class JoinStartTest extends JoinTestCase
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked()]), 'secret' => self::PURCHASE_SECRET]);
         $key = str_repeat('cd', 16);
 
-        $sent = $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org',
+        $sent = $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => $key, 'legalName' => 'Sample Visitor', 'displayName' => 'Sam', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org',
             'dateOfBirth' => self::day('-34 years'), 'phone' => '', 'postalAddress' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''],
             'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199', 'relationship' => '']]);
 
         $sent->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3');
         $call = $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases');
         $this->assertCount(1, $call);
-        $this->assertSame(['name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199'], 'dateOfBirth' => self::day('-34 years')], $call[0]['body'], 'What was left empty and is only taken is left out.');
+        $this->assertSame(['legalName' => 'Sample Visitor', 'displayName' => 'Sam', 'email' => 'visitor@example.org', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199'], 'dateOfBirth' => self::day('-34 years')], $call[0]['body'], 'What was left empty and is only taken is left out.');
         $this->assertSame($key, $call[0]['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(PurchaseSessions::SESSION);
         $this->assertSame(self::PURCHASE_SECRET, $kept[$this->purchaseId]['secret'] ?? null, 'The secret is kept in the session.');
@@ -252,7 +252,7 @@ final class JoinStartTest extends JoinTestCase
     {
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked(signed: true)]), 'secret' => self::PURCHASE_SECRET]);
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')])
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId);
     }
 
@@ -272,7 +272,7 @@ final class JoinStartTest extends JoinTestCase
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
-        $this->from('/join/plans/'.$this->planId)->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'taken@example.org', 'emailConfirmation' => 'taken@example.org', 'dateOfBirth' => self::day('-34 years')])
+        $this->from('/join/plans/'.$this->planId)->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'taken@example.org', 'emailConfirmation' => 'taken@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
@@ -286,7 +286,7 @@ final class JoinStartTest extends JoinTestCase
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 422, A::refusal('guardianNeeded', 'A person under 18 joins at the desk with a parent or guardian.', ['dateOfBirth' => 'Under 18.']));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Young', 'email' => 'young@example.org', 'emailConfirmation' => 'young@example.org', 'dateOfBirth' => self::day('-10 years')]);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Young', 'email' => 'young@example.org', 'emailConfirmation' => 'young@example.org', 'dateOfBirth' => self::day('-10 years')]);
         $html = (string) $this->get('/join/plans/'.$this->planId)->getContent();
 
         $this->assertInOrder($html, ['A person under 18 joins at the desk with a parent or guardian.', 'name="dateOfBirth"', 'aria-invalid="true"', 'Under 18.']);
@@ -309,7 +309,7 @@ final class JoinStartTest extends JoinTestCase
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 429, A::refusal('overLimit', 'Too many attempts. Wait a minute and try again.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
-        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')]);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')]);
 
         $this->get('/join/plans/'.$this->planId)->assertSee('Too many attempts. Wait a minute and try again.');
         $this->assertNull($this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'Nothing is kept of a refused start.');

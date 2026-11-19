@@ -22,7 +22,7 @@
                   :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.certifications.store', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>For {{ $person->name }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
+        <x-slot:line>For {{ $person->displayName }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
         @if ($certificationsRefusal !== null)
             <x-refusal :refusal="$certificationsRefusal" />
         @endif

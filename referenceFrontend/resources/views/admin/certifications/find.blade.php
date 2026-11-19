@@ -40,12 +40,12 @@
                     @foreach ($found->items as $person)
                         <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                             <span class="me-auto">
-                                <a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a>
+                                <a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->displayName }}</a>
                                 @if (is_string($person->email))
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
                                 @endif
                             </span>
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->name }}</span></a>
+                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->displayName }}</span></a>
                         </li>
                     @endforeach
                 </ul>

@@ -170,7 +170,7 @@ final readonly class ShowEvent
             ...$page,
             'event' => $answer,
             'panel' => $panel,
-            'personName' => $record instanceof Person ? $record->name : null,
+            'personName' => $record instanceof Person ? $record->displayName : null,
             'side' => $side,
             'nonmember' => $nonmember,
             'walkIn' => $code !== null,

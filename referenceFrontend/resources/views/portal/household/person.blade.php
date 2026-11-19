@@ -10,8 +10,8 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
-<x-layouts.portal :title="$shown->name">
-    <x-page-header :title="$shown->name" :back="route('portal.household')" back-label="Family account" />
+<x-layouts.portal :title="$shown->displayName">
+    <x-page-header :title="$shown->displayName" :back="route('portal.household')" back-label="Family account" />
 
     <x-card title="Membership" id="membershipTitle" testid="personMembership" class="mb-3">
         <x-facts testid="personFacts">
@@ -25,9 +25,9 @@
         @if ($holdingsRefused !== null)
             <div class="card-body"><x-refusal :refusal="$holdingsRefused" /></div>
         @elseif ($holdings === [])
-            <x-empty testid="noRecurring">Nothing recurs for {{ $shown->name }} now.</x-empty>
+            <x-empty testid="noRecurring">Nothing recurs for {{ $shown->displayName }} now.</x-empty>
         @else
-            <x-table label="What recurs for {{ $shown->name }}" :headings="['Name', 'Unit', 'Charged', 'Status', 'Paid through', 'Next']">
+            <x-table label="What recurs for {{ $shown->displayName }}" :headings="['Name', 'Unit', 'Charged', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings as $holding)
                     <tr data-testid="recurringItem">
                         <td>{{ $holding->item->name }}</td>
@@ -46,9 +46,9 @@
         @if ($registrationsRefused !== null)
             <div class="card-body"><x-refusal :refusal="$registrationsRefused" /></div>
         @elseif ($registrations === [])
-            <x-empty icon="calendar-event" testid="noRegistrations">{{ $shown->name }} is not registered for anything upcoming.</x-empty>
+            <x-empty icon="calendar-event" testid="noRegistrations">{{ $shown->displayName }} is not registered for anything upcoming.</x-empty>
         @else
-            <x-table label="Upcoming registrations of {{ $shown->name }}" :headings="['Event', 'Starts', 'Status']">
+            <x-table label="Upcoming registrations of {{ $shown->displayName }}" :headings="['Event', 'Starts', 'Status']">
                 @foreach ($registrations as $registration)
                     <tr data-testid="personRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>

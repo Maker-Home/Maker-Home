@@ -28,7 +28,7 @@
             <div class="list-group list-group-flush">
                 @forelse ($people->items as $person)
                     <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
-                        {{ $person->name }}
+                        {{ $person->displayName }}
                         @if ($person->email !== null)
                             <span class="text-secondary d-block">{{ $person->email }}</span>
                         @endif

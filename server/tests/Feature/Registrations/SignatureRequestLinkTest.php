@@ -34,7 +34,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $token = $this->exchanged($secret = $this->secretOf($this->mailTo($at['person']->id)));
 
-        $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->name);
+        $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
         $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'signer', 'event'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
 

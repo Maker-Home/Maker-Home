@@ -330,8 +330,8 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'members.person.list']);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([
-            ['id' => A::id('first'), 'name' => 'Sample Holder', 'email' => 'first@example.org'],
-            ['id' => A::id('second'), 'name' => 'Sample Holder', 'email' => 'second@example.org'],
+            ['id' => A::id('first'), 'displayName' => 'Sample Holder', 'email' => 'first@example.org'],
+            ['id' => A::id('second'), 'displayName' => 'Sample Holder', 'email' => 'second@example.org'],
         ]));
 
         $page = $this->get('/admin/roles/people?search=Sample');

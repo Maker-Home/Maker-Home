@@ -10,7 +10,7 @@
 @use('App\Http\Controllers\Admin\People\FindGuardian')
 @use('App\Http\Controllers\Admin\People\PersonSearch')
 <x-layouts.admin :title="$title" width="reading">
-    <x-page-header :title="$title" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->name" />
+    <x-page-header :title="$title" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName" />
     <x-card title="Find a person" id="findTitle" class="mb-3">
         <form method="get" action="{{ route($route, ['personId' => $person->id]) }}" role="search" aria-label="Find a person">
             <label class="form-label" for="find">Name or email</label>
@@ -34,7 +34,7 @@
                         @continue($other->id === $person->id)
                         <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                             <span class="me-auto">
-                                <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
+                                <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->displayName }}</a>
                                 @if (is_string($other->email))
                                     <span class="text-secondary d-block">{{ $other->email }}</span>
                                 @endif

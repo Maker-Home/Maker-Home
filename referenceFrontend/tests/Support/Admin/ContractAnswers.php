@@ -174,7 +174,7 @@ final class ContractAnswers
      */
     public static function person(string $word, string $name): array
     {
-        return ['id' => self::id($word), 'name' => $name];
+        return ['id' => self::id($word), 'displayName' => $name];
     }
 
     /**

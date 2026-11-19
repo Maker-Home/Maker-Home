@@ -66,7 +66,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->assertSame($at['person']->id, $mails[0]->recipient->person?->id);
         $words = implode(' ', $mails[0]->values());
         $this->assertStringContainsString('Liability waiver', $words);
-        $this->assertStringNotContainsString($at['person']->name, $words, 'The mail names nobody.');
+        $this->assertStringNotContainsString($at['person']->display_name, $words, 'The mail names nobody.');
         $this->assertNotSame('', $this->secretOf($mails[0]));
     }
 
@@ -85,7 +85,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $mails = $this->notifier->to(SignatureRequestNotices::REQUESTED, $typed);
         $this->assertCount(1, $mails);
         $this->assertTrue($mails[0]->recipient->isAddressAlone(), 'A typed address is nobody\'s on record.');
-        $this->assertStringNotContainsString($at['person']->name, implode(' ', $mails[0]->values()));
+        $this->assertStringNotContainsString($at['person']->display_name, implode(' ', $mails[0]->values()));
         $this->assertSame([], $this->notifier->to(SignatureRequestNotices::REQUESTED, $own), 'Nothing goes to the address on record.');
     }
 
@@ -118,7 +118,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         foreach ([$adult, $minor] as $who) {
             $waiting = $this->arrivedWaiting($who);
             $refused = $this->answered($this->email($waiting['checkInId'], $waiting['as']), 422, 'no address')->assertJsonPath('error.code', 'emailNeeded');
-            $this->assertSame("You can't send {$who->name} the link without an email address. Type one.", $refused->json('error.message'));
+            $this->assertSame("You can't send {$who->display_name} the link without an email address. Type one.", $refused->json('error.message'));
             $this->assertNotNull($refused->json('error.fields.email'));
             $this->assertSame(0, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($waiting['checkInId'])->id)->count());
             $this->email($waiting['checkInId'], $waiting['as'], 'someone@example.org')->assertStatus(201);
@@ -176,7 +176,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
             $this->email($at['checkInId'], $at['as'], $typed)->assertStatus(201);
         }
         $refused = $this->answered($this->email($at['checkInId'], $at['as'], 'two@example.org'), 429, 'past the person\'s number')->assertJsonPath('error.code', 'overLimit');
-        $this->assertSame("You can't send {$at['person']->name} the link again. Show them the code instead.", $refused->json('error.message'));
+        $this->assertSame("You can't send {$at['person']->display_name} the link again. Show them the code instead.", $refused->json('error.message'));
         $this->assertSame(3, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($at['checkInId'])->id)->count());
         $this->press($at['checkInId'], $at['as'])->assertStatus(201);
 

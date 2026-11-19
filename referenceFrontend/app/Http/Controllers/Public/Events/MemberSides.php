@@ -489,7 +489,7 @@ final readonly class MemberSides
         }
 
         return [
-            ['id' => $record->id, 'name' => $record->name, 'own' => true],
+            ['id' => $record->id, 'name' => $record->displayName, 'own' => true],
             ...array_map(static fn (PersonSummary $child): array => ['id' => $child->id, 'name' => $child->name, 'own' => false], $record->guardianOf ?? []),
         ];
     }

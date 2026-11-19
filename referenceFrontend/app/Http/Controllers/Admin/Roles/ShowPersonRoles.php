@@ -68,7 +68,7 @@ final readonly class ShowPersonRoles
 
         return new Response($this->views->make('admin.roles.person', [
             'personId' => $personId,
-            'name' => $person->name,
+            'name' => $person->displayName,
             'held' => $person->roles ?? [],
             'permissions' => $permissions,
             'meanings' => PermissionMeanings::of($this->catalogue->all()),

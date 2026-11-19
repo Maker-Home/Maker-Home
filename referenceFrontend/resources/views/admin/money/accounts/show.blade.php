@@ -12,8 +12,8 @@
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Api\ShownRefusal')
-<x-layouts.admin :title="$person->name.': account'">
-    <x-page-header :title="$person->name.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->name">
+<x-layouts.admin :title="$person->displayName.': account'">
+    <x-page-header :title="$person->displayName.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName">
         <x-slot:actions>
             <div class="btn-list">
                 <x-permitted-action :when="$mayRaise" label="Create an invoice" testid="raiseInvoice">

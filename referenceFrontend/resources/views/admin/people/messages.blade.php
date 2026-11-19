@@ -5,7 +5,7 @@
     permission the caller has.
 --}}
 @use('App\Support\Admin\PersonTabs')
-<x-layouts.admin :title="$person->name">
+<x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>

@@ -30,7 +30,7 @@
                     @foreach ($found->items as $person)
                         <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                             <span class="me-auto">
-                                {{ $person->name }}
+                                {{ $person->displayName }}
                                 @if (is_string($person->email))
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
                                 @endif
@@ -38,7 +38,7 @@
                             <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0">
                                 @csrf
                                 @method('put')
-                                <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->name }}</span></button>
+                                <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>
                             </form>
                         </li>
                     @endforeach

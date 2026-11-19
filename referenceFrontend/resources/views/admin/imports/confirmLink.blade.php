@@ -6,11 +6,11 @@
     several, so it is a page of its own and never a modal.
 --}}
 <x-layouts.admin title="Link a record" width="reading">
-    <x-page-header :title="'Link the record to '.$person->name.'?'" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run" />
+    <x-page-header :title="'Link the record to '.$person->displayName.'?'" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run" />
     <x-card title="The link" id="confirmTitle" data-testid="confirmLink">
         <dl>
             <dt>Person</dt>
-            <dd data-testid="linkPerson"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a></dd>
+            <dd data-testid="linkPerson"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->displayName }}</a></dd>
             @if ($person->email !== null)
                 <dt>Email address</dt>
                 <dd data-testid="linkPersonEmail">{{ $person->email }}</dd>
@@ -24,7 +24,7 @@
             <dt>Reference</dt>
             <dd><code>{{ $sourceReference }}</code></dd>
         </dl>
-        <p>Once linked, later imports update {{ $person->name }}'s details from this record. You can undo a link created by mistake from the run's page.</p>
+        <p>Once linked, later imports update {{ $person->displayName }}'s details from this record. You can undo a link created by mistake from the run's page.</p>
         <p class="text-secondary">You may be asked to confirm it is you.</p>
         <form method="post" action="{{ route('admin.plugins.runs.link', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id]) }}" data-testid="linkRecordForm">
             @csrf
@@ -32,7 +32,7 @@
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
             <div class="btn-list">
                 <a class="btn btn-secondary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>
-                <button type="submit" class="btn btn-primary">Link to {{ $person->name }}</button>
+                <button type="submit" class="btn btn-primary">Link to {{ $person->displayName }}</button>
             </div>
         </form>
     </x-card>

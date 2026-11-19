@@ -7,8 +7,8 @@
 @php
     $edit = $child->inChargeElsewhere === true ? null : route('portal.profile.child.edit', ['personId' => $child->id]);
 @endphp
-<x-layouts.portal :title="$child->name">
-    <x-page-header :title="$child->name" :back="route('portal.profile')" back-label="Your profile">
+<x-layouts.portal :title="$child->displayName">
+    <x-page-header :title="$child->displayName" :back="route('portal.profile')" back-label="Your profile">
         <x-slot:actions>
             @if ($edit !== null)
                 <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-testid="editDetails">Edit their details</a>

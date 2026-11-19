@@ -41,7 +41,7 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         $this->listed([
             self::savedView(self::THEIRS, 'Their suspended', ['suspended' => 'true', 'search' => 'ada'], null, false, 'Sample Sharer'),
-            self::savedView(self::MINE, 'My lapsed', ['standing' => 'lapsed', 'suspended' => 'false'], '-name', true),
+            self::savedView(self::MINE, 'My lapsed', ['standing' => 'lapsed', 'suspended' => 'false'], '-displayName', true),
             self::savedView('NamelessNamelessName01', 'Anonymous', ['standing' => 'grace'], null, false),
         ]);
 
@@ -52,7 +52,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertLessThan(strpos($views, '<hr class="mh-bar__divider">'), strpos($views, '>No sign-in</a>'), 'The built-in views, then a rule.');
         $this->assertLessThan(strpos($views, 'My lapsed'), strpos($views, 'Anonymous'), 'One list by name, the person\'s own among the shared.');
         $this->assertLessThan(strpos($views, 'Their suspended'), strpos($views, 'My lapsed'));
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-name&amp;view='.self::MINE.'" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
+        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
         $their = self::between($views, 'data-testid="view-'.self::THEIRS.'"', '</div>');
         $this->assertStringContainsString('<span class="mh-bar__by text-secondary">Shared by Sample Sharer</span>', $their);
         $this->assertStringNotContainsString('<form', $their, 'Another person\'s view carries no control.');
@@ -88,10 +88,10 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         return [
             'a built-in view, before an own view of the same filters' => ['?standing=lapsed', 'View: Lapsed'],
-            'an own view, before a shared view of the same filters' => ['?standing=grace&sort=name', 'View: Mine in grace'],
+            'an own view, before a shared view of the same filters' => ['?standing=grace&sort=displayName', 'View: Mine in grace'],
             'a shared view' => ['?hasChatAccount=yes', 'View: Shared chat'],
             'a view named by its id, its filters changed since' => ['?standing=good&view=TheirsGraceTheirsGra01', 'View: Shared grace'],
-            'no view' => ['?standing=good&sort=name', 'Views'],
+            'no view' => ['?standing=good&sort=displayName', 'Views'],
         ];
     }
 
@@ -100,8 +100,8 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         $this->listed([
             self::savedView('MineLapsedMineLapsed01', 'Mine lapsed', ['standing' => 'lapsed'], null, true),
-            self::savedView(self::MINE, 'Mine in grace', ['standing' => 'grace'], 'name', true),
-            self::savedView('TheirsGraceTheirsGra01', 'Shared grace', ['standing' => 'grace'], 'name', false),
+            self::savedView(self::MINE, 'Mine in grace', ['standing' => 'grace'], 'displayName', true),
+            self::savedView('TheirsGraceTheirsGra01', 'Shared grace', ['standing' => 'grace'], 'displayName', false),
             self::savedView(self::THEIRS, 'Shared chat', ['hasChatAccount' => 'true'], null, false),
         ]);
 
@@ -128,22 +128,22 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         $this->listed([self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true), self::savedView(self::THEIRS, 'Theirs', ['standing' => 'grace'], null, false)]);
 
-        $own = self::views((string) $this->get('/admin/people?standing=grace&savedMethod=none&sort=name&view='.self::MINE)->assertOk()->getContent());
+        $own = self::views((string) $this->get('/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertOk()->getContent());
         $theirs = self::views((string) $this->get('/admin/people?view='.self::THEIRS)->assertOk()->getContent());
 
         $save = self::between($own, '<form method="post" action="http://localhost/admin/listViews/'.self::MINE.'/filters" data-testid="saveView" data-mh-bar-save>', '</form>');
-        $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/people?standing=grace&amp;savedMethod=none&amp;sort=name&amp;view='.self::MINE.'">', $save, 'With script off it saves the address as last applied.');
+        $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/people?standing=grace&amp;savedMethod=none&amp;sort=displayName&amp;view='.self::MINE.'">', $save, 'With script off it saves the address as last applied.');
         $this->assertStringContainsString('>Save view</button>', $save);
         $this->assertStringNotContainsString('data-testid="saveView"', $theirs, 'Another person\'s view is not saved into.');
 
-        $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'grace'], 'name', true));
+        $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'grace'], 'displayName', true));
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['planId' => 'PlanPlanPlanPlanPlan01'], null, true));
-        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['from' => '/admin/people?standing=grace&savedMethod=none&sort=name&view='.self::MINE])
-            ->assertRedirect(self::LIST.'?standing=grace&savedMethod=none&sort=name&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
+        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['from' => '/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE])
+            ->assertRedirect(self::LIST.'?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
         $this->patch('/admin/listViews/'.self::MINE.'/filters', ['from' => '/admin/people?planId=PlanPlanPlanPlanPlan01'])->assertRedirect(self::LIST.'?planId=PlanPlanPlanPlanPlan01');
 
         $this->assertSame([
-            ['sort' => 'name', 'parameters' => ['standing' => 'grace', 'savedMethod' => 'none']],
+            ['sort' => 'displayName', 'parameters' => ['standing' => 'grace', 'savedMethod' => 'none']],
             ['sort' => null, 'parameters' => ['planId' => 'PlanPlanPlanPlanPlan01']],
         ], array_column($this->api->callsTo('PATCH', self::VIEWS.'/'.self::MINE), 'body'), 'The parameters are sent whole, and no order clears the view\'s.');
     }
@@ -151,7 +151,7 @@ final class PeopleListViewsTest extends AdminTestCase
     public function test_save_as_new_view_saves_the_addresss_filters_and_order_shared_and_goes_back_to_the_list(): void
     {
         $this->listed([]);
-        $address = '/admin/people?search=ada&standing=lapsed&suspended=yes&sort=-name';
+        $address = '/admin/people?search=ada&standing=lapsed&suspended=yes&sort=-displayName';
 
         $views = self::views((string) $this->get($address.'&cursor=pageTwo')->assertOk()->getContent());
         $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/listViews/new?from='.rawurlencode($address).'" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>', $views);
@@ -161,12 +161,12 @@ final class PeopleListViewsTest extends AdminTestCase
         $form->assertSee('<input class="form-check-input" type="checkbox" name="shared" value="1" checked>', false);
         $form->assertSee('Share with everyone who can open this list');
 
-        $this->api->answer('POST', self::VIEWS, 201, self::savedView(self::MINE, 'Lapsed Adas', ['standing' => 'lapsed', 'suspended' => 'true', 'search' => 'ada'], '-name', true));
+        $this->api->answer('POST', self::VIEWS, 201, self::savedView(self::MINE, 'Lapsed Adas', ['standing' => 'lapsed', 'suspended' => 'true', 'search' => 'ada'], '-displayName', true));
         $sent = $this->post('/admin/listViews', ['name' => 'Lapsed Adas', 'shared' => '1', 'from' => $address, 'idempotencyKey' => str_repeat('a', 32)]);
 
-        $sent->assertRedirect(self::LIST.'?search=ada&standing=lapsed&suspended=yes&sort=-name&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
+        $sent->assertRedirect(self::LIST.'?search=ada&standing=lapsed&suspended=yes&sort=-displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
         $call = $this->api->callsTo('POST', self::VIEWS)[0];
-        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Lapsed Adas', 'shared' => true, 'sort' => '-name', 'parameters' => ['search' => 'ada', 'standing' => 'lapsed', 'suspended' => 'true']], $call['body']);
+        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Lapsed Adas', 'shared' => true, 'sort' => '-displayName', 'parameters' => ['search' => 'ada', 'standing' => 'lapsed', 'suspended' => 'true']], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key']);
     }
 

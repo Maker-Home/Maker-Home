@@ -51,7 +51,7 @@
                             <x-confirm-action :id="'untieChat-'.$point->pluginId" label="Unlink" confirm="Unlink" small level="3"
                                               :title="'Unlink '.$point->address.'?'"
                                               :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])">
-                                <p class="mb-0">{{ $person->name }} gets no messages on this chat account.</p>
+                                <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
                             </x-confirm-action>
                         @endif
                     </li>

@@ -13,7 +13,7 @@
 @use('App\Support\Admin\MoneyWords')
 @php
     $form = ShowOrderPayout::FORM;
-    $title = 'Pay out credit to '.$person->name;
+    $title = 'Pay out credit to '.$person->displayName;
     $chosen = $faults->form === $form ? (string) old('method', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">

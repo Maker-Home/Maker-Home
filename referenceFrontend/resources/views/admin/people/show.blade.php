@@ -18,7 +18,7 @@
 @php
     $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
 @endphp
-<x-layouts.admin :title="$person->name">
+<x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>

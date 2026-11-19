@@ -13,7 +13,7 @@
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="details" :testid="$form.'Form'" save="Save the details" method="patch"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)"
-                  :line="$own ? null : 'For '.$person->name">
+                  :line="$own ? null : 'For '.$person->displayName">
         @include('portal.profile.detailsFields')
     </x-modal-page>
 </x-layouts.portal>

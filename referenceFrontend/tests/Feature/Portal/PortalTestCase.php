@@ -81,7 +81,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
         $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
-        $this->signInHolding($permissions, 'UTC', (string) $record['name'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
+        $this->signInHolding($permissions, 'UTC', (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
     }
 
@@ -119,7 +119,8 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         return [
             'id' => $id,
-            'name' => 'Sample Member',
+            'displayName' => 'Sample Member',
+            'legalName' => 'Sample Member',
             'email' => 'member@example.org',
             'phone' => '+15555550100',
             'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'],

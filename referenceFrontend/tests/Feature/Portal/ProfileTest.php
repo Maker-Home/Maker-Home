@@ -41,7 +41,7 @@ final class ProfileTest extends PortalTestCase
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['name' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
 
         return $child;
     }
@@ -115,6 +115,27 @@ final class ProfileTest extends PortalTestCase
             'emergencyContact' => ['name' => 'New Contact', 'phone' => '+15555550111'],
         ], $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body']);
         $this->get('/portal/profile')->assertSee('data-testid="done"', false)->assertSee('Your details were saved.');
+    }
+
+    public function test_the_two_names_stand_first_on_the_form_and_only_the_name_that_changed_is_sent(): void
+    {
+        $this->signInReadEveryTime(['legalName' => 'Sample Member Legal', 'displayName' => 'Sample']);
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+
+        $form = $this->get('/portal/profile/edit')->assertOk();
+        $this->from('/portal/profile/edit')->patch('/portal/profile', [
+            'legalName' => 'Sample Member Legal',
+            'displayName' => 'Sam',
+            'drawn' => ['legalName' => 'Sample Member Legal', 'displayName' => 'Sample'],
+            'email' => 'member@example.org',
+        ])->assertRedirect('http://localhost/portal/profile');
+
+        $form->assertSeeInOrder(['>Legal name</label>', 'value="Sample Member Legal"', 'As your government ID shows it.', '>Display name</label>', 'value="Sample"', 'What other people see.', 'Email for messages'], false);
+        $form->assertSee('name="drawn[legalName]" value="Sample Member Legal"', false)->assertSee('name="drawn[displayName]" value="Sample"', false);
+        $this->assertMatchesRegularExpression('#name="legalName"\s+value="Sample Member Legal" autocomplete="name"\s+maxlength="200"\s+required#', (string) $form->getContent());
+        $body = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body'];
+        $this->assertSame('Sam', $body['displayName'] ?? null, 'The display name that changed is sent.');
+        $this->assertArrayNotHasKey('legalName', $body, 'The legal name typed as it was drawn is not sent.');
     }
 
     public function test_saving_from_the_modal_closes_it_onto_the_profile(): void
@@ -194,7 +215,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_guardian_reads_their_childs_details_and_changes_them_through_the_form(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['name' => 'Sample Child']));
+        $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
 
         $page = $this->get('/portal/profile/children/'.$child);
         self::assertPortalPage($page);

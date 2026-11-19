@@ -96,7 +96,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
         $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
-        $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasChatAccount=yes&sort=name')->assertOk()->getContent();
+        $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasChatAccount=yes&sort=displayName')->assertOk()->getContent();
 
         $more = self::menu($plain, 'addFilter');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
@@ -107,10 +107,10 @@ final class PeopleListBarTest extends AdminTestCase
             $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
             $this->assertStringContainsString('data-mh-bar-remove hidden>Remove filter</button>', $group);
         }
-        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'hasChatAccount' => 'true', 'sort' => 'name'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'hasChatAccount' => 'true', 'sort' => 'displayName'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $chat = self::menu($set, 'pill-hasChatAccount');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Has a chat account: Yes', $chat);
-        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=name" data-mh-bar-remove>Remove filter</a>', $chat, 'Without script, Remove filter is the address without it.');
+        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $chat, 'Without script, Remove filter is the address without it.');
         $this->assertStringNotContainsString('more-hasChatAccount', $set);
         $this->assertStringContainsString('more-savedMethod', self::menu($set, 'addFilter'));
         $this->assertMatchesRegularExpression('#<div class="mh-bar__filters mh-bar__filters--open" id="listBarFilters">#', $set, 'Filters that are set are drawn open on a phone.');
@@ -123,11 +123,11 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $page = (string) $this->get('/admin/people?search=ada&standing=lapsed&sort=name&view=built-in-lapsed')->assertOk()->getContent();
-        $sortedOnly = (string) $this->get('/admin/people?sort=name')->assertOk()->getContent();
+        $page = (string) $this->get('/admin/people?search=ada&standing=lapsed&sort=displayName&view=built-in-lapsed')->assertOk()->getContent();
+        $sortedOnly = (string) $this->get('/admin/people?sort=displayName')->assertOk()->getContent();
         $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=name" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>', $page);
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>', $page);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
         $this->assertStringNotContainsString('Clear filters', $page);
@@ -139,12 +139,12 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $page = (string) $this->get('/admin/people?standing=lapsed&sort=name&view=built-in-lapsed')->assertOk()->getContent();
+        $page = (string) $this->get('/admin/people?standing=lapsed&sort=displayName&view=built-in-lapsed')->assertOk()->getContent();
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed<', self::views($page));
         $this->assertSame(1, substr_count(self::views($page), 'aria-current="true"'));
         $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between($page, '<form method="get"', '</form>'), 'The form carries the built-in view on.');
-        $this->assertSame(['standing' => 'lapsed', 'sort' => 'name'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['standing' => 'lapsed', 'sort' => 'displayName'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }
 
@@ -207,7 +207,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Sort: Newest record first', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value=""\s*>\s*<span>Default</span>#', $sorted);
-        $this->assertMatchesRegularExpression('#name="sort" value="name"\s*>\s*<span>Name, A to Z</span>#', $sorted);
+        $this->assertMatchesRegularExpression('#name="sort" value="displayName"\s*>\s*<span>Display name, A to Z</span>#', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s*checked>\s*<span>Newest record first</span>#', $sorted);
         $this->assertStringNotContainsString('Remove filter', $sorted);
         $this->assertStringContainsString('<summary class="mh-pill" >Sort<', $plain);
@@ -221,7 +221,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
         $lapsed = self::views((string) $this->get('/admin/people?standing=lapsed&cursor=pageTwo')->assertOk()->getContent());
-        $sorted = self::views((string) $this->get('/admin/people?standing=lapsed&sort=name')->assertOk()->getContent());
+        $sorted = self::views((string) $this->get('/admin/people?standing=lapsed&sort=displayName')->assertOk()->getContent());
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
         $this->assertStringNotContainsString('Built-in', $lapsed, 'The built-in views have no heading.');
@@ -235,12 +235,12 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_a_rows_link_carries_the_lists_address_with_its_page(): void
     {
         $this->holding(...self::SEES_ALL);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['name' => 'Ada Sample'])]));
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['displayName' => 'Ada Sample'])]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $page = $this->get('/admin/people?standing=lapsed&sort=-name&cursor=pageTwo')->assertOk();
+        $page = $this->get('/admin/people?standing=lapsed&sort=-displayName&cursor=pageTwo')->assertOk();
 
-        $page->assertSee('<a href="http://localhost/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fstanding%3Dlapsed%26sort%3D-name%26cursor%3DpageTwo">Ada Sample</a>', false);
+        $page->assertSee('<a href="http://localhost/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fstanding%3Dlapsed%26sort%3D-displayName%26cursor%3DpageTwo">Ada Sample</a>', false);
     }
 
     public function test_with_script_off_every_menu_is_a_details_element_every_field_is_in_the_form_and_nothing_is_inline(): void
@@ -286,11 +286,11 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $this->openablePerson();
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(['id' => self::THIRD, 'name' => 'Before Sample'], null, 12, 143));
-        $from = '/admin/people?standing=lapsed&sort=-name&cursor=pageTwo';
+        $from = '/admin/people?standing=lapsed&sort=-displayName&cursor=pageTwo';
 
         $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($from))->assertOk();
 
-        $this->assertSame(['standing' => 'lapsed', 'sort' => '-name'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and order and no page.');
+        $this->assertSame(['standing' => 'lapsed', 'sort' => '-displayName'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and order and no page.');
         $steps = self::part((string) $page->getContent(), 'stepping');
         $this->assertMatchesRegularExpression('#^<nav class="mh-steps mb-2" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="'.preg_quote(e($from), '#').'" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*Back</a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
         $this->assertMatchesRegularExpression('#<a class="btn btn-outline-secondary" href="'.preg_quote('http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from), '#').'" rel="prev" title="Previous result" data-testid="previous"><svg[^>]*icon-tabler-chevron-left.*?</svg>\s*<span class="visually-hidden">Previous result: Before Sample</span></a>#s', $steps);

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreatePersonRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * person's page then shows the people already on record whom the API says they look like, as a warning
  * with a way to review a merge: it is not a refusal. The form carries the idempotency key its page drew,
  * so a second press, or a press again after an answer whose outcome is not known, makes no second person
- * (API-4, R64).
+ * (API-4, R64). The legal name is sent as typed, and the display name only where one was typed, since
+ * the API makes it a copy of the legal name when it is left out (MEM-13).
  */
 final readonly class CreatePerson
 {
@@ -52,12 +54,13 @@ final readonly class CreatePerson
     {
         $input = new PersonInput($request);
         $made = $this->api->createPerson(new CreatePersonRequest(
-            $input->text('name'),
-            $input->textOrNone('email'),
-            $input->textOrNone('phone'),
-            $input->postalAddress(),
-            $input->emergencyContact(),
-            $input->textOrNone('dateOfBirth'),
+            legalName: $input->text('legalName'),
+            displayName: $input->textOrNone('displayName') ?? Omitted::Field,
+            email: $input->textOrNone('email'),
+            phone: $input->textOrNone('phone'),
+            postalAddress: $input->postalAddress(),
+            emergencyContact: $input->emergencyContact(),
+            dateOfBirth: $input->textOrNone('dateOfBirth'),
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $this->urls->route('admin.people.create'));

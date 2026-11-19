@@ -28,7 +28,7 @@
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.memberships.store', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>For {{ $person->name }}</x-slot:line>
+        <x-slot:line>For {{ $person->displayName }}</x-slot:line>
         @if ($plansRefusal !== null)
             <x-refusal :refusal="$plansRefusal" />
         @endif

@@ -25,7 +25,7 @@
                       :back="route('admin.people.messages', ['personId' => $person->id])"
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id])"
                       :refusal="$faults->refusalFor($form)">
-            <x-slot:line>{{ $person->name }}</x-slot:line>
+            <x-slot:line>{{ $person->displayName }}</x-slot:line>
             <div class="mb-3">
                 <label class="form-label required" for="chatAccount-pluginId">Chat service</label>
                 <select @class(['form-select', 'is-invalid' => $fault !== null]) id="chatAccount-pluginId" name="pluginId" required

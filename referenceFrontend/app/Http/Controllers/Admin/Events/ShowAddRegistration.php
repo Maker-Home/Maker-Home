@@ -83,7 +83,7 @@ final readonly class ShowAddRegistration
         return new Response($this->views->make('admin.events.addRegistration', [
             'eventId' => $eventId,
             'personId' => $personId,
-            'name' => $person instanceof Refusal ? null : $person->name,
+            'name' => $person instanceof Refusal ? null : $person->displayName,
             'key' => $this->keys->forForm($request, self::FORM),
             'required' => array_map(static fn (CertificationSummary $certification): string => $certification->name, $required),
             'lacking' => $this->lacking($required, $personId),
