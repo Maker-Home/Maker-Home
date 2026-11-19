@@ -9,6 +9,9 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\InstructorApplications\AcceptInstructorApplication;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use Illuminate\Routing\Router;
 use Tests\Support\InstructorApplications\WithholdingPermissionAnswer;
@@ -18,7 +21,8 @@ use Tests\Support\InstructorApplications\WithholdingPermissionAnswer;
  * SEC-10): applying and withdrawing are a person's own acts on their own, reading is one's own or every
  * one for a role that sees events, and accepting and declining are decided by a person who holds
  * `events.instructorApplication.decide`, accepting also asking `events.course.manage` and a recent
- * reauthentication. Each is called by the person, another member, an admin with the permission and
+ * reauthentication, and what the grant itself asks: granting the course's certification, and defining
+ * one where the course names none. A person who decides may accept their own. Each is called by the person, another member, an admin with the permission and
  * without, an admin whose powers are not live, an admin who may not see the person's name, a personal
  * token and a key. Nobody refused makes, ends or announces anything.
  */
@@ -138,6 +142,50 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         }
         $this->accept($second, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseManage->value);
         $this->assertOpen($second, HookName::InstructorApplicationAccepted);
+    }
+
+    public function test_accepting_for_a_course_that_names_a_certification_asks_the_grant_of_it(): void
+    {
+        [$id, $person, , $course] = $this->opened();
+        $this->instructor($course);
+        // Defining a certification stands above granting one in its area, so a role without the grant is without both.
+        [, $notGranting] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::EventsInstructorApplicationDecide, Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::MembersPersonView]);
+
+        $this->accept($id, $notGranting)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsHoldingGrant->value);
+
+        $this->assertOpen($id, HookName::InstructorApplicationAccepted);
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_accepting_for_a_course_that_names_no_certification_asks_the_definition_of_one(): void
+    {
+        [$id, $person, , $course] = $this->opened();
+        $this->assertNull($course->instructor_certification_id);
+        [, $notDefining] = $this->signedIn([...array_values(array_filter(self::DECIDING, static fn (Permission $permission): bool => $permission !== Permission::CertificationsCertificationManage)), Permission::MembersPersonView]);
+        $certifications = $this->stored(Certification::class)->count();
+
+        $this->accept($id, $notDefining)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationManage->value);
+
+        $this->assertOpen($id, HookName::InstructorApplicationAccepted);
+        $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'));
+        $this->assertSame($certifications, $this->stored(Certification::class)->count(), 'No certification was defined.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_person_who_decides_accepts_their_own_application_as_they_may_add_themselves_to_the_instructors(): void
+    {
+        // Decided: a person who may decide can add themselves to a course's instructors directly, so taking
+        // their own application is no wider and nothing refuses it.
+        $course = $this->neededCourse();
+        [$admin, $as] = $this->eventsAdmin();
+        $this->fixture->inGoodStanding(holder: $admin);
+        $id = (string) $this->apply($admin, ['courseId' => $course->public_id, 'note' => 'I teach it.'], $as)->assertStatus(201)->json('id');
+
+        $this->accept($id, $as)->assertStatus(200)->assertJsonPath('status', 'accepted')->assertJsonPath('person.id', $admin->public_id);
+
+        $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id);
+        $course->refresh();
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $course->instructor_certification_id)->where('person_id', $admin->id)->count());
     }
 
     public function test_declining_is_for_a_person_who_decides_and_sees_the_name(): void

@@ -7,6 +7,7 @@ namespace Tests\Feature\InstructorApplications;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TokenScope;
+use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
@@ -21,8 +22,9 @@ use App\Support\Notifications\RecordNames;
  * decision of who may apply is answered, and a course's `yours` says the same. The person lists their own
  * and an admin every one; the person withdraws theirs, and an admin declines one with a reason or accepts
  * it, which certifies the person to teach the course, makes its certification where it names none, and
- * makes them active for it. An application stays open whatever the course needs meanwhile. Another
- * person's id is answered as one that names nobody.
+ * makes them active for it. An application stays open whatever the course needs meanwhile, and stays open
+ * when the course's certification requires an ID check the person lacks (CERT-15). Another person's id
+ * is answered as one that names nobody.
  */
 final class InstructorApplicationOperationsTest extends InstructorApplicationsTestCase
 {
@@ -228,6 +230,22 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertNull($this->applicationRecord($id)->ended_as);
         $this->assertSame([], $this->hooksOf(HookName::InstructorApplicationAccepted, $id));
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_an_acceptance_where_the_certification_requires_an_id_check_the_person_lacks_changes_nothing(): void
+    {
+        [$id, $person, , $course] = $this->opened();
+        [, $as] = $this->eventsAdmin();
+        $this->instructor($course);
+        $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->sole();
+        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+
+        $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+
+        $this->assertNull($this->applicationRecord($id)->ended_as);
+        $this->assertSame([], $this->hooksOf(HookName::InstructorApplicationAccepted, $id));
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+        $this->assertNotContains($person->id, $this->activeKeys($course));
     }
 
     public function test_an_application_stays_open_when_the_course_no_longer_needs_more_and_is_accepted_then(): void
