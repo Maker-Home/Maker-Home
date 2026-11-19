@@ -6,8 +6,10 @@ namespace App\Support\AccessCards;
 
 /**
  * An access card's number, as a reader at a desk types it (docs/design.md ACC-6, LOG-3): 1 to
- * {@see MAXIMUM_LENGTH} letters and digits, kept exactly as given. It is a secret: it is never written to
- * a log, a dump hides it, and it cannot be serialized into a job or a cache.
+ * {@see MAXIMUM_LENGTH} letters and digits, kept exactly as given and checked as given. It is matched to a
+ * card whatever zeros lead it and whatever case its letters have, in the one place a number is digested,
+ * the access cards' digest. It is a secret: it is never written to a log, a dump hides it, and it cannot be
+ * serialized into a job or a cache.
  */
 final readonly class AccessCardNumber
 {

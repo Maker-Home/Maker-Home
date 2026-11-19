@@ -19,8 +19,9 @@ use App\Support\Access\ResolvedCredential;
  *
  * The access cards part adds it to the registry of resolvers under {@see AccessCredentialType::AccessCard}.
  * It is asked at every scan, as every resolver is, and what it found is used only where the reader's record
- * says it reads cards (ACC-24). The number is matched exactly as it was typed when the card was assigned:
- * how a scanned number is compared is {@see AccessCardNumbers::digestOf()} alone.
+ * says it reads cards (ACC-24). The number is matched whatever zeros lead it and whatever case its
+ * letters have, and in no other way: how a scanned number is compared is
+ * {@see AccessCardNumbers::digestOf()} alone.
  */
 final readonly class AccessCardResolver implements CredentialResolver
 {

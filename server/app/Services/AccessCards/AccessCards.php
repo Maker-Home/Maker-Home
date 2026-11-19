@@ -49,8 +49,8 @@ final readonly class AccessCards
     /** The name a card is listed by where none is given. */
     public const string DEFAULT_NAME = 'Card';
 
-    /** The lock every assignment takes. */
-    private const string LOCK = 'accessCards.assign';
+    /** The lock every assignment takes, and a change over every card's digest. */
+    public const string LOCK = 'accessCards.assign';
 
     /** How a moment is written into a query, with its microseconds and its offset. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';

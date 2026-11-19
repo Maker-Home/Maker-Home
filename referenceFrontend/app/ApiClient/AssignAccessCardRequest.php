@@ -12,7 +12,7 @@ final readonly class AssignAccessCardRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $number  The card's number, as a card reader at a desk types it: 1 to 64 letters and digits, kept exactly as given, with nothing after the last. It is never shown again.
+     * @param  string  $number  The card's number, as a card reader at a desk types it: 1 to 64 letters and digits, kept exactly as given, with nothing after the last. It is matched, here and at every reader, whatever zeros lead it and whatever case its letters have, and in no other way: 0000510001 and 510001 are one card, and ab12 and AB12 are one card. It is never shown again.
      * @param  string|Omitted  $name  What the card is listed by, so it can be told from the person's others and unassigned by itself.
      * @param  string|Omitted  $replacementFor  The id of the person's card this one replaces, which is unassigned in the same step; left out where it replaces none.
      */

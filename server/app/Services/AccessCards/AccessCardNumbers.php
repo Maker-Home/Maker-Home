@@ -16,11 +16,12 @@ use App\Support\Settings\StoredSecret;
  * The two forms an access card's number is kept in (docs/design.md ACC-6, SEC-4, SEC-64, AUD-9), and the
  * store of the encrypted one, which is re-encryptable.
  *
- * The digest is an HMAC-SHA-256 of the number, in hexadecimal, under a key of its own
- * ({@see AccessCardDigestKey}), so a copy of the database gives no number, and a short number cannot be
- * found by hashing every number there could be. A scan is matched by it. The digest key outlives a
+ * The digest is an HMAC-SHA-256 of the number in its one form ({@see digestOf()}), in hexadecimal, under
+ * a key of its own ({@see AccessCardDigestKey}), so a copy of the database gives no number, and a short
+ * number cannot be found by hashing every number there could be. A scan is matched by it. The digest key outlives a
  * replaced master key, so every digest stays as it was. The encrypted form is the number under the
- * keyring, for its own purpose, so that the server can read it back for a door's list; encrypting it again
+ * keyring, for its own purpose, exactly as it was typed, since that is what is printed on the card, so
+ * that the server can read it back for a door's list; it is never compared. Encrypting it again
  * ({@see reencrypt()}) leaves its digest as it is.
  */
 final readonly class AccessCardNumbers implements ReencryptableStore
@@ -57,15 +58,19 @@ final readonly class AccessCardNumbers implements ReencryptableStore
 
     /**
      * The digest of any text, so a scanned text of any shape costs the same to look for. This is the one
-     * place a scanned number is matched to a card: the text is compared exactly as it was typed when the
-     * card was assigned, character for character, and a change to how two readers that write one card
-     * differently are matched is made here.
+     * place a number is matched to a card, when it is assigned and at every scan: the text is first
+     * brought to its one form, its leading zeros dropped (one of zeros alone is `0`) and its letters read
+     * as capitals, so `0000510001` and `510001` are one card, and `ab12` and `AB12` are one card. Nothing
+     * else of the text is changed, so a text that differs in any other way is another card's or nobody's.
      *
      * @param  string  $text  The text.
      */
     public function digestOf(#[\SensitiveParameter] string $text): string
     {
-        return hash_hmac('sha256', $text, $this->digestKey->key());
+        $unpadded = ltrim($text, '0');
+        $form = strtoupper($unpadded === '' && $text !== '' ? '0' : $unpadded);
+
+        return hash_hmac('sha256', $form, $this->digestKey->key());
     }
 
     /**

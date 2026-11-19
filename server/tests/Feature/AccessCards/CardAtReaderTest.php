@@ -35,7 +35,9 @@ use Tests\Support\TableText;
 /**
  * An access card at a reader (docs/design.md ACC-2, ACC-4, ACC-6, ACC-13, ACC-24, SEC-10, LOG-3, P5), end
  * to end with the clock stopped: at a reader whose record says it reads cards, a member's card lets them
- * in and the record says `accessCard`, and every refusal is the one decider's own, as for any credential.
+ * in and the record says `accessCard`, whatever zeros lead its number and whatever case its letters have,
+ * and every refusal is the one decider's own, as for any credential. A number that differs from a card's in
+ * any other way is nobody's, as text that is no code is.
  * Everywhere else a card is nobody's, with the answer, the record, the log line and the statements of a
  * text that is no code: at a reader that reads no cards, from a person's token and from a key made for no
  * hardware, and a card never assigned, unassigned, replaced, or asked about before it was assigned. One
@@ -108,6 +110,67 @@ final class CardAtReaderTest extends AccessCardsTestCase
 
         $this->callOperation('PUT', '/api/v1/areas/'.$door.'/outOfServiceMark', ['reason' => 'Lock being replaced'], $this->keeper['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'Out of service'], $this->reasonAndLine($this->check($number, $reader['headers'])));
+    }
+
+    public function test_a_card_is_let_in_whatever_zeros_lead_its_number_and_whatever_case_its_letters_have_both_ways(): void
+    {
+        $reader = $this->cardReader(self::EVERY_TYPE)['headers'];
+        $padded = 'q'.strtolower($this->newNumber());
+        $this->cardOf($this->states->inGoodStanding(), '0000'.$padded);
+        $bare = 'r'.strtolower($this->newNumber());
+        $this->cardOf($this->states->inGoodStanding(), $bare);
+        $lower = 's'.strtolower($this->newNumber());
+        $this->cardOf($this->states->inGoodStanding(), $lower);
+        $upper = 'T'.strtoupper($this->newNumber());
+        $this->cardOf($this->states->inGoodStanding(), $upper);
+
+        $scans = [
+            'bound with zeros, scanned without' => $padded,
+            'bound with zeros, scanned with others' => '00'.$padded,
+            'bound without zeros, scanned with them' => '000000'.$bare,
+            'bound in small letters, scanned in capitals' => strtoupper($lower),
+            'bound in capitals, scanned in small letters' => strtolower($upper),
+            'with zeros and in the other case' => '0'.strtoupper($padded),
+        ];
+        foreach ($scans as $scan => $text) {
+            $before = $this->lastRecord();
+            $this->assertTrue($this->check($text, $reader)->assertStatus(200)->json('allowed'), $scan);
+            $records = $this->recordsAfter($before);
+            $this->assertCount(1, $records, $scan);
+            $this->assertSame(AccessCredentialType::AccessCard, $records[0]->credential_type, $scan);
+        }
+    }
+
+    public function test_a_number_of_zeros_alone_and_one_of_64_characters_are_read_in_their_one_form(): void
+    {
+        $reader = $this->cardReader(self::EVERY_TYPE)['headers'];
+        $this->cardOf($this->states->inGoodStanding(), '0000');
+        $long = '000'.strtolower(substr($this->newNumber().$this->newNumber().$this->newNumber(), 0, 61));
+        $this->assertSame(64, strlen($long));
+        $this->cardOf($this->states->inGoodStanding(), $long);
+
+        foreach (['0', '00', '0000', '000000'] as $n => $text) {
+            $this->assertTrue($this->check($text, $reader)->json('allowed'), "Zeros alone, scan {$n}.");
+        }
+        $this->assertTrue($this->check(strtoupper(substr($long, 3)), $reader)->json('allowed'), 'The long number without its zeros, in capitals.');
+        $this->assertTrue($this->check($long, $reader)->json('allowed'), 'The long number as it was typed.');
+    }
+
+    public function test_a_number_that_differs_from_a_card_in_any_other_way_is_nobodys_as_text_that_is_no_code(): void
+    {
+        $reader = $this->cardReader(self::EVERY_TYPE)['headers'];
+        $number = '00q'.strtolower($this->newNumber());
+        $this->cardOf($this->states->inGoodStanding(), $number);
+        $this->assertTrue($this->check($number, $reader)->json('allowed'));
+
+        $this->assertNobodysAlike($reader, [
+            'not a code at all',
+            '00q0'.substr($number, 3),
+            $number.'0',
+            '00w'.substr($number, 3),
+            ' '.$number,
+            '1'.$number,
+        ], 'a reader that reads cards');
     }
 
     public function test_a_card_where_cards_are_not_read_is_nobodys_with_the_answer_record_log_line_and_statements_of_text_that_is_no_code(): void

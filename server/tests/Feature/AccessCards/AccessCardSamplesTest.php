@@ -17,7 +17,8 @@ use Database\Fixtures\AccessBenchFixture;
 /**
  * The sample cards (docs/design.md ACC-6, D209): the bench's samples give each sample person a card of a
  * number the samples name, the same person their code is of; making the samples again assigns none twice;
- * the bench reader reads every type, so a sample card opens it, and a key made for no hardware reads no
+ * the bench reader reads every type, so a sample card opens it, with its leading zeros or without them,
+ * and a key made for no hardware reads no
  * card; and production assigns none.
  */
 final class AccessCardSamplesTest extends AccessCardsTestCase
@@ -51,6 +52,17 @@ final class AccessCardSamplesTest extends AccessCardsTestCase
         $this->assertSame(AccessCredentialType::cases(), $reader?->credentialTypes());
         $this->check($card, ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)->assertJsonPath('allowed', true);
         $this->check($card, $this->reader())->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
+    }
+
+    public function test_a_sample_card_scanned_without_its_leading_zeros_opens_the_bench_reader_as_the_card_itself_does(): void
+    {
+        $this->app->make(AccessBenchFixture::class)->bench();
+        $bench = ['MH-Integration-Key' => AccessBenchFixture::KEY];
+        $card = AccessBenchFixture::CARDS[AccessBenchFixture::GOOD_STANDING];
+        $this->assertStringStartsWith('0', $card, 'The sample card keeps its number as it was typed.');
+
+        $this->check($card, $bench)->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check(ltrim($card, '0'), $bench)->assertStatus(200)->assertJsonPath('allowed', true);
     }
 
     public function test_production_assigns_no_sample_card(): void
