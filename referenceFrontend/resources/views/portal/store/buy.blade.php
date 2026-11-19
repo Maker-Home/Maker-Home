@@ -7,7 +7,8 @@
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
     no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen. The refusal of a
-    press is drawn at the top. Works with script off.
+    press is drawn at the top. Works with script off. Each form is a payment, or leads to one, so each is a
+    page of its own (data-mh-page) and never acts in place.
 --}}
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Http\Controllers\Portal\Store\ShowBuyItem')
@@ -51,7 +52,7 @@
                 @endunless
             </dl>
             @if (! $preview->charges || ($methodsRefused === null && $method !== null))
-                <form method="post" action="{{ route('portal.store.buyIt', $pathOnly) }}" data-testid="buyForm">
+                <form method="post" action="{{ route('portal.store.buyIt', $pathOnly) }}" data-mh-page data-testid="buyForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $buyKey }}">
                     @if ($chosen !== null)
@@ -66,7 +67,7 @@
                 <x-refusal :refusal="$methodsRefused" />
             @else
                 <p data-testid="buyNoCard">You have no saved card. Save one, then come back here.</p>
-                <form method="post" action="{{ route('portal.store.saveMethod', $pathOnly) }}" data-testid="buySaveCardForm">
+                <form method="post" action="{{ route('portal.store.saveMethod', $pathOnly) }}" data-mh-page data-testid="buySaveCardForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $buyKey }}">
                     @if ($chosen !== null)

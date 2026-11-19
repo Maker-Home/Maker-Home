@@ -4,8 +4,8 @@
     link to the item's page. A heading with nothing under it is not drawn, and with nothing offered at
     all the page says so in one line. A list the API refused says so in the grids' place ($itemsRefused).
     The tiles after the first row of the first grid fetch their picture lazily. Under the grids, the card Recurring
-    (<x-recurring>). The sentence that says what was done, or a refusal, is at the top. Works with script
-    switched off.
+    (<x-recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
+    says what was done, or a refusal, is at the top. Works with script switched off.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowStore')
 @php
@@ -37,5 +37,5 @@
         @endforeach
     @endif
 
-    <x-recurring from="store" />
+    <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
 </x-layouts.portal>

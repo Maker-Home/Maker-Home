@@ -8,7 +8,9 @@
     every page loads, switches a button off once it is pressed, and assets/passkey.js answers a passkey's
     challenge. Where a set-up is due it says so, of a role to a person who holds one and of taking a class's
     attendance to one who only teaches. No field is ever drawn with a value
-    but the state and the way. Cancel drops the kept form.
+    but the state and the way. Cancel drops the kept form. The dialog is a page of its own by the rules of
+    acting in place, so each of its forms is marked data-mh-page (the passkey's by its own mark) and none
+    names a part.
 --}}
 @props(['dialog'])
 @php
@@ -62,7 +64,7 @@
                     @if ($dialog->offers($ways::from($way)))
                         <section class="mb-3" aria-labelledby="confirmRegion-{{ $way }}">
                             <h3 class="h4" id="confirmRegion-{{ $way }}">{{ $words['region'] }}</h3>
-                            <form method="post" action="{{ $dialog->sendTo }}">
+                            <form method="post" action="{{ $dialog->sendTo }}" data-mh-page>
                                 @csrf
                                 @if ($dialog->method !== 'POST')
                                     @method($dialog->method)
@@ -119,7 +121,7 @@
                 @if ($linkFor !== null && $linkFor->reauthenticationId !== null)
                     <section class="mb-3" aria-labelledby="confirmRegion-link">
                         <h3 class="h4" id="confirmRegion-link">With a link sent to your email</h3>
-                        <form method="post" action="{{ route('confirmLink.request', [], false) }}">
+                        <form method="post" action="{{ route('confirmLink.request', [], false) }}" data-mh-page>
                             @csrf
                             <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestReauthenticationLink::REAUTHENTICATION_FIELD }}" value="{{ $linkFor->reauthenticationId }}">
                             <button type="submit" class="btn btn-secondary">Email me a link</button>

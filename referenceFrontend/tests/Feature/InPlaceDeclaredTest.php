@@ -35,7 +35,10 @@ use Tests\TestCase;
  *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
  *
  * The box's own view draws the one form every box sends, declared by the box's properties where it is
- * drawn, so it is read there and not in its own file.
+ * drawn, so it is read there and not in its own file. A kit part whose one press is a box that takes the
+ * target the page gives the part (PRESS_PARTS) is read in its own file like any view, where that one box,
+ * and nothing else, may name its target by the property (TARGET_BY_PROPERTY), and where each place that
+ * draws it must give one the check can read.
  *
  * NOT_YET_SWEPT names each view the first two checks still find something in, by its file, so a new
  * view, or a view swept, that gains a press with no target fails at once; STILL_PARSING names each
@@ -48,25 +51,7 @@ final class InPlaceDeclaredTest extends TestCase
 {
     /** @var list<string> Each view, from the frontend's folder, the first two checks still find something in. */
     private const array NOT_YET_SWEPT = [
-        'resources/views/admin/imports/confirmLink.blade.php',
-        'resources/views/admin/imports/show.blade.php',
-        'resources/views/admin/imports/unplacedActions.blade.php',
-        'resources/views/admin/jobs/index.blade.php',
-        'resources/views/admin/jobs/queue.blade.php',
-        'resources/views/admin/jobs/schedulable.blade.php',
-        'resources/views/admin/queues/index.blade.php',
-        'resources/views/admin/queues/show.blade.php',
-        'resources/views/admin/searchEngine/index.blade.php',
-        'resources/views/components/certification.blade.php',
-        'resources/views/components/confirm-dialog.blade.php',
-        'resources/views/components/dev-bar.blade.php',
-        'resources/views/components/recurring.blade.php',
-        'resources/views/portal/passkeys/show.blade.php',
-        'resources/views/portal/secondFactors/setUp.blade.php',
-        'resources/views/portal/secondFactors/show.blade.php',
-        'resources/views/portal/security/show.blade.php',
         'resources/views/portal/signInSecurity/reauthenticationLink.blade.php',
-        'resources/views/portal/store/buy.blade.php',
     ];
 
     /** @var array<string, list<string>> The forms and boxes that register, pay, give money back or end a charge, by view, each by its test id. */
@@ -90,6 +75,12 @@ final class InPlaceDeclaredTest extends TestCase
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
     private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+
+    /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
+    private const array PRESS_PARTS = ['x-recurring'];
+
+    /** @var array<string, string> The view of each part of PRESS_PARTS, with how its one press names the target the page gives the part. */
+    private const array TARGET_BY_PROPERTY = ['resources/views/components/recurring.blade.php' => ':target="$target"'];
 
     /**
      * @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn.
@@ -115,13 +106,17 @@ final class InPlaceDeclaredTest extends TestCase
     public function test_every_post_form_and_confirm_box_names_its_parts_or_is_a_page(): void
     {
         $found = [];
+        $byProperty = [];
         foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredPresses($source) as $press) {
-                if (! self::stillToSweep($path)) {
+                if (isset(self::TARGET_BY_PROPERTY[$path]) && str_starts_with($press, '<x-confirm-action ') && str_contains($press, ' '.self::TARGET_BY_PROPERTY[$path])) {
+                    $byProperty[$path] = ($byProperty[$path] ?? 0) + 1;
+                } elseif (! self::stillToSweep($path)) {
                     $found[] = $path.': '.$press;
                 }
             }
         }
+        $this->assertSame(array_map(static fn (string $named): int => 1, self::TARGET_BY_PROPERTY), $byProperty, 'Each part of PRESS_PARTS draws one box that takes the target the page gives it.');
 
         $this->assertSame([], $found, 'Each of these is sent without naming the parts its answer redraws. Give it data-mh-target (a box its target) with the ids of the parts, or mark it data-mh-page where it is a page by the rules.');
     }
@@ -229,7 +224,14 @@ final class InPlaceDeclaredTest extends TestCase
             }
         }
 
-        $this->assertSame([], array_values(array_filter(self::NOT_YET_SWEPT, static fn (string $entry): bool => ! isset($unswept[$entry]))), 'These are swept: take them off the list.');
+        $swept = [];
+        foreach (self::NOT_YET_SWEPT as $entry) {
+            if (! isset($unswept[$entry])) {
+                $swept[] = $entry;
+            }
+        }
+
+        $this->assertSame([], $swept, 'These are swept: take them off the list.');
         $this->assertSame([], array_values(array_diff(self::STILL_PARSING, $this->parsingScripts())), 'These no longer read an answer as a document: take them off the list.');
     }
 
@@ -245,6 +247,7 @@ final class InPlaceDeclaredTest extends TestCase
             <form method="post" action="/dynamic" data-mh-target="{{ $parts }}">@csrf</form>
             <x-confirm-action id="end" label="End" title="End it?" confirm="End it" :action="$end" :target="$parts"><p>Sure?</p></x-confirm-action>
             <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" :target="$parts" />
+            <x-recurring from="store" />
             BLADE;
         $declared = <<<'BLADE'
             <form method="post" action="{{ $row->checkIn }}" @if ($row->late) class="late" @endif data-mh-target="cardRoster cardFacts">@csrf</form>
@@ -260,9 +263,10 @@ final class InPlaceDeclaredTest extends TestCase
             <x-modal-page title="Edit" :back="$back" :action="$save" save="Save"><input name="name"></x-modal-page>
             <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" target="cardFacts" />
             <x-onboarding.step id="other" mark="toDo" title="Other" action="Open it" :href="$page" />
+            <x-recurring from="store" target="recurringList" />
             BLADE;
 
-        $this->assertCount(5, self::undeclaredPresses($undeclared), 'A form with no target, a box with none, a step outside a modal\'s body, and a target the check cannot read.');
+        $this->assertCount(6, self::undeclaredPresses($undeclared), 'A form with no target, a box with none, a step outside a modal\'s body, a target the check cannot read, and a part of boxes given none.');
         $this->assertCount(2, self::undeclaredModalLinks($undeclared), 'A link with no target, and a kit part given a target the check cannot read.');
         $this->assertSame([], self::undeclaredPresses($declared), 'A target, a page, a secret, a GET and a modal\'s page are each declared.');
         $this->assertSame([], self::undeclaredModalLinks($declared));
@@ -355,6 +359,13 @@ final class InPlaceDeclaredTest extends TestCase
         foreach (self::tags($markup, 'x-confirm-action') as $tag) {
             if (! self::namesTarget($tag, 'target') && preg_match('/\s:?(?:page|sign-out)(?=[\s=>\/])/', $tag) !== 1) {
                 $found[] = self::shown($tag);
+            }
+        }
+        foreach (self::PRESS_PARTS as $part) {
+            foreach (self::tags($markup, $part) as $tag) {
+                if (! self::namesTarget($tag, 'target')) {
+                    $found[] = self::shown($tag);
+                }
             }
         }
 

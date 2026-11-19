@@ -13,6 +13,7 @@ use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Membership\ReactivateMembership;
+use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PlanPeopleSection;
 use App\Services\Portal\PortalAnswers;
@@ -46,7 +47,8 @@ use Illuminate\Http\Response;
  *
  * Remove the card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay,
  * whose buttons follow it ({@see self::METHOD}); Keep membership redraws the membership's card and What you owe
- * ({@see self::MEMBERSHIP}). Save a card, Replace the card and each way to pay start a
+ * ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
+ * ({@see self::RECURRING}). Save a card, Replace the card and each way to pay start a
  * checkout or a charge, so each is a page of its own and never acts in place. Each form that pays carries a key
  * of its own ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure
  * refusal comes back to that form alone.
@@ -70,6 +72,9 @@ final readonly class ShowPayments
 
     /** The parts Keep membership redraws: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
     public const string MEMBERSHIP = 'membershipCard paymentsOwedCard';
+
+    /** The parts End and Stop redraw: the card Recurring, with its refusal, and What you owe, whose next charge holds what recurs. */
+    public const string RECURRING = RecurringPage::PART.' paymentsOwedCard';
 
     /**
      * The name of one invoice's Pay with your saved card, as its refusal names it, so its idempotency key is its own.

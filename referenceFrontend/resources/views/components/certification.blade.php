@@ -9,7 +9,9 @@
     them. Then, for any state but current, the course that would get the person there (`course`) with its
     next class (`nextClass`, a moment), or that none is scheduled. On the right, past a rule: the state's
     word with its dot, and one small button, "Details", to the next class's page in the modal (`href`),
-    drawn only where there is one, then the page's own buttons (slot `actions`). The card calls nothing
+    drawn only where there is one, then the page's own buttons (slot `actions`). The class is another
+    record, so its link is marked a page of its own (data-mh-page) and names no part of the page under the
+    modal. The card calls nothing
     and works nothing out: every value is the page's, from what the server answered. `testid` names it.
 
         <x-certification name="Laser cutter" :state="$state" valid-until="2030-01-31"
@@ -59,7 +61,7 @@
     <div class="mh-cert__side">
         <p class="{{ $state->classes() }}" data-testid="{{ $testid }}State">{{ $state->word() }}</p>
         @if ($given($href))
-            <a class="btn btn-sm btn-outline-secondary" href="{{ $href }}" data-mh-modal data-testid="{{ $testid }}Details">Details<span class="visually-hidden"> of the next class for {{ $name }}</span></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ $href }}" data-mh-modal data-mh-page data-testid="{{ $testid }}Details">Details<span class="visually-hidden"> of the next class for {{ $name }}</span></a>
         @endif
         {{ $actions ?? '' }}
     </div>

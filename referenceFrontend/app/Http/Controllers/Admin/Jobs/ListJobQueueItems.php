@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
+use App\ApiClient\JobQueueItem;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -29,10 +30,15 @@ use Illuminate\Http\Response;
  * the reader had to mend is answered with a redirect to the address as mended before anything is read for
  * the bar. A refusal of the list is shown above the tasks in the API's words, on a page answered with the
  * status that refusal has on every screen ({@see AdminAnswers::statusOf()}). A failed task stays visible
- * and can be tried again; what trying it again left is said above the bar.
+ * and can be tried again, in place (public/assets/parts.js): Try again redraws the list's results. What
+ * it left is said as the notice; a refusal of it is drawn beside the task's Try again, or, where the task
+ * is no longer on the page, as the notice.
  */
 final readonly class ListJobQueueItems
 {
+    /** The field of Try again's form that names the task, kept for the page a refusal comes back to. */
+    public const string ITEM = 'jobQueueItemId';
+
     /**
      * @param  JobQueueList  $items  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
@@ -73,6 +79,10 @@ final readonly class ListJobQueueItems
         }
         $items = $this->items->page($query);
         $refused = $items instanceof Refusal ? $this->refusals->forPerson($items, JobQueueList::OPERATION) : null;
+        $refusal = $this->feedback->refusal();
+        $refusedFor = $request->old(self::ITEM);
+        $onPage = $items instanceof Refusal ? [] : array_map(static fn (JobQueueItem $item): string => $item->id, $items->items);
+        $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, $onPage, true) ? $refusedFor : null;
 
         return new Response($this->views->make('admin.jobs.queue', [
             'mayRetry' => $this->access->holds(PermissionKey::SystemJobRetry),
@@ -81,8 +91,11 @@ final readonly class ListJobQueueItems
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
+            'view' => $view,
             'done' => $this->feedback->notice(),
-            'refusal' => $this->feedback->refusal(),
+            'refusal' => $besideRow === null ? $refusal : null,
+            'rowRefusal' => $besideRow === null ? null : $refusal,
+            'refusedFor' => $besideRow,
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

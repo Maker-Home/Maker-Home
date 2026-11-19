@@ -4,6 +4,8 @@
     the page that answers the press that began the set-up and never again, and the form that confirms the
     app with the first code it makes. Drawn again after a refused code, the page has no secret ($secret
     null) and says to type the code the app shows now, or to begin again. The code field is always empty.
+    The form's answer shows the new recovery codes once, so it is marked data-mh-shown-once and is always a
+    page of its own.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -28,7 +30,7 @@
             @if ($faults->refusalFor($form) !== null)
                 <x-refusal :refusal="$faults->refusalFor($form)" />
             @endif
-            <form method="post" action="{{ route('portal.secondFactors.confirm') }}" novalidate data-testid="confirmAuthenticatorForm">
+            <form method="post" action="{{ route('portal.secondFactors.confirm') }}" novalidate data-mh-shown-once data-testid="confirmAuthenticatorForm">
                 @csrf
                 <input type="hidden" name="setUpId" value="{{ $setUpId }}">
                 <div class="mb-3">

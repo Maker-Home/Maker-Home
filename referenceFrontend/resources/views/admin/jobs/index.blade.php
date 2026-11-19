@@ -4,7 +4,13 @@
     has any, and its last run and last success. A task a person scheduled is taken off the schedule
     behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where $maySchedule
     says the person lacks the permission. On a phone each row is a block.
+
+    Remove acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
+    (ListScheduledJobs::LIST). What it left is said as the notice ($done); its refusal is drawn beside the
+    task's Remove ($rowRefusal, for $refusedFor), or as the notice where the task is not on this page
+    ($refusal).
 --}}
+@use('App\Http\Controllers\Admin\Jobs\ListScheduledJobs')
 <x-layouts.admin title="Scheduled tasks">
     <x-page-header title="Scheduled tasks">
         <x-slot:actions>
@@ -12,8 +18,13 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.jobs.tabs')
-    <x-admin-notices :done="$done" :refusal="$refusal" />
-    <x-card title="The schedule" id="scheduleTitle" part="scheduleList" testid="schedule" flush>
+    @if ($done !== null)
+        <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
+    @endif
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" notice />
+    @endif
+    <x-card title="The schedule" id="scheduleTitle" part="{{ \App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST }}" testid="schedule" flush>
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
         @elseif ($jobs === [])
@@ -45,7 +56,8 @@
                                 @if ($job->id !== null)
                                     <x-permitted-action :when="$maySchedule" label="Remove" :testid="'remove-'.$job->id" small>
                                         <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small
-                                                          :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])">
+                                                          :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])" :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST">
+                                            <x-slot:fields>@if ($cursor !== null)<input type="hidden" name="{{ ListScheduledJobs::CURSOR }}" value="{{ $cursor }}">@endif</x-slot:fields>
                                             <p class="mb-0">It runs {{ strtolower(trim(view('admin.jobs.scheduleWords', ['schedule' => $job->schedule, 'runAt' => null, 'zone' => $zone])->render())) }} now and will not run again. Its past runs stay listed for a week.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
@@ -53,11 +65,16 @@
                             </div>
                         </td>
                     </tr>
+                    @if ($job->id !== null && $refusedFor === $job->id && $rowRefusal !== null)
+                        <tr data-testid="removeRefused">
+                            <td colspan="6" data-label="Remove"><x-refusal :refusal="$rowRefusal" /></td>
+                        </tr>
+                    @endif
                 @endforeach
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager target="scheduleList" :next="$next" :first="$first" />
+            <x-admin.pager :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST" :next="$next" :first="$first" />
         </div>
     </x-card>
 </x-layouts.admin>

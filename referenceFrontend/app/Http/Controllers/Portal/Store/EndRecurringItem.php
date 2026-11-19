@@ -19,13 +19,16 @@ use Illuminate\Http\Request;
  * and runs to the end of what is paid, with nothing given back, and its unit stays theirs until an admin
  * finds it empty; a donation stops at once. One asked to end already is answered as it is, so the same
  * press made twice is one. Back to the page the card Recurring was drawn on ({@see RecurringPage}), with
- * what came of it at the top, or the API's refusal on the card. Another person's recurring item is answered by the
+ * what came of it at the top, or the API's refusal in the item's row on the card. Another person's recurring item is answered by the
  * API as one that does not exist.
  */
 final readonly class EndRecurringItem
 {
-    /** The name of the card's forms, for a refusal the card shows above its list. */
+    /** The name of the card's forms, for a refusal the card shows in the refused item's row. */
     public const string FORM = 'recurring';
+
+    /** The field of each form that names its item, kept for the page a refusal comes back to. */
+    public const string ITEM = 'recurringItemId';
 
     /**
      * @param  ApiClient  $api  The API.

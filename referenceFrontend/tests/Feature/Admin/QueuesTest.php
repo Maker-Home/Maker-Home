@@ -6,10 +6,13 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use App\Http\Controllers\Admin\Queues\ShowQueue;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -17,7 +20,7 @@ use Tests\Support\PluginAnswers;
  * notes, taking, taking again, letting go and adding a note, with every refusal in the API's words beside
  * the item, or above the list when the item has left the page; an item of certifications not earned with
  * its class, first day and what is not held, leading to the registration (CERT-5); and the queues'
- * settings (QUE-3, QUE-4).
+ * settings (QUE-3, QUE-4). Each item's form acts in place and redraws the items.
  */
 final class QueuesTest extends AdminTestCase
 {
@@ -105,7 +108,7 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('admin.done');
 
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take" data-mh-target="queueItemsList">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
         $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
     }
 
@@ -180,6 +183,29 @@ final class QueuesTest extends AdminTestCase
         $this->assertSame(['taken' => 'false', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
         $page->assertSee('data-testid="itemGone"', false)->assertSee('Someone else took this item first.');
         $page->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
+    }
+
+    public function test_take_it_in_place_redraws_the_items_as_they_were_filtered_with_the_notice_and_a_refusal_in_the_items(): void
+    {
+        $this->holding();
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')])]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
+        $page = 'http://localhost/admin/queues/guardianMissing?taken=no';
+
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['taken' => 'no'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Let it go</button>', InPlace::part($html, ShowQueue::ITEMS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The item is yours.', $html);
+
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['taken' => 'no'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))->assertRedirect($page);
+        $items = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowQueue::ITEMS);
+
+        $this->assertStringContainsString('data-testid="itemGone"', $items, 'An item no longer on the page has its refusal said at the top of the items.');
+        $this->assertStringContainsString('Someone else took this item first.', $items);
     }
 
     public function test_an_item_about_a_record_leads_to_the_screen_that_fixes_it_for_a_person_who_may_open_it(): void
@@ -432,7 +458,7 @@ final class QueuesTest extends AdminTestCase
         $page->assertDontSee('/admin/queues/disputes/settings', false)->assertDontSee('There is no such queue.');
 
         $page->assertSee('<span class="nav-link-title">Needs Attention lists</span>', false);
-        $page->assertSee('href="http://localhost/admin/queues/goneQuiet">Gone quiet</a>', false)->assertSee('goneQuiet/settings" data-mh-modal="">Settings', false)->assertSee('Handled by 1 role')->assertSee('Sends nothing to chat');
+        $page->assertSee('href="http://localhost/admin/queues/goneQuiet">Gone quiet</a>', false)->assertSee('goneQuiet/settings" data-mh-modal="" data-mh-target="queuesList">Settings', false)->assertSee('Handled by 1 role')->assertSee('Sends nothing to chat');
         $page->assertSee('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         self::assertNothingInline($page);

@@ -51,7 +51,7 @@ final class SecurityTest extends PortalTestCase
         $response->assertSee('A personal access token lets your own scripts act as you.')->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
         $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
         $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false)->assertDontSee('Change how you sign in');
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out(="")?\s*>#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'" data-mh-page(="")?\s+data-mh-sign-out(="")?\s*>#', $html);
         $this->assertDoesNotMatchRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.A::id('otherDevice').'"\s+data-mh-sign-out#', $html, 'Ending another browser\'s sign-in does not sign this one out.');
     }
 
@@ -252,7 +252,7 @@ final class SecurityTest extends PortalTestCase
         $html = (string) $response->getContent();
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="badgePhones"', 'Phones with your badge', 'data-testid="personalTokens"'], false);
         $response->assertSeeInOrder(['<tr data-mh-badge-enrollment="'.A::id('thisPhone').'">', '<span class="badge bg-info-lt me-1" data-mh-this-phone="" hidden="">This phone</span>', 'Safari on iPhone', '15 Jan 2030, 09:30 UTC', '15 Jan 2030, 10:00 UTC'], false);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badgeEnrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badgeEnrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'" data-mh-page(="")?>#', $html);
         $response->assertSee('Revoke<span class="visually-hidden"> Safari on iPhone</span>', false);
         $response->assertSeeInOrder(['Chrome on Android', '<td data-label="Last used">Not used yet</td>', 'Revoked 15 Jan 2030, 11:00 UTC'], false);
         $phones = (string) strstr((string) strstr($html, 'data-testid="badgePhones"'), 'data-testid="personalTokens"', true);

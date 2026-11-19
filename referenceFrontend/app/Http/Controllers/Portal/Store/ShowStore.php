@@ -28,12 +28,16 @@ use Illuminate\Http\Response;
  * nothing under it is not drawn. Under the grids, the card Recurring, everything of theirs that recurs
  * ({@see PortalRecurring}), each with End, or Stop for a donation. Two calls beside the shell's; the
  * pictures are fetched by the browser. A list the API refuses says so where the grids would stand, and
- * the rest is drawn.
+ * the rest is drawn. End and Stop act in place (public/assets/parts.js) and redraw the card
+ * ({@see self::RECURRING}).
  */
 final readonly class ShowStore
 {
     /** The page's title. */
     public const string TITLE = 'Store';
+
+    /** The parts End and Stop redraw: the card Recurring, with its refusal. */
+    public const string RECURRING = RecurringPage::PART;
 
     /** The name of the page's forms, for a refusal shown at the top. */
     public const string FORM = 'store';

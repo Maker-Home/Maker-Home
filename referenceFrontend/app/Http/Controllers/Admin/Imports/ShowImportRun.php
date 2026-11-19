@@ -9,6 +9,7 @@ use App\ApiClient\ImportRun;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
+use App\ApiClient\UnplacedRecord;
 use App\ApiClient\UnplacedRecordList;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -37,9 +38,30 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * says may run imports, behind a confirm that names the source and says it writes. The page stands under
  * its source's own page (R575), and the source is named by `readPlugin`, which answers its name to anyone
  * who may see its runs. A run of another source than the address names is not found.
+ *
+ * Undo the link and Mark as resolved act in place (public/assets/parts.js): each carries the page of the
+ * records it was pressed on and redraws the records with the run's counts ({@see RECORDS}). What each did
+ * is said as the notice; a refusal of one is drawn in its record's row, or, for a record no longer on the
+ * page and for any other form's refusal, as the notice. The real run starts another run and leads to its
+ * page, so its confirm is a page of its own.
  */
 final readonly class ShowImportRun
 {
+    /** The part that holds the records that need a look, with their pager. */
+    public const string LIST = 'unplacedList';
+
+    /** The part that holds the run's facts and counts. */
+    public const string FACTS = 'runFacts';
+
+    /** What settling a record or undoing its link redraws: the records, and the counts they leave. */
+    public const string RECORDS = self::LIST.' '.self::FACTS;
+
+    /** The query's field, and each record's form's, that names the page of the records. */
+    public const string CURSOR = 'cursor';
+
+    /** The field of each record's form that names its record, kept for the page a refusal comes back to. */
+    public const string RECORD = 'sourceReference';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
@@ -77,9 +99,14 @@ final readonly class ShowImportRun
         if ($run->pluginId !== $pluginId) {
             throw new NotFoundHttpException;
         }
-        $unplaced = $this->api->listUnplacedRecords($importRunId, FormInput::query($request, 'cursor'));
+        $cursor = FormInput::query($request, self::CURSOR);
+        $unplaced = $this->api->listUnplacedRecords($importRunId, $cursor);
         $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $source = $this->api->readPlugin($pluginId);
+        $refusal = $this->feedback->refusal();
+        $refusedFor = $request->old(self::RECORD);
+        $onPage = $unplaced instanceof UnplacedRecordList ? array_map(static fn (UnplacedRecord $record): string => $record->sourceReference, $unplaced->items) : [];
+        $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, $onPage, true) ? $refusedFor : null;
 
         return $this->views->make('admin.imports.show', [
             'run' => $run,
@@ -90,8 +117,11 @@ final readonly class ShowImportRun
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
             'firstUnplaced' => $page,
-            'nextUnplaced' => $unplaced instanceof UnplacedRecordList && $unplaced->nextCursor !== null ? $page.'?'.http_build_query(['cursor' => $unplaced->nextCursor]) : null,
-            'refusal' => $this->feedback->refusal(),
+            'nextUnplaced' => $unplaced instanceof UnplacedRecordList && $unplaced->nextCursor !== null ? $page.'?'.http_build_query([self::CURSOR => $unplaced->nextCursor]) : null,
+            'cursor' => $cursor,
+            'refusal' => $besideRow === null ? $refusal : null,
+            'rowRefusal' => $besideRow === null ? null : $refusal,
+            'refusedFor' => $besideRow,
             'notice' => $this->feedback->notice(),
         ]);
     }

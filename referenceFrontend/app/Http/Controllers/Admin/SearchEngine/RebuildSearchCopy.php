@@ -49,9 +49,11 @@ final readonly class RebuildSearchCopy implements ProvenAction
     public function __invoke(Request $request): RedirectResponse
     {
         $page = $this->urls->route('admin.searchEngine');
-        $group = $request->input('group');
+        $group = $request->input(ShowSearchEngine::GROUP);
 
-        return $this->answers->carryOut($this, $request, 'startSearchRebuild', [], ['group' => is_string($group) ? $group : null], [], $page, $page);
+        $group = is_string($group) ? $group : null;
+
+        return $this->answers->carryOut($this, $request, 'startSearchRebuild', [], ['group' => $group], $group === null ? [] : [ShowSearchEngine::GROUP => $group], $page, $page);
     }
 
     /**

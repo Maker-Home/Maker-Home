@@ -2,7 +2,8 @@
 // a job put on it from the modal over the list through the reauthentication and taken off it after its "are
 // you sure", a job run once now from the form's own page, the runs and the job queue, each under the list's
 // bar: a built-in view opened from Views, a filter set and sent by the one Apply, and the system log
-// opened from a task's See the log.
+// opened from a task's See the log. Remove acts in place: a mark set on the window survives it, so the
+// schedule was redrawn without a load of the page, with a notice (public/assets/parts.js).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -46,13 +47,17 @@ test('a job is scheduled through the reauthentication, listed, and removed after
     const rows = page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`);
     await expect(rows).toHaveCount(before + 1);
 
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     const removable = rows.filter({ has: page.locator('details[data-mh-confirm-action]') }).last();
     await removable.locator('details[data-mh-confirm-action] > summary').click();
-    const confirm = page.getByRole('dialog', { name: `Take ${NAME} off the schedule?` });
-    await confirm.getByRole('button', { name: 'Take it off' }).click();
+    const confirm = page.getByRole('dialog', { name: `Remove ${NAME} from the schedule?` });
+    await confirm.getByRole('button', { name: 'Remove' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The task was taken off the schedule.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The task was removed from the schedule.' })).toBeVisible();
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`)).toHaveCount(before);
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
 });
 
 test('a job run once now is said to run in the background and its runs can be listed', async ({ page, request }) => {

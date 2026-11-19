@@ -13,7 +13,8 @@
 
     Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
     ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
-    (ShowPayments::MEMBERSHIP). Save a card, Replace the card, Pay with your saved card and Pay with a new card
+    (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
+    (ShowPayments::RECURRING). Save a card, Replace the card, Pay with your saved card and Pay with a new card
     each start a checkout or a charge, so each is marked a page of its own (data-mh-page).
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
@@ -186,5 +187,5 @@
             </x-table>
         @endif
     </x-card>
-    <x-recurring from="payments" />
+    <x-recurring from="payments" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::RECURRING" />
 </x-layouts.portal>

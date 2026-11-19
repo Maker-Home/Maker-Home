@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Imports;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Imports\ShowImportRun;
+use App\Http\Middleware\AnswerModal;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -478,6 +481,46 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'contact', 'sourceReference' => 'source-4714'])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importSettlements'), 'A line of no type the API names is not sent.');
+    }
+
+    public function test_marking_a_record_resolved_in_place_redraws_the_records_page_it_was_on_and_the_counts(): void
+    {
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->api->answer('POST', '/api/v1/importSettlements', 204);
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['unplacedCount' => 1, 'settledCount' => 1]));
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+            self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
+        ], 'nextCursor' => null]);
+        $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?cursor=pageTwo';
+
+        $this->call('POST', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'cursor' => 'pageTwo'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowImportRun::RECORDS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowImportRun::RECORDS);
+        $this->assertStringContainsString('data-testid="unplacedSettled">Resolved</span>', $parts[ShowImportRun::LIST]);
+        $this->assertStringContainsString('<dt>Records not matched</dt>', $parts[ShowImportRun::FACTS]);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The record is marked as resolved.', $html);
+        $this->assertSame('pageTwo', $this->api->callsTo('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords')[0]['query']['cursor'] ?? null);
+    }
+
+    public function test_an_undo_refused_in_place_is_drawn_in_its_records_row(): void
+    {
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->api->answer('DELETE', '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID, 409, self::refusal('runInProgress', 'A run from this source is still going.'));
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+            self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
+            self::line(['sourceReference' => 'source-4711']),
+        ], 'nextCursor' => null]);
+        $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID;
+
+        $this->call('DELETE', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4713'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
+            ->assertRedirect($page);
+        $html = (string) $this->get($page)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<code>source-4713</code>.*?data-testid="recordRefused">.*?A run from this source is still going\.#s', InPlace::part($html, ShowImportRun::LIST));
+        $this->assertSame(1, substr_count($html, 'A run from this source is still going.'), 'Said once, in its row.');
     }
 
     public function test_a_failed_run_says_why_and_a_real_one_says_what_it_did(): void

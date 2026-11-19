@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Jobs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\ScheduledJob;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -21,11 +22,22 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/jobs`: the schedule (listScheduledJobs, docs/design.md OPS-12): the built-in jobs and the
  * jobs a person scheduled, each with its last run and last success, a page at a time by the API's
- * cursor. A job a person scheduled can be removed, after a confirm that names it; its runs and the job
- * queue are pages of their own.
+ * cursor. A job a person scheduled can be removed, after a confirm that names it, in place
+ * (public/assets/parts.js): Remove redraws the schedule ({@see LIST}). What it left is said as the
+ * notice; a refusal of it is drawn beside the job's Remove, or, where the job is no longer on the page,
+ * as the notice. Its runs and the job queue are pages of their own.
  */
 final readonly class ListScheduledJobs
 {
+    /** The part that holds the schedule, which Remove and the pager redraw. */
+    public const string LIST = 'scheduleList';
+
+    /** The query's field, and Remove's, that names the page of the schedule. */
+    public const string CURSOR = 'cursor';
+
+    /** The field of Remove's form that names the job, kept for the page a refusal comes back to. */
+    public const string JOB = 'scheduledJobId';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  The organization's time zone.
@@ -52,19 +64,26 @@ final readonly class ListScheduledJobs
      */
     public function __invoke(Request $request): Response
     {
-        $cursor = QueryText::of($request, 'cursor');
+        $cursor = QueryText::of($request, self::CURSOR);
         $list = $this->api->listScheduledJobs($cursor);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobs') : null;
+        $refusal = $this->feedback->refusal();
+        $refusedFor = $request->old(self::JOB);
+        $onPage = $list instanceof Refusal ? [] : array_values(array_filter(array_map(static fn (ScheduledJob $job): ?string => $job->id, $list->items), 'is_string'));
+        $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, $onPage, true) ? $refusedFor : null;
 
         return new Response($this->views->make('admin.jobs.index', [
             'maySchedule' => $this->access->holds(PermissionKey::SystemJobSchedule),
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
-            'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs', ['cursor' => $list->nextCursor]),
+            'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs', [self::CURSOR => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs'),
+            'cursor' => $cursor,
             'zone' => $this->time->zone(),
             'done' => $this->feedback->notice(),
-            'refusal' => $this->feedback->refusal(),
+            'refusal' => $besideRow === null ? $refusal : null,
+            'rowRefusal' => $besideRow === null ? null : $refusal,
+            'refusedFor' => $besideRow,
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

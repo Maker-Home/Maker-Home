@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeQueueRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostingMode;
+use App\ApiClient\QueueKey;
 use App\ApiClient\QueuePostingInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -32,6 +33,12 @@ use Illuminate\Http\Response;
  * first shown on a page of its own that names the queue and says nobody will then see its items, and is
  * sent only from there ({@see CONFIRMED}): its work comes by a queue's role alone (QUE-3, D155).
  * changeQueue asks no reauthentication.
+ *
+ * The settings open in a modal over the list of queues and over the queue's own page. Saved, the browser
+ * goes back to the one of those the form was sent from, as the request's Referer from this frontend says,
+ * with its query, so the modal closes and that page's parts are drawn again in place
+ * (public/assets/parts.js); sent from anywhere else, as a page of its own with script off, it comes back
+ * to the settings. A refusal is drawn on the settings, in the modal.
  */
 final readonly class ChangeQueue
 {
@@ -89,8 +96,9 @@ final readonly class ChangeQueue
         } else {
             $change = new ChangeQueueRequest($roleIds, $posting);
         }
+        $doneTo = $this->doneTo($request, $queue, $backTo);
         if ($change->toArray() === []) {
-            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $doneTo, 'Nothing was changed.');
         }
         if ($change->roleIds === [] && ! $request->boolean(self::CONFIRMED)) {
             return new Response($this->views->make('admin.queues.confirmNoRole', [
@@ -105,7 +113,28 @@ final readonly class ChangeQueue
             return $this->outcome->refused($request, self::onFormRows($changed, array_keys($rows)), 'changeQueue', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The list\'s settings were saved.');
+        return $this->outcome->done($request, $doneTo, 'The list\'s settings were saved.');
+    }
+
+    /**
+     * Where a save goes: the list of queues or the queue's own page, with its query, where the request's
+     * Referer is one of them on this frontend; otherwise the settings.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  QueueKey  $queue  The queue.
+     * @param  string  $settings  The settings' page.
+     */
+    private function doneTo(Request $request, QueueKey $queue, string $settings): string
+    {
+        $from = (string) $request->headers->get('referer', '');
+        $path = parse_url($from, PHP_URL_PATH);
+        $query = parse_url($from, PHP_URL_QUERY);
+        $pages = [$this->urls->route('admin.queues.index', [], false), $this->urls->route('admin.queues.show', ['queueKey' => $queue->value], false)];
+        if (! is_string($path) || ! str_starts_with($from, $request->getSchemeAndHttpHost().'/') || ! in_array($path, $pages, true)) {
+            return $settings;
+        }
+
+        return $request->getSchemeAndHttpHost().$path.(is_string($query) && $query !== '' ? '?'.$query : '');
     }
 
     /**

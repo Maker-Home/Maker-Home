@@ -1,6 +1,8 @@
 // A queue's settings (docs/design.md QUE-3, QUE-4), on a desktop: opened in a modal over the menu's list
-// of every queue, the roles that work it ticked and its posting chosen, saved, and read back from the page as it
-// re-rendered; then put back as they were, so the spec leaves nothing changed.
+// of every queue, the roles that work it ticked and its posting chosen, saved, and read back; then put back
+// as they were, so the spec leaves nothing changed. The save acts in place (docs/codingStandards.md, Pages;
+// public/assets/parts.js): a mark set on the window survives it, so the list was not loaded again, the
+// modal closes into the list redrawn, and a notice says what was done.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -24,13 +26,20 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
     const role = await form.getByRole('checkbox', { checked: false }).first().getAttribute('value');
     const box = (within) => within.locator(`input[name="roleIds[]"][value="${role}"]`);
     const wasPosting = await form.getByRole('radio', { checked: true }).getAttribute('value');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
 
     try {
         await box(form).check();
         await form.getByLabel('Each new item', { exact: true }).check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
 
-        await expect(page.getByTestId('done')).toHaveText('The queue\'s settings were saved.');
+        await expect(modal).toBeHidden();
+        await expect(page.getByTestId('notice').filter({ hasText: 'The list\'s settings were saved.' })).toBeVisible();
+        await expect(page.getByTestId('queueSettings-unreachable')).toContainText('Sends each new item');
+        expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
+        await expect(page).toHaveURL(/\/admin\/queues$/);
         // The page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/unreachable/settings');
         await expect(box(page.getByTestId('queueSettingsForm'))).toBeChecked();

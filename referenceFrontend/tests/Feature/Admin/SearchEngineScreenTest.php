@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\Client\Request as SentRequest;
+use Tests\Support\InPlace;
 
 /**
  * The search screen (docs/design.md ADM-13, R602) through the whole frontend, the API answering as the
  * contract describes readSearchState and startSearchRebuild: working, not working or not set up, a row
  * for each type with its records and what the copy holds, and a rebuild of one type or of all, offered
- * only to a person who may order one.
+ * only to a person who may order one, sent in place and redrawing how search stands, with its refusal
+ * beside the type's Rebuild.
  */
 final class SearchEngineScreenTest extends SystemScreenTestCase
 {
@@ -90,6 +94,31 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->from('/admin/searchEngine')->post('/admin/searchEngine/rebuilds', ['group' => 'everything'])->assertRedirect('http://localhost/admin/searchEngine');
 
         $this->assertCount(1, $this->sent('POST', '/api/v1/searchRebuilds'), 'A type it does not know rebuilds nothing.');
+    }
+
+    public function test_a_rebuild_in_place_redraws_how_search_stands_with_the_notice_and_a_refusal_beside_its_type(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSearchView, PermissionKey::SystemSearchManage);
+        $this->organizationIn();
+        $this->answer('POST', '/api/v1/searchRebuilds', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
+        $this->refuse('POST', '/api/v1/searchRebuilds', 409, 'searchRunInProgress', 'The search index is being brought up to date now. Try again when that is done.');
+        $groups = [['group' => 'people', 'records' => 12, 'documents' => 3], ['group' => 'clients', 'records' => 3, 'documents' => 3]];
+        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
+        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
+        $page = 'http://localhost/admin/searchEngine';
+
+        $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'people'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowSearchEngine::INDEX))->assertOk()->getContent();
+
+        $this->assertStringContainsString('The search index is being brought up to date now.</p>', InPlace::part($html, ShowSearchEngine::INDEX));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The search index of people is being rebuilt. It may take a few minutes.</div>', $html);
+
+        $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'clients'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))->assertRedirect($page);
+        $index = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowSearchEngine::INDEX);
+
+        $this->assertMatchesRegularExpression('#name="group" value="clients">.*?</tr>\s*<tr data-testid="rebuildRefused">.*?Try again when that is done\.#s', $index);
+        $this->assertSame(1, substr_count($index, 'Try again when that is done.'), 'Said once, beside its control.');
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_and_the_menu_offers_search_only_to_one_who_may_see_it(): void

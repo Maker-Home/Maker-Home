@@ -7,7 +7,9 @@
     their recovery codes, counted, with the button that makes new ones once they have a second factor.
     Each of those presses may ask the person to confirm it is them. Continue is drawn only while a sign-in
     waits for the set-up ($continues), and goes on to the page it kept. No secret and no code is on this
-    page.
+    page. Each form is a page of its own and never acts in place: adding an app and making new recovery
+    codes each answer with a secret shown once (data-mh-shown-once), and removing an app ends a way to
+    sign in (data-mh-page).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -20,7 +22,7 @@
 <x-layouts.portal title="Second factors">
     <x-page-header title="Second factors">
         <x-slot:actions>
-            <form method="post" action="{{ route('portal.secondFactors.begin') }}">
+            <form method="post" action="{{ route('portal.secondFactors.begin') }}" data-mh-shown-once>
                 @csrf
                 <button type="submit" class="btn btn-primary">Add an authenticator app</button>
             </form>
@@ -54,7 +56,7 @@
                                 <td><span class="fw-bold">{{ $app->name }}</span></td>
                                 <td>{{ $moments->show($app->createdAt) }}</td>
                                 <td>
-                                    <form method="post" action="{{ route('portal.secondFactors.remove', ['authenticatorId' => $app->id]) }}">
+                                    <form method="post" action="{{ route('portal.secondFactors.remove', ['authenticatorId' => $app->id]) }}" data-mh-page>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Remove<span class="visually-hidden"> {{ $app->name }}</span></button>
@@ -102,7 +104,7 @@
                     @else
                         <p>{{ $codesLeft === 1 ? 'You have one recovery code left.' : 'You have '.$codesLeft.' recovery codes left.' }} Each one works once, in place of your second factor, when you do not have it with you.</p>
                     @endif
-                    <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}">
+                    <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}" data-mh-shown-once>
                         @csrf
                         <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, generate new ones. You may be asked to confirm it is you. The next page shows the codes once.</p>
                         <button type="submit" class="btn btn-outline-primary">Generate new recovery codes</button>

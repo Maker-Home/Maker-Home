@@ -3,7 +3,8 @@
     the tab How you sign in: a table, which stacks on a phone, of each with when it was added and last
     used and a Remove button, one of another site with that site and the sentence that it works only
     there; and beside it the form that adds a new one. Every form works with script switched off; making
-    the passkey itself, on the page this one leads to, does not.
+    the passkey itself, on the page this one leads to, does not. Each form holds or changes a way to sign
+    in, so each is a page of its own (data-mh-page) and never acts in place.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -35,7 +36,7 @@
                             <td>{{ $moments->show($passkey->createdAt) }}</td>
                             <td>{{ $moments->show($passkey->lastUsedAt) }}</td>
                             <td>
-                                <form method="post" action="{{ route('portal.security.passkeys.remove', ['passkeyId' => $passkey->id]) }}">
+                                <form method="post" action="{{ route('portal.security.passkeys.remove', ['passkeyId' => $passkey->id]) }}" data-mh-page>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Remove<span class="visually-hidden"> {{ $passkey->name }}</span></button>
@@ -53,7 +54,7 @@
             @if ($faults->refusalFor($addForm) !== null)
                 <x-refusal :refusal="$faults->refusalFor($addForm)" />
             @endif
-            <form method="post" action="{{ route('portal.security.passkeys.begin') }}" novalidate data-testid="addPasskeyForm">
+            <form method="post" action="{{ route('portal.security.passkeys.begin') }}" novalidate data-mh-page data-testid="addPasskeyForm">
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="passkeyName">Name</label>

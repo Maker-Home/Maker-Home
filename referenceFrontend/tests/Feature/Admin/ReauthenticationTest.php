@@ -390,7 +390,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
         $state = $this->drawnState();
         $page = (string) $this->get(self::PAGE)->getContent();
-        $this->assertSame(1, preg_match('#<form method="post" action="/confirm/linkRequest">(.*?)</form>#s', $page, $form), 'The dialog draws the link form.');
+        $this->assertSame(1, preg_match('#<form method="post" action="/confirm/linkRequest" data-mh-page(?:="")?>(.*?)</form>#s', $page, $form), 'The dialog draws the link form.');
         preg_match_all('#<input type="hidden" name="([^"]+)" value="([^"]*)">#', $form[1] ?? '', $fields, PREG_SET_ORDER);
         $press = [];
         foreach ($fields as $field) {

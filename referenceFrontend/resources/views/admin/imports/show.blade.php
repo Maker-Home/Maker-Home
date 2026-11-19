@@ -7,6 +7,11 @@
     system, which stacks into one block a line on a phone, and the records it could not place, a page at a
     time, each settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php,
     drawn disabled where $mayLink says the person lacks the permission).
+
+    Undo the link and Mark as resolved act in place (public/assets/parts.js) and redraw the records with
+    the run's facts (ShowImportRun::RECORDS). What was done is said as the notice ($notice); a refusal of a
+    record's form is drawn in its row ($rowRefusal, for $refusedFor), any other as the notice ($refusal).
+    The real run starts another run and goes to its page, so its confirm is a page of its own.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -21,7 +26,7 @@
         @if ($realRunReady)
             <x-slot:actions>
                 <x-permitted-action :when="$mayStartRealRun" label="Start the real run" testid="realRunForm">
-                    <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])">
+                    <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])" page>
                         <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
                         <p class="mb-0">It starts immediately and runs in the background.</p>
                     </x-confirm-action>
@@ -30,7 +35,12 @@
         @endif
     </x-page-header>
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" notice />
+    @endif
+    @if ($notice !== null)
+        <div class="alert alert-success" role="status" data-mh-notice data-testid="notice">{{ $notice }}</div>
+    @endif
 
     @if ($run->failure !== null)
         <div class="alert alert-danger" role="alert" data-testid="runFailure">
@@ -41,7 +51,7 @@
 
     <x-split>
         <x-slot:side>
-            <x-card title="The run" id="factsTitle">
+            <x-card title="The run" id="factsTitle" part="{{ \App\Http\Controllers\Admin\Imports\ShowImportRun::FACTS }}">
                 <dl class="mb-0" data-testid="runFacts">
                     <dt>Imported from</dt>
                     <dd><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">{{ $sourceName ?? 'A plugin you may not see' }}</a></dd>
@@ -94,7 +104,7 @@
             @endif
         </x-card>
 
-        <x-card title="Records that need a look" id="unplacedTitle" part="unplacedList" class="mt-3" flush>
+        <x-card title="Records that need a look" id="unplacedTitle" part="{{ \App\Http\Controllers\Admin\Imports\ShowImportRun::LIST }}" class="mt-3" flush>
             @if ($unplacedRefusal !== null)
                 <div class="card-body"><x-refusal :refusal="$unplacedRefusal" /></div>
             @elseif ($unplaced === [])
@@ -106,11 +116,11 @@
                             <td><code>{{ $record->sourceReference }}</code></td>
                             <td>{{ IntegrationWords::importType($record->type) }}</td>
                             <td>{{ $record->reason }}</td>
-                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'refusal' => $refusal])</td>
+                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'cursor' => $cursor, 'refusal' => $refusedFor === $record->sourceReference ? $rowRefusal : null])</td>
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager target="unplacedList" :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
+                <x-admin.pager :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::LIST" :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
             @endif
         </x-card>
     </x-split>

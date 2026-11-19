@@ -6,8 +6,16 @@
     the list. `from` is the page it is drawn on (App\Http\Controllers\Portal\Store\RecurringPage), where End
     and Stop go back to; drawn anywhere but the Store, the card links to the Store. On a phone the list is a
     stack of blocks.
+
+    The card is a part of the page it is drawn on (RecurringPage::PART). End and Stop act in place
+    (public/assets/parts.js): each names the parts of that page its answer redraws, which the page gives as
+    `target` (the card first, then what else on the page shows what recurs), and keeps its "are you sure",
+    since it ends something. Its refusal is drawn in the row of the item it was about, which the form names
+    (EndRecurringItem::ITEM), or above the list where that item is no longer in it.
+
+        <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
 --}}
-@props(['from' => 'store'])
+@props(['from' => 'store', 'target'])
 @inject('recurring', 'App\Services\Portal\PortalRecurring')
 @use('App\Http\Controllers\Portal\Store\EndRecurringItem')
 @use('App\Http\Controllers\Portal\Store\RecurringPage')
@@ -20,9 +28,11 @@
     $endRefused = FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class))->refusalFor(EndRecurringItem::FORM);
     $listRefused = $recurring->refused();
     $rows = $recurring->items();
+    $refusedFor = old(EndRecurringItem::ITEM);
+    $inRow = $endRefused !== null && in_array($refusedFor, array_map(static fn (\App\ApiClient\RecurringItem $row): string => $row->id, $rows), true);
 @endphp
-<x-card title="Recurring" id="recurringTitle" testid="recurring" :href="$page === RecurringPage::Store ? null : route('portal.store')" more="Store" flush>
-    @if ($endRefused !== null)
+<x-card title="Recurring" id="recurringTitle" part="{{ \App\Http\Controllers\Portal\Store\RecurringPage::PART }}" testid="recurring" :href="$page === RecurringPage::Store ? null : route('portal.store')" more="Store" flush>
+    @if ($endRefused !== null && ! $inRow)
         <div class="card-body pb-0"><x-refusal :refusal="$endRefused" /></div>
     @endif
     @if ($listRefused !== null)
@@ -43,13 +53,21 @@
                     <td>
                         @if (StoreWords::mayEnd($row))
                             <x-confirm-action :id="'end'.$row->id" testid="endRecurring" :label="StoreWords::end($row)" :title="StoreWords::end($row).' '.$row->item->name.'?'" :confirm="StoreWords::end($row)" small method="put"
-                                              :action="route('portal.store.end', ['recurringItemId' => $row->id])">
-                                <x-slot:fields><input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $page->value }}"></x-slot:fields>
+                                              :action="route('portal.store.end', ['recurringItemId' => $row->id])" :target="$target">
+                                <x-slot:fields>
+                                    <input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $page->value }}">
+                                    <input type="hidden" name="{{ EndRecurringItem::ITEM }}" value="{{ $row->id }}">
+                                </x-slot:fields>
                                 <p class="mb-0">{{ StoreWords::endWarning($row) }}</p>
                             </x-confirm-action>
                         @endif
                     </td>
                 </tr>
+                @if ($inRow && $refusedFor === $row->id)
+                    <tr data-testid="endRefused">
+                        <td colspan="8" data-label="End"><x-refusal :refusal="$endRefused" /></td>
+                    </tr>
+                @endif
             @endforeach
         </x-table>
     @endif

@@ -9,7 +9,11 @@
     signed-in person's, to offer what they took. List settings opens the queue's settings in a modal, and
     is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
-    page is shown above the list.
+    page is shown at the top of the items.
+
+    Every form of an item acts in place (public/assets/parts.js) and redraws the items with their pager
+    (ShowQueue::ITEMS), and so does a save of List settings, in its modal. What each did is said as the
+    notice; a refusal is drawn in its item, beside its form.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Admin\QueueWords')
@@ -30,21 +34,21 @@
     <x-page-header :title="QueueWords::title($queue, 2)" :back="route('admin.home')" back-label="Needs Attention">
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="List settings" testid="listSettings">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal data-testid="listSettings">List settings</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="listSettings">List settings</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-chips label="Which items" :chips="$chips" class="mb-3" />
 
     @include('admin.shared.done')
-    @if ($gone !== null)
-        <div data-testid="itemGone">
-            <p class="mb-1">That item is no longer on this page.</p>
-            <x-refusal :refusal="$gone" />
-        </div>
-    @endif
 
-    <div id="queueItemsList" data-mh-part>
+    <div id="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-mh-part>
+        @if ($gone !== null)
+            <div class="mb-3" data-testid="itemGone">
+                <p class="mb-1">That item is no longer on this page.</p>
+                <x-refusal :refusal="$gone" />
+            </div>
+        @endif
         @if ($items->items === [])
             <div class="card"><x-empty testid="emptyQueue">Nothing is in this list now.</x-empty></div>
         @else
@@ -109,7 +113,7 @@
                                     </dd>
                                 </dl>
                                 @if ($item->takenAt === null)
-                                    <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3">
+                                    <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                         @csrf
                                         @include('admin.queues.backTo')
                                         <button type="submit" class="btn btn-primary">Take it</button>
@@ -117,12 +121,12 @@
                                 @elseif ($takenByMe)
                                     <p class="text-secondary" data-testid="takeLapses">The item stops being yours after a while. Press Keep it to hold on to it.</p>
                                     <div class="btn-list mb-3">
-                                        <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
+                                        <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                             @csrf
                                             @include('admin.queues.backTo')
                                             <button type="submit" class="btn btn-primary">Keep it</button>
                                         </form>
-                                        <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
+                                        <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                             @csrf
                                             @include('admin.queues.backTo')
                                             <button type="submit" class="btn btn-secondary">Let it go</button>
@@ -142,7 +146,7 @@
                                         @endforeach
                                     </ul>
                                 @endif
-                                <form method="post" action="{{ route('admin.queues.note', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
+                                <form method="post" action="{{ route('admin.queues.note', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                     @csrf
                                     @include('admin.queues.backTo')
                                     <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
@@ -156,7 +160,7 @@
         @endif
         @if ($items->items !== [] || $cursor !== null)
             <div class="card mt-3">
-                <x-admin.pager target="queueItemsList" footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
+                <x-admin.pager :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
             </div>
         @endif
     </div>

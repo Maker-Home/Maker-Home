@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Payments\ShowPayments;
+use App\Http\Controllers\Portal\Store\RecurringPage;
+use App\Http\Controllers\Portal\Store\ShowStore;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
 use App\Support\Admin\MembershipWords;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
@@ -641,6 +646,35 @@ final class StoreTest extends CheckoutTestCase
         $this->assertSame('Space fund is stopped. You will not be charged for it again.', session('admin.done'));
     }
 
+    public function test_ending_an_item_in_place_redraws_the_card_recurring_on_the_store_with_the_notice(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('holding');
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
+
+        $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store'], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
+        $this->scriptStore([S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null])], []);
+        $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::RECURRING))->assertOk()->getContent();
+
+        $card = InPlace::part($html, RecurringPage::PART);
+        $this->assertStringContainsString('Ends after '.MembershipWords::day(S::day('+16 days')), $card);
+        $this->assertStringNotContainsString('data-testid="endRecurring"', $card);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote is ended.', $html);
+    }
+
+    public function test_the_card_recurring_on_the_billing_page_names_itself_and_what_you_owe(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->givePaymentsReads();
+        $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([$this->monthlyGift()]));
+
+        $html = (string) $this->get('/portal/payments')->assertOk()->getContent();
+
+        InPlace::parts($html, ShowPayments::RECURRING);
+        $this->assertStringContainsString('data-mh-target="'.ShowPayments::RECURRING.'"', InPlace::part($html, RecurringPage::PART));
+    }
+
     public function test_the_card_offers_end_for_an_item_and_stop_for_a_donation_each_behind_its_confirm(): void
     {
         $this->signInAsMember();
@@ -671,6 +705,22 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptStore([], []);
 
         $this->get('/portal/store')->assertSeeInOrder(['Recurring', 'There is no such recurring item.', 'You have nothing recurring.']);
+    }
+
+    public function test_a_refused_end_in_place_is_drawn_in_the_row_of_its_item(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('holding');
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 404, A::refusal('notFound', 'Storage tote cannot be ended now.'));
+
+        $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'recurringItemId' => $id], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
+            ->assertRedirect('/portal/store');
+        $this->scriptStore([$this->monthlyGift(), S::holding('holding', 'signedIn', 'Sample Member')], []);
+        $card = InPlace::part((string) $this->get('/portal/store')->assertOk()->getContent(), RecurringPage::PART);
+
+        $this->assertMatchesRegularExpression('#End Storage tote\?.*?</tr>\s*<tr data-testid="endRefused">.*?Storage tote cannot be ended now\.#s', $card);
+        $this->assertSame(1, substr_count($card, 'Storage tote cannot be ended now.'), 'Said once, in the row of its item.');
+        $this->assertStringContainsString('name="recurringItemId" value="'.$id.'"', $card);
     }
 
     public function test_the_billing_page_draws_the_card_recurring_under_the_membership_with_a_link_to_the_store(): void

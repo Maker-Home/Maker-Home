@@ -9,7 +9,9 @@
     Each list is a table that stacks on a phone, a page at a time. A form that signs this browser out is
     marked for the portal's script, which forgets what it kept on the phone as the form is sent. Each
     phone's row and Revoke carry its id for the badge's script, which marks the phone in hand "This phone"
-    and forgets its key as its Revoke is sent.
+    and forgets its key as its Revoke is sent. Every form here ends a sign-in, a badge or a token, or makes
+    a token shown once, so each is a page of its own and never acts in place: Sign out and both Revokes are
+    marked data-mh-page, and Create the token data-mh-shown-once.
 --}}
 @use('App\Support\Portal\DeviceName')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -49,7 +51,7 @@
                     <td>{{ $moments->show($signInSession->firstSeenAt) }}</td>
                     <td>{{ $moments->show($signInSession->lastUsedAt) }}</td>
                     <td>
-                        <form method="post" action="{{ route('portal.security.end', ['signInSessionId' => $signInSession->id]) }}" @if ($signInSession->current) data-mh-sign-out @endif>
+                        <form method="post" action="{{ route('portal.security.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-page @if ($signInSession->current) data-mh-sign-out @endif>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger btn-sm">{{ $signInSession->current ? 'Sign out here' : 'Sign out' }}<span class="visually-hidden"> on {{ DeviceName::of($signInSession->device) }}</span></button>
@@ -82,7 +84,7 @@
                         <td>{{ $phone->lastUsedAt === null ? 'Not used yet' : $moments->show($phone->lastUsedAt) }}</td>
                         <td>
                             @if ($phone->revokedAt === null)
-                                <form method="post" action="{{ route('portal.security.revokeBadgeEnrollment', ['badgeEnrollmentId' => $phone->id]) }}" data-mh-badge-revoke="{{ $phone->id }}">
+                                <form method="post" action="{{ route('portal.security.revokeBadgeEnrollment', ['badgeEnrollmentId' => $phone->id]) }}" data-mh-badge-revoke="{{ $phone->id }}" data-mh-page>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $phone->name }}</span></button>
@@ -116,7 +118,7 @@
                         <td>{{ $moments->show($personalToken->lastUsedAt) }}</td>
                         <td>{{ $moments->show($personalToken->expiresAt) }}</td>
                         <td>
-                            <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}">
+                            <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}" data-mh-page>
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $personalToken->name }}</span></button>
@@ -132,7 +134,7 @@
             @if ($faults->refusalFor($makeForm) !== null)
                 <x-refusal :refusal="$faults->refusalFor($makeForm)" />
             @endif
-            <form method="post" action="{{ route('portal.security.makeToken') }}" novalidate data-testid="makeTokenForm" aria-labelledby="makeTokenTitle">
+            <form method="post" action="{{ route('portal.security.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm" aria-labelledby="makeTokenTitle">
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="tokenName">Name</label>

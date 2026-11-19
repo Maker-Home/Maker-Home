@@ -28,9 +28,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * about an event whose attendance is due says the class, its first day and who teaches it, and leads to
  * its attendance page ({@see AttendanceDueItems}). An item of the queues of class demand names its course,
  * its class or what an offer to teach is for ({@see ClassDemandItems}).
+ *
+ * Take it, Keep it, Let it go and Add the note act in place (public/assets/parts.js), and so does a save
+ * of the queue's settings in their modal: each redraws the items ({@see ITEMS}), with its refusal beside
+ * the item's forms, or, for an item no longer on the page, at the top of the items.
  */
 final readonly class ShowQueue
 {
+    /** The part that holds the queue's items and their pager, which every form of an item redraws. */
+    public const string ITEMS = 'queueItemsList';
+
     /** The query's values for the taken filter, and what each asks the API. */
     public const array TAKEN = ['yes' => true, 'no' => false];
 

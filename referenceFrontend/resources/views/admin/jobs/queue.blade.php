@@ -8,12 +8,19 @@
     App\Support\Admin\JobWords, as the bar's choices are. A failed task can be tried again, drawn disabled,
     with the kit's sentence, where $mayRetry says the person lacks the permission, and See the log leads to
     its lines in the system log.
+
+    Try again acts in place (public/assets/parts.js): it carries the list's filters, its page and its open
+    view, and redraws the results. What it left is said as the notice ($done); its refusal is drawn beside
+    the task's Try again ($rowRefusal, for $refusedFor), or as the notice where the task is not on this
+    page ($refusal).
 --}}
 @php
     use App\Support\Admin\JobWords;
+    use App\Support\Admin\Lists\ListDeclaration;
     use App\Support\Admin\Words;
 
     $rows = $items !== null ? $items->items : [];
+    $carried = [...$kept, ...($cursor === null ? [] : [ListDeclaration::CURSOR => $cursor]), ...($view === null ? [] : [ListDeclaration::VIEW => $view])];
 @endphp
 <x-layouts.admin title="Background tasks">
     <x-slot:scripts>
@@ -21,7 +28,12 @@
     </x-slot:scripts>
     <x-page-header title="Background tasks">Work the system does in the background, such as sending an email or a webhook. A task that failed stays here until you try it again.</x-page-header>
     @include('admin.jobs.tabs')
-    <x-admin-notices :done="$done" :refusal="$refusal" />
+    @if ($done !== null)
+        <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
+    @endif
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" notice />
+    @endif
     <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
     <x-list-bar.results>
         <x-card title="Tasks" id="queueTitle" testid="queue" flush>
@@ -50,14 +62,22 @@
                             <td>
                                 @if ($itemState === 'failed')
                                     <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
-                                        <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
+                                        <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}">
                                             @csrf
+                                            @foreach ($carried as $field => $value)
+                                                <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                                            @endforeach
                                             <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
                                         </form>
                                     </x-permitted-action>
                                 @endif
                             </td>
                         </tr>
+                        @if ($refusedFor === $item->id && $rowRefusal !== null)
+                            <tr data-testid="retryRefused">
+                                <td colspan="8" data-label="Try again"><x-refusal :refusal="$rowRefusal" /></td>
+                            </tr>
+                        @endif
                     @endforeach
                 </x-table>
             @endif

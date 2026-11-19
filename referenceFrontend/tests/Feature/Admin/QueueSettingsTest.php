@@ -6,14 +6,18 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use App\Http\Controllers\Admin\Queues\ListQueueSettings;
+use App\Http\Controllers\Admin\Queues\ShowQueue;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
+use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
  * A queue's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
  * read with readQueue and listRoles and changed with changeQueue, offered to a person the API says may
- * manage queues, from a list of every queue and from the queue's own page.
+ * manage queues, from a list of every queue and from the queue's own page. Saved in the modal, the
+ * settings go back to the page under it, whose parts are redrawn in place.
  */
 final class QueueSettingsTest extends AdminTestCase
 {
@@ -168,16 +172,40 @@ final class QueueSettingsTest extends AdminTestCase
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
         $form = (string) $this->get('/admin/queues/securityEvents/settings', $fromModal)->assertOk()->getContent();
-        $confirm = $this->from('/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn], $fromModal);
-        $saved = $this->from('/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
+        $confirm = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn], $fromModal);
+        $saved = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
 
         $this->assertSame(1, substr_count($form, 'data-mh-modal-body'));
         $this->assertStringContainsString('data-mh-modal-title="Security events: settings"', $form);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/queues" data-mh-modal-close>Cancel</a>', $form);
         $confirm->assertOk()->assertSee('data-mh-modal-title="Leave Security events with no role?"', false);
         $this->assertSame(1, substr_count((string) $confirm->getContent(), 'data-mh-modal-body'), 'The question is drawn in the modal that asked it.');
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents/settings');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::QUEUE), 'Only the confirmed form is sent.');
+    }
+
+    public function test_a_save_in_the_modal_closes_into_the_page_it_was_opened_from_redrawn(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemQueueWork);
+        foreach (self::queueKeys() as $key) {
+            $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([self::BOARD], 'none', [], $key));
+        }
+        $this->api->always('PATCH', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', []));
+        $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
+        $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
+        $sent = ['roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
+
+        $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues');
+        $list = (string) $this->get('/admin/queues', InPlace::read(ListQueueSettings::LIST))->assertOk()->getContent();
+        $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues/securityEvents?taken=no'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents?taken=no');
+        $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://elsewhere.example/admin/queues'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents/settings');
+
+        $this->assertStringContainsString('data-testid="queueSettings-securityEvents"', InPlace::part($list, ListQueueSettings::LIST));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The list&#039;s settings were saved.</div>', $list);
+        $this->assertStringContainsString('data-mh-target="'.ShowQueue::ITEMS.'"', (string) $this->get('/admin/queues/securityEvents')->getContent(), 'The queue\'s own page names its items for the modal.');
     }
 
     public function test_a_queue_given_to_no_role_says_nobody_sees_its_items_on_its_settings_and_in_the_list(): void

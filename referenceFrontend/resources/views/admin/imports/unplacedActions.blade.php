@@ -11,14 +11,18 @@
       hand or by its person leaving the household ($record->linkEnd), says how and is not offered the
       settling;
     - any other record no longer given is settled (App\Http\Controllers\Admin\Imports\SettleGoneImportRecord)
-      behind an "are you sure", with a last day for a membership; after a refusal of this row alone
-      ($refusal, the page's) the box is drawn open with the day typed put back;
+      behind an "are you sure", with a last day for a membership; after a refusal of this row
+      ($refusal, given only for the row refused) the box is drawn open, and shown in the modal as it is
+      drawn, with the day typed put back;
     - any other line is shown as it is.
+    Each box acts in place (public/assets/parts.js), carries the page of the records it is on ($cursor)
+    and redraws the records with the run's facts; its refusal is drawn under it, in the row.
 --}}
 @php
     use App\ApiClient\ImportLineType;
+    use App\Http\Controllers\Admin\Imports\ShowImportRun;
     $endsOnField = \App\Http\Controllers\Admin\Imports\SettleGoneImportRecord::ENDS_ON_FIELD;
-    $thisRow = old('sourceReference') === $record->sourceReference;
+    $thisRow = $refusal !== null;
     $rowId = substr(hash('sha256', $record->type.' '.$record->sourceReference), 0, 16);
     $isMembership = $record->type === ImportLineType::Memberships->value;
     $endsOnAtFault = $thisRow && $refusal?->concerns($endsOnField) === true;
@@ -29,8 +33,12 @@
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
         @if (! $record->gone && $record->type === ImportLineType::People->value)
             <x-permitted-action :when="$mayLink" label="Undo the link" testid="unlinkForm" small>
-                <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
-                    <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
+                <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
+                    <x-slot:fields>
+                        <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
+                        <input type="hidden" name="{{ ShowImportRun::RECORD }}" value="{{ $record->sourceReference }}">
+                        @if ($cursor !== null)<input type="hidden" name="{{ ShowImportRun::CURSOR }}" value="{{ $cursor }}">@endif
+                    </x-slot:fields>
                     <p>Nothing from this import is linked to the person any more. Their details stay as they are now, and later imports no longer update them.</p>
                     <p class="mb-0">The record then waits here for you to link it to the right person. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
@@ -47,11 +55,12 @@
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. Its link ended when the person left the household</span>
 @elseif ($record->gone)
     <x-permitted-action :when="$mayLink" label="Mark as resolved" testid="settleForm" small>
-        <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
+        <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :opens="$thisRow" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
             <x-slot:fields>
                 <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                 <input type="hidden" name="type" value="{{ $record->type }}">
-                <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
+                <input type="hidden" name="{{ ShowImportRun::RECORD }}" value="{{ $record->sourceReference }}">
+                @if ($cursor !== null)<input type="hidden" name="{{ ShowImportRun::CURSOR }}" value="{{ $cursor }}">@endif
             </x-slot:fields>
             <p>This record is gone from the system you are importing from. Marking it as resolved takes it off this list and out of the counts.</p>
             @if ($isMembership)
@@ -67,4 +76,7 @@
     </x-permitted-action>
 @else
     <span class="text-secondary">Not resolved</span>
+@endif
+@if ($refusal !== null)
+    <div class="mt-2" data-testid="recordRefused"><x-refusal :refusal="$refusal" /></div>
 @endif

@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * confirm that says what follows: the record is listed and counted no more, and for a membership, where a
  * last day is given, each of its spans that reads later is corrected to it. A last day left empty changes
  * nothing of the membership. The operation asks for a reauthentication each time. Done or refused, the browser
- * goes back to the run's page, a refusal in the API's words with the day typed put back on the row.
+ * goes back to the run's page, at the page of the records the form was sent from, a refusal in the
+ * API's words with the day typed put back on the row.
  */
 final readonly class SettleGoneImportRecord
 {
@@ -44,16 +45,18 @@ final readonly class SettleGoneImportRecord
      * Settle the record.
      *
      * @param  Request  $request  The confirmed form: `pluginId`, `type`, `sourceReference` and, for a
-     *                            membership, `endsOn` (a day, or empty).
+     *                            membership, `endsOn` (a day, or empty), with the page of the records it
+     *                            was sent from (`cursor`).
      * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose page the record is on.
      */
     public function __invoke(Request $request, string $pluginId, string $importRunId): RedirectResponse
     {
-        $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
-        $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
+        $cursor = FormInput::sent($request, ShowImportRun::CURSOR);
+        $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId, ...($cursor === null || $cursor === '' ? [] : [ShowImportRun::CURSOR => $cursor])]);
+        $sourceReference = FormInput::sent($request, ShowImportRun::RECORD) ?? '';
         $endsOn = FormInput::filled($request, self::ENDS_ON_FIELD);
-        $typed = ['sourceReference' => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
+        $typed = [ShowImportRun::RECORD => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
         $type = ImportLineType::tryFrom(FormInput::sent($request, 'type') ?? '');
         if ($type === null) {
             return $this->answers->back(new ShownRefusal('malformed', 'Nothing was changed. Use the button in the record\'s row on the import run\'s page.'), $page, $typed);

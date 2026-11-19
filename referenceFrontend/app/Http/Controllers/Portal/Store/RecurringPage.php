@@ -14,6 +14,9 @@ enum RecurringPage: string
     /** The form's field that names the page. */
     public const string FIELD = 'from';
 
+    /** The card's id as a part of the page it is drawn on, which End and Stop redraw in place. */
+    public const string PART = 'recurringList';
+
     case Store = 'store';
     case Payments = 'payments';
 

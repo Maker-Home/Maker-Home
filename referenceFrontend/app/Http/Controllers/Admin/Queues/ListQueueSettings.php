@@ -18,10 +18,14 @@ use Illuminate\Http\Response;
  * (docs/design.md QUE-3, QUE-4, readQueue), leading to its settings. The queues are the catalogue's queue
  * keys, so a holder of the manage permission who works no queue still reaches every queue's settings.
  * A key the server answers as not found is a queue no part of it declares yet, and is not listed; a
- * queue the API refuses otherwise shows its refusal in its place.
+ * queue the API refuses otherwise shows its refusal in its place. A queue's settings open in a modal
+ * over the list, and their save redraws the list in place ({@see LIST}).
  */
 final readonly class ListQueueSettings
 {
+    /** The part that holds the list of queues, which a save of a queue's settings redraws. */
+    public const string LIST = 'queuesList';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  Makes a queue's refusal fit to show.

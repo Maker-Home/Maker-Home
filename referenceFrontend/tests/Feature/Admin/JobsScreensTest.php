@@ -6,11 +6,14 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Jobs\JobQueueList;
+use App\Http\Controllers\Admin\Jobs\ListScheduledJobs;
 use App\Http\Controllers\Admin\Jobs\ScheduledJobRunList;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Illuminate\Support\Carbon;
+use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
@@ -19,7 +22,8 @@ use Tests\Support\PageCells;
  * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem. The runs and the
  * background tasks are drawn under the list's bar, from what each list declares: their filters shown
  * from the start, their built-in views, the scheduled task the schedule sets said in a line, a mended
- * address and a refusal above the rows.
+ * address and a refusal above the rows. Try again and Remove are sent in place too, and redraw the list
+ * as it was shown, with the notice, or their refusal beside the row.
  */
 final class JobsScreensTest extends SystemScreenTestCase
 {
@@ -83,7 +87,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
 
         $response->assertSee('Announces each quiet key once.')->assertSee('<td data-label="Task">Announce quiet keys</td>', false)->assertDontSee('Dry run');
-        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run', false);
+        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="" data-mh-page="" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run', false);
     }
 
     public function test_a_person_who_may_only_look_is_drawn_removing_scheduling_and_trying_again_disabled(): void
@@ -428,6 +432,75 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
 
         $this->assertSame(['code' => 'notFailed', 'message' => 'Only a failed item can be tried again.', 'fields' => []], session('admin.refusal'));
+    }
+
+    public function test_try_again_in_place_redraws_the_tasks_as_they_were_filtered_with_the_notice(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->organizationIn();
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
+        $page = 'http://localhost/admin/jobs/queue?state=failed&type=hook.deliver';
+
+        $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $html = (string) $this->get($page, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
+
+        $results = InPlace::part($html, ListBar::RESULTS);
+        $this->assertStringNotContainsString('data-id="'.self::ITEM_ID.'"', $results, 'The task tried again has left the failed tasks.');
+        $this->assertStringContainsString('name="state" value="failed"', $results, 'Each Try again carries the filters it was drawn with.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The task is waiting to run again.</div>', $html);
+        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
+    }
+
+    public function test_a_refused_try_again_is_drawn_beside_its_task(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->organizationIn();
+        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 409, 'notFailed', 'Only a failed item can be tried again.');
+        $page = 'http://localhost/admin/jobs/queue';
+
+        $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', [], [], [], InPlace::pressed(ListBar::RESULTS, $page))->assertRedirect($page);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('failed', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $html = (string) $this->get($page)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-id="'.self::ITEM_ID.'">.*?</tr>\s*<tr data-testid="retryRefused">.*?Only a failed item can be tried again\.#s', InPlace::part($html, ListBar::RESULTS));
+        $this->assertSame(1, substr_count($html, 'Only a failed item can be tried again.'), 'Said once, beside its control.');
+    }
+
+    public function test_try_again_without_the_permission_is_drawn_disabled_in_the_tasks(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $page = 'http://localhost/admin/jobs/queue';
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', InPlace::part((string) $this->get($page)->getContent(), ListBar::RESULTS));
+    }
+
+    public function test_remove_in_place_redraws_the_page_of_the_schedule_it_was_on_and_a_refusal_is_drawn_beside_the_task(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
+        $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That task is no longer on the schedule.');
+        $page = 'http://localhost/admin/jobs?cursor=secondPage';
+
+        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(null, 'scheduling.purgeRuns', 'daily', builtIn: true)], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
+        $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The task was removed from the schedule.</div>', $html);
+        $this->assertSame(['cursor' => 'secondPage'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
+
+        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', [], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');
+        $list = InPlace::part((string) $this->get('/admin/jobs')->assertOk()->getContent(), ListScheduledJobs::LIST);
+
+        $this->assertMatchesRegularExpression('#data-job="integrationKeys.announceQuietKeys">.*?</tr>\s*<tr data-testid="removeRefused">.*?That task is no longer on the schedule\.#s', $list);
+        $this->assertStringContainsString('data-mh-target="'.ListScheduledJobs::LIST.'"', $list);
     }
 
     /**
