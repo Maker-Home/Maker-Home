@@ -22,10 +22,15 @@
     event walk-in code, who let the person in (EVT-40), where the server names them. The card is the part
     #registrantsList, and a Cancel redraws it with the summary's seats, the waiting list and the seats
     held (ShowEvent::REGISTRATIONS), its refusal drawn in its row, or at the top of the card where its
-    row is no longer drawn.
+    row is no longer drawn. On each row the server says has a working class pass and is not canceled
+    ($passKeys, each row's own idempotency key, by the registration's id), "Send a new pass", an "are you
+    sure" box that says the pass they have now stops working (EVT-33), drawn disabled for an admin who may
+    not send one ($registrants['maySendPass']). It redraws the card, where its row then says the new pass is
+    on its way ($passSent), or its refusal in the server's words. Nothing of a pass is drawn.
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
+@use('App\Http\Controllers\Admin\Events\ReissueRegistrantPass')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
 @use('App\Support\Portal\OnItsWayWords')
@@ -81,6 +86,25 @@
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>
                         <td>
+                            @if (isset($passKeys[$registrant->id]))
+                                @if ($passSent === $registrant->id)
+                                    <p class="mb-2" data-testid="registrantPassSent">{{ ReissueRegistrantPass::DONE }}</p>
+                                @else
+                                    <x-permitted-action :when="$registrants['maySendPass']" label="Send a new pass" testid="registrantNewPass" small>
+                                        <x-confirm-action :id="'registrantNewPass'.$registrant->id" testid="registrantNewPass" label="Send a new pass" :title="'Send '.$registrant->person->name.' a new pass?'"
+                                                          confirm="Send" tone="primary" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
+                                                          :action="route('admin.events.registrations.reissuePass', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" target="registrantsList">
+                                            <x-slot:fields>
+                                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $passKeys[$registrant->id] }}">
+                                            </x-slot:fields>
+                                            <p class="mb-0">It goes to the address their confirmation went to, and the pass they have now stops working.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                @endif
+                                @if ($faults->refusalFor(ReissueRegistrantPass::form($registrant->id)) !== null)
+                                    <div class="mt-2" data-testid="registrantNewPassRefused"><x-refusal :refusal="$faults->refusalFor(ReissueRegistrantPass::form($registrant->id))" /></div>
+                                @endif
+                            @endif
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
                                 <x-permitted-action :when="$registrants['mayManage']" label="Cancel" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel" :title="'Cancel the registration of '.$registrant->person->name.'?'"

@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Portal\Registrations;
 use App\ApiClient\CalendarFeedAddress;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
+use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\Guests;
 use App\Http\Controllers\Public\Events\MemberSide;
+use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -36,7 +38,10 @@ use Psr\Clock\ClockInterface;
  * past and canceled ones it joins ({@see self::CANCELED}). A past no-show offers Appeal while its last day
  * to appeal has not passed and no appeal of it is on file, which opens in the modal and redraws the past
  * and canceled ones when it closes ({@see self::EARLIER}); once one is on file, its status says where it
- * stands (EVT-22). Making the calendar's address shows a secret
+ * stands (EVT-22). A registration not canceled that the server says has a working class pass offers Send a
+ * new pass ({@see ReissuePass}), in what is coming up or among the past, as the list of every registration
+ * answers its `passIssuedAt` (EVT-33); it acts in place as a cancel does, and its row then says the new pass
+ * is on its way, or its refusal. Making the calendar's address shows a secret
  * once, so it is a page of its own.
  */
 final readonly class ShowRegistrations
@@ -58,6 +63,7 @@ final readonly class ShowRegistrations
      * @param  Factory  $views  Blade.
      * @param  WaitlistsReader  $waitlists  The waiting lists the person stands on.
      * @param  ClockInterface  $clock  Now, against each no-show's last day to appeal.
+     * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -67,6 +73,7 @@ final readonly class ShowRegistrations
         private Factory $views,
         private WaitlistsReader $waitlists,
         private ClockInterface $clock,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -102,6 +109,13 @@ final readonly class ShowRegistrations
             $waitlistKeys[$row['entryId']] = $this->keys->forForm($request, MemberSide::WAITLIST_FORM.' '.$row['entryId']);
         }
 
+        $passKeys = [];
+        foreach ($all instanceof RegistrationList ? $all->items : [] as $registration) {
+            if ($registration->passIssuedAt !== null && $registration->state !== RegistrationState::Canceled) {
+                $passKeys[$registration->id] = $this->keys->forForm($request, ReissuePass::form($registration->id));
+            }
+        }
+
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $appeals = [];
         foreach ($all instanceof RegistrationList ? $all->items : [] as $registration) {
@@ -122,6 +136,8 @@ final readonly class ShowRegistrations
             'waitlists' => $waitlists,
             'waitlistKeys' => $waitlistKeys,
             'appeals' => $appeals,
+            'passKeys' => $passKeys,
+            'passSent' => ReissuePass::sentTo($this->feedback),
         ])->render(), $status);
     }
 }

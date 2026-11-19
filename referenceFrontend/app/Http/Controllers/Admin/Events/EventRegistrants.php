@@ -21,7 +21,8 @@ use App\Support\Api\ShownRefusal;
  * `listEventRegistrations`): each person by name, how their registration stands and whether they are
  * current in the waiver the event asks, the first registered first, canceled ones included, a page at a
  * time. It is read only for a person the API says may see every registration; Add a person and Cancel are
- * drawn disabled for one it says may not manage them. The server leaves out a person the admin may not be given.
+ * drawn disabled for one it says may not manage them, and Send a new pass for one it says may not send a
+ * registration a new class pass (EVT-33). The server leaves out a person the admin may not be given.
  * A canceled registration whose money is not refunded yet says how much, led to the payment it is owed on for an
  * admin who may read payments ({@see refundOwed()}).
  */
@@ -49,12 +50,12 @@ final readonly class EventRegistrants
      *
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
-     * @return array{shown: bool, mayManage: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
+     * @return array{shown: bool, mayManage: bool, maySendPass: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
     public function of(string $eventId, ?string $cursor): array
     {
         if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
-            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'paymentOf' => [], 'list' => null, 'refused' => null];
+            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'maySendPass' => $this->person->holds(PermissionKey::EventsRegistrationReissuePass), 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
         $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
         $paymentOf = [];
@@ -69,6 +70,7 @@ final readonly class EventRegistrants
         return [
             'shown' => true,
             'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
+            'maySendPass' => $this->person->holds(PermissionKey::EventsRegistrationReissuePass),
             'paymentOf' => $paymentOf,
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,

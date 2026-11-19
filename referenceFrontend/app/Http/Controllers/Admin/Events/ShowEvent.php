@@ -9,8 +9,10 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
+use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\FormInput;
@@ -33,7 +35,8 @@ use Illuminate\Http\Response;
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
- * one it says may manage them, and, where the server says the admin may, the way to take its attendance
+ * one it says may manage them and Send a new pass on a row with a working class pass
+ * ({@see ReissueRegistrantPass}), and, where the server says the admin may, the way to take its attendance
  * with when it was submitted ({@see EventAttendance}); where it has a waiting list, who is waiting, in
  * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go. Above its head
  * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
@@ -62,7 +65,7 @@ final readonly class ShowEvent
      */
     public const string WHOLE = 'eventHead eventBody';
 
-    /** The parts a registration's Cancel, and a person registered from Add a person, redraw: who is registered, the summary with its seats, who is waiting, and the seats held. */
+    /** The parts a registration's Cancel and Send a new pass, and a person registered from Add a person, redraw:who is registered, the summary with its seats, who is waiting, and the seats held. */
     public const string REGISTRATIONS = 'registrantsList eventSummaryCard eventWaitlist eventHolds';
 
     /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */
@@ -89,6 +92,7 @@ final readonly class ShowEvent
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
+     * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
      */
     public function __construct(
         private ApiClient $api,
@@ -105,6 +109,7 @@ final readonly class ShowEvent
         private Stepping $stepping,
         private UrlGenerator $urls,
         private EventAccessLog $accessLog,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -138,6 +143,8 @@ final readonly class ShowEvent
             'registrants' => $registrants,
             'attendance' => $this->attendance->of($event),
             'registrantKeys' => $this->registrantKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
+            'passKeys' => $this->passKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
+            'passSent' => ReissueRegistrantPass::sentTo($this->feedback),
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),
             'waitlist' => $this->waitlist->of($event->event),
@@ -159,6 +166,27 @@ final readonly class ShowEvent
         $keys = [];
         foreach ($registrations as $registration) {
             $keys[$registration->id] = $this->keys->forForm($request, CancelRegistrant::form($registration->id));
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The idempotency key of each row's Send a new pass, by the registration's id, for each row the server
+     * says has a working class pass and is not canceled: each row its own, kept for that row alone after an
+     * unsure refusal of it.
+     *
+     * @param  Request  $request  The page's request, which holds a refusal kept for one row.
+     * @param  list<Registrant>  $registrations  The rows of the page.
+     * @return array<string, string>
+     */
+    private function passKeys(Request $request, array $registrations): array
+    {
+        $keys = [];
+        foreach ($registrations as $registration) {
+            if ($registration->passIssuedAt !== null && $registration->state !== RegistrationState::Canceled) {
+                $keys[$registration->id] = $this->keys->forForm($request, ReissueRegistrantPass::form($registration->id));
+            }
         }
 
         return $keys;

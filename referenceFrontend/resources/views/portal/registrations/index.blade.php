@@ -16,7 +16,9 @@
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made. Under a past
     no-show's state, Appeal where $appeals offers it, which opens the appeal's form in the modal and redraws
     the past and canceled ones when it closes (ShowRegistrations::EARLIER), or the appeal's status in words
-    once one is on file (EVT-22).
+    once one is on file (EVT-22). On a registration not canceled that the server says has a working class
+    pass, Send a new pass (portal.registrations.newPass, EVT-33), with $passKeys and $passSent; the pass
+    of a registration coming up is known from the list of every registration on the page drawn.
 
     A cancel acts in place (public/assets/parts.js): its box names what is coming up and the past and
     canceled ones, the parts ShowRegistrations::CANCELED, and its refusal is drawn at the top of what is
@@ -78,6 +80,7 @@
                                 </x-confirm-action>
                             @endif
                         @endif
+                        @include('portal.registrations.newPass', ['registrationId' => $row['registrationId']])
                     </li>
                 @endforeach
             </ul>
@@ -103,6 +106,7 @@
                             @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
                                 <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
                             @endif
+                            @include('portal.registrations.newPass', ['registrationId' => $registration->id])
                         </td>
                         <td>{{ $moments->show($registration->createdAt) }}</td>
                     </tr>
