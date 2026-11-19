@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Signing;
+
+use App\ApiClient\AgreementVersion;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\SignatureRequest;
+use App\ApiClient\SignatureRequestSigner;
+use App\ApiClient\SignatureRequestStatus;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Links\LinkApi;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use App\Support\Portal\AgreementTick;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /sign/{signatureRequestId}`: the page a code or a link to sign the waiver opens on the person's own
+ * phone (docs/design.md AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for it
+ * alone ({@see SigningCredentials}), never with a signed-in person's token, and the agreement's text as
+ * anyone may read it. Its title is the agreement's name, under it whom it is for, the class and its day;
+ * then the whole text, and the form: the box that says they agree, the full legal name, and Sign. Where a
+ * parent or guardian signs, the page says so and the name's label says whose it is. A request signed
+ * already, or one that no longer works, says so and draws no form. Straight after the press that signed,
+ * the page says it is signed.
+ *
+ * Where the browser keeps nothing for the request, the page that says it no longer works, unless the press
+ * just before forgot it: then the server's words, with no form. A read the server answers not found, or
+ * over its limit, forgets what is kept and leads there too.
+ */
+final readonly class ShowSignatureRequest
+{
+    /** The title where no request could be read for the agreement's name. */
+    public const string PLAIN_TITLE = 'Sign the waiver';
+
+    /** What the page says where the request was signed already. */
+    public const string SIGNED_ALREADY = 'This was signed already.';
+
+    /** What the page says where the request no longer works. */
+    public const string ENDED = 'This no longer works. Ask your instructor for a new code.';
+
+    /** What the box says. */
+    public const string AGREE = 'I have read this agreement and I agree to it';
+
+    /** The name's label where the person signs for themselves. */
+    public const string NAME_LABEL = 'Your full legal name';
+
+    /** The name's label where a parent or guardian signs. */
+    public const string GUARDIAN_NAME_LABEL = 'Your full legal name (parent or guardian)';
+
+    /** How the class's day is written. */
+    private const string DAY = 'D j F';
+
+    /**
+     * @param  SigningCredentials  $credentials  What this browser keeps for the request.
+     * @param  LinkApi  $links  The API with no token, for the agreement's text.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  IdempotencyKeys  $keys  The key the form sends once.
+     * @param  AdminFeedback  $feedback  What the press that signed left for the page.
+     * @param  OrganizationTime  $time  The class's day, in the organization's time zone.
+     * @param  Session  $session  What the last press left.
+     * @param  UrlGenerator  $urls  The form's address, and the page that says it no longer works.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private SigningCredentials $credentials,
+        private LinkApi $links,
+        private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private AdminFeedback $feedback,
+        private OrganizationTime $time,
+        private Session $session,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  string  $signatureRequestId  The request.
+     */
+    public function __invoke(Request $request, string $signatureRequestId): Response|RedirectResponse
+    {
+        $faults = FormFaults::fromSession($this->session);
+        $credential = $this->credentials->for($signatureRequestId);
+        if ($credential === null) {
+            return $this->afterPress($faults);
+        }
+        $read = $credential->api->readSignatureRequest($signatureRequestId, $credential->secret);
+        if ($read instanceof Refusal) {
+            $shown = $this->refusals->forPerson($read, 'readSignatureRequest');
+            if (in_array($shown->knownCode(), [RefusalCode::NotFound, RefusalCode::OverLimit], true)) {
+                $this->credentials->forget($signatureRequestId);
+
+                return $this->notWorking();
+            }
+
+            return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults);
+        }
+        $values = ['heading' => self::heading($read, $this->time->zone()), 'guardian' => $read->signer === SignatureRequestSigner::Guardian];
+        $agreement = $read->agreement;
+        if ($read->status === SignatureRequestStatus::Signed) {
+            return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults);
+        }
+        if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
+            return $this->page([...$values, 'state' => self::ENDED], $faults);
+        }
+        $version = $this->links->client(null)->readAgreementVersion($agreement->key, (string) $agreement->versionNumber);
+        if (! $version instanceof AgreementVersion) {
+            return $this->page([...$values, 'readRefusal' => $this->refusals->forPerson($version, 'readAgreementVersion')], $faults);
+        }
+
+        return $this->page([
+            ...$values,
+            'paragraphs' => array_values(array_filter(array_map(trim(...), preg_split('/\R/u', $version->text) ?: []), static fn (string $line): bool => $line !== '')),
+            'signForm' => [
+                'action' => $this->urls->route('signing.sign', ['signatureRequestId' => $signatureRequestId], false),
+                'agreementKey' => $agreement->key,
+                'versionNumber' => (string) $agreement->versionNumber,
+                'key' => $this->keys->forForm($request, SignSignatureRequest::FORM),
+            ],
+        ], $faults);
+    }
+
+    /**
+     * The words at the head of the page: the agreement's name, and whom it is for with the class and its
+     * day, "For Sample Person · Sample class, Wed 18 November", in the organization's time zone.
+     *
+     * @param  SignatureRequest  $request  The request, as the server answered it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return array{title: string, for: string, forName: string}
+     */
+    public static function heading(SignatureRequest $request, \DateTimeZone $zone): array
+    {
+        return [
+            'title' => $request->agreement->name ?? self::PLAIN_TITLE,
+            'forName' => $request->forName,
+            'for' => 'For '.$request->forName.' · '.$request->event->title.', '.$request->event->startsAt->setTimezone($zone)->format(self::DAY),
+        ];
+    }
+
+    /**
+     * The page where the browser keeps nothing for the request: straight after the press that signed, that
+     * it is signed; straight after a press refused in a way that forgot the code or link, the server's
+     * words with no form; otherwise the page that says it no longer works.
+     *
+     * @param  FormFaults  $faults  What the last press left.
+     */
+    private function afterPress(FormFaults $faults): Response|RedirectResponse
+    {
+        $signed = $this->feedback->kept(SignSignatureRequest::SIGNED);
+        if ($faults->done !== null && is_string($signed['title'] ?? null)) {
+            return $this->page(['heading' => ['title' => $signed['title'], 'for' => $signed['for'] ?? null, 'forName' => null], 'done' => $faults->done], new FormFaults);
+        }
+        if ($faults->refusalFor(SignSignatureRequest::FORM) !== null) {
+            return $this->page(['heading' => ['title' => ShowSigningNotWorking::TITLE, 'for' => null, 'forName' => null]], $faults);
+        }
+
+        return $this->notWorking();
+    }
+
+    /**
+     * The page that says the code or link no longer works.
+     */
+    private function notWorking(): RedirectResponse
+    {
+        return new RedirectResponse($this->urls->route('signing.notWorking', [], false), 303);
+    }
+
+    /**
+     * The page, which keeps nothing.
+     *
+     * @param  array<string, mixed>  $values  What the view draws.
+     * @param  FormFaults  $faults  What the last press left.
+     */
+    private function page(array $values, FormFaults $faults): Response
+    {
+        $refusal = $faults->refusalFor(SignSignatureRequest::FORM);
+
+        return new Response($this->views->make('public.signing.show', [
+            'heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null],
+            'guardian' => false,
+            'state' => null,
+            'done' => null,
+            'readRefusal' => null,
+            'paragraphs' => [],
+            'signForm' => null,
+            'faults' => $faults,
+            'topRefusal' => $refusal === null || self::atFieldsAlone($refusal) ? null : $refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD]),
+            ...$values,
+        ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    /**
+     * Whether a refusal of the form is said at its fields alone: the box or the name left empty.
+     *
+     * @param  ShownRefusal  $refusal  The refusal.
+     */
+    private static function atFieldsAlone(ShownRefusal $refusal): bool
+    {
+        return $refusal->code === RefusalCode::Malformed->value && $refusal->fields !== []
+            && array_diff_key($refusal->fields, [AgreementTick::FIELD => true, SignSignatureRequest::NAME_FIELD => true]) === [];
+    }
+}
