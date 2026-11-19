@@ -15,6 +15,7 @@ use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\RosterActions;
 use App\Support\Events\RosterLine;
+use App\Support\Portal\TeachingCardTour;
 use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -347,10 +348,10 @@ final readonly class PracticeClass
     }
 
     /**
-     * What the last press left for the card, taken once as a flashed answer is: the scan panel's answer
-     * and the sentence that something was done.
+     * What the last press left for the card, taken once as a flashed answer is: the scan panel's answer,
+     * the sentence that something was done, and whether the guided tour starts now.
      *
-     * @return array{scan: ?array{answer: string, tone: ScanTone, notRegistered: bool, tooEarly: bool}, done: ?string}
+     * @return array{scan: ?array{answer: string, tone: ScanTone, notRegistered: bool, tooEarly: bool}, done: ?string, tour: bool}
      */
     public function takeOnce(): array
     {
@@ -364,7 +365,31 @@ final readonly class PracticeClass
         return [
             'scan' => $scan === null || $tone === null ? null : ['answer' => (string) $scan['answer'], 'tone' => $tone, 'notRegistered' => ($scan['notRegistered'] ?? false) === true, 'tooEarly' => false],
             'done' => is_string($once['done'] ?? null) ? $once['done'] : null,
+            'tour' => ($once['tour'] ?? false) === true,
         ];
+    }
+
+    /**
+     * Take the tour ({@see TeachingCardTour}): the class put in the one state in which every control the
+     * tour lights is on the card at once, the tour to start as the card is next drawn. The meeting started minutes ago and Start class is not pressed; the scan panel shows the
+     * answer that the person is not registered, with its Add a walk-in; the walk-in's code is open; Person
+     * with guests is here with all their guests, and may be marked completed; Person without a waiver
+     * arrived and waits on it; Sample Person is not here yet. What was pressed before is forgotten, and the
+     * next scan gives the first answer.
+     */
+    public function prepareTour(): void
+    {
+        $now = $this->now()->getTimestamp();
+        $this->keep([
+            'opened' => $now, 'started' => null, 'submitted' => null, 'ended' => null,
+            'people' => [
+                'guests' => ['in' => $now, 'guestsPresent' => self::PEOPLE['guests']['guests']],
+                self::NO_WAIVER => ['arrived' => true],
+            ],
+            'walkIn' => CodePanelState::Open->value, 'signing' => null, 'joined' => false, 'scans' => 0,
+            'once' => ['scan' => ['answer' => self::NOT_REGISTERED, 'tone' => ScanTone::Refused->value, 'notRegistered' => true], 'tour' => true],
+            'pending' => null,
+        ]);
     }
 
     /**

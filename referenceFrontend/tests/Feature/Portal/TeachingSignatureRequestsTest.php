@@ -62,7 +62,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         $this->assertStringContainsString('data-testid="rosterRowHint">Ask them to sign it on their phone.</span>', $row);
 
         $this->scriptRequests([

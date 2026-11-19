@@ -24,7 +24,7 @@
     $practice ??= false;
 @endphp
 @if ($practice)
-<div id="scanPanel" class="mb-3">
+<div id="scanPanel" class="mb-3" data-mh-tour-target="scanPanel">
 @else
 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
 @endif
@@ -33,7 +33,7 @@
             <video playsinline muted data-mh-scan-video></video>
         @endunless
         @if (($scan['offer'] ?? null) !== null)
-            <x-slot:offer><button type="submit" form="{{ $scan['offer'] }}" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></x-slot:offer>
+            <x-slot:offer><button type="submit" form="{{ $scan['offer'] }}" class="btn mh-btn--soft" data-testid="scanWalkIn" data-mh-tour-target="addWalkIn">Add a walk-in</button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
             <x-slot:offer><button type="submit" form="{{ RosterActions::EARLY_FORM }}" class="btn btn-primary" data-testid="scanEarly">Check in</button></x-slot:offer>
         @endif

@@ -39,9 +39,9 @@ final class KitRosterTest extends TestCase
             '<form method="post" action="/roster/checkIn" class="mh-roster__form" data-testid="rosterRowCheckIn">',
             'name="_token"',
             '<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="aSampleKey">',
-            '<button type="submit" class="btn btn-primary">Check in<span class="visually-hidden"> Sample Person</span></button>',
+            '<button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> Sample Person</span></button>',
             '</form>',
-            '<a class="btn btn-ghost-secondary mh-roster__more" href="/roster/person" data-mh-modal data-testid="rosterRowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for Sample Person</span></a>',
+            '<a class="btn btn-ghost-secondary mh-roster__more" href="/roster/person" data-mh-modal data-testid="rosterRowMore" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for Sample Person</span></a>',
             '</li>',
         ]);
         $this->assertStringNotContainsString('_method', $html, 'Checking in is a plain POST.');
@@ -111,7 +111,7 @@ final class KitRosterTest extends TestCase
         $form = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$at" completion="/c" completion-form="/c/form" more="/m" />', $at);
         $notHere = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/c" />');
 
-        $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
+        $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
         $this->assertStringNotContainsString('data-testid="rosterRowTime"', $mark, 'With a button on the right, the time is in the line.');
         $this->assertSeeInOrderIn($done, ['data-testid="rosterRowCompletion"', 'value="DELETE"', '<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><svg', 'Completed<span class="visually-hidden">, for Sample Person. Press to undo</span></button>']);
         $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/c/form" data-mh-modal>Mark completed', $form);
@@ -156,7 +156,7 @@ final class KitRosterTest extends TestCase
         $group = (string) $this->blade('<x-roster heading="Not here yet" :count="2" testid="notHereYet"><x-roster.row name="Sample Person" check-in="/a" /></x-roster>');
 
         $this->assertMatchesRegularExpression('#^<ul class="mh-roster" aria-label="Registered for a sample class" data-testid="roster">\s*<li class="mh-roster__row"#', trim($html));
-        $this->assertSeeInOrderIn($group, ['<section class="mh-roster-group" aria-labelledby="notHereYetHeading" data-testid="notHereYetGroup">', '<h2 class="mh-roster-group__heading" id="notHereYetHeading">Not here yet (2)</h2>', '<ul class="mh-roster" aria-labelledby="notHereYetHeading" data-testid="notHereYet">', 'Sample Person']);
+        $this->assertSeeInOrderIn($group, ['<section class="mh-roster-group" aria-labelledby="notHereYetHeading" data-testid="notHereYetGroup" data-mh-tour-target="notHereYetGroup">', '<h2 class="mh-roster-group__heading" id="notHereYetHeading">Not here yet (2)</h2>', '<ul class="mh-roster" aria-labelledby="notHereYetHeading" data-testid="notHereYet">', 'Sample Person']);
     }
 
     public function test_the_sheet_draws_its_marks_the_guests_with_fewer_and_more_and_each_act_as_a_full_width_form_carrying_where_it_came_from(): void

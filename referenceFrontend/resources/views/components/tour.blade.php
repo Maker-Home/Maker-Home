@@ -8,10 +8,15 @@
     starts by itself the first time the person opens the page in that browser. With script off the
     list stays hidden and nothing is drawn. A page has one tour; <x-tour.start> starts it again.
 
+    A page whose controls must first be set for the tour names the address that sets them (`prepare`, a
+    link of the frontend's own): starting the tour, by itself or by Take the tour, then opens that address
+    in its place, and the page it comes back to is drawn with `now`, which starts the tour at once.
+
         <x-tour :tour="$tour" auto />
+        <x-tour :tour="$tour" auto :prepare="$setForTheTour" :now="$justSet" />
 --}}
-@props(['tour', 'auto' => false])
-<ol class="mh-tour" hidden data-mh-tour="{{ $tour->name }}" data-mh-tour-version="{{ $tour->version }}"{{ $auto ? ' data-mh-tour-auto' : '' }} data-testid="tour">
+@props(['tour', 'auto' => false, 'prepare' => null, 'now' => false])
+<ol class="mh-tour" hidden data-mh-tour="{{ $tour->name }}" data-mh-tour-version="{{ $tour->version }}"{{ $auto ? ' data-mh-tour-auto' : '' }}@if (is_string($prepare) && $prepare !== '') data-mh-tour-prepare="{{ $prepare }}"@endif{{ $now ? ' data-mh-tour-now' : '' }} data-testid="tour">
     @foreach ($tour->steps as $step)
         @if ($step->target !== null)<li data-mh-tour-step data-mh-tour-for="{{ $step->target }}">@else<li data-mh-tour-step>@endif<span data-mh-tour-title>{{ $step->title }}</span> <span data-mh-tour-text>{{ $step->text }}</span></li>
     @endforeach

@@ -13,6 +13,7 @@ use App\Services\Portal\TeachingTime;
 use App\Support\Admin\FormFaults;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\RosterLine;
+use App\Support\Portal\TeachingCardTour;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,7 +28,10 @@ use Illuminate\Http\Response;
  * Ask to move and Ask to cancel. Once submitted, the card is drawn as submitted, with the roster in words.
  * Every form posts to a route of its own under the practice class, which changes the session and comes
  * back here; nothing is read from the API. At the top, the one-line banner that says it is practice, with
- * Start over. The scan panel is shown, with no camera view, and its button sends the practice scan; the
+ * Take the tour and Start over. The card draws the guided tour of the card ({@see TeachingCardTour}), to
+ * start by itself the first time the person opens it in that browser: Take the tour, and that first time,
+ * go first to {@see PracticePresses::tour()}, which sets the class for it, and the card it comes back to
+ * starts it at once. The scan panel is shown, with no camera view, and its button sends the practice scan; the
  * code panels are drawn not live, so the card is not read again.
  */
 final readonly class ShowPracticeCard
@@ -113,7 +117,10 @@ final readonly class ShowPracticeCard
                 'moveWords' => ShowTeachingCard::ASK_TO_MOVE,
                 'cancelWords' => ShowTeachingCard::ASK_TO_CANCEL,
             ],
-            'practice' => ['banner' => PracticeClass::BANNER, 'startOver' => $this->route('startOver')],
+            'practice' => [
+                'banner' => PracticeClass::BANNER, 'startOver' => $this->route('startOver'),
+                'tour' => TeachingCardTour::tour(), 'tourAddress' => $this->route('tour'), 'tourNow' => $once['tour'],
+            ],
         ])->render());
     }
 

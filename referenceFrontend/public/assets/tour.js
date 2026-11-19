@@ -13,8 +13,13 @@
 // marked auto starts by itself while it is not taken; a raised version is not taken. Take the tour
 // (data-mh-tour-start) is shown where the page has a tour with a step to show, and starts it. An offer
 // of a tour on another page (data-mh-tour-offer) is shown while that tour is not taken, and its Not now
-// keeps it as taken. The store is read and written inside a try, so a browser that refuses it still
-// runs the tour and simply offers it again. It loads nothing and talks to no address.
+// keeps it as taken; a link to that tour (data-mh-tour-again) is shown in its place once it is taken.
+// A page whose controls must first be set for its tour names the address that sets them
+// (data-mh-tour-prepare): starting the tour opens that address in its place, and the page it comes back
+// to says so (data-mh-tour-now) and starts the tour at once, whether or not it was taken. The store is
+// read and written inside a try, so a browser that refuses it still runs the tour and simply offers it
+// again; a tour that starts by itself is then not set for, so the page is not set again at each opening.
+// It loads nothing and talks to no address but the page's own.
 'use strict';
 
 (() => {
@@ -48,13 +53,15 @@
      *
      * @param {string} name
      * @param {number} version
-     * @returns {void}
+     * @returns {boolean} Whether the browser kept it.
      */
     const keepTaken = (name, version) => {
         try {
             window.localStorage.setItem(KEPT + name, String(version));
+            return true;
         } catch {
             // A browser that refuses the store offers the tour again.
+            return false;
         }
     };
 
@@ -69,6 +76,28 @@
         return Number.isInteger(version) && version >= 1 ? version : null;
     };
 
+    /**
+     * Show each link to the tour of that name, kept for once its offer has ended.
+     *
+     * @param {string} name
+     * @returns {void}
+     */
+    const showAgain = (name) => {
+        for (const link of document.querySelectorAll('[data-mh-tour-again]')) {
+            if (link instanceof HTMLElement && link.dataset.mhTourAgain === name) {
+                link.hidden = false;
+            }
+        }
+    };
+
+    for (const link of document.querySelectorAll('[data-mh-tour-again]')) {
+        const name = link.dataset.mhTourAgain || '';
+        const version = versionOf(link);
+        if (name !== '' && version !== null && taken(name, version)) {
+            link.hidden = false;
+        }
+    }
+
     for (const offer of document.querySelectorAll('[data-mh-tour-offer]')) {
         const name = offer.dataset.mhTourOffer || '';
         const version = versionOf(offer);
@@ -79,6 +108,7 @@
         offer.querySelector('[data-mh-tour-dismiss]')?.addEventListener('click', () => {
             keepTaken(name, version);
             offer.hidden = true;
+            showAgain(name);
         });
     }
 
@@ -99,6 +129,8 @@
         if (name === '' || version === null) {
             return;
         }
+        const prepare = list.dataset.mhTourPrepare || '';
+        const now = list.hasAttribute('data-mh-tour-now');
 
         /**
          * The steps to show, as the page stands now: a step whose target is not on the page, or is in it
@@ -124,11 +156,16 @@
         };
 
         /**
-         * Start the tour from its first step, and keep it as taken.
+         * Start the tour from its first step, and keep it as taken; on a page that must first be set for
+         * it and is not yet, open the address that sets it in its place.
          *
          * @returns {void}
          */
         const start = () => {
+            if (prepare !== '' && !now) {
+                window.location.assign(prepare);
+                return;
+            }
             const shown = steps();
             if (shown.length === 0) {
                 return;
@@ -171,7 +208,9 @@
             button.addEventListener('click', start);
         }
 
-        if (list.hasAttribute('data-mh-tour-auto') && !taken(name, version)) {
+        if (now) {
+            start();
+        } else if (list.hasAttribute('data-mh-tour-auto') && !taken(name, version) && (prepare === '' || keepTaken(name, version))) {
             start();
         }
     };

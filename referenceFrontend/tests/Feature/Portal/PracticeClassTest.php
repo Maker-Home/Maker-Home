@@ -100,7 +100,9 @@ final class PracticeClassTest extends PortalTestCase
         foreach (['startClass', 'scanPanelButton', 'addWalkIn', 'submitBox', 'askToMove', 'askToCancel', 'rosterRowCheckIn', 'rosterRowMore'] as $control) {
             $this->assertStringContainsString('data-testid="'.$control.'"', $html, $control.' is drawn.');
         }
-        $page->assertDontSeeText('Walk-in Person')->assertDontSeeText('ID')->assertDontSeeText('Mark completed');
+        foreach (['Walk-in Person', 'ID', 'Mark completed'] as $absent) {
+            $this->assertStringNotContainsString($absent, strip_tags(self::withoutTour($html)), $absent.' is not drawn.');
+        }
         $this->assertStringContainsString('<button type="submit" form="scanForm" class="btn btn-primary w-100 mh-scan__button" data-testid="scanPanelButton">', $html);
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/scan" id="scanForm"', $html);
         foreach (['<video', 'data-mh-scan', 'id="scanNoCamera"', 'scan.js', 'camera.js', 'identityCheck'] as $absent) {
@@ -194,7 +196,8 @@ final class PracticeClassTest extends PortalTestCase
         $this->put(self::CARD.'/people/noWaiver/waiver', ['fromSheet' => '1'])->assertRedirect(self::CARD);
 
         $page = $this->get(self::CARD);
-        $page->assertSeeTextInOrder(['1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Person without a waiver'])->assertDontSeeText('Waiting on the waiver');
+        $page->assertSeeTextInOrder(['1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Person without a waiver']);
+        $this->assertStringNotContainsString('Waiting on the waiver', strip_tags(self::withoutTour((string) $page->getContent())));
         $this->assertStringContainsString('<time', $this->rowOf((string) $page->getContent(), 'Person without a waiver'));
         $this->assertStringNotContainsString('They signed it', (string) $this->get(self::CARD.'/people/sample')->getContent(), 'Only the waiting row stands for signing.');
     }
@@ -371,7 +374,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $person = self::CARD.'/people/sample';
         $sent = [
-            ['GET', self::CARD], ['PUT', self::CARD.'/start'], ['POST', self::CARD.'/scan'], ['GET', $person],
+            ['GET', self::CARD], ['GET', self::CARD.'/tour'], ['PUT', self::CARD.'/start'], ['POST', self::CARD.'/scan'], ['GET', $person],
             ['POST', $person.'/checkIn'], ['PATCH', $person.'/checkIn', ['late' => '1']], ['DELETE', $person.'/checkIn'], ['PUT', $person.'/noShow'], ['DELETE', $person.'/noShow'],
             ['PUT', $person.'/completion'], ['DELETE', $person.'/completion'], ['POST', self::CARD.'/people/noWaiver/checkIn'],
             ['POST', self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'code']], ['DELETE', self::CARD.'/signingCode'], ['GET', self::CARD.'/people/noWaiver'],
@@ -401,6 +404,16 @@ final class PracticeClassTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+    }
+
+    /**
+     * A card with its guided tour's hidden list of steps taken out, so what is drawn can be read alone.
+     *
+     * @param  string  $html  The card.
+     */
+    private static function withoutTour(string $html): string
+    {
+        return (string) preg_replace('#<ol class="mh-tour".*?</ol>#s', '', $html);
     }
 
     /**

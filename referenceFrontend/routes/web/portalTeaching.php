@@ -10,8 +10,8 @@
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
- * for each form the real card sends, the press that stands for a person signing the waiver, and Start over;
- * each changes the session alone, calls no operation, and comes back to the practice card.
+ * for each form the real card sends, the press that stands for a person signing the waiver, Start over, and
+ * Take the tour, which sets the class for its guided tour, a link; each changes the session alone, calls no operation, and comes back to the practice card.
  * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
  * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
  * course they teach; each lands on Teaching.
@@ -79,6 +79,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
         $practicePerson = ['person' => PracticeClass::PERSON_PATTERN];
         Route::get('/', ShowPracticeCard::class)->name('.card');
         Route::delete('/', [PracticePresses::class, 'startOver'])->name('.startOver');
+        Route::get('/tour', [PracticePresses::class, 'tour'])->name('.tour');
         Route::get('/people/{person}', [PracticeMarks::class, 'sheet'])->where($practicePerson)->name('.person');
         Route::post('/people/{person}/checkIn', [PracticeMarks::class, 'checkIn'])->where($practicePerson)->name('.checkIn');
         Route::patch('/people/{person}/checkIn', [PracticeMarks::class, 'changeCheckIn'])->where($practicePerson)->name('.checkIn.change');

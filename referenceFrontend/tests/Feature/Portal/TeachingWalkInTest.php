@@ -106,7 +106,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\.<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></span></p>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\.<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn" data-mh-tour-target="addWalkIn">Add a walk-in</button></span></p>#s', $html);
 
         $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
         $html = (string) $this->get(self::card())->assertOk()->getContent();

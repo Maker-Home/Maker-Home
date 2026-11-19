@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The presses of the practice class's card that are not a row's (docs/design.md POR-21, POR-12, EVT-9,
  * EVT-40, INS-2), each a form the real card sends, under `portal/teaching/practice`: Scan a code; Start
  * class; Add a walk-in, New code and Close; Close of the code to sign (AGR-6); Submit attendance and end class, after which the card is drawn
- * as submitted; and Start over.
+ * as submitted; Start over; and Take the tour, which sets the class for the guided tour (POR-21).
  * Each changes the practice class in the session and calls nothing; no code is read.
  */
 final readonly class PracticePresses
@@ -115,6 +115,21 @@ final readonly class PracticePresses
     {
         $this->practice->ensureOffered();
         $this->practice->startOver();
+
+        return $this->card();
+    }
+
+    /**
+     * Take the tour: the practice class in the state the guided tour needs, and back to the card, which
+     * starts the tour. It is a GET, since a real class's card leads here by a link (the offer and Take
+     * the tour in its head); like opening the card, it changes only the made-up class in the session.
+     *
+     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     */
+    public function tour(): RedirectResponse
+    {
+        $this->practice->ensureOffered();
+        $this->practice->prepareTour();
 
         return $this->card();
     }

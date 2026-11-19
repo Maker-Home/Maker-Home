@@ -19,8 +19,12 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 /** The line the browser keeps once the practice class was done (public/assets/portal/practice.js). */
 const KEPT = 'mhPracticeClass';
 
+/** What the browser keeps for the guided tour of the card, kept as taken so it does not start here. */
+const CARD_TOUR = { key: 'mhTour.teachingCard', version: '1' };
+
 /**
- * Sign an admin in and name them instructor of an open night, so Teaching is offered to them.
+ * Sign an admin in and name them instructor of an open night, so Teaching is offered to them. The
+ * card's guided tour is kept as taken, so it does not start by itself (tour.spec.js tests it).
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').APIRequestContext} request The fixture's request context.
@@ -28,6 +32,7 @@ const KEPT = 'mhPracticeClass';
 async function signInTeaching(page, request) {
     const night = await runFixture(request, 'adminEventsScreens', 'openNight');
     const nightPath = `/admin/events/${night.event.publicId}`;
+    await page.addInitScript(({ key, version }) => window.localStorage.setItem(key, version), CARD_TOUR);
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
     await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();

@@ -46,9 +46,17 @@
 
     The practice class (App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard, POR-21) is drawn
     by this view with made-up values and $practice given: at the top a one-line banner that says so
-    ($practice['banner']), with Start over at its end, a form to $practice['startOver']; the scan panel
-    shown, with no camera; and public/assets/portal/scan.js not loaded. $practice is not given for a real
-    class.
+    ($practice['banner']), with Take the tour (<x-tour.start>) and Start over at its end, a form to
+    $practice['startOver']; the scan panel shown, with no camera; public/assets/portal/scan.js not loaded;
+    and the guided tour of the card ($practice['tour'], App\Support\Portal\TeachingCardTour, <x-tour>),
+    to start by itself the first time, which first opens $practice['tourAddress'] to set the class for it
+    and starts at once on the card that comes back ($practice['tourNow']). Each control a step lights names
+    itself with `data-mh-tour-target`. $practice is not given for a real class.
+
+    A real class's card draws nothing of the tour but, at the top, the notice that offers it on the practice
+    class (<x-tour.offer>), shown once in a browser, and in the head the small link Take the tour
+    (<x-tour.again>), shown once the offer has ended; both lead to the practice class set for the tour, and
+    load public/assets/tour.js alone, never the library.
 --}}
 @use('App\Enums\CodePanelState')
 @use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
@@ -56,6 +64,7 @@
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\PortalShell')
+@use('App\Support\Portal\TeachingCardTour')
 @php
     $practice ??= null;
     $signing ??= null;
@@ -74,14 +83,23 @@
     @if ($practice !== null)
         <div class="alert alert-info mh-teach__banner" role="status" data-testid="practiceBanner">
             <p class="mb-0">{{ $practice['banner'] }}</p>
-            <form method="post" action="{{ $practice['startOver'] }}" data-testid="practiceStartOver">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-sm mh-btn--soft">Start over</button>
-            </form>
+            <div class="d-flex flex-wrap gap-2">
+                <x-tour.start class="btn-sm" />
+                <form method="post" action="{{ $practice['startOver'] }}" data-testid="practiceStartOver">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm mh-btn--soft">Start over</button>
+                </form>
+            </div>
         </div>
+    @else
+        <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
-    <x-page-header :title="$event->title" :back="$back" back-label="Teaching">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif</x-page-header>
+    <x-page-header :title="$event->title" :back="$back" back-label="Teaching">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
+        @if ($practice === null)
+            <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
+        @endif
+    </x-page-header>
     @include('admin.shared.done')
     @if ($early !== null)
         @include('admin.events.earlyCheckIn', ['early' => $early])
@@ -104,7 +122,7 @@
                         @endif
                     </div>
                 @elseif ($summary['here'] !== null && $summary['of'] !== null)
-                    <div class="mh-teach__summary" data-testid="classSummary">
+                    <div class="mh-teach__summary" data-testid="classSummary" data-mh-tour-target="classSummary">
                         <p class="mh-teach__here"><span class="mh-teach__count">{{ $summary['here'] }}</span> of {{ $summary['of'] }} here</p>
                         <p class="mh-teach__counts">
                             @if ($summary['guests'] !== null)
@@ -127,7 +145,7 @@
             @if ($time !== null && ($time['start'] !== null || $time['end'] !== null))
                 <div class="mh-teach__time" data-testid="teachingTime">
                     @if ($time['start'] !== null)
-                        <form method="post" action="{{ $time['start'] }}" data-testid="startClass">
+                        <form method="post" action="{{ $time['start'] }}" data-testid="startClass" data-mh-tour-target="startClass">
                             @csrf
                             @method('PUT')
                             <button type="submit" class="btn btn-primary w-100">Start class</button>
@@ -169,7 +187,7 @@
                     @endif
                     @if ($walkIn['panel'] !== null)
                         <x-code-panel :state="$walkIn['panel']['state']" :name="$walkIn['panel']['name']" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
-                                      close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM">
+                                      close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM" data-mh-tour-target="walkInCode">
                             @if ($walkIn['panel']['address'] !== null)
                                 <span data-mh-walk-in-code="{{ $walkIn['panel']['address'] }}"></span>
                                 <span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>
@@ -216,7 +234,7 @@
             </div>
 
             @if ($submit !== null)
-                <div class="mh-teach__submit" data-testid="submitAttendance">
+                <div class="mh-teach__submit" data-testid="submitAttendance" data-mh-tour-target="submitAttendance">
                     <x-permitted-action :when="$permitted" :label="$submit['label']" testid="submitBox">
                         <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
                                           :action="$submit['action']" testid="submitBox">
@@ -245,7 +263,7 @@
                         </div>
                     @endif
                     @if ($ask !== null)
-                        <div class="mh-teach__asks" data-testid="askForChange">
+                        <div class="mh-teach__asks" data-testid="askForChange" data-mh-tour-target="askForChange">
                             <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['move'] }}" data-mh-modal data-testid="askToMove">{{ $ask['moveWords'] }}</a>
                             <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['cancel'] }}" data-mh-modal data-testid="askToCancel">{{ $ask['cancelWords'] }}</a>
                         </div>
@@ -254,4 +272,7 @@
             @endif
         </div>
     </div>
+    @if ($practice !== null)
+        <x-tour :tour="$practice['tour']" auto :prepare="$practice['tourAddress']" :now="$practice['tourNow']" />
+    @endif
 </x-layouts.portal>

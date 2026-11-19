@@ -31,6 +31,8 @@
     the name to a screen reader, a link the modal opens; with script off it is a page of its own. Where
     the marks can no longer be changed (`editable` false, the record's state) the row draws the words,
     "Completed" on the right where it is set, and no button, no More and no form. `testid` names the row.
+    Show code to sign, Check in, Mark completed and More each name themselves for the guided tour of the
+    card (`data-mh-tour-target`, App\Support\Portal\TeachingCardTour), which lights the first on the page.
 
         <x-roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
         <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
@@ -117,7 +119,7 @@
                     @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
                     @endif
-                    <button type="submit" class="btn btn-primary">Show code to sign<span class="visually-hidden"> for {{ $name }}</span></button>
+                    <button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for {{ $name }}</span></button>
                 </form>
             </x-permitted-action>
         @elseif ($offersCheckIn)
@@ -127,7 +129,7 @@
                     @if ($key !== null && $key !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
                     @endif
-                    <button type="submit" class="btn btn-primary">Check in<span class="visually-hidden"> {{ $name }}</span></button>
+                    <button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> {{ $name }}</span></button>
                 </form>
             </x-permitted-action>
         @elseif ($opensForm)
@@ -145,7 +147,7 @@
                         <button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><x-icon name="circle-check" /> Completed<span class="visually-hidden">, for {{ $name }}. Press to undo</span></button>
                     @else
                         @method('PUT')
-                        <button type="submit" class="btn btn-outline-primary">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
+                        <button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
                     @endif
                 </form>
             </x-permitted-action>
@@ -155,7 +157,7 @@
             <span class="mh-roster__mark mh-roster__mark--in" data-testid="{{ $testid }}Time"><x-icon name="circle-check" /> <span class="visually-hidden">Checked in </span><time datetime="{{ $inAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $inAt->setTimezone($organizationTime->zone())->format('g:i') }}</time></span>
         @endif
         @if ($offersMore)
-            <a class="btn btn-ghost-secondary mh-roster__more" href="{{ $more }}" data-mh-modal data-testid="{{ $testid }}More"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for {{ $name }}</span></a>
+            <a class="btn btn-ghost-secondary mh-roster__more" href="{{ $more }}" data-mh-modal data-testid="{{ $testid }}More" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for {{ $name }}</span></a>
         @endif
     </div>
 </li>
