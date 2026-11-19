@@ -38,6 +38,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -132,9 +133,12 @@ use Psr\Clock\ClockInterface;
  *   grants, even with a key sent beside it: it reaches through `scopeSubject` alone. Whether a token came
  *   is read from the caller's scopes, which a token always carries, and never from whether it names a
  *   person.
- * - A key that calls alone holds what it was given ({@see KeyPermissions}), never a permission the
- *   catalogue marks for a person only (PRM-14). A key that comes beside a person's token calls for that
- *   person, who is asked about.
+ * - A key that calls alone holds what it was given ({@see KeyPermissions}) of the permissions a role can
+ *   give, money included: no permission is for a person only (PRM-14). A key given the global admin
+ *   permission holds every permission a role can give, as its maker does (PRM-3, PRM-12), but those of a
+ *   fixed shape's own: it never states a caller's address or passes on a sign-in, which only a frontend's
+ *   key does (SEC-54). A permission no role gives no key holds. A key that comes beside a person's token calls for that person, who is asked
+ *   about.
  * - Age, in this phase, takes away through the relationships alone: a guardian's reach and another
  *   adult's view of a household's account follow from recorded dates of birth (AGE-7, PRM-15). It gives
  *   and takes nothing at the level of the account (AGE-3, PRM-9). The age lines of tools, areas and
@@ -796,18 +800,28 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * Whether a key calling alone holds the permission: given to it, and not for a person only.
+     * Whether a key calling alone holds the permission: one a role can give, given to it and held now, or,
+     * for a key that holds the global admin permission, any of them but those of a fixed shape's own, as a
+     * person who holds it does (PRM-3).
+     * A permission no role gives, held only through a relationship or by being in good standing, no key
+     * holds, since no maker holds it for every record (PRM-12).
      *
      * @param  Caller  $caller  A caller with no token.
      * @param  Permission  $permission  The permission.
      */
     private function keyHolds(Caller $caller, Permission $permission): bool
     {
-        if ($caller->integrationKeyId === null || $permission->personOnly()) {
+        if ($caller->integrationKeyId === null || ! in_array($permission, LevelPermissions::givenByAnyRole(), true)) {
             return false;
         }
+        $held = $this->keys->heldBy($caller->integrationKeyId);
+        if (in_array($permission, $held, true)) {
+            return true;
+        }
 
-        return in_array($permission, $this->keys->heldBy($caller->integrationKeyId), true);
+        // Global admin gives a key no permission of a fixed shape: only a frontend's own key states the
+        // caller's address or passes on a sign-in (SEC-54, API-17), and a key of fixed shape is its shape alone.
+        return in_array(Permission::SystemGlobalAdmin, $held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
     }
 
     /**

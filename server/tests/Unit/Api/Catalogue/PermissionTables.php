@@ -13,7 +13,7 @@ final class PermissionTables
     /**
      * Every key of every table, each with its area.
      *
-     * @return array<string, array{area: string, level: string, relationships: list<string>, personOnly: bool, readsPersonalData: bool, heldInGoodStanding: bool, mayBeLimitedTo: list<string>}>
+     * @return array<string, array{area: string, level: string, relationships: list<string>, readsPersonalData: bool, heldInGoodStanding: bool, mayBeLimitedTo: list<string>}>
      */
     public static function all(): array
     {

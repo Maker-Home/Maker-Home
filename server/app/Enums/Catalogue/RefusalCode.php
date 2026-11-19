@@ -119,9 +119,6 @@ enum RefusalCode: string
     /** The maker cannot give a key a permission they do not hold (PRM-12). */
     case PermissionNotHeld = 'permissionNotHeld';
 
-    /** The permission is for a person only and no key may hold it (PRM-14). */
-    case PersonOnlyPermission = 'personOnlyPermission';
-
     /** This needs the permission to export personal data (PRM-12, INT-8). */
     case ExportPermissionNeeded = 'exportPermissionNeeded';
 
@@ -965,7 +962,6 @@ enum RefusalCode: string
             self::GuardianNotAdult,
             self::NotUnder18,
             self::PermissionNotHeld,
-            self::PersonOnlyPermission,
             self::ExportPermissionNeeded,
             self::EndDateNeeded,
             self::InterfaceVersionMismatch,

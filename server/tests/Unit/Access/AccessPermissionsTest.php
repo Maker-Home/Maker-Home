@@ -38,7 +38,6 @@ final class AccessPermissionsTest extends TestCase
             $row = AccessPermissions::ROWS[$key];
             $this->assertSame($row['level'], $permission->level()->value ?? 'apart', $key);
             $this->assertSame($row['relationships'], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships()), "{$key}: only the relationships its row names give it.");
-            $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
             $this->assertSame($row['heldInGoodStanding'], $permission->heldInGoodStanding(), "{$key}: good standing gives it only where its row says so, seeing tools alone.");
             $this->assertSame($row['mayBeLimitedTo'], array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), "{$key}: a holding of it is limited as its row says.");
@@ -48,7 +47,6 @@ final class AccessPermissionsTest extends TestCase
     public function test_the_check_is_at_manage_for_a_key_and_reads_no_personal_data(): void
     {
         $this->assertSame(Level::Manage, Permission::AccessCheckStart->level());
-        $this->assertFalse(Permission::AccessCheckStart->personOnly(), 'A reader\'s key holds it.');
         $this->assertFalse(Permission::AccessCheckStart->readsPersonalData(), 'So a key that holds it needs no end and no export permission.');
     }
 
@@ -56,9 +54,7 @@ final class AccessPermissionsTest extends TestCase
     {
         $this->assertSame(Level::View, Permission::AccessPrintedCodeView->level());
         $this->assertTrue(Permission::AccessPrintedCodeView->readsPersonalData());
-        $this->assertFalse(Permission::AccessPrintedCodeView->personOnly());
         $this->assertSame(Level::Manage, Permission::AccessPrintedCodeManage->level());
-        $this->assertTrue(Permission::AccessPrintedCodeManage->personOnly(), 'Making a way in is not for a key (PRM-14).');
         $this->assertFalse(Permission::AccessPrintedCodeManage->readsPersonalData());
     }
 
@@ -66,7 +62,6 @@ final class AccessPermissionsTest extends TestCase
     {
         $this->assertSame(Level::View, Permission::AccessRecordView->level());
         $this->assertTrue(Permission::AccessRecordView->readsPersonalData(), 'Who went in when is personal data (SEC-8).');
-        $this->assertFalse(Permission::AccessRecordView->personOnly());
     }
 
     public function test_the_system_admins_starting_role_gives_all_four(): void
@@ -87,15 +82,15 @@ final class AccessPermissionsTest extends TestCase
 
     public function test_assigning_and_unassigning_a_card_stand_apart_for_a_person_only_and_a_person_sees_and_unassigns_their_own(): void
     {
-        $this->assertSame([null, [], true], [Permission::AccessAccessCardAssign->level(), Permission::AccessAccessCardAssign->relationships(), Permission::AccessAccessCardAssign->personOnly()]);
-        $this->assertSame([null, [Relationship::Own], true], [Permission::AccessAccessCardUnassign->level(), Permission::AccessAccessCardUnassign->relationships(), Permission::AccessAccessCardUnassign->personOnly()]);
-        $this->assertSame([Level::View, [Relationship::Own], true, false], [Permission::AccessAccessCardView->level(), Permission::AccessAccessCardView->relationships(), Permission::AccessAccessCardView->readsPersonalData(), Permission::AccessAccessCardView->personOnly()]);
+        $this->assertSame([null, []], [Permission::AccessAccessCardAssign->level(), Permission::AccessAccessCardAssign->relationships()]);
+        $this->assertSame([null, [Relationship::Own]], [Permission::AccessAccessCardUnassign->level(), Permission::AccessAccessCardUnassign->relationships()]);
+        $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessAccessCardView->level(), Permission::AccessAccessCardView->relationships(), Permission::AccessAccessCardView->readsPersonalData()]);
     }
 
     public function test_enrolling_a_phone_is_ones_own_alone_and_listing_and_revoking_are_also_a_roles(): void
     {
-        $this->assertSame([Level::None, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentEnroll->level(), Permission::AccessBadgeEnrollmentEnroll->relationships(), Permission::AccessBadgeEnrollmentEnroll->personOnly()]);
+        $this->assertSame([Level::None, [Relationship::Own]], [Permission::AccessBadgeEnrollmentEnroll->level(), Permission::AccessBadgeEnrollmentEnroll->relationships()]);
         $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentView->level(), Permission::AccessBadgeEnrollmentView->relationships(), Permission::AccessBadgeEnrollmentView->readsPersonalData()]);
-        $this->assertSame([null, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships(), Permission::AccessBadgeEnrollmentRevoke->personOnly()]);
+        $this->assertSame([null, [Relationship::Own]], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships()]);
     }
 }

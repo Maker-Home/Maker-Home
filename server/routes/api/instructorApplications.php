@@ -26,6 +26,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +57,7 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
 // It is decided by a person, who also manages courses and holds what granting the course's certification
 // itself asks, after a recent reauthentication, as adding an instructor asks.
 Route::post('/instructorApplications/{instructorApplicationId}/acceptance', [AcceptInstructorApplication::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsInstructorApplicationDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -67,6 +69,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/acceptance', [Acc
 // An admin who decides applications declines one with a reason; one of a person the caller may not reach
 // is answered not found. It is decided by a person.
 Route::post('/instructorApplications/{instructorApplicationId}/decline', [DeclineInstructorApplication::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsInstructorApplicationDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

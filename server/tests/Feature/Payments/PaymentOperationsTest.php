@@ -74,20 +74,6 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertFalse($charge->payer_present, 'An order made for the payer is not dropped as one the payer walked away from.');
     }
 
-    public function test_charging_a_saved_method_is_for_a_person_and_never_a_key(): void
-    {
-        $this->assertTrue(Permission::MoneyInvoicePay->personOnly());
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyInvoicePay, Permission::MoneyTaxTableView]);
-        $body = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
-        $this->assertNotSame(201, $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'permissions' => [Permission::MoneyInvoicePay->value]], $admin)->getStatusCode(), 'No key is given the permission.');
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'permissions' => [Permission::MoneyTaxTableView->value]], $admin)->assertStatus(201)->json('key');
-        $invoice = $this->ledgerRows->invoice(amounts: [500]);
-
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, ['MH-Integration-Key' => (string) $key])->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
-        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $invoice->payer_person_id)->count());
-    }
-
     public function test_another_person_s_invoice_charge_and_methods_are_not_found_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->fakePlugin();

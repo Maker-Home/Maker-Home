@@ -107,6 +107,6 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
      */
     private function catalogue(): array
     {
-        return [...A::catalogue(), A::permission('system.globalAdmin', 'system', 'apart', 'Give and change roles.', personOnly: true)];
+        return [...A::catalogue(), A::permission('system.globalAdmin', 'system', 'apart', 'Give and change roles.')];
     }
 }

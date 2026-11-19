@@ -17,6 +17,7 @@ use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
+use Tests\Support\Api\KeyCensus;
 use Tests\Support\Api\RouteWalk;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleRecordInclude;
@@ -251,6 +252,68 @@ final class RouteWalkTest extends TestCase
         foreach (TokenScope::cases() as $scope) {
             $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord(), $scope->value);
         }
+    }
+
+    public function test_the_committed_contract_lists_a_key_alone_on_every_operation_open_to_it_and_marks_no_permission_against_keys(): void
+    {
+        $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame([], RouteWalk::keyFindings($contract));
+    }
+
+    public function test_the_walk_fails_an_operation_that_lists_no_key_alone_and_a_permission_marked_against_keys(): void
+    {
+        $person = ['personToken' => []];
+        $beside = ['personToken' => [], 'integrationKey' => []];
+        $alone = ['integrationKey' => []];
+        $contract = [
+            'paths' => [
+                '/api/v1/sketches' => [
+                    'get' => ['operationId' => 'listSketches', 'security' => [$person, $beside]],
+                    'post' => ['operationId' => 'createSketch', 'security' => [$person, $beside, $alone]],
+                ],
+                '/api/v1/sketchSignIns' => ['post' => ['operationId' => 'signInToSketch', 'x-firstParty' => true, 'security' => [$beside]]],
+                '/api/v1/sketchKeys' => ['post' => ['operationId' => 'makeSketchKey', 'x-credentialChange' => 'tokenOrKey', 'security' => [$person, $beside]]],
+                '/api/v1/sketchTypes' => ['get' => ['operationId' => 'listSketchTypes', 'security' => [[], $alone]]],
+            ],
+            'x-catalogues' => ['permissions' => [
+                'sketch.view' => ['area' => 'system', 'level' => 'view', 'readsPersonalData' => true],
+                'sketch.manage' => ['area' => 'system', 'level' => 'manage', 'keyRefused' => true],
+            ]],
+        ];
+
+        $this->assertSame([
+            'listSketches: asks a permission and is neither first-party nor closed to delegated credentials, and its security does not list a key alone',
+            'the permission sketch.manage carries the mark keyRefused, which is no mark the catalogue may carry: no mark keeps a permission from a key',
+        ], RouteWalk::keyFindings($contract));
+    }
+
+    public function test_every_operation_that_does_not_yet_serve_a_key_alone_is_a_row_of_the_census_and_every_row_holds(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $this->assertSame([], $walk->keyCensusFindings($walk->load(base_path('routes/api'))));
+    }
+
+    public function test_the_census_fails_a_step_without_a_row_a_row_without_its_step_a_fact_a_role_gives_a_missing_file_and_a_row_added(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $routes = $walk->load(base_path('routes/api'));
+        $rows = array_values(array_filter(KeyCensus::ROWS, static fn (array $row): bool => $row[0] !== 'orderRefund'));
+        $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
+        $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
+        $rows[] = ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'fact'];
+        $rows[] = ['scheduleClass', 'app/Http/Controllers/Api/Events/NoSuchFile.php', 'fact'];
+
+        $findings = $walk->keyCensusFindings($routes, $rows);
+
+        $this->assertContains('orderRefund: declares NoKeyYet and is not in the census, which only shrinks', $findings);
+        $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
+        $this->assertContains('giveRole: its census row is a fact, and a role gives system.globalAdmin, so a key may hold it', $findings);
+        $this->assertContains('giveRole: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
+        $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
+        $this->assertContains('the census holds 58 rows of D, more than the 57 it may: a row is never added', $findings);
+        $this->assertContains('the census holds 19 rows of fact, more than the 17 it may: a row is never added', $findings);
     }
 
     public function test_the_walk_fails_an_operation_given_the_person_its_path_names_that_does_not_name_them(): void

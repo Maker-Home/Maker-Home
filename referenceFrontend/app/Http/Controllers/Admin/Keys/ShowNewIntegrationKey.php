@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/keys/new`: the form that makes an integration key (docs/design.md API-22, PRM-12): its
- * name, the permissions it is given from the catalogue, every one but those for a person only, its end
+ * name, the permissions it is given from the catalogue, any of them, its end
  * and how often it is expected to call. Which of them the maker may give is the API's to say.
  *
  * The mark of a first-party frontend, `system.signIn.pass` (API-13), is not among the other permissions:

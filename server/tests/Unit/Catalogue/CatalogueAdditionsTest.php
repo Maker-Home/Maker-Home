@@ -108,7 +108,6 @@ final class CatalogueAdditionsTest extends TestCase
 
         $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $holders, 'The system admin has all permissions.');
         $this->assertNotContains('Employee', $holders, 'The employee role changes a membership and orders no charge on a member\'s method.');
-        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'An integration key is never given it.');
     }
 
     public function test_holding_the_work_of_a_recovery_case_does_not_let_a_key_charge_a_saved_method(): void
@@ -122,8 +121,6 @@ final class CatalogueAdditionsTest extends TestCase
         }
 
         $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $workers, 'The system admin has all permissions.');
-        $this->assertFalse(Permission::MoneyRecoveryWork->personOnly(), 'A key may note a case and extend its grace.');
-        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'The retry asks the permission that charges, which no key may hold.');
     }
 
     public function test_running_a_report_and_the_accounting_export_read_personal_data_and_a_refund_is_for_a_person_at_manage(): void
@@ -131,7 +128,6 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertTrue(Permission::ReportsReportRun->readsPersonalData());
         $this->assertTrue(Permission::MoneyAccountingExport->readsPersonalData());
         $this->assertSame(Level::Manage, Permission::MoneyPaymentRefund->level());
-        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly());
         $this->assertSame(Level::Edit, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at edit; refunding it is asked under the refund.');
     }
 
@@ -146,7 +142,6 @@ final class CatalogueAdditionsTest extends TestCase
             $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
             $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
             if ($permission->heldInGoodStanding() && $permission->readsPersonalData()) {
-                $this->assertTrue($permission->personOnly(), "{$permission->value} reads people's data and cannot be harvested by a key.");
             }
         }
         $this->assertTrue($permissions[Permission::MembersDirectorySearch->value]['heldInGoodStanding'] ?? false);

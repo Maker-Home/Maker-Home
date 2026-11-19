@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\IntegrationKeys;
+
+use App\Enums\Catalogue\Permission;
+use App\Support\Api\OperationDeclarations;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Api\KeyCensus;
+
+/**
+ * Every operation of the census that does not yet serve a key alone (docs/design.md PRM-14, API-22; see
+ * {@see KeyCensus}) answers a key alone that holds its permission `noCredential`, in the words a person reads,
+ * and never a failure, before its path's records or its input are read, and writes nothing. The operations are
+ * read from the census's table, so a row taken out is a call no longer made here.
+ */
+final class NoKeyYetTest extends IntegrationKeysTestCase
+{
+    public function test_a_key_alone_holding_each_operations_permission_is_answered_no_credential_and_nothing_is_written(): void
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $routes = [];
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            $operationId = $operations->isOperation($route) ? $operations->operationId($route) : null;
+            if ($operationId !== null && in_array($operationId, KeyCensus::notYetServed(), true)) {
+                $routes[$operationId] = $route;
+            }
+        }
+        $this->assertSame(KeyCensus::notYetServed(), array_values(array_filter(KeyCensus::notYetServed(), static fn (string $operationId): bool => isset($routes[$operationId]))), 'Every row names an operation the server serves.');
+        $permissions = array_values(array_unique(array_map(static fn (Route $route): string => (string) $operations->read($route)->permission?->value, $routes)));
+        $maker = $this->admin(apart: [Permission::SystemGlobalAdmin]);
+        $key = $this->withKey($this->makeKey($maker['headers'], $permissions, ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')])['key']);
+        $written = DB::table('audit_entries')->count();
+
+        foreach ($routes as $operationId => $route) {
+            $path = '/'.preg_replace_callback('/\{(\w+)\}/', fn (array $parameter): string => str_ends_with($parameter[1], 'Id') ? $this->ids->next()->value : 'sample', $route->uri());
+            $method = $route->methods()[0];
+            // Each call a minute on, so no limit counted over the calls answers before the step does.
+            $this->travel(1)->minutes();
+
+            $answer = $this->callOperation($method, $path, in_array($method, ['GET', 'DELETE'], true) ? null : [], $key);
+
+            $this->assertSame([401, 'noCredential', 'A key can\'t do this yet. Sign in as a person to do it.'], [$answer->status(), $answer->json('error.code'), $answer->json('error.message')], $operationId);
+        }
+        $this->assertSame($written, DB::table('audit_entries')->count(), 'Nothing is written.');
+    }
+}

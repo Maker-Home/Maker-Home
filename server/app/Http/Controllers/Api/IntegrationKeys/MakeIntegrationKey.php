@@ -17,13 +17,13 @@ use App\Support\Refusal;
  * each time. The answer carries the key, this once and never again; making it announces
  * `integrationKey.created`, which says whether it reads personal data, so the board can be told.
  *
- * What the maker may give it ({@see KeyGrantRules}): never a permission for a person only, never one the
- * maker does not hold, and a key that reads personal data only from a holder of the permission
+ * What the maker may give it ({@see KeyGrantRules}): never a permission the maker does not hold by a
+ * role, and a key that reads personal data only from a holder of the permission
  * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone or
  * with the mark of a first-party frontend, `system.signIn.pass` (API-13); a key with the mark names the
  * registered client it serves in `clientId`, which no other key names, and giving the mark to a
  * frontend is making it a new key and revoking the old, since a key's permissions and its client never
- * change. Making a key is for a person only, so the permission function refuses it to a key alone.
+ * change. Making a key is closed to a personal token and a key alone (PRM-14).
  */
 final readonly class MakeIntegrationKey
 {
@@ -42,18 +42,18 @@ final readonly class MakeIntegrationKey
      * Make it.
      *
      * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation and client.
-     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `personOnlyPermission`,
-     *                                    `permissionNotHeld`, `exportPermissionNeeded`, `endDateNeeded` or
-     *                                    `unknownReference` (a client that is not registered).
+     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`,
+     *                                    `exportPermissionNeeded`, `endDateNeeded` or `unknownReference`
+     *                                    (a client that is not registered).
      *
-     * @throws \LogicException When the permission function let a caller with no person through, which a
-     *                         permission for a person only never does.
+     * @throws \LogicException When a caller with no person came through, which the closure on making a
+     *                         token or a key never lets through (PRM-14).
      */
     public function __invoke(MakeIntegrationKeyRequest $request): MadeIntegrationKey|Refusal
     {
         $maker = Caller::of($request);
         if ($maker->personId === null) {
-            throw new \LogicException('system.integrationKey.manage is for a person only: the permission step refuses it to a key alone.');
+            throw new \LogicException('Making a key is closed to a key alone: the closure refuses it before this runs.');
         }
         $permissions = $request->permissions();
         $expiresAt = $request->expiresAt();

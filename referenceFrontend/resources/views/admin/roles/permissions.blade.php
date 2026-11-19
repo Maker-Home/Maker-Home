@@ -30,9 +30,6 @@
                                 @else
                                     {{ ucfirst($level) }}
                                 @endif
-                                @if ($permission->personOnly)
-                                    <span class="badge bg-secondary-lt">People only</span>
-                                @endif
                                 @if ($permission->readsPersonalData)
                                     <span class="badge bg-warning-lt">Can see personal data</span>
                                 @endif

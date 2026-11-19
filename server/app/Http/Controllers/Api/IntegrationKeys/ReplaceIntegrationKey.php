@@ -44,21 +44,20 @@ final readonly class ReplaceIntegrationKey
      * Replace it.
      *
      * @param  Request  $request  The call, which carries the caller: a person, since replacing a key is
-     *                            for a person only.
+     *                            closed to a personal token and a key alone (PRM-14).
      * @param  IntegrationKey  $integrationKeyId  The key the path named.
      * @return MadeIntegrationKey|Refusal A refusal with code `notFound` for a revoked or ended key, or
-     *                                    `personOnlyPermission`, `permissionNotHeld`,
-     *                                    `exportPermissionNeeded` or `endDateNeeded` when the replacer
-     *                                    could not have made it.
+     *                                    `permissionNotHeld`, `exportPermissionNeeded` or
+     *                                    `endDateNeeded` when the replacer could not have made it.
      *
-     * @throws \LogicException When the permission function let a caller with no person through, which a
-     *                         permission for a person only never does.
+     * @throws \LogicException When a caller with no person came through, which the closure on making a
+     *                         token or a key never lets through (PRM-14).
      */
     public function __invoke(Request $request, IntegrationKey $integrationKeyId): MadeIntegrationKey|Refusal
     {
         $replacer = Caller::of($request);
         if ($replacer->personId === null) {
-            throw new \LogicException('system.integrationKey.manage is for a person only: the permission step refuses it to a key alone.');
+            throw new \LogicException('Replacing a key is closed to a key alone: the closure refuses it before this runs.');
         }
         if ($this->keys->standingOf($integrationKeyId)->state !== IntegrationKeyState::Working) {
             return StandardRefusals::notFound();

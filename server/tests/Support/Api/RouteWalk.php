@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\TakesInclude;
 use App\Http\Resources\Lists\ListNeighbors;
@@ -22,6 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
+use App\Support\Permissions\LevelPermissions;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -181,6 +183,126 @@ final readonly class RouteWalk
             }
             if ($declared->permission === Permission::MembersSignInOwn && $declared->method !== 'GET') {
                 $findings[] = "{$declared->operationId}: acts on the caller's own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What is wrong with the census of the operations that do not yet serve a key alone ({@see KeyCensus},
+     * docs/design.md PRM-14): an operation that declares {@see NoKeyYet} with no row of `C2` or `D`; a row of
+     * `C2` or `D` whose operation does not declare it, or is not served at all; a fact whose operation declares
+     * it, or whose permission a role gives; a row whose file is not there; and more rows of a type than its
+     * limit, so that the table only shrinks.
+     *
+     * @param  list<Route>  $routes  The routes.
+     * @param  list<array{string, string, string}>  $rows  The census.
+     * @param  array<string, int>  $limits  The most rows of each type.
+     * @return list<string>
+     */
+    public function keyCensusFindings(array $routes, array $rows = KeyCensus::ROWS, array $limits = KeyCensus::LIMITS): array
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $declaring = [];
+        $permissions = [];
+        foreach ($routes as $route) {
+            $operationId = $operations->operationId($route);
+            if ($operationId === null) {
+                continue;
+            }
+            try {
+                $permissions[$operationId] = $operations->read($route)->permission;
+            } catch (\LogicException) {
+                continue;
+            }
+            if (in_array(NoKeyYet::class, array_filter($route->middleware(), 'is_string'), true)) {
+                $declaring[$operationId] = true;
+            }
+        }
+        $findings = [];
+        $counted = [];
+        $rowed = [];
+        foreach ($rows as [$operationId, $file, $type]) {
+            $counted[$type] = ($counted[$type] ?? 0) + 1;
+            if (! is_file(base_path($file))) {
+                $findings[] = "the census row of {$operationId} names {$file}, which is not there";
+            }
+            if (! array_key_exists($operationId, $permissions)) {
+                $findings[] = "the census row of {$operationId} names no operation the server serves";
+
+                continue;
+            }
+            if ($type === 'fact') {
+                $permission = $permissions[$operationId];
+                if ($permission !== null && in_array($permission, LevelPermissions::givenByAnyRole(), true)) {
+                    $findings[] = "{$operationId}: its census row is a fact, and a role gives {$permission->value}, so a key may hold it";
+                }
+                if (isset($declaring[$operationId])) {
+                    $findings[] = "{$operationId}: its census row is a fact, and it declares NoKeyYet, which no key reaches";
+                }
+
+                continue;
+            }
+            $rowed[$operationId] = true;
+            if (! isset($declaring[$operationId])) {
+                $findings[] = "{$operationId}: no longer declares NoKeyYet, so its census row goes";
+            }
+        }
+        foreach (array_keys($declaring) as $operationId) {
+            if (! isset($rowed[$operationId])) {
+                $findings[] = "{$operationId}: declares NoKeyYet and is not in the census, which only shrinks";
+            }
+        }
+        foreach ($counted as $type => $count) {
+            if ($count > ($limits[$type] ?? 0)) {
+                $findings[] = "the census holds {$count} rows of {$type}, more than the {$limits[$type]} it may: a row is never added";
+            }
+        }
+
+        return $findings;
+    }
+
+    /** The marks a row of the permission catalogue may carry beside its area, level and meaning. No mark keeps a permission from a key (PRM-14). */
+    public const array PERMISSION_MARKS = ['relationships', 'readsPersonalData', 'heldInGoodStanding', 'mayBeLimitedTo'];
+
+    /**
+     * What a committed contract says that keeps a key from what its permissions allow (docs/design.md
+     * PRM-14, API-10, API-22): an operation that asks a permission, is neither first-party nor closed to
+     * delegated credentials, and does not list a key alone in its security; and a row of the permission
+     * catalogue that carries a mark beside its area, level and meaning that is not one of {@see PERMISSION_MARKS},
+     * such as a mark that a permission is for a person only. A mark added to the catalogue is added to
+     * that list, and is a review point.
+     *
+     * @param  array<string, mixed>  $contract  The contract, decoded.
+     * @return list<string>
+     */
+    public static function keyFindings(array $contract): array
+    {
+        $findings = [];
+        /** @var array<string, array<string, mixed>> $paths */
+        $paths = $contract['paths'] ?? [];
+        foreach ($paths as $path => $operations) {
+            foreach ($operations as $operation) {
+                if (! is_array($operation) || ! isset($operation['operationId'])) {
+                    continue;
+                }
+                /** @var list<mixed> $security */
+                $security = $operation['security'] ?? [];
+                $public = in_array([], $security, true);
+                if ($public || isset($operation['x-firstParty']) || isset($operation['x-credentialChange'])) {
+                    continue;
+                }
+                if (! in_array(['integrationKey' => []], $security, true)) {
+                    $findings[] = "{$operation['operationId']}: asks a permission and is neither first-party nor closed to delegated credentials, and its security does not list a key alone";
+                }
+            }
+        }
+        /** @var array<string, array<string, mixed>> $permissions */
+        $permissions = $contract['x-catalogues']['permissions'] ?? [];
+        foreach ($permissions as $key => $entry) {
+            foreach (array_diff(array_keys($entry), ['area', 'level', 'meaning', ...self::PERMISSION_MARKS]) as $mark) {
+                $findings[] = "the permission {$key} carries the mark {$mark}, which is no mark the catalogue may carry: no mark keeps a permission from a key";
             }
         }
 
@@ -422,13 +544,14 @@ final readonly class RouteWalk
 
     /**
      * Whether a permission is held for a record by the relationship own alone: no level of a role
-     * includes it, no key may hold it, and no relationship but own gives it.
+     * includes it, so no maker holds it for every record and no key is given it (PRM-12), and no
+     * relationship but own gives it.
      *
      * @param  Permission  $permission  The permission.
      */
     private static function ownAlone(Permission $permission): bool
     {
-        return $permission->level() === Level::None && $permission->personOnly() && $permission->relationships() === [Relationship::Own];
+        return $permission->level() === Level::None && $permission->relationships() === [Relationship::Own];
     }
 
     /**

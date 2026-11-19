@@ -30,6 +30,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,7 @@ Route::get('/roles', [ListRoles::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -65,6 +67,7 @@ Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -72,6 +75,7 @@ Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions),
 ]);
 Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -85,6 +89,7 @@ Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -93,6 +98,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     AnswerStatus::using(201),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -100,6 +106,7 @@ Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::cl
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::LimitNotAllowed, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

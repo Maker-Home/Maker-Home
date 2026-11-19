@@ -9,9 +9,9 @@ use App\Support\PublicId;
 
 /**
  * The permissions an integration key was given from the catalogue (docs/design.md PRM-12, API-22): the
- * key's own facts, which the permission function reads when a key calls alone. It decides nothing: a
- * permission for a person only is refused to a key alone by the permission function, whatever this
- * says (PRM-14).
+ * key's own facts, which the permission function reads when a key calls alone. It decides nothing: the
+ * permission function says what they allow, a key given the global admin permission holding every
+ * permission a role can give (PRM-3).
  */
 interface KeyPermissions
 {

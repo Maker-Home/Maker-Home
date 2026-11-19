@@ -134,13 +134,13 @@ final class ContractAnswers
      *
      * @return array<string, mixed>
      */
-    public static function permission(string $key, string $area, string $level, string $meaning, bool $personOnly = false, bool $readsPersonalData = false): array
+    public static function permission(string $key, string $area, string $level, string $meaning, bool $readsPersonalData = false): array
     {
-        return ['key' => $key, 'area' => $area, 'level' => $level, 'relationships' => [], 'relationshipsUnder18' => [], 'personOnly' => $personOnly, 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
+        return ['key' => $key, 'area' => $area, 'level' => $level, 'relationships' => [], 'relationshipsUnder18' => [], 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
     }
 
     /**
-     * A short catalogue: two permissions at levels, one that stands apart, and one for a person only.
+     * A short catalogue: two permissions at levels, one that stands apart, and one a role holder signs in by.
      *
      * @return list<array<string, mixed>>
      */
@@ -150,7 +150,7 @@ final class ContractAnswers
             self::permission('system.role.view', 'system', 'view', 'See the roles.'),
             self::permission('members.person.list', 'members', 'view', 'List people.', readsPersonalData: true),
             self::permission('members.secondFactor.reset', 'members', 'apart', 'Reset another person\'s second factor.'),
-            self::permission('members.signIn.own', 'members', 'view', 'Manage one\'s own sign-in.', personOnly: true),
+            self::permission('members.signIn.own', 'members', 'view', 'Manage one\'s own sign-in.'),
         ];
     }
 

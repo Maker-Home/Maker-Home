@@ -100,7 +100,7 @@ final readonly class IntegrationKey
             $key->type(),
             $standing->held,
             $standing->outlivesMaker,
-            array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [],
+            KeyStanding::readsPersonalData($key->givenPermissions()),
             $unusualUses,
             IntegrationKeyType::marked($key->givenPermissions()),
             $key->client_id === null ? null : self::clientIdOf($key->client_id),

@@ -285,7 +285,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->callOperation('GET', $this->activityOf($person).'?cursor='.urlencode($other), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
-    public function test_a_key_given_the_list_and_a_types_permission_reads_it_and_is_never_shown_a_type_that_asks_a_reauthentication(): void
+    public function test_a_key_given_the_list_and_a_types_permission_reads_it_standing_for_the_reauthentication_a_type_asks(): void
     {
         $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::AccessRecordView]);
         $person = $this->people->person();
@@ -296,8 +296,8 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message'])->assertJsonPath('waitingOnReauthentication', ['scan']);
-        $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message'])->assertJsonPath('waitingOnReauthentication', []);
+        $this->assertCount(2, (array) $response->json('items'));
     }
 
     /**

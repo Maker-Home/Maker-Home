@@ -64,13 +64,13 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * The permissions a key may be given: every one that is not for a person only (PRM-14).
+     * The permissions a key may be given: every one, since no permission is for a person only (PRM-14).
      *
      * @param  list<Permission>  $permissions  The catalogue.
      * @return list<Permission>
      */
     public static function forKeys(array $permissions): array
     {
-        return array_values(array_filter($permissions, static fn (Permission $permission): bool => ! $permission->personOnly));
+        return $permissions;
     }
 }

@@ -80,14 +80,11 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
     public function test_deciding_is_for_a_person_so_a_key_decides_nothing_and_reads_with_the_view_permission(): void
     {
         [, $block] = $this->waitingBlock();
-        $this->assertTrue(Permission::EventsRegistrationBlockDecide->personOnly(), 'No key may hold it.');
-        $this->assertFalse(Permission::EventsRegistrationBlockView->personOnly(), 'A key may read.');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forOperation($key, Permission::EventsRegistrationBlockDecide));
 
         [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsRegistrationBlockView, Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
         $refused = $this->callOperation('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockDecide->value]), $maker);
-        $this->assertSame([422, 'personOnlyPermission'], [$refused->status(), $refused->json('error.code')], 'A key is never given deciding.');
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value]), $maker);
         $text = (string) $made->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];

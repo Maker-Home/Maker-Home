@@ -6,11 +6,12 @@ namespace Tests\Support\Api;
 
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 
 /**
  * The reauthentication records for tests: a reauthentication counts once the test has given it, and every question asked
- * is kept.
+ * is kept. A key that calls alone stands for one whatever the test scripted, as the real records answer.
  */
 final class ScriptedReauthentications implements ReauthenticationVerifier
 {
@@ -36,7 +37,7 @@ final class ScriptedReauthentications implements ReauthenticationVerifier
     {
         $this->asked[] = [$asked, $operationId, $recordIds];
 
-        return $this->given;
+        return $this->given || ($caller->credential === CredentialType::IntegrationKey && $caller->scopes === []);
     }
 
     /**

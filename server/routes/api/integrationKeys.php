@@ -43,7 +43,7 @@ Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middle
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
-    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
     AnswerStatus::using(201),
 ]);
 Route::get('/integrationKeys/current', [ReadCurrentIntegrationKey::class, '__invoke'])->middleware([
@@ -77,6 +77,6 @@ Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrat
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
-    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),
 ]);

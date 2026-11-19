@@ -32,7 +32,6 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
 
         $this->assertSame('malformed', $this->code($rules->typeOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView], $soon)));
-        $this->assertSame('personOnlyPermission', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonList, Permission::SystemGlobalAdmin], $soon)));
         $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonList], $soon)));
         $this->assertSame('exportPermissionNeeded', $this->code($rules->typeOf($as($reader), [Permission::MembersPersonList], $soon)));
         $this->assertSame('endDateNeeded', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonList], null)));
@@ -53,7 +52,6 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView], null)), 'Viewing the system does not give making keys.');
         $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
         $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonList], now()->addDay()->toDateTimeImmutable())));
-        $this->assertSame('personOnlyPermission', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::SystemGlobalAdmin], null)));
     }
 
     public function test_the_verifier_answers_a_live_key_and_nothing_for_any_other_text(): void

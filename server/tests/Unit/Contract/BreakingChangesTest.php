@@ -266,7 +266,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['removed  components  components.schemas.noteType  released "noteType"  generated (none)']],
             'a permission asking more of whoever holds it' => [static function (array $contract): array {
-                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'personOnly' => true, 'readsPersonalData' => true];
+                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'readsPersonalData' => true];
                 $contract['x-catalogues']['permissions']['members.person.create']['level'] = 'apart';
                 $contract['x-catalogues']['permissions']['members.person.list']['level'] = 'sometimes';
                 unset($contract['x-catalogues']['permissions']['members.person.list']['heldInGoodStanding']);
@@ -277,7 +277,6 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.area  released "members"  generated "money"',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.level  released "view"  generated "manage"',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.relationships  released ["own","payer"]  generated ["own"]',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.personOnly  released false  generated true',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.readsPersonalData  released false  generated true',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.create.level  released "manage"  generated "apart"',
                 'typeChanged  x-catalogues  x-catalogues.permissions.members.person.list.level  released "view"  generated "sometimes"',
@@ -559,7 +558,7 @@ final class BreakingChangesTest extends TestCase
         $grown['components']['schemas']['noteCount'] = ['type' => 'integer'];
         $grown['x-catalogues']['permissions']['members.person.view']['level'] = 'none';
         $grown['x-catalogues']['permissions']['members.person.view']['relationships'][] = 'guardian';
-        $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members', 'level' => 'view', 'personOnly' => true];
+        $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members', 'level' => 'view'];
         $grown['x-catalogues']['permissions']['system.globalAdmin']['level'] = 'manage';
         $grown['x-catalogues']['permissions']['members.person.create']['heldInGoodStanding'] = true;
         $grown['x-catalogues']['permissions']['members.person.list']['mayBeLimitedTo'] = [];

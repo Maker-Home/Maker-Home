@@ -10,10 +10,8 @@ use App\Contracts\People\PlanChildren;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\SignInPages\SendSetUpLink;
-use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
@@ -366,27 +364,6 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callOperation('DELETE', $this->peoplePath($other).'/'.$minor, null, $asPayer)->assertStatus(404);
         $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$this->people->person()->public_id, null, $asPayer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame(3, DB::table('household_members')->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'Nothing refused is written.');
-        $this->assertNull($this->invitation($invitation)->canceled_at);
-    }
-
-    public function test_no_key_changes_who_is_on_a_plan(): void
-    {
-        [$membership, , $as] = $this->familyOfOne(2);
-        $invitation = (string) $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200)->json('invitations.0.id');
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::ADMIN]);
-        $ask = static fn (array $permissions): array => ['name' => 'Key '.bin2hex(random_bytes(4)), 'permissions' => $permissions, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')];
-
-        $this->callOperation('POST', '/api/v1/integrationKeys', $ask([Permission::MembersHouseholdManage->value]), $admin)->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', $ask([Permission::MembersMembershipView->value]), $admin)->assertStatus(201);
-        // A key given the permission before it was a person's alone.
-        DB::transaction(function () use ($made): void {
-            $stored = $this->stored(IntegrationKey::class)->where('public_id', $made->json('integrationKey.id'))->sole();
-            $stored->permissions = [Permission::MembersMembershipView->value, Permission::MembersHouseholdManage->value];
-            $stored->save();
-        });
-        $key = ['MH-Integration-Key' => (string) $made->json('key')];
-
-        $this->callOperation('DELETE', $this->invitationPath($invitation), null, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->invitation($invitation)->canceled_at);
     }
 

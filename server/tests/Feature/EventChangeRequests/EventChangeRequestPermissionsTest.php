@@ -61,7 +61,6 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->assertStringContainsString('ask for a change to a class you teach', (string) $this->ask($event, $body, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsChangeRequestMake, $event));
-        $this->assertTrue(Permission::EventsChangeRequestMake->personOnly(), 'No key may hold it.');
 
         [$over, $overTeacher] = $this->taughtClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());
@@ -139,7 +138,6 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         [$event, $teacher] = $this->taughtClass();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->json('id');
         $key = $this->eventsKey();
-        $this->assertTrue(Permission::EventsChangeRequestDecide->personOnly());
 
         $this->answered($this->approve($id, $key), 403, 'a key approving')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->decline($id, $key), 403, 'a key declining')->assertJsonPath('error.code', 'permissionMissing');

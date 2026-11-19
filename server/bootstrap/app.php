@@ -21,7 +21,8 @@
  * of the priority list: who the caller is, the caller's address, the rate limit by the call's source,
  * for an operation that is first-party only the first-party step (which holds the browser's session for
  * the rest), the scope, for an operation that changes how its caller's own person signs in or makes a
- * credential the closure of a personal token and a key alone, the permission, the path's records, the permission for each, for an operation
+ * credential the closure of a personal token and a key alone, the permission, for an operation that does
+ * not yet record a key as who did it the answer to a key alone, the path's records, the permission for each, for an operation
  * whose limit is also counted by target the target it names (counted only once the caller is known to be
  * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
  * the input is checked next), the input, for an
@@ -54,6 +55,7 @@ use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\ResolveCallerAddress;
@@ -121,6 +123,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckScope::class,
             ChangesCredentials::class,
             CheckPermission::class,
+            NoKeyYet::class,
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CountTarget::class,

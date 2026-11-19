@@ -82,21 +82,21 @@ final class OutOfServiceTest extends AreasTestCase
         $this->callOperation('DELETE', '/api/v1/areas/'.$areaId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
     }
 
-    public function test_a_key_that_holds_the_mark_takes_a_tool_or_an_area_out_of_service_and_is_refused_returning_one(): void
+    public function test_a_key_that_holds_the_mark_takes_a_tool_or_an_area_out_of_service_and_returns_it_standing_for_a_reauthentication(): void
     {
         $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
         $toolId = $this->tool($admin['headers']);
         $areaId = $this->area($admin['headers']);
         $key = $this->withKey($this->makeKey($admin['headers'], ['access.outOfService.mark'])['key']);
-        // The real records of reauthentications, which a key never has.
+        // The real records of reauthentications, by which a key alone stands for one.
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         foreach (['tools/'.$toolId, 'areas/'.$areaId] as $path) {
             $this->callOperation('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);
-            $this->callOperation('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+            $this->callOperation('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $key)->assertStatus(200)->assertJsonPath('inService', true);
         }
-        $this->assertFalse($this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->inService(), 'A refused return leaves the mark.');
-        $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
+        $this->assertTrue($this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->inService());
+        $this->assertTrue($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
     }
 
     public function test_an_area_marked_out_of_service_refuses_the_check_there_too(): void

@@ -6,7 +6,6 @@ namespace Tests\Unit\Contract;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
@@ -23,6 +22,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route as Routes;
+use Tests\Support\Api\RouteWalk;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\Sketches\ReadSketchType;
@@ -48,7 +48,7 @@ final class ContractGeneratorTest extends TestCase
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
         $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
         $this->assertTrue($list['x-ownRecords']);
-        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $make['security'], 'A key alone gives no reauthentication.');
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $make['security'], 'A key alone stands for a reauthentication.');
         $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress']], $make['parameters']);
         $this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/makeSketchRequest']]]], $make['requestBody']);
 
@@ -106,31 +106,15 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['addressBlocked', 'addressNotAllowed'], $type['responses']['403']['x-refusalCodes']);
     }
 
-    public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
+    public function test_no_permission_is_for_a_person_only_so_an_operation_that_asks_one_takes_a_key_alone(): void
     {
-        /** @var array<string, array{personOnly?: bool}> $permissions */
+        /** @var array<string, array<string, mixed>> $permissions */
         $permissions = $this->app->make(CatalogueBlock::class)->block()['permissions'];
-        $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
-        $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
-        $this->assertCount(58, $personOnly);
-        $this->assertTrue(Permission::MembersLinkTokenEnd->personOnly(), 'Only a link\'s token ends its own session, never a key alone.');
-        $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly(), 'A saved view is one person\'s own, so no key reaches every person\'s views.');
-        $this->assertTrue(Permission::SystemAddressBlock->personOnly());
-        $this->assertTrue(Permission::MembersAgreementSign->personOnly(), 'A signature is a person\'s own act.');
-        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'A refund is on PRM-14\'s own list.');
-        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'A key alone never charges a payer\'s saved method.');
-        $this->assertTrue(Permission::MoneyChargeSettleByHand->personOnly(), 'A key alone never records money taken by hand.');
-        $this->assertTrue(Permission::MembersDirectorySearch->personOnly());
-        $this->assertTrue(Permission::MembersSecondFactorReset->personOnly());
-        $this->assertTrue(Permission::SystemSearchOwn->personOnly(), 'A search is one person\'s own, so no key searches.');
-        $this->assertTrue(Permission::MembersIdentityCheckRecord->personOnly(), 'An identity document is looked at by a person, never by a key alone.');
-        $this->assertFalse(Permission::MembersPersonView->personOnly());
-
+        $this->assertSame([], array_keys(array_filter($permissions, static fn (array $entry): bool => array_diff(array_keys($entry), ['area', 'level', 'meaning', ...RouteWalk::PERMISSION_MARKS]) !== [])), 'No row carries a mark that keeps it from a key.');
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
-        $this->assertTrue(Permission::MembersSignInOwn->personOnly(), 'The sample list asks for a permission only a person holds.');
-        $this->assertSame('none', $list['x-reauthentication'], 'It asks no reauthentication, so only the permission keeps a key alone off it.');
-        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $list['security'], 'A key alone does not call it.');
+        $this->assertSame('members.signIn.own', $list['x-permission']);
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $list['security'], 'A key alone calls it, holding what its permissions allow.');
     }
 
     public function test_a_catalogue_whose_values_the_catalogue_block_does_not_explain_says_each_in_its_schema(): void

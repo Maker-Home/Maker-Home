@@ -129,7 +129,6 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTeachingOfferOffer, $teacher));
-        $this->assertTrue(Permission::EventsTeachingOfferOffer->personOnly(), 'No key may hold it.');
     }
 
     public function test_an_instructor_lists_their_own_and_an_admin_every_one_filtered_newest_first(): void

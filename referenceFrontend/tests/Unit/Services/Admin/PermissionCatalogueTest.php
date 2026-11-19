@@ -16,10 +16,10 @@ final class PermissionCatalogueTest extends TestCase
 {
     public function test_the_whole_catalogue_is_read_page_after_page(): void
     {
-        [$first, $second, $apart, $personOnly] = A::catalogue();
+        [$first, $second, $apart, $signIn] = A::catalogue();
         $transport = new FakeApiTransport([
             [200, (string) json_encode(A::list([$first, $second], 'next'))],
-            [200, (string) json_encode(A::list([$apart, $personOnly]))],
+            [200, (string) json_encode(A::list([$apart, $signIn]))],
         ]);
 
         $all = (new PermissionCatalogue(new ApiClient($transport)))->all();
@@ -29,7 +29,7 @@ final class PermissionCatalogueTest extends TestCase
         $this->assertSame(['system.role.view', 'members.person.list', 'members.secondFactor.reset', 'members.signIn.own'], $keys($all));
         $this->assertCount(2, $transport->calls);
         $this->assertSame(['members.secondFactor.reset'], $keys(PermissionCatalogue::apart($all)));
-        $this->assertSame(['system.role.view', 'members.person.list', 'members.secondFactor.reset'], $keys(PermissionCatalogue::forKeys($all)));
+        $this->assertSame(['system.role.view', 'members.person.list', 'members.secondFactor.reset', 'members.signIn.own'], $keys(PermissionCatalogue::forKeys($all)), 'No permission is for a person only.');
     }
 
     public function test_a_refusal_of_any_page_is_the_answer(): void

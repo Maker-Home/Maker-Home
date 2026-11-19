@@ -93,27 +93,13 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame('frontend', $this->announced(HookName::IntegrationKeyCreated)[0]['type']);
     }
 
-    public function test_a_permission_for_a_person_only_is_refused_whoever_makes_the_key(): void
+    public function test_changing_a_saved_payment_method_is_a_payers_own_so_no_maker_gives_it_to_a_key(): void
     {
         $admin = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsPersonalDataExport]);
         $before = DB::table('integration_keys')->count();
 
-        foreach ([Permission::SystemIntegrationKeyManage, Permission::SystemGlobalAdmin, Permission::SystemSettingManage] as $personOnly) {
-            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Too much', 'permissions' => ['system.job.view', $personOnly->value]], $admin['headers'])
-                ->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
-        }
-
-        $this->assertSame($before, DB::table('integration_keys')->count());
-        $this->assertSame([], $this->announced(HookName::IntegrationKeyCreated));
-    }
-
-    public function test_changing_a_person_s_saved_payment_method_is_for_a_person_only_and_never_a_key(): void
-    {
-        $admin = $this->admin();
-        $before = DB::table('integration_keys')->count();
-
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Cards', 'permissions' => ['system.job.view', Permission::MoneyPaymentMethodChange->value]], $admin['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
+            ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
 
         $this->assertSame($before, DB::table('integration_keys')->count());
     }

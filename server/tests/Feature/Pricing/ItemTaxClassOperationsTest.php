@@ -65,8 +65,6 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
 
     public function test_an_item_is_set_apart_only_by_the_tax_tables_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
-        $this->assertTrue(Permission::MoneyTaxTableManage->personOnly());
-        $this->assertFalse(Permission::MoneyItemManage->personOnly());
         $item = $this->items->item();
         $class = $this->pricing->taxClass(taxed: false);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyItemManage]);

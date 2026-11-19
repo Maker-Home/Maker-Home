@@ -42,8 +42,9 @@ use Psr\Clock\ClockInterface;
  *
  * A reauthentication is recorded on the sign-in session of the token the call is made with. It counts only for a
  * browser's token whose scope can give one. A live personal token stands for one of either type, since a
- * script cannot answer a prompt and the token is its person's own sign-in (API-18); nothing is recorded or
- * claimed for it. A link's token and a hand-over's never have one. One asked for an operation
+ * script cannot answer a prompt and the token is its person's own sign-in (API-18), and so does a key that
+ * calls alone, which does whatever its permissions allow (API-22, PRM-14); nothing is recorded or claimed
+ * for either. A key beside a person's token is that person's call, and is asked as the token is. A link's token and a hand-over's never have one. One asked for an operation
  * that asks for a recent reauthentication, and given within the setting's seconds, is a recent reauthentication for every such
  * operation. One asked for an operation that asks each time counts for one call of that operation on
  * exactly the records it was asked for, once, within its own shorter setting, and never as a recent
@@ -104,6 +105,10 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     public function hasReauthentication(Caller $caller, ReauthenticationAsked $asked, string $operationId, array $recordIds): bool
     {
         if (! $this->switch->isOn()) {
+            return true;
+        }
+        // A key alone cannot answer a prompt either: it stands for a reauthentication of either type.
+        if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null && $caller->scopes === []) {
             return true;
         }
         if (! in_array($caller->credential, [CredentialType::Token, CredentialType::PersonalToken], true) || $caller->signInSessionId === null) {

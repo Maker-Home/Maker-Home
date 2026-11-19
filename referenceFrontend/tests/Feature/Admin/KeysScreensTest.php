@@ -188,7 +188,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.')->assertDontSee('data-testid="refusalPermission"', false);
     }
 
-    public function test_the_new_key_form_offers_every_permission_but_those_for_a_person_only(): void
+    public function test_the_new_key_form_offers_every_permission(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
@@ -197,7 +197,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('value="system.role.view"', false)->assertSee('value="members.person.list"', false);
-        $page->assertDontSee('value="members.signIn.own"', false);
+        $page->assertSee('value="members.signIn.own"', false);
         $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 

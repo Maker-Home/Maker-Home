@@ -114,20 +114,17 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
-    public function test_billing_an_account_now_asks_the_permission_to_charge_a_saved_method_which_no_key_holds(): void
+    public function test_a_key_alone_that_may_run_billing_is_answered_that_it_cannot_bill_an_account_now_yet(): void
     {
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
-
-        $this->assertTrue(Permission::MoneyInvoicePay->personOnly());
-        $this->assertFalse(Permission::MoneyBillingRun->personOnly(), 'A key may hold the permission to run billing, and is still refused the charge.');
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyBillingRun->value, Permission::MembersPersonView->value]], $keys);
         $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
         $key = $key->json('key');
-        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(401)
+            ->assertJsonPath('error.code', 'noCredential');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertCount(0, $this->renewals($payer), 'Nothing was invoiced.');

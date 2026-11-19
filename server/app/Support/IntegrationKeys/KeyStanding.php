@@ -76,6 +76,32 @@ final readonly class KeyStanding
     }
 
     /**
+     * The permissions whose giving makes a key one that reads personal data (PRM-12, D127): each that reads
+     * personal data; the global admin permission, since a key that holds it holds every permission a role
+     * can give (PRM-3), those that read personal data among them; and the permission to export personal
+     * data, which opens every path by which people's data leaves the server, such as a webhook subscription
+     * that carries it (INT-8, REP-7), so a key that holds it carries an end as one that reads does.
+     *
+     * @return list<Permission>
+     */
+    public static function personalDataPermissions(): array
+    {
+        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->readsPersonalData()
+            || in_array($permission, [Permission::SystemGlobalAdmin, Permission::ReportsPersonalDataExport], true)));
+    }
+
+    /**
+     * Whether a key given these permissions reads personal data: it was given one of
+     * {@see personalDataPermissions()}.
+     *
+     * @param  list<Permission>  $given  What it was given.
+     */
+    public static function readsPersonalData(array $given): bool
+    {
+        return array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $given), array_map(static fn (Permission $permission): string => $permission->value, self::personalDataPermissions())) !== [];
+    }
+
+    /**
      * Whether what a maker's roles give now gives a key of a type a permission: by a holding with no
      * limit of a role that gives it, or, for a frontend's key, by holding global admin with no limit.
      *

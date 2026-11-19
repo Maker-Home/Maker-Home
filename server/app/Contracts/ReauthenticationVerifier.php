@@ -15,7 +15,9 @@ use App\Support\Api\Caller;
  * operation and its records and counts for one call: answering yes names it for the call, and the call
  * claims it as the first statement of its own transaction ({@see claim()}). One asked for an operation
  * that asks for a `recent` reauthentication counts for every such operation when it was given within the minutes a
- * setting allows; one asked for `each` never counts as recent.
+ * setting allows; one asked for `each` never counts as recent. A key that calls alone stands for a
+ * reauthentication of either type, since it cannot answer a prompt and does whatever its permissions
+ * allow (API-22, PRM-14).
  */
 interface ReauthenticationVerifier
 {

@@ -232,7 +232,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $catalogue = $this->get('/admin/roles/permissions');
 
         self::assertAdminPage($catalogue);
-        $catalogue->assertSee('>Extra</span>', false)->assertSee('>People only</span>', false)->assertSee('Can see personal data');
+        $catalogue->assertSee('>Extra</span>', false)->assertDontSee('>People only</span>', false)->assertSee('Can see personal data');
         $catalogue->assertSeeInOrder(['Reset another person&#039;s second factor.', 'members.secondFactor.reset'], false);
         $catalogue->assertSee('href="http://localhost/admin/roles/permissions/members.secondFactor.reset"', false);
         $holders = $this->get('/admin/roles/permissions/members.secondFactor.reset');

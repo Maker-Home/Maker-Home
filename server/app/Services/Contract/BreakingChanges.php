@@ -29,8 +29,8 @@ use App\Support\Contract\BreakingChange;
  * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
  * renamed, which is the old name removed, since a client generated from the file has a type of that
  * name; a catalogue entry asking more of a caller (a permission's level raised or taken away, a
- * relationship taken from a permission or from a visibility class, a permission made for a person only
- * or one that reads personal data, no longer held in good standing or one whose holding may be limited
+ * relationship taken from a permission or from a visibility class, a permission made one that reads
+ * personal data, no longer held in good standing or one whose holding may be limited
  * to another type of record, a visibility class seen with another permission, a scope that no
  * longer carries roles or can no longer give a reauthentication, a rate limit class counted by more, a
  * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
@@ -282,7 +282,7 @@ final readonly class BreakingChanges
 
     /**
      * Where a permission asks more of whoever holds it: a level raised or taken away, its area changed,
-     * a relationship taken from it, made for a person only, made one that reads personal data, no longer
+     * a relationship taken from it, made one that reads personal data, no longer
      * held by being in good standing, or a type of record a holding of it may be limited to added.
      *
      * @param  string  $where  The entry.
@@ -302,7 +302,6 @@ final readonly class BreakingChanges
         return [
             ...$changes,
             ...$this->lost($where.'.relationships', $was['relationships'] ?? [], $is['relationships'] ?? []),
-            ...$this->turnedOn($where.'.personOnly', $was['personOnly'] ?? false, $is['personOnly'] ?? false),
             ...$this->turnedOn($where.'.readsPersonalData', $was['readsPersonalData'] ?? false, $is['readsPersonalData'] ?? false),
             ...$this->turnedOff($where.'.heldInGoodStanding', $was['heldInGoodStanding'] ?? false, $is['heldInGoodStanding'] ?? false),
             ...$this->lost($where.'.mayBeLimitedTo', $was['mayBeLimitedTo'] ?? [], $is['mayBeLimitedTo'] ?? [], true),

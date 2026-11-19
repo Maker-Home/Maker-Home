@@ -31,6 +31,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,7 @@ Route::get('/billingRuns', [ListBillingRuns::class, '__invoke'])->middleware([
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -78,6 +80,7 @@ Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInv
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

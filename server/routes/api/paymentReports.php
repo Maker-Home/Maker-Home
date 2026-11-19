@@ -29,6 +29,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,7 @@ Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference
     DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
 ]);
 Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
@@ -66,6 +68,7 @@ Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke']
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -99,6 +102,7 @@ Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middlewar
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/disputes/{disputeId}/notes', [AddDisputeNote::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyDisputeWork),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

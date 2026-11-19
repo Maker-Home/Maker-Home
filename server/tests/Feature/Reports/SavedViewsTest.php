@@ -65,13 +65,6 @@ final class SavedViewsTest extends ReportsTestCase
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsSavedViewOwn]);
         [, $everything] = $this->signedIn(Permission::cases());
 
-        $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly());
-        $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::ReportsSavedViewOwn->value],
-        ], $admin)->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
-
         $this->assertArrayNotHasKey($viewId, $this->yoursGiven($everything), 'Holding every permission reaches no other person\'s view that is not shared.');
         $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(404);

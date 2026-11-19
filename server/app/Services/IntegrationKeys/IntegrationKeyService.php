@@ -510,7 +510,7 @@ final readonly class IntegrationKeyService
             $query = $this->health->whereQuiet($query, $quiet);
         }
         if ($readsPersonalData !== null) {
-            $personal = array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->readsPersonalData())));
+            $personal = array_map(static fn (Permission $permission): string => $permission->value, KeyStanding::personalDataPermissions());
             $anyPersonal = static function (Builder $any) use ($personal): void {
                 foreach ($personal as $permission) {
                     $any->orWhereJsonContains('permissions', $permission);
@@ -627,13 +627,13 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * Whether any of these permissions reads personal data.
+     * Whether a key given these permissions reads personal data ({@see KeyStanding::readsPersonalData()}).
      *
      * @param  list<Permission>  $permissions  The permissions.
      */
     private static function readsPersonalData(array $permissions): bool
     {
-        return array_filter($permissions, static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [];
+        return KeyStanding::readsPersonalData($permissions);
     }
 
     /**

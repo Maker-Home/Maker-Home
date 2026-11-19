@@ -81,7 +81,6 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
 
         $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $key)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->approve($line, $key)->assertStatus(403);
-        $this->assertTrue(Permission::MoneyInstructorPayManage->personOnly(), 'No key approves.');
     }
 
     public function test_the_treasurer_approves_once_and_the_queue_item_goes_with_the_approval(): void

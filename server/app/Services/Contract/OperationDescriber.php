@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Contracts\Capabilities\CallAnswer;
-use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -33,9 +31,8 @@ use Illuminate\Routing\Route;
  * `__invoke` the answer. The rest follows from those by the API's own rules:
  *
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
- *   without a frontend's key, and a key alone where the permission is not a person's alone
- *   ({@see Permission::personOnly()}) and no reauthentication is asked, since a key can give none. A
- *   public operation with an opaque body is a plugin's outside system calling in, and has no key. An
+ *   without a frontend's key, and a key alone, which does whatever its permissions allow and stands for a
+ *   reauthentication (PRM-14), unless the operation is closed to delegated credentials. A public operation with an opaque body is a plugin's outside system calling in, and has no key. An
  *   operation that only a first-party frontend may call requires the key: alone where it is public, and
  *   beside the person's token where it is not (API-13).
  * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
@@ -370,7 +367,7 @@ final readonly class OperationDescriber
             return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
         }
         $security = [['personToken' => []], ['personToken' => [], 'integrationKey' => []]];
-        if (! $declared->permission->personOnly() && $declared->reauthentication === Reauthentication::None) {
+        if ($declared->credentialChange === null) {
             $security[] = ['integrationKey' => []];
         }
 

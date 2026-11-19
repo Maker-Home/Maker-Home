@@ -490,8 +490,8 @@ enum Permission: string
     case MembersDirectorySearch = 'members.directory.search';
 
     /**
-     * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart, for a
-     * person only. Nothing removes one. A role alone gives it.
+     * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart. Nothing
+     * removes one. A role alone gives it.
      *
      * @see docs/design.md MEM-13, MEM-18
      */
@@ -813,7 +813,7 @@ enum Permission: string
 
     /**
      * Give a payment that arrived for no member to the member it was for. Refunding such a payment instead
-     * needs the permission to refund a payment, and is for a person only.
+     * needs the permission to refund a payment.
      *
      * @see docs/design.md PAY-54, PRM-14
      */
@@ -1068,8 +1068,7 @@ enum Permission: string
     case AccessPrintedCodeView = 'access.printedCode.view';
 
     /**
-     * Create a printed code for a person, and revoke one. For a person only: an API key cannot create a way in,
-     * as it cannot create an API key.
+     * Create a printed code for a person, and revoke one.
      *
      * @see docs/design.md ACC-4, PRM-14
      */
@@ -1090,7 +1089,7 @@ enum Permission: string
     /**
      * Revoke a phone enrolled for a person's badge (ACC-18, ACC-28, POR-5): a person their own, and a role
      * that carries it, apart from the levels, for anyone. It goes with unbinding a card, which the
-     * membership role does for anyone (ACC-18, PRM-3). For a person only, as making a way in is.
+     * membership role does for anyone (ACC-18, PRM-3).
      */
     case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
 
@@ -1105,8 +1104,7 @@ enum Permission: string
     case AccessAccessCardView = 'access.accessCard.view';
 
     /**
-     * Assign an access card to a person, and replace one in the same step. It stands apart from the levels
-     * and is for a person only, as making a way in is.
+     * Assign an access card to a person, and replace one in the same step. It stands apart from the levels.
      *
      * @see docs/design.md ACC-6, ACC-18, PRM-3, PRM-14
      */
@@ -1114,7 +1112,7 @@ enum Permission: string
 
     /**
      * Unassign an access card: a person their own lost card, and a role for anyone. It stands apart from
-     * the levels and is for a person only.
+     * the levels.
      *
      * @see docs/design.md ACC-6, ACC-18, PRM-14
      */
@@ -1131,7 +1129,6 @@ enum Permission: string
 
     /**
      * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its demonstration.
-     * For a person only: an API key cannot give hardware a way to get a key, as it cannot create an API key.
      *
      * @see docs/design.md D38, R586, PRM-14
      */
@@ -1410,8 +1407,7 @@ enum Permission: string
 
     /**
      * Accept or decline an offer to teach, beside what putting the instructor on the class itself asks:
-     * given where managing events is, and for a person only, so a decided offer always names who decided
-     * it.
+     * given where managing events is.
      *
      * @see docs/design.md EVT-18
      */
@@ -1442,8 +1438,7 @@ enum Permission: string
 
     /**
      * Accept or decline an instructor application, beside what certifying the person to teach the course
-     * itself asks: given where managing events is, and for a person only, so a decided application always
-     * names who decided it.
+     * itself asks: given where managing events is.
      *
      * @see docs/design.md EVT-41
      */
@@ -1469,8 +1464,7 @@ enum Permission: string
 
     /**
      * Approve or decline a request to move or cancel a class, beside what the move or the cancel itself
-     * asks: given where managing events is, and for a person only, so a decided request always names who
-     * decided it.
+     * asks: given where managing events is.
      *
      * @see docs/design.md EVT-11
      */
@@ -1488,7 +1482,7 @@ enum Permission: string
 
     /**
      * Approve, decline or end early a block from registering, and excuse a no-show or clear its excuse:
-     * apart from the levels, and for a person only, so a decision always names who made it.
+     * apart from the levels.
      *
      * @see docs/design.md EVT-21, PRM-3
      */
@@ -1515,8 +1509,7 @@ enum Permission: string
 
     /**
      * Declare the organization closed for a period, canceling the events of it the board chooses or asking
-     * their instructors to decide, and lift a closure: for a person only, so a closure always names who
-     * declared it and who lifted it.
+     * their instructors to decide, and lift a closure.
      *
      * @see docs/design.md EVT-27, D107
      */
@@ -1542,7 +1535,7 @@ enum Permission: string
 
     /**
      * Correct when an instructor started or stopped a meeting, with a reason, at any time: the manage level
-     * of money, with a recent reauthentication, and for a person only.
+     * of money, with a recent reauthentication.
      *
      * @see docs/design.md INS-2
      */
@@ -1563,7 +1556,7 @@ enum Permission: string
     /**
      * Set or clear how the instructors of a course's classes, or of one class, are paid, and each
      * instructor's share of a class: apart from the levels, which the events role and the treasurer start
-     * with, and for a person only.
+     * with.
      *
      * @see docs/design.md INS-3, PRM-2
      */
@@ -1580,7 +1573,7 @@ enum Permission: string
 
     /**
      * Approve what an instructor earned for a class, or set the figure they are to have for it with a
-     * reason: the manage level of money, with a recent reauthentication, and for a person only. The
+     * reason: the manage level of money, with a recent reauthentication. The
      * treasurer approves and sets their own as anyone's.
      *
      * @see docs/design.md INS-5
@@ -1591,8 +1584,7 @@ enum Permission: string
 
     /**
      * Search across the system for what one may read. It gives no record by itself: each type is searched only
-     * for a person who may list it, and each result is read as that record's own page reads it. For a person
-     * only, for their own search alone.
+     * for a person who may list it, and each result is read as that record's own page reads it.
      *
      * @see docs/design.md ADM-13
      */
@@ -2548,7 +2540,7 @@ enum Permission: string
 
     /**
      * Whether a person holds the permission by being in good standing or in grace, with no role and no
-     * relationship to a record (DIR-2, R190). A key holds none of these: each is for a person only.
+     * relationship to a record (DIR-2, R190). A key holds none of these, since no role gives them (PRM-12).
      */
     public function heldInGoodStanding(): bool
     {
@@ -2622,306 +2614,6 @@ enum Permission: string
             self::CertificationsHoldingGrant,
             self::CertificationsHoldingRevoke => [HoldingLimitType::Area, HoldingLimitType::Course],
             default => [],
-        };
-    }
-
-    /**
-     * Whether only a person may hold the permission, and never a key alone (PRM-12, PRM-14): signing in, a
-     * person's own second factor and suspension, the powers over the system itself, and the acts that move
-     * money or read many people at once (R189). Every case has an arm and none is answered by default, so a
-     * permission added to the catalogue is not one a key may hold until its arm says so.
-     */
-    public function personOnly(): bool
-    {
-        return match ($this) {
-            self::MembersPersonMergeWithSignIn,
-            self::MembersPersonSuspend,
-            self::MembersSignInOwn,
-            self::MembersSignInAddressChangeForAnother,
-            self::MembersSecondFactorReset,
-            self::SystemGlobalAdmin,
-            self::SystemClientManage,
-            self::SystemIntegrationKeyManage,
-            self::SystemPluginManage,
-            self::SystemPluginChangeKeys,
-            self::SystemWebhookSubscriptionManage,
-            self::SystemJobSchedule,
-            self::SystemAddressBlock,
-            self::SystemSettingManage,
-            self::SystemQueueWork => true,
-            self::MembersPersonList,
-            self::MembersPersonView,
-            self::MembersPersonViewAge,
-            self::MembersPersonCreate,
-            self::MembersPersonUpdate,
-            self::MembersPersonCorrect,
-            self::MembersPersonMerge,
-            self::MembersPersonRefresh,
-            self::MembersGuardianManage,
-            self::MembersMembershipList,
-            self::MembersMembershipView,
-            self::MembersMembershipAssign,
-            self::MembersPlanView,
-            self::MoneyPlanManage,
-            self::MessagesNotificationView,
-            self::MessagesNotificationManage,
-            self::MessagesRecordView,
-            self::MessagesChatAccountTie,
-            self::ReportsPersonalDataExport,
-            self::SystemRoleView,
-            self::SystemClientView,
-            self::SystemIntegrationKeyView,
-            self::SystemPluginView,
-            self::SystemPluginPageView,
-            self::SystemWebhookSubscriptionView,
-            self::SystemWebhookDeliveryView,
-            self::SystemWebhookDeliveryReplay,
-            self::SystemIncomingWebhookView,
-            self::SystemIncomingWebhookReplay,
-            self::SystemJobView,
-            self::SystemJobRetry,
-            self::SystemAuditView,
-            self::SystemLogView,
-            self::SystemBackupView,
-            self::SystemRateLimitView,
-            self::SystemSettingView,
-            self::SystemImportView,
-            self::SystemImportRun,
-            self::SystemQueueManage,
-            self::SystemCallerAddressState => false,
-            // The agreements part: a signature is a person's own act, so no key signs.
-            self::MembersAgreementSign => true,
-            self::MembersAgreementView,
-            self::MembersAgreementManage,
-            self::MembersAgreementRecordPaper => false,
-            // The membership changes part.
-            self::MembersMembershipChange => false,
-            // Who is on a plan is the payer's to change, or an admin's who signs in, and an answer to an
-            // invitation is the person's own, so no key does either.
-            self::MembersHouseholdManage,
-            self::MembersMembershipInvitationRespond => true,
-            // The joining part.
-            self::MembersJoiningOwn,
-            self::MembersJoiningApprove => false,
-            // The hand-overs part.
-            self::MembersHandOverStart,
-            self::MembersHandOverUse => false,
-            // The single-purpose links part: a link's token alone ends its own session, never a key.
-            self::MembersLinkTokenEnd => true,
-            // The directory part.
-            self::MembersDirectorySearch => true,
-            self::MembersProfileFieldManage,
-            self::MembersDirectoryOwn => false,
-            // The orientation photo is taken by a person who met the member, never by a key.
-            self::MembersOrientationPhotoSet => true,
-            // The services part.
-            self::MembersRecurringItemView,
-            self::MembersRecurringItemList,
-            self::MembersRecurringItemTake,
-            self::MembersRecurringItemAssign,
-            self::MembersItemUnitView,
-            self::MembersItemUnitManage,
-            self::MembersItemWaitlistJoin,
-            self::MembersItemWaitlistView,
-            self::MembersItemWaitlistLeave,
-            self::MoneyItemManage => false,
-            // The ledger part.
-            // Charging an invoice to a saved method: a payer pays their own and an admin charges one (D197),
-            // and a key alone never charges a payer's method.
-            self::MoneyCreditPayOut,
-            self::MoneyInvoicePay => true,
-            self::MoneyInvoiceList,
-            self::MoneyInvoiceView,
-            self::MoneyInvoiceRaise,
-            self::MoneyInvoiceAdjust,
-            self::MoneyPaymentList,
-            self::MoneyPaymentView,
-            self::MoneyPaymentRecordOutside => false,
-            // The payments part: changing a saved method is a payer's own act or an admin's, and a key alone
-            // never saves, replaces or ends a person's card.
-            self::MoneyPaymentMethodChange => true,
-            self::MoneyPaymentMethodView => false,
-            // Settling a charge by hand records money taken or not on an admin's word, which a key never gives.
-            self::MoneyChargeSettleByHand => true,
-            // The billing part.
-            self::MoneyAccountView,
-            self::MoneyBillingView,
-            self::MoneyBillingRun => false,
-            // The recovery part.
-            self::MoneyRecoveryList,
-            self::MoneyRecoveryView,
-            self::MoneyRecoveryWork,
-            self::MoneyRecoveryManage => false,
-            // The payment reports part.
-            self::MoneyPaymentRefund => true,
-            self::MoneyDisputeView,
-            self::MoneyDisputeWork => false,
-            // The pricing part.
-            self::MoneyTaxTableManage => true,
-            self::MoneyTaxTableView,
-            self::MoneyDiscountCodeView,
-            self::MoneyDiscountCodeManage => false,
-            // The donations part.
-            self::MoneyDonationList,
-            self::MoneyDonationView,
-            self::MoneyDonationStop => false,
-            // The legacy subscriptions part.
-            self::MoneyLegacySubscriptionView,
-            self::MoneyLegacySubscriptionManage,
-            self::MoneyHeldPaymentView,
-            self::MoneyHeldPaymentAssign => false,
-            // The read-in part.
-            self::MoneyOutsideSaleView,
-            self::MoneyReconciliationView,
-            self::MoneyReconciliationRun,
-            self::MoneyAccountingExport => false,
-            // The billing switch part.
-            self::MoneySwitchManage => true,
-            self::MoneySwitchView => false,
-            // The notifications part.
-            self::MessagesPreferenceView,
-            self::MessagesPreferenceChange,
-            self::MessagesTextConsentGive,
-            self::MessagesTextConsentWithdraw => false,
-            // The mailing lists part.
-            self::MessagesSubscriptionOwn,
-            self::MessagesListView,
-            self::MessagesListViewMembers,
-            self::MessagesListManage => false,
-            // The blasts part.
-            self::MessagesBlastView,
-            self::MessagesBlastWrite,
-            self::MessagesBlastSend => false,
-            // The channels part.
-            self::MessagesChannelView,
-            self::MessagesChannelManage => false,
-            // The pages part.
-            self::MessagesDocumentRead,
-            self::MessagesDocumentViewAll,
-            self::MessagesDocumentManage => false,
-            // The reports part: a saved view is one person's own, so no key holds it, and none reaches
-            // every person's views.
-            self::ReportsSavedViewOwn => true,
-            self::ReportsReportRun,
-            self::ReportsScheduleManage,
-            self::ReportsMetricView => false,
-            // The checkout guard part.
-            self::SystemCheckoutView,
-            self::SystemCheckoutManage => false,
-            // Signing in on a frontend.
-            self::SystemSignInPass => false,
-            // The access part: the check is the one a reader's key holds.
-            self::AccessCheckStart => false,
-            // The printed codes part: making a way in is not for a key, as making a key is not.
-            self::AccessPrintedCodeManage => true,
-            self::AccessPrintedCodeView => false,
-            // The badges part: enrolling a phone is a person's own act, and revoking one changes who may
-            // come in, so neither is for a key.
-            self::AccessBadgeEnrollmentEnroll,
-            self::AccessBadgeEnrollmentRevoke => true,
-            self::AccessBadgeEnrollmentView => false,
-            // The access cards part: assigning or unassigning a card changes who may come in, so neither is
-            // for a key.
-            self::AccessAccessCardAssign,
-            self::AccessAccessCardUnassign => true,
-            self::AccessAccessCardView => false,
-            // The hardware part: making a way for hardware to get a key is not for a key.
-            self::AccessHardwareManage => true,
-            self::AccessHardwareView => false,
-            // The tools and areas part: none makes a way in or reads people.
-            self::AccessToolView,
-            self::AccessToolManage,
-            self::AccessAreaView,
-            self::AccessAreaManage,
-            self::AccessOutOfServiceMark => false,
-            // The events part.
-            self::EventsCategoryManage,
-            self::EventsCourseView,
-            self::EventsCourseManage,
-            self::EventsCourseInstructorView,
-            self::EventsCourseInstructorManage,
-            self::EventsDemandView,
-            self::EventsEventViewAll,
-            self::EventsEventManage,
-            self::EventsEventRead => false,
-            // Scheduling makes its caller the class's instructor, which a key alone never is.
-            self::EventsClassSchedule => true,
-            // The registrations part.
-            self::EventsRegistrationRegister,
-            self::EventsRegistrationView,
-            self::EventsRegistrationCancel,
-            self::EventsRegistrationReissuePass,
-            self::EventsRegistrationViewAll,
-            self::EventsRegistrationManage,
-            self::EventsRegistrationConfirmAddress,
-            self::EventsWaitlistView,
-            self::EventsWaitlistLeave,
-            self::EventsWaitlistAccept => false,
-            // Reading a class's roster and taking its attendance read the people on it by name and photo,
-            // which a key alone never does.
-            self::EventsRosterView,
-            self::EventsAttendanceTake => true,
-            // The calendar feeds part: the address is a credential of the person's own, so no key makes one.
-            self::EventsCalendarFeedManage => true,
-            // The class requests part.
-            self::EventsClassRequestRequest,
-            self::EventsClassRequestView,
-            self::EventsClassRequestManage => false,
-            // The teaching offers part: an offer is an instructor's own, so no key makes or withdraws one, and
-            // a decision names the person who made it, so no key accepts or declines one; a key may read them.
-            self::EventsTeachingOfferOffer,
-            self::EventsTeachingOfferManage,
-            self::EventsTeachingOfferDecide => true,
-            self::EventsTeachingOfferView => false,
-            self::EventsInstructorApplicationApply,
-            self::EventsInstructorApplicationManage,
-            self::EventsInstructorApplicationDecide => true,
-            self::EventsInstructorApplicationView => false,
-            // The class change requests part: asking is an instructor's own, so no key asks, and a decision
-            // names the person who made it, so no key decides; a key may read them.
-            self::EventsChangeRequestMake,
-            self::EventsChangeRequestDecide => true,
-            self::EventsChangeRequestView => false,
-            // The no-shows part: a decision names the person who made it, so no key decides; a key may read.
-            self::EventsRegistrationBlockDecide => true,
-            self::EventsRegistrationBlockView => false,
-            // An appeal is the person's own, and a key alone, which calls for nobody, makes none.
-            self::EventsRegistrationAppealNoShow => false,
-            // The closures part: declaring cancels classes and gives their money back, and a closure names
-            // who declared and lifted it, so no key does either; a key may read them.
-            self::EventsClosureDeclare => true,
-            self::EventsClosureView => false,
-            // The time entries part: a press is the instructor's own and a correction names who made it, so
-            // no key does either; a key may read them.
-            self::EventsTimeEntryRecord,
-            self::MoneyTimeEntryCorrect => true,
-            self::EventsTimeEntryView => false,
-            // The event walk-ins part: letting a person in is the instructor's own call, so no key makes a code.
-            self::EventsWalkInCodeMake => true,
-            // The instructor pay part: setting decides what a person is paid, which a key alone never does;
-            // a key may read it.
-            self::MoneyPayArrangementSet => true,
-            self::MoneyInstructorPayView => false,
-            // Approving decides what a person is paid, which a key never does.
-            self::MoneyInstructorPayManage => true,
-            // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
-            self::SystemSearchOwn => true,
-            self::SystemSearchView,
-            self::SystemSearchManage => false,
-            // The activity part.
-            self::MembersActivityView,
-            self::AccessRecordView => false,
-            // The identity checks part: a check is recorded by a person who saw the document, never by a key.
-            self::MembersIdentityCheckRecord => true,
-            self::MembersIdentityCheckView => false,
-
-            // The certifications part: granting and revoking change who may use a tool, which a key alone
-            // never does.
-            self::CertificationsHoldingGrant,
-            self::CertificationsHoldingRevoke => true,
-            self::CertificationsCertificationView,
-            self::CertificationsCertificationManage,
-            self::CertificationsHoldingView => false,
         };
     }
 }

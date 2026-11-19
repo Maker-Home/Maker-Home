@@ -42,7 +42,6 @@ final class RefusalCodes
         'guardianNotAdult' => 422,
         'notUnder18' => 422,
         'permissionNotHeld' => 422,
-        'personOnlyPermission' => 422,
         'exportPermissionNeeded' => 422,
         'endDateNeeded' => 422,
         'interfaceVersionMismatch' => 422,

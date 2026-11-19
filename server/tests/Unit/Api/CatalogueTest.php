@@ -70,7 +70,6 @@ final class CatalogueTest extends TestCase
             'area' => $entry['area'],
             'level' => $entry['level'],
             'relationships' => $entry['relationships'] ?? [],
-            'personOnly' => $entry['personOnly'] ?? false,
             'readsPersonalData' => $entry['readsPersonalData'] ?? false,
             'heldInGoodStanding' => $entry['heldInGoodStanding'] ?? false,
             'mayBeLimitedTo' => $entry['mayBeLimitedTo'] ?? [],

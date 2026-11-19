@@ -139,7 +139,6 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
 
         $this->assertSame(403, $this->schedule($course, $body, $this->eventsKey())->status());
         $this->assertSame($this->app->make(PermissionFunction::class)->reachedThrough($this->callers->caller($teacher), Permission::EventsClassSchedule, $this->courseRecord($course)), $this->app->make(PermissionFunction::class)->reachedThrough($this->callers->personalTokenCaller($teacher), Permission::EventsClassSchedule, $this->courseRecord($course)), 'A personal token is on the course\'s list as its person is.');
-        $this->assertTrue(Permission::EventsClassSchedule->personOnly(), 'No key may hold it.');
     }
 
     public function test_no_role_gives_it_so_an_admin_who_manages_events_makes_a_class_by_create_event_alone(): void

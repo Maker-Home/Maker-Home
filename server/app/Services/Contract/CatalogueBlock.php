@@ -220,9 +220,6 @@ final readonly class CatalogueBlock
             if ($relationships !== []) {
                 $entry['relationships'] = $relationships;
             }
-            if ($permission->personOnly()) {
-                $entry['personOnly'] = true;
-            }
             if ($permission->readsPersonalData()) {
                 $entry['readsPersonalData'] = true;
             }

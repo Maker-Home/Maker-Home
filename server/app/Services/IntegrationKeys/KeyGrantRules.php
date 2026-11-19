@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
@@ -16,6 +17,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\FirstParty\FrontendOrigin;
 use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\Permissions\PersonHoldings;
 use App\Support\Refusal;
 use Closure;
 
@@ -25,10 +27,14 @@ use Closure;
  *
  * In this order: the permissions fit a type (the frontend's permission, stating the caller's address,
  * is held alone or with the mark of a first-party frontend, `system.signIn.pass`, and the mark beside
- * nothing else); none is for a person only, which no key may hold whoever makes it; the maker holds each
- * one for every record, by a live role, as the permission function answers, so a key is never given more
- * than its maker holds, the mark included; and a key that reads personal data, which a key alone does of
- * everyone, is made only by a holder of the permission to export personal data, and carries an end.
+ * nothing else); the maker holds each one for every record, by a live role, as the permission function
+ * answers, so a key is never given more than its maker holds, the mark included; and a key that reads
+ * personal data, which a key alone does of everyone, one given the global admin permission among them
+ * ({@see KeyStanding::personalDataPermissions()}), is made only by a holder of the permission to export
+ * personal data, and carries an end. No permission is for a person only (PRM-14): a maker may give a key
+ * any permission a role gives that they hold. A permission no role gives, held only through a
+ * relationship such as `own` or by being in good standing, is held by no maker for every record by a
+ * role, so no key is given it (PRM-12).
  *
  * A key that holds the mark names the one registered client it serves, and no other key names one
  * (API-17, API-13): {@see clientFor()} is that rule, asked by whoever makes a key for a client on file,
@@ -53,12 +59,14 @@ final readonly class KeyGrantRules
      * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
      * @param  Suspensions  $suspensions  Whether that person is suspended.
      * @param  ClientService  $clients  Whether a client a marked key names is registered.
+     * @param  PersonRecords  $people  Finds the maker's person, whose roles give what a key may be given.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
         private ClientService $clients,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -68,12 +76,16 @@ final readonly class KeyGrantRules
      * @param  list<Permission>  $given  What the key would be given, each once.
      * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
      * @return IntegrationKeyType|Refusal A refusal with code `malformed` (permissions that fit no type),
-     *                                    `personOnlyPermission`, `permissionNotHeld`,
-     *                                    `exportPermissionNeeded` or `endDateNeeded`.
+     *                                    `permissionNotHeld`, `exportPermissionNeeded` or `endDateNeeded`.
      */
     public function typeOf(Caller $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
-        return $this->rules(fn (Permission $permission): bool => $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given, $expiresAt);
+        // By the maker's roles, as the key's standing reads them at each call ({@see KeyStanding::makerGives()}),
+        // and live: never by good standing or a relationship, which give a key nothing.
+        $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
+        $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
+
+        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given, $expiresAt);
     }
 
     /**
@@ -180,16 +192,6 @@ final readonly class KeyGrantRules
             );
         }
         foreach ($given as $permission) {
-            if ($permission->personOnly()) {
-                return new Refusal(
-                    RefusalCode::PersonOnlyPermission,
-                    'That permission is for a person only, and no API key may have it.',
-                    "{$permission->value} is marked personOnly in the catalogue (PRM-14).",
-                    ['permissions' => "{$permission->value} is for a person only."],
-                );
-            }
-        }
-        foreach ($given as $permission) {
             if (! $holds($permission)) {
                 return new Refusal(
                     RefusalCode::PermissionNotHeld,
@@ -199,7 +201,7 @@ final readonly class KeyGrantRules
                 );
             }
         }
-        if (array_filter($given, static fn (Permission $permission): bool => $permission->readsPersonalData()) === []) {
+        if (! KeyStanding::readsPersonalData($given)) {
             return $type;
         }
         if (! $holds(Permission::ReportsPersonalDataExport)) {

@@ -85,10 +85,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        $this->assertTrue(Permission::EventsClosureDeclare->personOnly(), 'No key may hold it.');
-        $this->assertFalse(Permission::EventsClosureView->personOnly());
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsClosureDeclare, Permission::EventsEventManage]);
-        $this->answered($this->makeKey($admin, [Permission::EventsClosureDeclare]), 422, 'a key given the declaring');
         $made = $this->answered($this->makeKey($admin, [Permission::EventsClosureView, Permission::EventsEventManage]), 201, 'a key given the reading');
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 

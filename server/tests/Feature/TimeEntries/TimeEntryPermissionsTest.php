@@ -60,7 +60,6 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryRecord, $meeting));
-        $this->assertTrue(Permission::EventsTimeEntryRecord->personOnly(), 'No key may hold it.');
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
         $this->travelBack();
     }
@@ -81,7 +80,6 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
         $this->reauthentications->given = true;
         $this->correct($meeting, $teacher, $body, $treasurer)->assertStatus(200)->assertJsonPath('startedAt', self::iso($meeting->starts_at));
-        $this->assertTrue(Permission::MoneyTimeEntryCorrect->personOnly(), 'No key may hold it.');
     }
 
     public function test_the_list_is_read_by_the_classs_instructors_and_a_role_that_sees_events_and_by_nobody_else(): void

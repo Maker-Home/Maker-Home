@@ -35,6 +35,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -107,10 +108,14 @@ Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '_
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::LegalNameConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     ...$admin(Permission::MembersPersonSuspend, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::AlreadySuspended),
 ]);
-Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, Reauthentication::Recent));
+Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware([
+    ...$naming(Permission::MembersPersonSuspend, Reauthentication::Recent),
+    NoKeyYet::class,
+]);
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
     ...$naming(Permission::MembersGuardianManage),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),

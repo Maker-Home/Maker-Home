@@ -52,7 +52,6 @@ final class InstructorCredentialsTest extends EventsTestCase
             $this->assertNotSame('secondFactorNeeded', $answer->code->value, $what.' is told nothing of a second factor.');
             $this->assertSame([], $this->taught->offered($caller, Permission::EventsAttendanceTake, [$own]), $what);
         }
-        $this->assertTrue(Permission::EventsAttendanceTake->personOnly(), 'No key may hold it.');
     }
 
     public function test_while_the_second_factor_is_not_live_the_refusal_says_what_an_instructor_must_do_and_names_no_role(): void

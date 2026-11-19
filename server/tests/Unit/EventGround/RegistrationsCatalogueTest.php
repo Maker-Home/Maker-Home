@@ -60,7 +60,6 @@ final class RegistrationsCatalogueTest extends TestCase
             $permission = Permission::from($value);
             $this->assertSame(Area::Events, $permission->area(), $value);
             $this->assertSame($level, $permission->level(), $value);
-            $this->assertFalse($permission->personOnly(), $value);
             $this->assertFalse($permission->heldInGoodStanding(), $value);
             $this->assertNotFalse((new \ReflectionEnumBackedCase(Permission::class, $permission->name))->getDocComment(), $value);
         }

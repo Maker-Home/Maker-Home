@@ -26,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  * a call that is otherwise good; that call claims it at the start of its transaction
  * ({@see WrapInTransaction}).
  *
+ * A key that calls alone stands for a reauthentication of either type, as a personal token does, since
+ * neither can answer a prompt (API-22, PRM-14); the verifier answers so.
+ *
  * `recentForOthers` is a recent reauthentication asked only of a caller who reaches none of the path's records
  * through a relationship the permission's catalogue row names, so one who passes by a role: a member acting on
  * their own record, or the payer on the record of a person they pay for, is asked none, and an admin acting

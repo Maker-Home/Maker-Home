@@ -164,7 +164,6 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->list('', $admin['headers'])->assertStatus(200);
         $this->reauthentications->given = false;
         $this->list('', $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->list('', $this->withKey($key['key']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     public function test_each_person_a_page_names_to_another_caller_is_recorded_as_read_and_the_caller_is_not(): void

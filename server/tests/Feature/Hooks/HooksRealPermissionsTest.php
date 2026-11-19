@@ -179,8 +179,6 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $replayKey)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.webhookSubscription.manage']], $manager)
-            ->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $viewKey)->assertStatus(403);
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $viewKey)->assertStatus(403);
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $replayKey)->assertStatus(403);

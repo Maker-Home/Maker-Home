@@ -6,7 +6,6 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentAbility;
@@ -218,7 +217,6 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->callOperation('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
-        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'No key is given it.');
     }
 
     public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void

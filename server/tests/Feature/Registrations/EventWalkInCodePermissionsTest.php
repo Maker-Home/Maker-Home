@@ -62,7 +62,6 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $this->assertStringContainsString('add a walk-in to an event you teach', (string) $this->press($event, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsWalkInCodeMake, $event));
-        $this->assertTrue(Permission::EventsWalkInCodeMake->personOnly(), 'No key may hold it.');
         $this->assertSame($before, $this->stored(EventWalkInCode::class)->count(), 'Nothing refused is stored.');
     }
 

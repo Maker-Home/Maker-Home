@@ -39,6 +39,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepsOwnTransactions;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -69,6 +70,7 @@ Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::c
     DeclareRefusals::using(RefusalCode::WordingDropsParameter),
 ]);
 Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MessagesNotificationManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

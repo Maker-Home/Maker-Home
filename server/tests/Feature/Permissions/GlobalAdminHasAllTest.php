@@ -156,17 +156,16 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->callOperation('PATCH', '/api/v1/roles/'.$plain->public_id, ['levels' => $levels], $as)->assertStatus(200)->assertJsonPath('levels.money', 'manage');
     }
 
-    public function test_a_key_made_by_a_global_admin_may_be_given_any_permission_that_is_not_for_a_person_only(): void
+    public function test_a_key_made_by_a_global_admin_may_be_given_any_permission_a_role_gives_and_none_only_a_relationship_gives(): void
     {
         $admin = $this->person();
         $this->give($admin, $this->role([], [Permission::SystemGlobalAdmin]));
         $rules = $this->app->make(KeyGrantRules::class);
 
-        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MoneyPlanManage, Permission::SystemJobView], null));
-        $refused = $rules->typeForNamedMaker($admin, [Permission::MembersPersonSuspend], null);
+        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MoneyPlanManage, Permission::SystemJobView, Permission::MembersPersonSuspend], null));
+        $refused = $rules->typeForNamedMaker($admin, [Permission::EventsRegistrationRegister], null);
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('personOnlyPermission', $refused->code->value);
-        $this->assertTrue(Permission::MembersPersonSuspend->personOnly());
+        $this->assertSame('permissionNotHeld', $refused->code->value);
     }
 
     /**

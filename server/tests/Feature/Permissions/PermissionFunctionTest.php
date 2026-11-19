@@ -322,16 +322,17 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertSame($this->answers->visibleClasses($full, $other->publicId()), $this->answers->visibleClasses($personal, $other->publicId()));
     }
 
-    public function test_a_key_alone_holds_what_it_was_given_and_never_a_permission_for_a_person_only(): void
+    public function test_a_key_alone_holds_what_it_was_given_of_what_a_role_gives_and_nothing_else(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView, Permission::EventsRegistrationRegister]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();
 
         $this->assertTrue($answers->forOperation($key, Permission::SystemRateLimitView));
-        $this->assertRefused('permissionMissing', $answers->forOperation($key, Permission::SystemAddressBlock));
+        $this->assertTrue($answers->forOperation($key, Permission::SystemAddressBlock), 'No permission is for a person only.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($key, Permission::EventsRegistrationRegister), 'No role gives it, so no key holds it.');
         $this->assertRefused('permissionMissing', $answers->forOperation($key, Permission::SystemJobView));
         $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next()), Permission::SystemRateLimitView));
         $this->assertTrue($answers->forRecord($key, Permission::MembersPersonView, $person));

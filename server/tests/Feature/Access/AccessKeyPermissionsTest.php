@@ -27,14 +27,6 @@ final class AccessKeyPermissionsTest extends IntegrationKeysTestCase
             ->assertOk()->assertJsonPath('permissions', [Permission::AccessCheckStart->value]);
     }
 
-    public function test_a_key_is_refused_making_printed_codes_whoever_makes_it(): void
-    {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Too much', 'permissions' => [Permission::AccessCheckStart->value, Permission::AccessPrintedCodeManage->value]], $admin['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
-    }
-
     public function test_a_key_that_lists_codes_needs_the_export_permission_and_an_end(): void
     {
         $plain = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);

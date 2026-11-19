@@ -158,7 +158,6 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
 
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'Nothing was settled.');
-        $this->assertTrue(Permission::MoneyChargeSettleByHand->personOnly(), 'No key is given it.');
     }
 
     /**

@@ -60,6 +60,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +94,7 @@ Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationCancel),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -277,6 +279,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
 ]);
 Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -284,6 +287,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -292,6 +296,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -330,6 +335,7 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
 // person the roster does not give the caller is answered not found before the body is read. An address
 // typed is counted by the operation, as for joining a waitlist (SEC-14).
 Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatureRequest::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
@@ -346,6 +352,7 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
 // person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
 // is counted by the operation, as for a check-in's request (SEC-14).
 Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

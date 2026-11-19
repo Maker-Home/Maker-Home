@@ -91,8 +91,6 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::MoneyPayArrangementSet, $course));
-        $this->assertTrue(Permission::MoneyPayArrangementSet->personOnly(), 'No key may set it.');
-        $this->assertFalse(Permission::MoneyInstructorPayView->personOnly(), 'A key may read it.');
         $this->assertNull(Permission::MoneyPayArrangementSet->level(), 'It stands apart from the levels.');
     }
 

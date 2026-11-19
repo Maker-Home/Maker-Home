@@ -20,10 +20,8 @@ use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Events\EventBook;
-use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\CheckIns;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -131,21 +129,6 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         [, $teacherWithRole] = $this->signedIn([Permission::EventsRegistrationViewAll], person: $teacher);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(1, 'items');
-    }
-
-    public function test_no_key_reads_a_roster_its_check_ins_or_its_photos(): void
-    {
-        [$event] = $this->taughtClass();
-        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->firstOrFail();
-        $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsRosterView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Roster key '.$this->unknownId()->value, [Permission::EventsRosterView], null, null, $maker->publicId()));
-        $key = ['MH-Integration-Key' => $made->text->text()];
-
-        $this->assertTrue(Permission::EventsRosterView->personOnly(), 'It is for a person only.');
-        foreach (['/api/v1/events/'.$event->public_id.'/registrations', '/api/v1/events/'.$event->public_id.'/checkIns', '/api/v1/eventRegistrations/'.$registration->public_id.'/photo'] as $path) {
-            $this->assertSame(403, $this->callOperation('GET', $path, headers: $key)->status(), $path);
-        }
     }
 
     public function test_nobody_but_an_events_admin_marks_their_own_completion(): void

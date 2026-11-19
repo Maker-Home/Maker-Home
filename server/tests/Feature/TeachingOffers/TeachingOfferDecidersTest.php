@@ -70,7 +70,6 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
 
         $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
         $this->assertSame($teacher->id, $this->offerRecord($id)->ended_by_person_id);
-        $this->assertTrue(Permission::EventsTeachingOfferManage->personOnly(), 'No key may hold it.');
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Support\Api;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Support\Refusal;
 
 /**
@@ -37,6 +38,19 @@ final class StandardRefusals
             RefusalCode::NoCredential,
             'Please sign in again.',
             'The operation needs a credential: a token in Authorization: Bearer, or a key in MH-Integration-Key. None came, or the one that came is unknown, ended or run out.',
+        );
+    }
+
+    /**
+     * A key alone called an operation that does not yet record a key as the one who did it, which it
+     * will (PRM-14, API-22): until then it is called with a person's token. Answered by {@see NoKeyYet}.
+     */
+    public static function noKeyYet(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::NoCredential,
+            'A key can\'t do this yet. Sign in as a person to do it.',
+            'This operation records who did it by a person alone for now, so a key that calls alone is answered noCredential here until it records the key. Call it with a person\'s token.',
         );
     }
 

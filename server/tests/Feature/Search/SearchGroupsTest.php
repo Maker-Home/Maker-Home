@@ -255,8 +255,6 @@ final class SearchGroupsTest extends SearchTestCase
     public function test_search_is_for_a_person_only_and_a_personal_token_searches_as_its_person(): void
     {
         [, $personal] = $this->signedInWithPersonalToken();
-
-        $this->assertTrue(Permission::SystemSearchOwn->personOnly());
         $this->search('lathe', $personal)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/searchGroups?search=lathe')->assertStatus(401);
     }

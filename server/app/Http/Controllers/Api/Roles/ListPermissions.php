@@ -46,7 +46,6 @@ final readonly class ListPermissions
             CatalogueLevel::of($key),
             $key->relationships(),
             array_values(array_filter($key->relationships(), static fn (Relationship $relationship): bool => $relationship->onlyUnder18())),
-            $key->personOnly(),
             $key->readsPersonalData(),
             $this->types->meaning(new \ReflectionEnumBackedCase(PermissionKey::class, $key->name)) ?? '',
         ), PermissionKey::cases());

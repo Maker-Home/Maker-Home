@@ -24,6 +24,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,7 @@ $declare = [
 
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     ...$declare,
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound),
     KeepIdempotency::class,
@@ -52,6 +54,7 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
 ]);
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
 Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     ...$declare,
     KeepIdempotency::class,
     // A lifting sent twice tells nobody twice.

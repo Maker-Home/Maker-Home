@@ -21,10 +21,8 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\IdentityChecks\IdentityChecks;
-use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\PersonOrientationPhotos;
 use App\Support\Certifications\CertificationChange;
-use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -80,16 +78,12 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $person = $this->personOf($registration);
         [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
         [, $taker] = $this->signedIn([Permission::EventsAttendanceTake]);
-        $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
-        $key = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Check key '.$this->unknownId()->value, [Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet, Permission::MembersPersonView], null, null, $maker->publicId()));
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asPerson] = $this->signedIn(person: $person);
         $refused = [
             'an instructor of the class, second factor live' => [$this->live($teacher), $person],
             'their personal token' => [$personal, $person],
-            'a key holding both' => [['MH-Integration-Key' => $key->text->text()], $person],
             'an admin who only takes attendance' => [$taker, $person],
             'a guardian of the person' => [$asGuardian, $minor],
             'the person themselves' => [$asPerson, $person],

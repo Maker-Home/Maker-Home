@@ -55,6 +55,18 @@ enum IntegrationKeyType: string
     }
 
     /**
+     * Whether a permission belongs to the fixed shape of a type of key and to no general key: given alone,
+     * it makes a key that is not general ({@see self::of()}), as stating the caller's address and the mark of
+     * a first-party frontend do.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    public static function ownToAFixedShape(Permission $permission): bool
+    {
+        return self::of([$permission]) !== self::General;
+    }
+
+    /**
      * Whether permissions that fit a type hold the mark of a first-party frontend, which only a
      * frontend's key can: such a key names the one client it serves, and no other key names one.
      *

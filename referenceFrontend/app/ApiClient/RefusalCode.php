@@ -41,7 +41,6 @@ enum RefusalCode: string
     case GuardianNotAdult = 'guardianNotAdult';
     case NotUnder18 = 'notUnder18';
     case PermissionNotHeld = 'permissionNotHeld';
-    case PersonOnlyPermission = 'personOnlyPermission';
     case ExportPermissionNeeded = 'exportPermissionNeeded';
     case EndDateNeeded = 'endDateNeeded';
     case InterfaceVersionMismatch = 'interfaceVersionMismatch';

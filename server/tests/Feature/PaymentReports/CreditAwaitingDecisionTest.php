@@ -143,7 +143,6 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
-        $this->assertTrue(Permission::MoneyCreditPayOut->personOnly(), 'No key is given it.');
     }
 
     public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void

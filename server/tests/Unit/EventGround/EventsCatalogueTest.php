@@ -57,7 +57,6 @@ final class EventsCatalogueTest extends TestCase
 
         foreach ($inArea as $permission) {
             $this->assertSame(self::KEYS[$permission->value], $permission->level(), $permission->value);
-            $this->assertFalse($permission->personOnly(), $permission->value);
             $this->assertFalse($permission->readsPersonalData(), $permission->value);
             $this->assertFalse($permission->heldInGoodStanding(), $permission->value);
             $this->assertSame([], $permission->mayBeLimitedTo(), $permission->value);

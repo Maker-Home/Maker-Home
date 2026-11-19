@@ -26,6 +26,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,7 @@ Route::get('/teachingOffers', [ListTeachingOffers::class, '__invoke'])->middlewa
 // An offer of a person the caller may not reach is answered not found, as an id that names nothing. It is
 // decided by a person, who also holds what making the class or naming its instructor itself asks.
 Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
@@ -66,6 +68,7 @@ Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer
 // An admin who decides offers declines one with a reason; one of a person the caller may not reach is
 // answered not found. It is decided by a person.
 Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

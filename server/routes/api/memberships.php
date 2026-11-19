@@ -42,6 +42,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Support\Joining\JoiningSettings;
@@ -99,6 +100,7 @@ Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersMembershipAssign),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -126,6 +128,7 @@ Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::cl
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersMembershipAssign),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -135,6 +138,7 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
 // Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
 // recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).
 Route::put('/memberships/{membershipId}/cancellation', [CancelMembership::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersMembershipChange),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -142,6 +146,7 @@ Route::put('/memberships/{membershipId}/cancellation', [CancelMembership::class,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing),
 ]);
 Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersMembershipChange),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -162,6 +167,7 @@ Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembership
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
 ]);
 Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersMembershipChange),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -186,6 +192,7 @@ Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveM
 // Another adult on the account reaches none of it, and is answered not found (PRM-15). An address typed is
 // counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).
 Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersHouseholdManage),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -194,6 +201,7 @@ Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '
     KeepIdempotency::class,
 ]);
 Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembershipPerson::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersHouseholdManage),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -202,6 +210,7 @@ Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembership
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::StillDependedOn),
 ]);
 Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::using(Permission::MembersHouseholdManage),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -210,6 +219,7 @@ Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMem
     KeepIdempotency::class,
 ]);
 Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
+    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MembersHouseholdManage),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

@@ -39,7 +39,6 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->apply($person, $body, $global)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->apply($person, $body, $this->key([Permission::MembersPersonView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
-        $this->assertTrue(Permission::EventsInstructorApplicationApply->personOnly(), 'No key may hold it.');
 
         $this->apply($person, $body, $as)->assertStatus(201);
     }
@@ -111,11 +110,9 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->accept($id, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->accept($id, $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->accept($id, $this->key([...array_values(array_filter(self::DECIDING, static fn (Permission $permission): bool => ! $permission->personOnly())), Permission::MembersPersonView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
         $this->accept($id, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertOpen($id, HookName::InstructorApplicationAccepted);
-        $this->assertTrue(Permission::EventsInstructorApplicationDecide->personOnly(), 'No key may hold it.');
 
         $this->reauthentications->given = true;
         $this->accept($id, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
