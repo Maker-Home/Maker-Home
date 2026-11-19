@@ -28,6 +28,9 @@ use App\Support\PublicId;
  * who sees who is registered for the event. Where the link to sign the waiver would go, in part, is given
  * to a caller who reads the event's roster (AGR-6). Its money, what of a canceled registration is not
  * refunded yet and the payment it is owed on (EVT-8), is given only to a caller who may see the person's money.
+ * Whether the person holds every certification required to enter (MEM-22) is given only to a caller who may
+ * see everyone's holdings: the record is left out for a caller who does not hold that permission for the event,
+ * and its field is given only to one who holds it for every record, never for the event alone.
  */
 final readonly class Registrant implements ShownForRecord
 {
@@ -51,6 +54,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?string  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
      * @param  ?bool  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
+     * @param  ?RegistrantCertifications  $certifications  Whether the person holds every certification required to enter (MEM-22), left out for a caller who may not see holdings at the event, and given within it only to one who may see everyone's.
      * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
      */
     public function __construct(
@@ -72,6 +76,7 @@ final readonly class Registrant implements ShownForRecord
         #[ShownWith(Permission::EventsRosterView)] public ?string $waiverAddressHint = null,
         #[ShownWith(Permission::EventsRosterView)] public ?bool $waiverGuardianOnRecord = null,
         #[MayBeLeftOut] public ?RegistrantMoney $money = null,
+        #[ShownWith(Permission::CertificationsHoldingView)] #[MayBeLeftOut] public ?RegistrantCertifications $certifications = null,
         private ?Event $record = null,
     ) {}
 

@@ -17,6 +17,7 @@ use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\Registrant;
+use App\Http\Resources\Registrations\RegistrantCertifications;
 use App\Http\Resources\Registrations\RegistrantMoney;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
@@ -33,6 +34,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
+use App\Services\Certifications\CertificationHoldings;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
@@ -74,6 +76,7 @@ final readonly class RegistrationAnswers
      * @param  WaiverAddressHints  $hints  Where the link to sign the waiver would go, in part.
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
+     * @param  CertificationHoldings  $holdings  Who holds every certification required to enter, as the onboarding tool reads it.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -93,6 +96,7 @@ final readonly class RegistrationAnswers
         private WaiverAddressHints $hints,
         private RefundsNotMade $refundsNotMade,
         private NoShowAppealStandings $appeals,
+        private CertificationHoldings $holdings,
     ) {}
 
     /**
@@ -280,7 +284,8 @@ final readonly class RegistrationAnswers
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
      * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
      * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
-     * is owed on (EVT-8), read for all of them at once.
+     * is owed on (EVT-8); and, to a caller who may see everyone's holdings, whether each person holds every
+     * certification required to enter (MEM-22), read for all of them at once.
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -310,8 +315,9 @@ final readonly class RegistrationAnswers
         $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
         $guardianOnRecord = $this->hints->guardianOnRecord($registered);
         $owed = $this->refundsNotMade->owedWithPaymentOfEach($registrations);
+        $holdsToEnter = $this->holdersToEnter(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $holdsToEnter): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -338,9 +344,27 @@ final readonly class RegistrationAnswers
                     $owed[$registration->id]['paymentId'] ?? null,
                     $person->publicId(),
                 ),
+                new RegistrantCertifications(isset($holdsToEnter[$registration->person_id])),
                 $event,
             );
         }, $registrations);
+    }
+
+    /**
+     * Which of some people hold every certification required to enter, each counting now, by the reader
+     * the onboarding tool's list of people keeps to: one statement, however many people are asked about.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, true> By the person's row key; one who lacks a certification is left out.
+     */
+    private function holdersToEnter(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $holders = $this->holdings->holdersOfEveryRequiredToEnter()->whereIn('holder.id', $personKeys)->pluck('holder.id')->all();
+
+        return array_fill_keys(array_map(intval(...), $holders), true);
     }
 
     /**
