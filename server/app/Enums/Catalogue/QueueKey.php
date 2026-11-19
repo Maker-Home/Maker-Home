@@ -91,6 +91,11 @@ enum QueueKey: string
     /** An instructor's offer to teach, until an admin accepts or declines it or its instructor withdraws it (EVT-18). */
     case TeachingOffers = 'teachingOffers';
 
+    // The instructor applications part.
+
+    /** A member's instructor application, until an admin certifies the person to teach the course or declines, or the person withdraws it (EVT-41). */
+    case InstructorApplications = 'instructorApplications';
+
     // The instructor pay part.
 
     /** A line of what an instructor earned for a class, waiting for the treasurer's approval (INS-5). */
@@ -133,6 +138,8 @@ enum QueueKey: string
             // The teaching offers part.
             self::NeedsTeacher => [],
             self::TeachingOffers => [VisibilityClass::Name],
+            // The instructor applications part.
+            self::InstructorApplications => [VisibilityClass::Name],
             // The instructor pay part.
             self::InstructorPay => [VisibilityClass::Name, VisibilityClass::Money],
         };
@@ -173,6 +180,8 @@ enum QueueKey: string
             // The teaching offers part.
             self::NeedsTeacher => 'Events',
             self::TeachingOffers => 'Events',
+            // The instructor applications part.
+            self::InstructorApplications => 'Events',
             // The instructor pay part.
             self::InstructorPay => 'Treasurer',
         };

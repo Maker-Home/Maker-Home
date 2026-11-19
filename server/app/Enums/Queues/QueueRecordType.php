@@ -93,6 +93,11 @@ enum QueueRecordType: string
     /** An offer to teach, read at `/teachingOffers` and answered there (EVT-18). */
     case TeachingOffer = 'teachingOffer';
 
+    // The instructor applications part.
+
+    /** An instructor application, read at `/instructorApplications` and answered there (EVT-41). */
+    case InstructorApplication = 'instructorApplication';
+
     // The instructor pay part.
 
     /** A line of what an instructor earned for a class, read in `/instructorEarnings` (INS-5). */

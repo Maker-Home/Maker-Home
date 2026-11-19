@@ -120,7 +120,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/queues/paymentsToRecover/items', 200, A::list([[
             'id' => A::id('item'), 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case')],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null,
         ]]));
 
         $this->get('/admin/queues/paymentsToRecover')->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);

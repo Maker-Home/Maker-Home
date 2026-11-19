@@ -213,6 +213,10 @@ final class RefusalCodes
         'teacherNotNeeded' => 409,
         'alreadyOffered' => 409,
         'offerEnded' => 409,
+        'alreadyInstructor' => 409,
+        'instructorsNotNeeded' => 409,
+        'alreadyApplied' => 409,
+        'applicationEnded' => 409,
 
         // The class change requests part.
         'changeRequestPending' => 409,

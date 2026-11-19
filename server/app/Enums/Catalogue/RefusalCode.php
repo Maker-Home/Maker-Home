@@ -664,6 +664,20 @@ enum RefusalCode: string
     /** The offer to teach was accepted, declined or withdrawn already (EVT-18). */
     case OfferEnded = 'offerEnded';
 
+    // The instructor applications part.
+
+    /** The person is on the course's list of instructors already, so they do not apply to teach it (EVT-41). */
+    case AlreadyInstructor = 'alreadyInstructor';
+
+    /** The course has enough active instructors now, so nobody applies to teach it until it needs more (EVT-41). */
+    case InstructorsNotNeeded = 'instructorsNotNeeded';
+
+    /** The person has an open application to teach the course already (EVT-41). */
+    case AlreadyApplied = 'alreadyApplied';
+
+    /** The instructor application was accepted, declined or withdrawn already (EVT-41). */
+    case ApplicationEnded = 'applicationEnded';
+
     // The class change requests part.
 
     /**
@@ -1051,6 +1065,11 @@ enum RefusalCode: string
             self::TeacherNotNeeded,
             self::AlreadyOffered,
             self::OfferEnded => RefusalType::Conflict,
+            // The instructor applications part.
+            self::AlreadyInstructor,
+            self::InstructorsNotNeeded,
+            self::AlreadyApplied,
+            self::ApplicationEnded => RefusalType::Conflict,
             // The class change requests part.
             self::ChangeRequestPending,
             self::ChangeRequestDecided => RefusalType::Conflict,

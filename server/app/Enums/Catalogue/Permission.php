@@ -1418,6 +1418,38 @@ enum Permission: string
      */
     case EventsTeachingOfferDecide = 'events.teachingOffer.decide';
 
+    // The instructor applications part.
+
+    /**
+     * Apply to teach a course that needs more instructors, to be evaluated by an admin: one's own alone.
+     *
+     * @see docs/design.md EVT-41
+     */
+    case EventsInstructorApplicationApply = 'events.instructorApplication.apply';
+
+    /**
+     * Read instructor applications: one's own, or every one for a role that sees events.
+     *
+     * @see docs/design.md EVT-41
+     */
+    case EventsInstructorApplicationView = 'events.instructorApplication.view';
+
+    /**
+     * Withdraw one's own instructor applications: no role gives it, only the relationship `own`.
+     *
+     * @see docs/design.md EVT-41
+     */
+    case EventsInstructorApplicationManage = 'events.instructorApplication.manage';
+
+    /**
+     * Accept or decline an instructor application, beside what certifying the person to teach the course
+     * itself asks: given where managing events is, and for a person only, so a decided application always
+     * names who decided it.
+     *
+     * @see docs/design.md EVT-41
+     */
+    case EventsInstructorApplicationDecide = 'events.instructorApplication.decide';
+
     // The class change requests part.
 
     /**
@@ -1879,7 +1911,11 @@ enum Permission: string
             self::EventsTeachingOfferOffer,
             self::EventsTeachingOfferView,
             self::EventsTeachingOfferManage,
-            self::EventsTeachingOfferDecide => Area::Events,
+            self::EventsTeachingOfferDecide,
+            self::EventsInstructorApplicationApply,
+            self::EventsInstructorApplicationView,
+            self::EventsInstructorApplicationManage,
+            self::EventsInstructorApplicationDecide => Area::Events,
             // The class change requests part.
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView,
@@ -2154,6 +2190,10 @@ enum Permission: string
             self::EventsTeachingOfferView => Level::View,
             self::EventsTeachingOfferManage => Level::None,
             self::EventsTeachingOfferDecide => Level::Manage,
+            self::EventsInstructorApplicationApply => Level::None,
+            self::EventsInstructorApplicationView => Level::View,
+            self::EventsInstructorApplicationManage => Level::None,
+            self::EventsInstructorApplicationDecide => Level::Manage,
             // The class change requests part: an instructor asks through the relationship alone; a role
             // that runs events reads every request and decides it.
             self::EventsChangeRequestMake => Level::None,
@@ -2320,6 +2360,10 @@ enum Permission: string
             self::EventsTeachingOfferView,
             self::EventsTeachingOfferManage => [Relationship::Own],
             self::EventsTeachingOfferDecide => [],
+            self::EventsInstructorApplicationApply,
+            self::EventsInstructorApplicationView,
+            self::EventsInstructorApplicationManage => [Relationship::Own],
+            self::EventsInstructorApplicationDecide => [],
             // The class change requests part: an instructor asks of their own class, and reads its requests.
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView => [Relationship::Instructor],
@@ -2458,7 +2502,9 @@ enum Permission: string
             self::EventsClassRequestView => true,
             // The teaching offers part: an offer names its instructor, and so does deciding it.
             self::EventsTeachingOfferView,
-            self::EventsTeachingOfferDecide => true,
+            self::EventsTeachingOfferDecide,
+            self::EventsInstructorApplicationView,
+            self::EventsInstructorApplicationDecide => true,
             // The class change requests part: a request names who asked and who decided.
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => true,
@@ -2818,6 +2864,10 @@ enum Permission: string
             self::EventsTeachingOfferManage,
             self::EventsTeachingOfferDecide => true,
             self::EventsTeachingOfferView => false,
+            self::EventsInstructorApplicationApply,
+            self::EventsInstructorApplicationManage,
+            self::EventsInstructorApplicationDecide => true,
+            self::EventsInstructorApplicationView => false,
             // The class change requests part: asking is an instructor's own, so no key asks, and a decision
             // names the person who made it, so no key decides; a key may read them.
             self::EventsChangeRequestMake,

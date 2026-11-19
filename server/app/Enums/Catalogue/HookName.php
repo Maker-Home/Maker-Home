@@ -295,6 +295,26 @@ enum HookName: string
     /** An instructor withdrew their offer to teach. It carries the offer's, the instructor's and the course's ids (EVT-18). */
     case TeachingOfferWithdrawn = 'teachingOffer.withdrawn';
 
+    // The instructor applications part.
+
+    /** A person applied to teach a course. It carries the application's, the person's and the course's ids (EVT-41). */
+    case InstructorApplicationCreated = 'instructorApplication.created';
+
+    /**
+     * An admin accepted an instructor application: the person was certified to teach the course and is
+     * active for it. It carries the application's, the person's and the course's ids (EVT-41).
+     */
+    case InstructorApplicationAccepted = 'instructorApplication.accepted';
+
+    /**
+     * An admin declined an instructor application, and the person was told why. It carries the
+     * application's, the person's and the course's ids (EVT-41).
+     */
+    case InstructorApplicationDeclined = 'instructorApplication.declined';
+
+    /** A person withdrew their instructor application. It carries the application's, the person's and the course's ids (EVT-41). */
+    case InstructorApplicationWithdrawn = 'instructorApplication.withdrawn';
+
     // The closures part.
 
     /**
@@ -453,7 +473,11 @@ enum HookName: string
             self::TeachingOfferCreated,
             self::TeachingOfferAccepted,
             self::TeachingOfferDeclined,
-            self::TeachingOfferWithdrawn => HookArea::Events,
+            self::TeachingOfferWithdrawn,
+            self::InstructorApplicationCreated,
+            self::InstructorApplicationAccepted,
+            self::InstructorApplicationDeclined,
+            self::InstructorApplicationWithdrawn => HookArea::Events,
             // The closures part.
             self::ClosureDeclared,
             self::ClosureLifted => HookArea::Events,

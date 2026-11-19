@@ -82,6 +82,10 @@ final class Hooks
         'teachingOffer.accepted' => 'events',
         'teachingOffer.declined' => 'events',
         'teachingOffer.withdrawn' => 'events',
+        'instructorApplication.created' => 'events',
+        'instructorApplication.accepted' => 'events',
+        'instructorApplication.declined' => 'events',
+        'instructorApplication.withdrawn' => 'events',
         // The closures part.
         'closure.declared' => 'events',
         'closure.lifted' => 'events',

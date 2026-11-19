@@ -33,6 +33,7 @@ final class Queues
         'classDemand' => ['startingRole' => 'Events', 'tells' => []],
         'needsTeacher' => ['startingRole' => 'Events', 'tells' => []],
         'teachingOffers' => ['startingRole' => 'Events', 'tells' => ['name']],
+        'instructorApplications' => ['startingRole' => 'Events', 'tells' => ['name']],
         'instructorPay' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
     ];
 }

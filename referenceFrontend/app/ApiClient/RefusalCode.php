@@ -170,6 +170,10 @@ enum RefusalCode: string
     case TeacherNotNeeded = 'teacherNotNeeded';
     case AlreadyOffered = 'alreadyOffered';
     case OfferEnded = 'offerEnded';
+    case AlreadyInstructor = 'alreadyInstructor';
+    case InstructorsNotNeeded = 'instructorsNotNeeded';
+    case AlreadyApplied = 'alreadyApplied';
+    case ApplicationEnded = 'applicationEnded';
     case ChangeRequestPending = 'changeRequestPending';
     case ChangeRequestDecided = 'changeRequestDecided';
     case RegistrationBlockDecided = 'registrationBlockDecided';

@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
+use App\Services\InstructorApplications\InstructorApplicationNotices;
+use App\Services\InstructorApplications\InstructorApplicationPathResolver;
+use App\Services\InstructorApplications\InstructorApplicationReader;
+use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
+use App\Services\InstructorApplications\InstructorApplicationsQueue;
+use App\Services\InstructorApplications\InstructorApplicationTables;
+use App\Support\Api\PathRecords;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Instructor applications (docs/design.md EVT-41): a member applies to teach a course that needs more
+ * instructors, and an admin who manages events evaluates them and certifies them to teach it, or declines.
+ *
+ * It keeps one answer of whether the applications' table is there yet, resolves the path parameter
+ * `instructorApplicationId`, registers its holder of references to people for a merge, names an
+ * application in a notice to a role by its course, and declares the events role's queue of instructor
+ * applications and the three notices.
+ */
+final class InstructorApplicationsServiceProvider extends ServiceProvider
+{
+    /**
+     * Keep one answer of whether the table is there.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(InstructorApplicationTables::class);
+    }
+
+    /**
+     * Declare the part's path parameter, holder, names, queue and notices.
+     */
+    public function boot(): void
+    {
+        $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorApplicationReferenceHolder::class));
+        $this->app->make(RecordNames::class)->add('instructorApplicationId', fn (string $id): ?string => $this->app->make(InstructorApplicationReader::class)->courseNameOf($id));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorApplications, 'Instructor applications', [QueueKey::InstructorApplications->startingRole()], fn (): QueueReader => $this->app->make(InstructorApplicationsQueue::class)));
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (InstructorApplicationNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+    }
+}

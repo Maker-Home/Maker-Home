@@ -40,7 +40,8 @@ use App\Support\Memberships\Money as MoneyValue;
  * every course, and those they teach to anyone else, which are read in one statement (EVT-20). How the
  * instructors of each are paid is read in one statement more (INS-3). Whether each needs more instructors
  * is worked out in one statement more, for every reader (EVT-41), and the courses on whose list of
- * instructors the caller's person is, with whether they are active for each, in two (CERT-11).
+ * instructors the caller's person is, with whether they are active for each, in two (CERT-11). Their open
+ * instructor application for each, and whether they may apply, is read in two statements at most (EVT-41).
  */
 final readonly class CourseAnswers
 {
@@ -97,8 +98,8 @@ final readonly class CourseAnswers
         $stored = $this->courses->accessOf($courses);
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
-        $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
         $needsMore = $this->needs->of($courses);
+        $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller), $needsMore);
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true

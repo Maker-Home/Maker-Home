@@ -11658,6 +11658,170 @@ final readonly class ApiClient
     }
 
     /**
+     * List every instructor application, newest first.
+     *
+     * `GET /api/v1/instructorApplications`, permission events.instructorApplication.view.
+     *
+     * @param  string|null  $courseId  Only the applications for this course, by its id.
+     * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorApplicationList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/instructorApplications', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplicationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw an instructor application.
+     *
+     * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, permission events.instructorApplication.manage.
+     *
+     * @param  string  $instructorApplicationId  The instructor application's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawInstructorApplication(string $instructorApplicationId): InstructorApplication|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/instructorApplications/{instructorApplicationId}', ['{instructorApplicationId}' => rawurlencode((string) $instructorApplicationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplication::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Accept an instructor application.
+     *
+     * `POST /api/v1/instructorApplications/{instructorApplicationId}/acceptance`, permission events.instructorApplication.decide.
+     *
+     * @param  string  $instructorApplicationId  The instructor application's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function acceptInstructorApplication(string $instructorApplicationId, ?string $idempotencyKey = null): InstructorApplication|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/instructorApplications/{instructorApplicationId}/acceptance', ['{instructorApplicationId}' => rawurlencode((string) $instructorApplicationId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplication::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline an instructor application.
+     *
+     * `POST /api/v1/instructorApplications/{instructorApplicationId}/decline`, permission events.instructorApplication.decide.
+     *
+     * @param  string  $instructorApplicationId  The instructor application's id.
+     * @param  DeclineInstructorApplicationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineInstructorApplication(string $instructorApplicationId, DeclineInstructorApplicationRequest $body, ?string $idempotencyKey = null): InstructorApplication|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/instructorApplications/{instructorApplicationId}/decline', ['{instructorApplicationId}' => rawurlencode((string) $instructorApplicationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplication::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's instructor applications, newest first.
+     *
+     * `GET /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $courseId  Only the applications for this course, by its id.
+     * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorApplicationList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/instructorApplications', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplicationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Apply to teach a course.
+     *
+     * `POST /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.apply.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ApplyToTeachRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function applyToTeach(string $personId, ApplyToTeachRequest $body, ?string $idempotencyKey = null): InstructorApplication|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/instructorApplications', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorApplication::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List every request to move or cancel a class, newest first, for the admins who run events.
      *
      * `GET /api/v1/eventChangeRequests`, permission events.event.manage.

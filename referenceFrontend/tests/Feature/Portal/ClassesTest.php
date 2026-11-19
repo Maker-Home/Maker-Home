@@ -86,7 +86,7 @@ final class ClassesTest extends PortalTestCase
      */
     private static function yours(?array $request = null, bool $may = true, ?array $missing = null): array
     {
-        return ['classRequest' => $request, 'mayRequest' => $may, 'missing' => $missing, 'instructor' => null];
+        return ['classRequest' => $request, 'mayRequest' => $may, 'missing' => $missing, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => false];
     }
 
     /**

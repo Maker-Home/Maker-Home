@@ -52,6 +52,7 @@ final readonly class SampleSetLoader
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a course that needs a teacher.
+     * @param  InstructorApplicationSamples  $instructorApplications  A course's active instructor, one not active, and an open instructor application.
      * @param  EventChangeRequestSamples  $changeRequests  The request from an instructor to move a class.
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
@@ -83,6 +84,7 @@ final readonly class SampleSetLoader
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
         TeachingOfferSamples $teachingOffers,
+        InstructorApplicationSamples $instructorApplications,
         EventChangeRequestSamples $changeRequests,
         ShadowBillingSamples $shadowBilling,
         RecoverySamples $recovery,
@@ -91,7 +93,7 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $queues, $reportedPayments, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $queues, $reportedPayments, $search];
     }
 
     /**
