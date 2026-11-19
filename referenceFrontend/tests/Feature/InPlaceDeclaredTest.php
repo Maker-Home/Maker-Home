@@ -49,11 +49,6 @@ final class InPlaceDeclaredTest extends TestCase
     /** @var list<string> Each view, from the frontend's folder, the first two checks still find something in. */
     private const array NOT_YET_SWEPT = [
         'resources/views/admin/agreements/index.blade.php',
-        'resources/views/admin/certifications/find.blade.php',
-        'resources/views/admin/certifications/index.blade.php',
-        'resources/views/admin/certifications/personCard.blade.php',
-        'resources/views/admin/certifications/requiresCard.blade.php',
-        'resources/views/admin/certifications/show.blade.php',
         'resources/views/admin/classDemand/applications.blade.php',
         'resources/views/admin/classDemand/close.blade.php',
         'resources/views/admin/classDemand/offers.blade.php',
@@ -78,7 +73,6 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/admin/events/instructors.blade.php',
         'resources/views/admin/events/registrations.blade.php',
         'resources/views/admin/events/show.blade.php',
-        'resources/views/admin/hardware/index.blade.php',
         'resources/views/admin/hooks/delivery.blade.php',
         'resources/views/admin/hooks/incomingOne.blade.php',
         'resources/views/admin/hooks/new.blade.php',

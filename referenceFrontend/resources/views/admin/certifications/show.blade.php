@@ -10,8 +10,14 @@
     Grant in the card's head where it is granted by hand and not deleted; Edit and Delete where it is not
     deleted. Each is drawn disabled, with the kit's sentence, where the caller lacks its permission:
     $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
+
+    Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
+    the holders; Revoke's save redraws the holders; Delete's refusal is drawn in the title's part, beside
+    it, and Delete done goes on to the list. The holders' part is always drawn, empty where the caller may
+    not see holdings.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+@use('App\Http\Controllers\Admin\Certifications\DeleteCertification')
 @use('App\Http\Controllers\Admin\Certifications\ShowCertification')
 @use('App\Http\Controllers\Admin\Certifications\ShowRevokeCertification')
 @use('App\Support\Admin\CertificationWords')
@@ -22,24 +28,27 @@
     $description = MembershipWords::lines($certification->description);
 @endphp
 <x-layouts.admin :title="$certification->name">
-    <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
-        Certification{{ $deleted ? ', deleted' : '' }}.
-        @if (! $deleted)
-            <x-slot:actions>
-                <x-permitted-action :when="$mayManage" label="Edit" testid="editCertification">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-testid="editCertification">Edit</a>
-                </x-permitted-action>
-                <x-permitted-action :when="$mayManage" label="Delete" testid="deleteCertification">
-                    <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete"
-                                      :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
-                        <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
-                    </x-confirm-action>
-                </x-permitted-action>
-            </x-slot:actions>
-        @endif
-    </x-page-header>
+    <div id="certificationHead" data-mh-part>
+        <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
+            Certification{{ $deleted ? ', deleted' : '' }}.
+            @if (! $deleted)
+                <x-slot:actions>
+                    <x-permitted-action :when="$mayManage" label="Edit" testid="editCertification">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::EDITED }}" data-testid="editCertification">Edit</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$mayManage" label="Delete" testid="deleteCertification">
+                        <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete" :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HEAD"
+                                          :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
+                            <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
+                </x-slot:actions>
+            @endif
+        </x-page-header>
+        @include('admin.shared.formRefusal', ['form' => DeleteCertification::FORM])
+    </div>
     @include('admin.shared.done')
-    <x-card title="Facts" id="certificationFacts" testid="certificationFacts">
+    <x-card title="Facts" id="certificationFacts" part="certificationFactsCard" testid="certificationFacts">
         <dl class="row mb-0">
             <dt class="col-5">Managed from</dt><dd class="col-7" data-testid="certificationArea">{{ CertificationWords::managedFrom($certification) }}</dd>
             <dt class="col-5">Valid for</dt><dd class="col-7" data-testid="certificationValidity">{{ CertificationWords::validity($certification->validityDays) }}</dd>
@@ -132,7 +141,7 @@
                             <td>
                                 @if (CertificationWords::revocable($holding))
                                     <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeHolding" small>
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
+                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
                                     </x-permitted-action>
                                 @endif
                             </td>
@@ -145,5 +154,7 @@
                                :next="$holders->nextCursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id, ShowCertification::HOLDERS_CURSOR => $holders->nextCursor]) : null" label="Pages of the holders" />
             @endif
         </section>
+    @else
+        <div id="certificationHoldersList" data-mh-part></div>
     @endif
 </x-layouts.admin>

@@ -1,7 +1,8 @@
 // The Hardware page, driven as an admin does (docs/design.md D38, R586, R576): adding a reader in a modal
 // over the page, which closes for the reauthentication, with its set-up code shown once on a whole page, as text and as a QR picture; the
-// reader on the list, not set up, with Set up offered; a viewer offered nothing that changes a piece; the
-// page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
+// reader on the list, not set up, with Set up offered; Edit screen and Move each saved in the modal and
+// the list redrawn in place, a mark set on the window surviving both; a viewer offered nothing that
+// changes a piece; the page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
 //
 // The specs share one database, so each names what it adds with a word of its own.
 
@@ -46,6 +47,40 @@ test('a reader is added in a modal, which closes for the reauthentication, and i
     await expect(row.getByTestId('setUpHardware')).toBeVisible();
     await expect(row.getByTestId('revokeHardware')).toHaveCount(0);
     expect(await page.content()).not.toContain(code);
+});
+
+test('Edit screen and Move each save in the modal and redraw the list in place, with no page load', async ({ page, request }) => {
+    const admin = await signInAsAdmin(page, request, AS_KEEPER);
+    const name = ownWord('Ab reader ');
+    const modal = page.getByTestId('modalDialog');
+
+    await openAdminPage(page, '/admin/hardware/new');
+    await page.getByLabel('Name').fill(name);
+    await page.getByRole('button', { name: 'Add it' }).click();
+    await answerReauthentication(page, admin);
+    await expect(page.getByTestId('shownOnce')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to the hardware' }).click();
+    const row = page.getByTestId('hardwareRow').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
+
+    await row.getByTestId('editScreen').click();
+    await expect(modal).toBeVisible();
+    await modal.getByLabel('Screen').fill('welcome');
+    await modal.getByRole('button', { name: 'Save screen' }).click();
+    await expect(modal).toBeHidden();
+    await expect(row.getByTestId('hardwareScreen')).toHaveText('welcome');
+    await expect(page.locator('[data-mh-notices]')).toContainText(`${name} shows the screen welcome now.`);
+
+    await row.getByTestId('moveHardware').click();
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: 'Move it' }).click();
+    await expect(modal).toBeHidden();
+    await expect(row.getByTestId('hardwareLocation')).toHaveText('None');
+    await expect(page).toHaveURL(/\/admin\/hardware$/);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
 test('a viewer is offered nothing that changes a piece, and at 360 pixels nothing scrolls sideways', async ({ page, request }) => {

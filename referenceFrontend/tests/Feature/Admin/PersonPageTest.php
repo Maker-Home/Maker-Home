@@ -610,7 +610,7 @@ final class PersonPageTest extends AdminTestCase
         $page->assertSeeInOrder(['Certifications', 'Grant', 'Laser cutter', 'Valid until', 'Granted by hand', 'Laser refresher: no class scheduled', 'Due for renewal', 'Revoke',
             'Table saw', 'Revoked', 'Reason: Ran it &lt;i&gt;without&lt;/i&gt; the guard.'], false);
         $page->assertSee('data-testid="personCertification0"', false)->assertSee('class="mh-cert"', false);
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-testid="grantCertification"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications" data-testid="grantCertification"', false);
         $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/certificationHoldings'));

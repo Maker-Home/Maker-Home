@@ -4,9 +4,10 @@
     caller may search the roll, the box is Name or email with Search, sent to this page; each person found
     ($found, a page of listPeople, null before a search) is a link to their page, with their email address
     where the API answers it, and Grant, which opens the form on their page that grants it, with this
-    certification chosen. A refused search is shown under the box, in the server's words. Where the caller
-    may not search the roll, the box and Search are drawn disabled, and the box's hint is the kit's sentence
-    and one that says to grant it from the person's page.
+    certification chosen; its save goes on to the certification's page, so it names no part of this one.
+    A refused search is shown under the box, in the server's words. Where the caller may not search the
+    roll, the box and Search are drawn disabled, and the box's hint is the kit's sentence and one that
+    says to grant it from the person's page.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\FindCertificationHolder')
 @use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')
@@ -45,7 +46,7 @@
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
                                 @endif
                             </span>
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->displayName }}</span></a>
+                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-mh-page data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->displayName }}</span></a>
                         </li>
                     @endforeach
                 </ul>

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
 use App\Support\Admin\PlaceWords;
@@ -20,21 +21,26 @@ use Illuminate\Http\Request;
  * setAreaRequirements), from the "are you sure" on its row of the Requires card. The place is read and its
  * own list sent without that one. One from an area above is that area's, and is not offered here. Where
  * the API asks for a reauthentication, the dialog that confirms it is you is drawn and its one answer sends
- * the act again. Back to the place's page.
+ * the act again. Back to the place's page, where a refusal is drawn on the Requires card.
  */
 final readonly class RemoveRequirement
 {
+    /** The form's name on the place's page, whose refusal the Requires card draws. */
+    public const string FORM = 'removeRequirement';
+
     /**
      * @param  Places  $places  The tools and areas.
      * @param  PlaceRequirements  $requirements  What a place requires.
      * @param  UrlGenerator  $urls  The place's page.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminAnswers  $answers  On to the place's page once it is done.
+     * @param  FormOutcome  $outcome  Back to the place's page with the refusal on the Requires card, or on to the dialog.
      */
     public function __construct(
         private Places $places,
         private PlaceRequirements $requirements,
         private UrlGenerator $urls,
         private AdminAnswers $answers,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -53,17 +59,18 @@ final readonly class RemoveRequirement
         if (! is_string($certificationId)) {
             throw new \LogicException('The route names the certification removed.');
         }
+        $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId]);
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
-            return $this->answers->actionRefused($place, Places::operation('read', $type), [$type->value.'Id' => $placeId], $request);
+            return $this->outcome->refused($request, $place, Places::operation('read', $type), self::FORM, $backTo, [$type->value.'Id' => $placeId]);
         }
         $own = PlaceRequirements::own($place);
         unset($own[$certificationId]);
         $set = $this->requirements->set($type, $placeId, $own);
         if ($set instanceof Refusal) {
-            return $this->answers->actionRefused($set, PlaceRequirements::operation($type), PlaceRequirements::pathParameters($type, $placeId), $request);
+            return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }
 
-        return $this->answers->done($this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId]), 'Certification removed. It is no longer asked here.');
+        return $this->answers->done($backTo, 'Certification removed. It is no longer asked here.');
     }
 }

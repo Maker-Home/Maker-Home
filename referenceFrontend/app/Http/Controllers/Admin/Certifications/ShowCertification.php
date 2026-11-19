@@ -25,6 +25,8 @@ use Illuminate\Http\Response;
  * Grant leads to a search of the roll, from which the person's own form grants it; it is drawn where the
  * caller may grant, for a certification that is granted by hand and not deleted. Edit and Delete are
  * drawn where the caller may manage certifications. Times are shown in the organization's time zone.
+ * Edit's save, Delete's refusal and Revoke's save each redraw the page's parts in place ({@see EDITED},
+ * {@see HEAD}, {@see HOLDERS}); Delete done goes on to the list.
  *
  * Required by is not drawn from the API: no operation lists the tools and areas that require one
  * certification, and a list of tools or areas carries no requirements, so the card says where to see them.
@@ -33,6 +35,18 @@ final readonly class ShowCertification
 {
     /** The query's name of the holders' cursor. */
     public const string HOLDERS_CURSOR = 'holdersCursor';
+
+    /** The part that holds the page's title, Edit and Delete, and Delete's refusal. */
+    public const string HEAD = 'certificationHead';
+
+    /** The part that holds the holders, with Grant in its head, which a revoke redraws. */
+    public const string HOLDERS = 'certificationHoldersList';
+
+    /**
+     * The parts an edit redraws: the title, the facts, and the holders, whose Grant follows whether it is
+     * granted by hand.
+     */
+    public const string EDITED = 'certificationHead certificationFactsCard certificationHoldersList';
 
     /**
      * @param  ApiClient  $api  The API.

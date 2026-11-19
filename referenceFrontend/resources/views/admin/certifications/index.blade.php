@@ -4,7 +4,8 @@
     certification with a link to its page, the area it is managed from or the whole organization, how long
     a period lasts, whether it may be granted by hand, and its status. New certification opens its form in
     a modal, and is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the
-    permission to manage certifications. On a phone the table is a stack of blocks.
+    permission to manage certifications; its save goes on to the new certification's page, so it names no
+    part of this one. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\ListCertifications')
 @use('App\Support\Admin\CertificationWords')
@@ -13,7 +14,7 @@
         A certification is the record that a person is signed off on something, such as a tool.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New certification" testid="addCertification">
-                <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-testid="addCertification">New certification</a>
+                <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-mh-page data-testid="addCertification">New certification</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>

@@ -8,17 +8,18 @@
     as plain text. Revoke is drawn on each one not revoked, and Grant in the head; each opens its form in a
     modal, and is drawn disabled, with the kit's sentence, where $mayRevoke or $mayGrant says the admin
     lacks its permission. $zone is the organization's time zone, which the day of a grant is
-    told in.
+    told in. The card is a part of the person's page (personCertifications), which the save of either
+    form redraws in place; it is drawn empty where nothing is drawn, so that a press can redraw it.
 --}}
 @use('App\Support\Admin\CertificationWords')
 @use('App\Support\Api\ShownRefusal')
 @if ($holdings !== null)
-    <section class="card" aria-labelledby="personCertificationsTitle" data-testid="certifications">
+    <section id="personCertifications" data-mh-part class="card" aria-labelledby="personCertificationsTitle" data-testid="certifications">
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
             <div class="card-actions">
                 <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-testid="grantCertification">Grant</a>
+                    <a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personCertifications" data-testid="grantCertification">Grant</a>
                 </x-permitted-action>
             </div>
         </div>
@@ -38,7 +39,7 @@
                         @if (CertificationWords::revocable($holding))
                             <x-slot:actions>
                                 <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeCertification" small>
-                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
+                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-mh-target="personCertifications" data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
                                 </x-permitted-action>
                             </x-slot:actions>
                         @endif
@@ -47,4 +48,6 @@
             </div>
         @endif
     </section>
+@else
+    <div id="personCertifications" data-mh-part></div>
 @endif

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Certifications\ShowCertification;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin's screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
@@ -19,7 +22,10 @@ use Tests\Support\Admin\ContractAnswers as A;
  * through the reauthentication; Revoke with the reason; the Requires card on a tool's and an area's page,
  * with Add through the reauthentication and Remove, an area saying of each whether it is required. Each
  * page drawn with its view permission alone leaves out no control. The Certifications card on a person's
- * page is PersonPageTest's.
+ * page is PersonPageTest's. Each press and each modal acts in place: an edit redraws the certification's
+ * title, facts and holders, a revoke its holders, a grant or a revoke on a person's page that page's
+ * Certifications card, and Add and Remove the place's Requires card; a refused Delete or Remove is drawn
+ * in its part, beside the press.
  */
 final class CertificationScreensTest extends AdminScreenTestCase
 {
@@ -41,7 +47,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Name', 'Managed from', 'Valid for', 'Granted by hand', 'Status']);
         $page->assertSeeInOrder(['Laser cutter', 'Wood shop', '365 days', 'Yes', 'Active', 'Orientation', 'The whole organization', 'Does not expire', 'No', 'Active', 'Old lathe', 'Deleted']);
         $page->assertSee('href="http://localhost/admin/certifications/'.A::id('laser').'"', false);
-        $page->assertSee('href="http://localhost/admin/certifications/new" data-mh-modal data-testid="addCertification"', false);
+        $page->assertSee('href="http://localhost/admin/certifications/new" data-mh-modal data-mh-page data-testid="addCertification"', false);
     }
 
     public function test_a_viewer_is_drawn_new_certification_disabled(): void
@@ -349,7 +355,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Facts', 'Requires', 'Add', 'Certification', 'From', 'Laser cutter', 'This tool', 'Remove', 'Orientation', 'Required by Main building', 'Hardware']);
-        $page->assertSee('href="http://localhost/admin/tools/'.$id.'/requirements/new" data-mh-modal data-testid="addRequirement"', false);
+        $page->assertSee('href="http://localhost/admin/tools/'.$id.'/requirements/new" data-mh-modal data-mh-target="placeRequires" data-testid="addRequirement"', false);
         $page->assertSee('href="http://localhost/admin/certifications/'.A::id('cert').'"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="removeRequirement"'), 'One from an area above is that area\'s, and offers no Remove.');
         $page->assertSee('action="http://localhost/admin/tools/'.$id.'/requirements/'.A::id('cert').'"', false);
@@ -437,6 +443,130 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $answer = $this->post('/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('gone')]);
 
         $this->assertBackWithRefusal($answer, '/admin/tools/'.$id.'/requirements/new', 'That certification was not found.');
+    }
+
+    public function test_an_edit_saved_in_the_modal_redraws_the_title_the_facts_and_the_holders_in_place(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'certifications.holding.view']);
+        $id = A::id('laser');
+        $page = 'http://localhost/admin/certifications/'.$id;
+        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2', ['grantedByHand' => false]));
+
+        $this->call('PATCH', '/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'grantedByHand' => '0'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2', ['grantedByHand' => false]));
+        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([]));
+        $after = $this->get($page, InPlace::read(ShowCertification::EDITED))->assertOk();
+
+        $parts = InPlace::parts((string) $after->getContent(), ShowCertification::EDITED);
+        $this->assertStringContainsString('Laser cutter 2</h1>', $parts[ShowCertification::HEAD]);
+        $this->assertStringContainsString('data-mh-target="'.ShowCertification::EDITED.'" data-testid="editCertification"', $parts[ShowCertification::HEAD], 'Edit names the parts its save redraws.');
+        $this->assertStringContainsString('data-testid="certificationByHand">No</dd>', $parts['certificationFactsCard']);
+        $this->assertStringNotContainsString('data-testid="grantCertification"', $parts[ShowCertification::HOLDERS], 'One not granted by hand offers no Grant.');
+        $after->assertSee('data-mh-notice data-testid="done">', false);
+    }
+
+    public function test_a_refused_delete_in_place_is_drawn_beside_delete_in_the_apis_words(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $id = A::id('laser');
+        $page = 'http://localhost/admin/certifications/'.$id;
+        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
+
+        $this->call('DELETE', '/admin/certifications/'.$id, [], [], [], InPlace::pressed(ShowCertification::HEAD, $page))->assertRedirect($page);
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $after = (string) $this->get($page, InPlace::read(ShowCertification::HEAD))->assertOk()->getContent();
+
+        $this->assertStringContainsString('A tool or an area still requires this certification. Remove it there first.', InPlace::part($after, ShowCertification::HEAD));
+        $this->assertSame(1, substr_count($after, 'A tool or an area still requires this certification.'), 'It is drawn beside Delete alone.');
+    }
+
+    public function test_a_revoke_saved_in_the_modal_over_the_certifications_page_redraws_its_holders_in_place(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.holding.view', 'certifications.holding.revoke']);
+        $id = A::id('laser');
+        $page = 'http://localhost/admin/certifications/'.$id;
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revocation', 200, $revoked);
+
+        $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$revoked]));
+        $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
+
+        $holders = InPlace::part((string) $after->getContent(), ShowCertification::HOLDERS);
+        $this->assertStringContainsString('Reason: Unsafe.', $holders);
+        $this->assertStringNotContainsString('data-testid="revokeHolding"', $holders);
+        $after->assertSee('data-mh-notice data-testid="done">Laser cutter was revoked from Ada Member. It no longer opens anything.</div>', false);
+    }
+
+    public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_page_redraw_its_certifications_card_in_place(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant', 'certifications.holding.revoke']);
+        $personId = A::id('ada');
+        $page = 'http://localhost/admin/people/'.$personId;
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
+        $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
+        $this->api->fallback('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no orientation photo.'));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $holding);
+
+        $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$holding]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$revoked]));
+        $after = $this->get($page, InPlace::read('personCertifications'))->assertOk();
+
+        $card = InPlace::part((string) $after->getContent(), 'personCertifications');
+        $this->assertStringContainsString('Laser cutter', $card);
+        $this->assertStringContainsString('data-mh-target="personCertifications" data-testid="revokeCertification"', $card, 'Revoke names the card too.');
+        $after->assertSee('data-mh-notice data-testid="done">Laser cutter was granted to Ada Member.</div>', false);
+
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revocation', 200, $revoked);
+        $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revocation'));
+
+        $this->assertStringNotContainsString('data-testid="revokeCertification"', InPlace::part((string) $this->get($page, InPlace::read('personCertifications'))->assertOk()->getContent(), 'personCertifications'));
+    }
+
+    public function test_add_and_remove_on_a_tools_requires_card_redraw_it_in_place_and_a_refused_remove_is_drawn_in_it(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
+        $id = A::id('laser');
+        $page = 'http://localhost/admin/tools/'.$id;
+        $none = ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $fire = ['requirements' => [['certification' => ['id' => A::id('fire'), 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $fire);
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $fire);
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $none);
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'Someone changed this tool just now. Look again before you remove it.'));
+
+        $this->call('POST', '/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('fire')], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $after = $this->get($page, InPlace::read('placeRequires'))->assertOk();
+
+        $card = InPlace::part((string) $after->getContent(), 'placeRequires');
+        $this->assertStringContainsString('Fire safety', $card);
+        $this->assertMatchesRegularExpression('#action="'.preg_quote($page, '#').'/requirements/'.A::id('fire').'" data-mh-target="placeRequires"\s*>#', $card, 'Remove keeps its "are you sure", and names the card.');
+        $after->assertSee('data-mh-notice data-testid="done">Certification added. Scans here are checked against it from now on.</div>', false);
+
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
+        $this->call('DELETE', '/admin/tools/'.$id.'/requirements/'.A::id('fire'), [], [], [], InPlace::pressed('placeRequires', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/requirements'), 'Remove sends the list once, after the one Add.');
+        $this->assertStringNotContainsString('Fire safety', InPlace::part((string) $this->get($page, InPlace::read('placeRequires'))->assertOk()->getContent(), 'placeRequires'));
+
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $fire);
+        $this->call('DELETE', '/admin/tools/'.$id.'/requirements/'.A::id('fire'), [], [], [], InPlace::pressed('placeRequires', $page))->assertRedirect($page);
+        $refused = (string) $this->get($page, InPlace::read('placeRequires'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Someone changed this tool just now.', InPlace::part($refused, 'placeRequires'));
+        $this->assertSame(1, substr_count($refused, 'Someone changed this tool just now.'), 'It is drawn on the card alone.');
     }
 
     /**

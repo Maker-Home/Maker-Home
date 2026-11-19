@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Hardware\ListHardware;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The Hardware page (docs/design.md D38, R586, R519, R576, INT-14), with the client faked: each piece
@@ -17,7 +23,11 @@ use Tests\Support\Admin\ContractAnswers as A;
  * is you, show the code once; revoking and retiring; the form of its screen; starting a demonstration
  * and ending one; the page marked to be read again; the entry of the Access group; and the Readers page
  * gone. A system admin and an area's steward each see what the server answers them. A viewer is drawn
- * every change disabled, and the page drawn with its view permission alone leaves out no control.
+ * every change disabled, and the page drawn with its view permission alone leaves out no control. Each
+ * press and each modal of the page acts in place: its answer redraws the list, with its sentence as the
+ * notice, and a refused press on a row is said as the notice, with the piece's name, since the list reads
+ * itself again. Add hardware and Set up stay pages, since
+ * each answer shows a set-up code once.
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -224,6 +234,188 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $page->assertSee('data-testid="keyForHardware"', false)->assertSee('href="http://localhost/admin/hardware"', false);
         $page->assertDontSee('data-testid="changeKey"', false)->assertDontSee('data-testid="replaceKey"', false)->assertSee('data-testid="revokeKey"', false);
+    }
+
+    public function test_revoke_in_place_through_the_dialog_is_carried_out_once_and_a_refusal_after_it_is_said_as_the_notice(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+
+        $page = $this->revokeThroughTheDialog('front', 200, $this->piece('front', 'Front door', 'revoked'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Front door is revoked and works no more. Set it up again to bring it back.</div>', $page);
+
+        $page = $this->revokeThroughTheDialog('laser', 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
+        $this->assertMatchesRegularExpression('#data-mh-notice\s*>.*?Laser 1: This hardware is in use\. Try again when it is idle\.#s', $page, 'A refusal after the dialog is said as the notice.');
+        $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ListHardware::LIST));
+    }
+
+    public function test_revoke_in_place_redraws_the_list_with_the_piece_revoked_and_says_so(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/key', 200, $this->piece('front', 'Front door', 'revoked'));
+
+        $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id.'/key', [$this->piece('front', 'Front door', 'revoked')], 'Front door is revoked and works no more. Set it up again to bring it back.');
+
+        $this->assertStringContainsString('data-testid="setUpHardware"', $list, 'A piece revoked is offered Set up again.');
+        $this->assertStringNotContainsString('data-testid="revokeHardware"', $list);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id.'/key'));
+    }
+
+    public function test_delete_in_place_redraws_the_list_without_the_pieces_controls_and_says_so(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
+
+        $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id, [$this->piece('front', 'Front door', 'retired')], 'Front door was deleted. It works no more.');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id));
+
+        $this->assertStringNotContainsString('data-testid="retireHardware"', $list, 'A piece deleted offers nothing more.');
+    }
+
+    public function test_ending_a_demonstration_in_place_redraws_the_list_with_no_demonstration_and_says_so(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('laser');
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/demonstration', 200, $this->piece('laser', 'Laser 1'));
+
+        $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id.'/demonstration', [$this->piece('laser', 'Laser 1')], 'Laser 1 is back in use. Its next scan is checked as usual.');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id.'/demonstration'));
+
+        $this->assertStringNotContainsString('data-testid="hardwareInDemonstration"', $list);
+        $this->assertStringNotContainsString('data-testid="endDemonstration"', $list);
+    }
+
+    public function test_a_refused_press_on_a_row_is_said_as_the_notice_with_the_pieces_name_and_not_drawn_in_the_list_that_reads_itself_again(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $front = A::id('front');
+        $laser = A::id('laser');
+        $presses = [
+            ['/api/v1/hardware/'.$front.'/key', '/admin/hardware/'.$front.'/key', 'Front door'],
+            ['/api/v1/hardware/'.$front, '/admin/hardware/'.$front, 'Front door'],
+            ['/api/v1/hardware/'.$laser.'/demonstration', '/admin/hardware/'.$laser.'/demonstration', 'Laser 1'],
+        ];
+        foreach ($presses as [$api, $path, $name]) {
+            $this->api->answer('DELETE', $api, 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
+
+            $this->call('DELETE', $path, [], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))->assertRedirect('/admin/hardware');
+            $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+            $page = (string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression('#role="alert" data-testid="refusal" data-code="notFound" data-mh-notice\s*>.*?'.preg_quote($name.': This hardware is in use. Try again when it is idle.', '#').'#s', $page, 'It is said as the notice, naming the piece.');
+            $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ListHardware::LIST), 'Nothing of it is drawn in the list, which reads itself again.');
+            $this->assertSame(1, substr_count($page, 'This hardware is in use.'));
+        }
+    }
+
+    public function test_each_modal_of_the_hardware_page_names_the_list_and_its_save_redraws_it_in_place(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        foreach (['moveHardware' => '/location', 'editScreen' => '/screen', 'startDemonstration' => '/demonstration'] as $testid => $form) {
+            $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.$form.'" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="'.$testid.'"', $page);
+        }
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.$id.'/key" data-mh-target="'.ListHardware::LIST.'"\s*>#', $page, 'Revoke keeps its "are you sure", and names the list.');
+        $this->assertStringContainsString('data-mh-modal data-mh-page data-testid="addHardware"', $page, 'Add hardware shows its code once, on a page.');
+        $this->assertStringContainsString('action="http://localhost/admin/hardware/'.A::id('new').'/setUps" class="d-inline" data-mh-shown-once="">', $page, 'Set up shows its code once, on a page, and names no part.');
+
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 200, $this->piece('front', 'Front door'));
+        $this->call('PUT', '/admin/hardware/'.$id.'/location', ['location' => ''], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'));
+        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'welcome'], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door')]));
+
+        $after = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
+
+        $this->assertStringContainsString('data-testid="hardwareScreen" data-label="Screen">welcome</td>', InPlace::part((string) $after->getContent(), ListHardware::LIST));
+        $after->assertSee('data-mh-notice data-testid="done">Front door shows the screen welcome now.</div>', false);
+    }
+
+    public function test_a_viewer_is_drawn_each_change_disabled_inside_the_list(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
+
+        $part = HTMLDocument::createFromString($list, LIBXML_NOERROR);
+        foreach (['moveHardware', 'editScreen', 'revokeHardware', 'retireHardware'] as $testid) {
+            $control = $part->querySelector('[data-testid="'.$testid.'"]');
+            $this->assertNotNull($control, $testid.' is drawn in the list.');
+            $this->assertSame('BUTTON', $control->tagName);
+            $this->assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
+            $this->assertSame(NoPermission::WORDS, $control->getAttribute('title'));
+        }
+    }
+
+    /**
+     * Revoke a piece in place where the server first asks the person to confirm it is them: the press
+     * sent as the script sends it, the page the script then goes to, which draws the dialog, and the
+     * dialog answered. Holds that the press was sent once before the dialog and once after it, as made,
+     * and never again.
+     *
+     * @param  string  $word  The word the piece's id is made from.
+     * @param  int  $status  The status the press is answered with after the dialog.
+     * @param  array<string, mixed>  $answer  That answer's body.
+     * @return string The Hardware page drawn after the dialog's answer.
+     */
+    private function revokeThroughTheDialog(string $word, int $status, array $answer): string
+    {
+        $id = A::id($word);
+        $api = '/api/v1/hardware/'.$id.'/key';
+        $this->api->answer('DELETE', $api, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('DELETE', $api, $status, $answer);
+
+        $this->call('DELETE', '/admin/hardware/'.$id.'/key', [], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/hardware');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->assertSee('data-mh-confirm', false);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog, 'The page the script goes to draws the dialog, kept for that load.');
+        $state = $dialog['state'];
+        $this->assertIsString($state);
+
+        $this->from('http://localhost/admin/hardware')->call('DELETE', '/admin/hardware/'.$id.'/key', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect('/admin/hardware');
+
+        $sent = $this->api->callsTo('DELETE', $api);
+        $this->assertCount(2, $sent, 'The press is sent once before the dialog and once after it, and never again.');
+        $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'After the dialog the press is sent as it was made.');
+        $this->assertNull(session(Reauthentications::SESSION_KEY.'.'.$state), 'A waiting press is sent once.');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        return (string) $this->get('/admin/hardware')->assertOk()->getContent();
+    }
+
+    /**
+     * Send a press of the Hardware page as the script sends it, which is answered with the page itself,
+     * then read the page as the script reads it: the list redrawn from the pieces given, and the done line
+     * marked as the notice.
+     *
+     * @param  string  $method  The form's method.
+     * @param  string  $path  The form's address.
+     * @param  list<array<string, mixed>>  $pieces  The pieces the list answers after the press.
+     * @param  string  $done  The sentence that says what was done.
+     * @return string The list, as the page draws it.
+     */
+    private function pressInPlace(string $method, string $path, array $pieces, string $done): string
+    {
+        $this->call($method, $path, [], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($pieces));
+        $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
+        $page->assertSee('data-mh-notice data-testid="done">'.$done.'</div>', false);
+
+        return InPlace::part((string) $page->getContent(), ListHardware::LIST);
     }
 
     /**

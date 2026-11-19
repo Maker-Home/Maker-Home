@@ -8,7 +8,11 @@ use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\FormFaults;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as BladeView;
 
 /**
  * The admin screen of the hardware: its menu entry in the Access group, offered to a person the API says
@@ -28,6 +32,16 @@ final class AdminHardwareServiceProvider extends ServiceProvider
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', 40, PermissionKey::AccessHardwareView))->in(AdminMenuGroup::Access));
+        });
+    }
+
+    /**
+     * Give the Hardware page what a refused press left: the refusal of one piece's row, drawn in that row.
+     */
+    public function boot(): void
+    {
+        View::composer('admin.hardware.index', static function (BladeView $view): void {
+            $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }
 }

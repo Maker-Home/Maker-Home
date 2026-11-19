@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,13 +20,15 @@ final readonly class RevokeHardware
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the Hardware page, or on to the dialog.
+     * @param  AdminAnswers  $answers  On to the Hardware page once it is done.
      * @param  UrlGenerator  $urls  The Hardware page.
+     * @param  FormOutcome  $outcome  Back to the Hardware page with a refusal beside the piece's row, or on to the dialog.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private UrlGenerator $urls,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -38,7 +41,7 @@ final readonly class RevokeHardware
     {
         $revoked = $this->api->revokeHardwareKey($hardwareId);
         if ($revoked instanceof Refusal) {
-            return $this->answers->actionRefused($revoked, 'revokeHardwareKey', ['hardwareId' => $hardwareId], $request);
+            return $this->outcome->refused($request, $revoked, 'revokeHardwareKey', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
         }
 
         return $this->answers->done($this->urls->route('admin.hardware.index'), $revoked->name.' is revoked and works no more. Set it up again to bring it back.');

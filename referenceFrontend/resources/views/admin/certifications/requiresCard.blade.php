@@ -6,11 +6,15 @@
     for an area whether it marks it as required; Remove, an "are you sure" on its row, and Add in the head,
     for a place not deleted, each drawn disabled, with the kit's sentence, where $mayManage says the caller
     may not manage the place. Each from above names the area that marks it as required, which is that
-    area's to change.
+    area's to change. The card is a part of the place's page (placeRequires): Add's save and Remove
+    redraw it in place, and Remove's refusal is drawn in it, in the server's words. Remove keeps its "are
+    you sure", since what it takes away is added again only by another form. It is drawn empty where the
+    read left the requirements out.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')
 @use('App\ApiClient\PermissionKey')
+@use('App\Http\Controllers\Admin\Certifications\RemoveRequirement')
 @use('App\Services\Admin\PlaceRequirements')
 @use('App\Support\Admin\PlaceWords')
 @if ($place->requirements !== null)
@@ -24,17 +28,20 @@
             ? array_column(array_map(static fn ($requirement): array => [$requirement->certification->id, route('admin.certifications.show', ['certificationId' => $requirement->certification->id])], [...$own, ...$above]), 1, 0)
             : [];
     @endphp
-    <section class="card" aria-labelledby="placeRequiresTitle" data-testid="placeRequires">
+    <section id="placeRequires" data-mh-part class="card" aria-labelledby="placeRequiresTitle" data-testid="placeRequires">
         <div class="card-header">
             <h2 class="card-title" id="placeRequiresTitle">Requires</h2>
             @if ($changeable)
                 <div class="card-actions">
                     <x-permitted-action :when="$mayManage" label="Add" testid="addRequirement">
-                        <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-testid="addRequirement">Add</a>
+                        <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placeRequires" data-testid="addRequirement">Add</a>
                     </x-permitted-action>
                 </div>
             @endif
         </div>
+        @if ($faults->refusalFor(RemoveRequirement::FORM) !== null)
+            <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => RemoveRequirement::FORM])</div>
+        @endif
         @if ($own === [] && $above === [])
             <x-empty testid="noRequirements">{{ $area ? 'No certification is attached to this area.' : 'This tool requires no certification.' }}</x-empty>
         @else
@@ -52,7 +59,7 @@
                         @if ($changeable)
                             <td>
                                 <x-permitted-action :when="$mayManage" label="Remove" testid="removeRequirement" small>
-                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete"
+                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" target="placeRequires"
                                                       :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id])">
                                         <p class="mb-0">It is no longer asked here from the next scan.</p>
                                     </x-confirm-action>
@@ -82,4 +89,6 @@
             <div class="card-footer form-hint" data-testid="requiresRule">A person who holds one attached here, or to a tool or an area inside, may come in. A required one is asked of everyone.</div>
         @endif
     </section>
+@else
+    <div id="placeRequires" data-mh-part></div>
 @endif
