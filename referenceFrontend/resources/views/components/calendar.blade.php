@@ -40,8 +40,14 @@
     `today` is now in the organization's time zone, and `query` and `page` what the address asks and the
     page's own address with no query; each is read from the request and the clock where not given. `id`
     makes the calendar's ids and labels its own, for a page that draws two.
+
+    `feedLine`, set by the visitor's home alone, draws the line "Add to your calendar" under the list, after
+    the line to the next month, in every view (public.calendarFeedLine): a link to the public calendar feed
+    at the address the organization's read gives (App\Support\Calendar\CalendarFeedLine), with the category
+    chosen on the calendar. It is inside the whole calendar, so a press that redraws it in place carries the
+    category it now shows. Where the organization's read did not answer, the line is not drawn.
 --}}
-@props(['target' => null, 'feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false])
+@props(['target' => null, 'feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -78,6 +84,7 @@
     $target = $part ? ($target ?? \App\Support\Calendar\CalendarShown::PARTS) : null;
     $hasFirst = $first !== null && trim((string) $first) !== '';
     $hasRest = trim((string) $slot) !== '';
+    $feedAddress = $feedLine ? $organization->organization()?->calendarFeedAddress : null;
 @endphp
 <section {{ $attributes->class(['mh-calendar', 'mh-calendar--'.$view->value]) }} aria-labelledby="{{ $id }}Title" data-testid="{{ $testid }}"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::WHOLE }}" data-mh-part @endif>
     @if ($hasFirst)
@@ -123,6 +130,9 @@
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
                 <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>
             @endif
+        @endif
+        @if ($feedAddress !== null)
+            @include('public.calendarFeedLine', ['href' => \App\Support\Calendar\CalendarFeedLine::href($feedAddress, $query)])
         @endif
     </div>
     @if ($view !== \App\Enums\CalendarView::Month || $part)

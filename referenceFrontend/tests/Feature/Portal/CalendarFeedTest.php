@@ -4,24 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Support\Calendar\CalendarFeedLine;
-use App\Support\Calendar\CalendarQuery;
+use App\Support\Calendar\CalendarShown;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Contracts\View\Factory;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
  * The calendar feeds' two places on the pages (docs/design.md EVT-14, API-23, D200): the card "Your
  * calendar" on the registrations page, which makes the person's secret address through the dialog that
  * confirms it is them and shows it once, on the page that answers the press and in nothing kept after;
- * and the line "Add to your calendar" that gives the public feed, with the category chosen.
+ * and the line "Add to your calendar" under the visitor's calendar alone, a link to the public feed at the
+ * address the organization's read gives, with the category chosen, drawn again when the calendar is
+ * redrawn in place, and not drawn where the organization could not be read.
  */
 final class CalendarFeedTest extends PortalTestCase
 {
     /** The address the server answers, holding its secret. */
     private const string ADDRESS = 'https://server.example.org/api/v1/people/somePerson/calendarFeed?secret=mhf_theSecretShownOnceAndNeverAgain0123456789';
+
+    /** The public feed's address as the organization's read gives it, unlike any the frontend could build. */
+    private const string FEED = 'https://feeds.example.org/public/calendar.ics';
 
     /** The secret alone, as it would be kept if any of the address were. */
     private const string SECRET = 'mhf_theSecretShownOnceAndNeverAgain0123456789';
@@ -111,17 +116,59 @@ final class CalendarFeedTest extends PortalTestCase
         $page->assertSeeInOrder(['data-testid="calendarFeed"', 'data-testid="calendarFeedRefused"', 'You may not make a calendar address.', 'Get my calendar address'], false);
     }
 
-    public function test_the_public_line_gives_the_feed_and_the_category_chosen(): void
+    public function test_the_visitors_home_draws_the_line_to_the_organizations_feed_address_with_no_category(): void
     {
-        $views = $this->app->make(Factory::class);
-        $server = 'https://server.example.org';
-        $category = A::id('category');
+        $this->givePublicCalendar();
 
-        $everything = $views->make('public.calendarFeedLine', ['href' => CalendarFeedLine::href($server, CalendarQuery::fromQuery([]))])->render();
-        $one = $views->make('public.calendarFeedLine', ['href' => CalendarFeedLine::href($server, CalendarQuery::fromQuery(['category' => $category]))])->render();
+        $html = (string) $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarFeedLine"><a href="https://server.example.org/api/v1/calendarFeed">Add to your calendar</a></p>', $everything);
-        $this->assertStringContainsString('<a href="https://server.example.org/api/v1/calendarFeed?categoryId='.$category.'">Add to your calendar</a>', $one);
+        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarFeedLine"><a href="'.self::FEED.'">Add to your calendar</a></p>', $html);
+        $this->assertStringContainsString('data-testid="calendarFeedLine"', InPlace::part($html, CalendarShown::WHOLE), 'The line is inside the whole calendar.');
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/calendarFeed'), 'The line is a link, and the frontend never reads the feed.');
+    }
+
+    public function test_with_a_category_chip_in_the_address_the_line_carries_its_category(): void
+    {
+        $this->givePublicCalendar();
+
+        $this->get('/?category='.A::id('category'))->assertOk()
+            ->assertSee('<a href="'.self::FEED.'?categoryId='.A::id('category').'">Add to your calendar</a>', false);
+    }
+
+    public function test_the_calendar_redrawn_in_place_carries_the_line_with_the_category_now_chosen(): void
+    {
+        $this->givePublicCalendar();
+
+        $html = (string) $this->get('/?view=month&category='.A::id('category'), InPlace::read(CalendarShown::WHOLE))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a href="'.self::FEED.'?categoryId='.A::id('category').'">Add to your calendar</a>', InPlace::part($html, CalendarShown::WHOLE));
+    }
+
+    public function test_no_line_is_drawn_where_the_organization_could_not_be_read(): void
+    {
+        $this->givePublicCalendar();
+        $this->api->fallback('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system is busy.'));
+
+        $this->get('/')->assertOk()->assertSee('data-testid="calendar"', false)->assertDontSee('data-testid="calendarFeedLine"', false);
+    }
+
+    public function test_the_members_home_draws_no_line(): void
+    {
+        $this->givePublicCalendar();
+        $this->signInAsMember();
+
+        $this->get('/portal')->assertOk()->assertSee('data-testid="calendar"', false)->assertDontSee('data-testid="calendarFeedLine"', false);
+    }
+
+    /**
+     * The organization with its feed's address, and the calendar a visitor is shown: one category, and
+     * nothing on it.
+     */
+    private function givePublicCalendar(): void
+    {
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['calendarFeedAddress' => self::FEED] + A::organization('UTC'));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([C::category('category', 'Sample category')]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/publicMailingLists', 200, A::list([]));
     }
 }
