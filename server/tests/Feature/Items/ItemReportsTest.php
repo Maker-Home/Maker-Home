@@ -5,28 +5,33 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\WorkingTable;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
+use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The storage reports (docs/design.md SVC-7, REP-1 to REP-3, REP-7): the holdings by state, those expired
  * or ended with their unit still occupied, those expiring soon and the units of each item, each for
  * today and for a past day, with each number as its definition says, and a row about a holder given only
- * to a caller who may see that holder's account.
+ * to a caller who may see that holder's account. The units of an item count the entries standing on its
+ * waitlist, and a run kept before that count was shown reads it as empty.
  *
  * Each test builds one item with three units ten days ago: a holding of the first unit, recorded then,
  * had expired by then and its unit was confirmed empty today; the second unit is taken today by a holding
  * paid ten days on; the third by one whose last paid day was yesterday, in its grace.
  */
-final class ItemReportsTest extends RecurringItemsTestCase
+final class ItemReportsTest extends ItemWaitlistsTestCase
 {
     private Item $item;
 
@@ -101,8 +106,55 @@ final class ItemReportsTest extends RecurringItemsTestCase
 
     public function test_the_units_of_an_item_are_counted_as_they_stood_on_the_day(): void
     {
-        $this->assertSame(['units' => 3, 'occupied' => 2, 'free' => 1], $this->unitCounts($this->today));
-        $this->assertSame(['units' => 3, 'occupied' => 1, 'free' => 2], $this->unitCounts($this->pastDay));
+        $this->assertSame(['units' => 3, 'occupied' => 2, 'free' => 1, 'waiting' => 0], $this->unitCounts($this->today));
+        $this->assertSame(['units' => 3, 'occupied' => 1, 'free' => 2, 'waiting' => 0], $this->unitCounts($this->pastDay));
+    }
+
+    public function test_the_waiting_count_is_of_the_entries_standing_at_the_end_of_the_day(): void
+    {
+        $this->travelTo(now()->subDays(2));
+        $day = $this->days()->today();
+        $item = $this->fullItem();
+        $offered = $this->joined($item, $this->member());
+        $this->joined($item, $this->member());
+        $this->waitlists()->leave($this->joined($item, $this->member()), null);
+        $this->items->unit($item);
+        DB::transaction(fn (): int => $this->waitlists()->offer($this->stored(Item::class)->whereKey($item->id)->lockForUpdate()->sole()));
+        $this->assertNotNull($this->fresh($offered)->offer_expires_at, 'The first in line is offered the unit added.');
+        $this->travelBack();
+        $this->joined($item, $this->member());
+
+        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 2], $this->unitCounts($day, $item), 'The one offered and the one waiting; not the one that left that day, nor the one made after it.');
+        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 3], $this->unitCounts($this->days()->today(), $item));
+    }
+
+    public function test_a_run_kept_before_the_waiting_count_was_shown_reads_it_as_empty(): void
+    {
+        $item = $this->fullItem();
+        $this->joined($item, $this->member());
+        $key = $this->key([Permission::ReportsReportRun, Permission::MembersItemUnitView, Permission::ReportsPersonalDataExport]);
+        $run = (string) $this->callOperation('POST', '/api/v1/reports/itemUnitsByItem/runs', [], $key)->assertStatus(202)->json('id');
+        $row = DB::table('report_runs')->where('public_id', $run)->sole();
+        $result = json_decode((string) $row->result, true, 16, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($result);
+        $this->assertIsArray($result['rows']);
+        foreach (array_keys($result['rows']) as $place) {
+            unset($result['rows'][$place]['c']['waiting']);
+        }
+        $this->app->make(WorkingStore::class)->write(WorkingTable::ReportRuns, static fn (Builder $runs): int => $runs->where('public_id', $run)->update(['result' => json_encode($result, JSON_THROW_ON_ERROR)]));
+
+        $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$run, null, $key)->assertStatus(200);
+        $this->assertAnswersAsDeclared($read);
+        $cells = [];
+        foreach ((array) $read->json('result.rows') as $answered) {
+            $byColumn = array_column((array) $answered['cells'], 'value', 'column');
+            if ($byColumn['item'] === $item->name) {
+                $cells = $byColumn;
+            }
+        }
+        $this->assertSame(1, $cells['units'] ?? null);
+        $this->assertArrayHasKey('waiting', $cells);
+        $this->assertNull($cells['waiting']);
     }
 
     public function test_a_run_for_a_past_day_gives_a_holder_only_to_a_caller_who_sees_their_account(): void
@@ -160,16 +212,18 @@ final class ItemReportsTest extends RecurringItemsTestCase
     }
 
     /**
-     * The counts of this test's item in the units report.
+     * The counts of one item in the units report: this test's own where none is given.
      *
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  ?Item  $item  The item.
      * @return array<string, mixed>
      */
-    private function unitCounts(string $day): array
+    private function unitCounts(string $day, ?Item $item = null): array
     {
+        $name = ($item ?? $this->item)->name;
         foreach ($this->rowsOf('itemUnitsByItem', $day, []) as $row) {
-            if ($row->cells['item'] === $this->item->name) {
-                return ['units' => $row->cells['units'], 'occupied' => $row->cells['occupied'], 'free' => $row->cells['free']];
+            if ($row->cells['item'] === $name) {
+                return ['units' => $row->cells['units'], 'occupied' => $row->cells['occupied'], 'free' => $row->cells['free'], 'waiting' => $row->cells['waiting']];
             }
         }
 

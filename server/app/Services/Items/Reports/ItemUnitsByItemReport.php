@@ -11,6 +11,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
+use App\Models\Items\ItemWaitlistEntry;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Support\Memberships\Money;
@@ -22,9 +23,9 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The units of each extra item (docs/design.md SVC-7, REP-1 to REP-3): for each item that hands out
- * numbered units and had one on file on a day, how many it had, how many of them were occupied at that
- * day's end and how many were free, totaled. A row is about an item and names nobody, so the report
+ * The units of each extra item (docs/design.md SVC-7, SVC-10, REP-1 to REP-3): for each item that hands
+ * out numbered units and had one on file on a day, how many it had, how many of them were occupied at that
+ * day's end, how many were free and how many entries stood on its waitlist, totaled. A row is about an item and names nobody, so the report
  * holds no personal data; it needs the permission that reads the units and who has each.
  */
 final readonly class ItemUnitsByItemReport implements ReportDefinition
@@ -53,7 +54,7 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each service with numbered units, how many units it had on a day, how many were occupied at the end of it and how many were free.';
+        return 'For each service with numbered units, how many units it had on a day, how many were occupied at the end of it, how many were free and how many were waiting for one.';
     }
 
     /**
@@ -68,6 +69,7 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
             new ReportNumber('Units', 'The units of the service on file by the end of the day and not deleted by then.'),
             new ReportNumber('Occupied', 'Those units taken by a holding on file by the end of the day, whose take was not undone and which no admin had confirmed found empty by then, whether or not the holding was paid for.'),
             new ReportNumber('Free', 'Units less occupied. Services are named as they are now.'),
+            ItemReportWords::waitingNumber(),
         ];
     }
 
@@ -95,6 +97,7 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
             new ReportColumn('units', 'Units', ReportColumnType::Integer, totaled: true),
             new ReportColumn('occupied', 'Occupied', ReportColumnType::Integer, totaled: true),
             new ReportColumn('free', 'Free', ReportColumnType::Integer, totaled: true),
+            new ReportColumn('waiting', 'Waiting', ReportColumnType::Integer, totaled: true),
         ];
     }
 
@@ -174,7 +177,8 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
     }
 
     /**
-     * One row for each item with a unit on file and not deleted at the query's moment, by name.
+     * One row for each item with a unit on file and not deleted at the query's moment, by name, in four
+     * statements whatever the number of items: the units, the occupied units, the waitlists and the items.
      *
      * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
@@ -202,11 +206,19 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
             ->groupBy('item_id')->selectRaw('item_id, count(distinct item_unit_id) as occupied')->toBase()->get() as $row) {
             $occupied[(int) $row->item_id] = (int) $row->occupied;
         }
+        $waiting = [];
+        foreach (ItemWaitlistEntry::query()
+            ->whereIn('item_id', array_keys($units))
+            ->where('created_at', '<=', $at)
+            ->where(static fn (Builder $standing): Builder => $standing->whereNull('ended_at')->orWhere('ended_at', '>', $at))
+            ->groupBy('item_id')->selectRaw('item_id, count(*) as waiting')->toBase()->get() as $row) {
+            $waiting[(int) $row->item_id] = (int) $row->waiting;
+        }
         $rows = [];
         foreach (Item::query()->whereIn('id', array_keys($units))->where('numbered', true)->orderBy('name')->orderBy('id')->get() as $item) {
             $count = $units[$item->id];
             $taken = min($occupied[$item->id] ?? 0, $count);
-            $rows[] = new ReportRowValues(null, ['item' => $item->name, 'units' => $count, 'occupied' => $taken, 'free' => $count - $taken]);
+            $rows[] = new ReportRowValues(null, ['item' => $item->name, 'units' => $count, 'occupied' => $taken, 'free' => $count - $taken, 'waiting' => $waiting[$item->id] ?? 0]);
             if (count($rows) > $limit) {
                 return $rows;
             }

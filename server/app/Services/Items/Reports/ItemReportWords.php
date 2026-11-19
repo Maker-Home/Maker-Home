@@ -13,9 +13,9 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What the three storage reports of holdings say alike (docs/design.md SVC-7, REP-1): the written
- * definition of each word they share, their columns, and a holding's row, so that each word is defined
- * once and shown the same way in each.
+ * What the storage reports say (docs/design.md SVC-7, REP-1): the written definition of each word the
+ * three reports of holdings share, their columns, and a holding's row, and the definitions of the waiting
+ * count and of income by item, so that each word is defined once and shown the same way in each.
  */
 final class ItemReportWords
 {
@@ -31,6 +31,29 @@ final class ItemReportWords
             new ReportNumber('State', 'Where the holding stood at the end of the day, or now for today: active while paid for, or taken and its first charge not yet paid; grace during the service\'s grace after its last paid day; expired after that, its unit still occupied until it is found empty; ended once its take was undone, its unit was found empty, or ending it was asked for and what was paid ran out.'),
             new ReportNumber('Paid through', 'The last day paid for, by the payments recorded by the end of the day. Empty while nothing is paid yet.'),
             new ReportNumber('Grace', 'The service\'s grace as it is set now. A change to it is not kept with the day it was made, so a run for a past day counts that day by today\'s grace. Names of services and numbers of units are shown as they are now.'),
+        ];
+    }
+
+    /**
+     * The definition of the waiting count of the units of each service (SVC-10).
+     */
+    public static function waitingNumber(): ReportNumber
+    {
+        return new ReportNumber('Waiting', 'The entries on the service\'s waitlist made by the end of the day and not ended by then, whether or not a unit was offered to them. A run made before this count was shown has it empty.');
+    }
+
+    /**
+     * The definitions of the words of income by item.
+     *
+     * @return list<ReportNumber>
+     */
+    public static function incomeNumbers(): array
+    {
+        return [
+            new ReportNumber('Item', 'The item a line was for: the item of the holding it charged, or the item itself for one paid once. Items are named as they are now. A unit included with a plan, a role or a certification is charged nothing, so it brings no income and is not here.'),
+            new ReportNumber('Received', 'What payments paid of the price of the item\'s lines before tax, counted on the day each was received. Credit spent on such a line counts on the day it was spent, and what a void gave back of it as credit is taken from it on the day of the void. Taxes and credit are in income by type.'),
+            new ReportNumber('Refunded', 'What refunds gave back of the price of the item\'s lines before tax, counted on the day the money went back.'),
+            new ReportNumber('Net', 'What was received less what was refunded.'),
         ];
     }
 
