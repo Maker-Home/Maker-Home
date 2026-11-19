@@ -19,7 +19,7 @@ final class CalendarHeadlineTest extends TestCase
      */
     private static function organization(string $headline, string $introduction): Organization
     {
-        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction, null, null, [], [0, 16, 18], WaitlistMode::Everyone);
+        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction, null, null, [], [0, 16, 18], WaitlistMode::Everyone, 'https://server.example.org/api/v1/calendarFeed');
     }
 
     public function test_the_organizations_own_words_are_the_headline_and_the_line(): void

@@ -7,7 +7,9 @@ namespace Tests\Feature\System;
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\System\OrganizationDetail;
+use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Services\Settings\SettingsStore;
+use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -20,7 +22,8 @@ use Tests\Support\StaticSettings;
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
  * the public home and the line under it, empty while unset; the reasons to join, null while unset; which of the name, time zone and currency
- * nobody has set; the same answer to every caller.
+ * nobody has set; the public calendar feed's address, built from the server's own and never the request's host;
+ * the same answer to every caller.
  */
 final class ReadOrganizationTest extends SystemTestCase
 {
@@ -52,6 +55,7 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
             'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
+            'calendarFeedAddress' => $answer['calendarFeedAddress'],
         ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
@@ -95,6 +99,17 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->assertSame($visitor->json(), $signedIn->json());
         $this->assertSame('A sample headline', $signedIn->json('headline'));
         $this->assertSame('no-store', $signedIn->headers->get('Cache-Control'));
+    }
+
+    public function test_it_answers_the_public_calendar_feeds_address_from_the_servers_own(): void
+    {
+        config(['app.url' => 'https://members.example.org/']);
+        $this->app->forgetInstance(CalendarFeedAddresses::class);
+        $feed = $this->app->make('router')->getRoutes()->getByAction(ReadCalendarFeed::class.'@__invoke');
+        $this->assertNotNull($feed);
+
+        $this->callOperation('GET', '/api/v1/organization', headers: ['Host' => 'mh-web'])->assertStatus(200)
+            ->assertJsonPath('calendarFeedAddress', 'https://members.example.org/'.$feed->uri());
     }
 
     public function test_an_undeclared_input_field_is_refused(): void
