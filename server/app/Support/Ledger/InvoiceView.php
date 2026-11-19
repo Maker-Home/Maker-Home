@@ -18,6 +18,8 @@ final readonly class InvoiceView
     /**
      * @param  Invoice  $invoice  The invoice.
      * @param  Person  $payer  Who pays it.
+     * @param  Person  $raisedFor  The person it was raised for, who is the payer but for a household's invoice after the household's payer changed.
+     * @param  string  $payerLegalName  The legal name of the person it was raised for, as it was when it was raised (MEM-13).
      * @param  list<LineView>  $lines  Its lines, in their order.
      * @param  list<PaidShare>  $payments  What each payment paid of it, the oldest first.
      * @param  LedgerInvoiceState  $state  Where it stands, as the reader decided it.
@@ -27,6 +29,8 @@ final readonly class InvoiceView
     public function __construct(
         public Invoice $invoice,
         public Person $payer,
+        public Person $raisedFor,
+        public string $payerLegalName,
         public array $lines,
         public array $payments,
         private LedgerInvoiceState $state,

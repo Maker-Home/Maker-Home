@@ -25,12 +25,12 @@ final class PayerLegalNameTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice);
         [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
 
-        foreach (['/api/v1/invoices/'.$invoice->public_id, '/api/v1/payments/'.$payment->public_id] as $read) {
+        foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
             $this->callOperation('GET', $read, headers: $own)->assertStatus(200)
-                ->assertJsonPath('payer.name', 'Ada Shown')->assertJsonPath('payerLegalName', 'Ada Legal Own');
+                ->assertJsonPath('payer.name', 'Ada Shown')->assertJsonPath($field, 'Ada Legal Own');
         }
-        foreach (['/api/v1/people/'.$payer->public_id.'/invoices', '/api/v1/people/'.$payer->public_id.'/payments'] as $list) {
-            $this->callOperation('GET', $list, headers: $own)->assertStatus(200)->assertJsonPath('items.0.payerLegalName', 'Ada Legal Own');
+        foreach (['/api/v1/people/'.$payer->public_id.'/invoices' => 'raisedFor.legalName', '/api/v1/people/'.$payer->public_id.'/payments' => 'payerLegalName'] as $list => $field) {
+            $this->callOperation('GET', $list, headers: $own)->assertStatus(200)->assertJsonPath('items.0.'.$field, 'Ada Legal Own');
         }
     }
 
@@ -43,13 +43,13 @@ final class PayerLegalNameTest extends LedgerTestCase
         $people = $this->key([...$money, Permission::MembersPersonView]);
         $alone = $this->key($money);
 
-        foreach (['/api/v1/invoices/'.$invoice->public_id, '/api/v1/payments/'.$payment->public_id] as $read) {
-            $this->callOperation('GET', $read, headers: $people)->assertStatus(200)->assertJsonPath('payerLegalName', 'Bea Legal Keyed');
+        foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
+            $this->callOperation('GET', $read, headers: $people)->assertStatus(200)->assertJsonPath($field, 'Bea Legal Keyed');
             $refused = $this->callOperation('GET', $read, headers: $alone)->assertStatus(404);
             $this->assertStringNotContainsString('Bea Legal Keyed', (string) $refused->getContent());
         }
-        foreach (['/api/v1/invoices?personId='.$payer->public_id, '/api/v1/payments?personId='.$payer->public_id] as $list) {
-            $this->callOperation('GET', $list, headers: $people)->assertStatus(200)->assertJsonPath('items.0.payerLegalName', 'Bea Legal Keyed');
+        foreach (['/api/v1/invoices?personId='.$payer->public_id => 'raisedFor.legalName', '/api/v1/payments?personId='.$payer->public_id => 'payerLegalName'] as $list => $field) {
+            $this->callOperation('GET', $list, headers: $people)->assertStatus(200)->assertJsonPath('items.0.'.$field, 'Bea Legal Keyed');
             $refused = $this->callOperation('GET', $list, headers: $alone)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
             $this->assertStringNotContainsString('Bea Legal Keyed', (string) $refused->getContent());
         }
@@ -69,6 +69,7 @@ final class PayerLegalNameTest extends LedgerTestCase
             $answer = (array) ($items === null ? $response->json() : $response->json('items.0'));
             $this->assertSame('Household Shown', $answer['payer']['name'] ?? null, $read);
             $this->assertArrayNotHasKey('payerLegalName', $answer, $read);
+            $this->assertArrayNotHasKey('raisedFor', $answer, $read);
             $this->assertStringNotContainsString($payer->legal_name, (string) $response->getContent(), $read);
         }
     }

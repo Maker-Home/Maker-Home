@@ -10,6 +10,8 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
 use App\Services\Ledger\CreditPayoutOrderPathResolver;
 use App\Services\Ledger\InvoicePathResolver;
 use App\Services\Ledger\InvoiceSearchSource;
@@ -18,6 +20,7 @@ use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Ledger\PayerLegalNameColumns;
 use App\Services\Ledger\PaymentPathResolver;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
@@ -25,6 +28,7 @@ use App\Services\Ledger\PayoutReauthenticationWords;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
@@ -60,6 +64,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->singleton(LedgerReader::class);
         $this->app->singleton(Ledger::class);
         $this->app->singleton(LedgerNotices::class);
+        $this->app->singleton(PayerLegalNameColumns::class);
     }
 
     /**
@@ -76,6 +81,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $paths->register('paymentId', fn (): PathRecordResolver => $this->app->make(PaymentPathResolver::class));
         $paths->register('creditPayoutOrderId', fn (): PathRecordResolver => $this->app->make(CreditPayoutOrderPathResolver::class));
 
+        $this->app->make(PersonFieldRecords::class)->add(Invoice::class, Payment::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LedgerReferenceHolder::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Unmatched payments', [QueueKey::PaymentsWithNoMember->startingRole()], fn (): QueueReader => $this->app->make(PaymentsAwaitingDecision::class)));
 

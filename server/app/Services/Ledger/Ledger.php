@@ -126,6 +126,7 @@ final readonly class Ledger
      * @param  SettingsReader  $settings  How long a payout order can be confirmed in.
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a line or a payment's credit.
      * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each new invoice and payment keeps.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -141,6 +142,7 @@ final readonly class Ledger
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
         private ChargesUnderWay $charges,
+        private PayerLegalNames $legalNames,
     ) {}
 
     /**
@@ -1109,7 +1111,8 @@ final readonly class Ledger
     }
 
     /**
-     * Write an invoice's rows, spend its lines that give back on its other lines where asked, keep the
+     * Write an invoice's rows, the invoice with the legal name its payer has at this moment, which it keeps
+     * (MEM-13), spend its lines that give back on its other lines where asked, keep the
      * rest of them as credit, and, unless it is the import's, run the handler of each line it pays in full and
      * push the job that tells the payer of an invoice still owing whose charge is not ordered with it.
      *
@@ -1123,6 +1126,7 @@ final readonly class Ledger
     {
         $row = $this->create(new Invoice, [
             'payer_person_id' => $invoice->payer->id,
+            ...$this->legalNames->toWrite($invoice->payer->id),
             'type' => $invoice->type,
             'origin_key' => $invoice->originKey,
             'reason' => $invoice->reason,
@@ -1266,7 +1270,7 @@ final readonly class Ledger
     }
 
     /**
-     * The payment's row.
+     * The payment's row, with the legal name its payer has at this moment, which it keeps (MEM-13).
      *
      * @param  NewPayment  $payment  The payment.
      * @param  bool  $silent  Whether it is the import's.
@@ -1275,6 +1279,7 @@ final readonly class Ledger
     {
         return $this->create(new Payment, [
             'payer_person_id' => $payment->payer->id,
+            ...$this->legalNames->toWrite($payment->payer->id),
             'method' => $payment->method,
             'plugin' => $payment->pluginId,
             'reference' => $payment->reference,

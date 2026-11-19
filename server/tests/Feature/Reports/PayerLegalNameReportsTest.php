@@ -32,7 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
  * the column `payerLegalName` beside `payer`. It is filled for a runner who sees the payer's profile, and
  * empty for one who does not: an adult of the payer's household, who sees the payer's money and name and
  * not the profile. The accounting file's export shows the same. A run kept before the column was added
- * reads with it empty.
+ * reads with it empty. The name each gives is the one its invoice or payment keeps, as it was made: the
+ * payer's legal name changed afterwards is given by none of them.
  *
  * The export writes a file through a local disk store of the test's own, so it is in the group `slow`,
  * run by `mh test phpunit integration --group slow`.
@@ -42,6 +43,8 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
     private const string LEGAL = 'Legal Payer Of Record';
 
     private const string SHOWN = 'Shown Payer';
+
+    private const string LATER = 'Later Legal Name';
 
     /** The five reports, each with the permission it is run with. */
     private const array REPORTS = [
@@ -86,6 +89,7 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
                 $this->assertSame([self::SHOWN, null], [$row['payer'], $row['payerLegalName']], $key);
             }
             $this->assertStringNotContainsString(self::LEGAL, (string) $response->getContent(), $key);
+            $this->assertStringNotContainsString(self::LATER, (string) $this->runReport($key, $admin)->getContent(), "{$key}: the name changed after the rows were made is not given.");
         }
     }
 
@@ -102,6 +106,7 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
         $seen = $this->exported($this->runReport('accountingExport', $admin), $admin);
         $this->assertStringContainsString('Payer,"Payer\'s legal name"', $seen);
         $this->assertStringContainsString('"'.self::SHOWN.'","'.self::LEGAL.'"', $seen);
+        $this->assertStringNotContainsString(self::LATER, $seen);
 
         $unseen = $this->exported($this->runReport('accountingExport', $household), $household);
         $this->assertStringContainsString('"'.self::SHOWN.'",,', $unseen);
@@ -133,7 +138,7 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
 
     /**
      * Give a payer a legal name and a different display name, an invoice paid, a refund of part of it, and
-     * an invoice still owed.
+     * an invoice still owed, and then a later legal name, which none of those rows keeps.
      *
      * @param  Person  $person  The payer.
      */
@@ -148,8 +153,9 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
         [$line] = $this->app->make(LedgerReader::class)->linesOf($invoice);
         $this->assertInstanceOf(Refund::class, $this->app->make(Ledger::class)->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($line, 500)])));
         $this->ledgerRows->invoice($payer, [800], dueInDays: -5);
+        $this->assertInstanceOf(Person::class, $records->setLegalName($payer->refresh(), self::LATER));
 
-        return $payer;
+        return $payer->refresh();
     }
 
     /**

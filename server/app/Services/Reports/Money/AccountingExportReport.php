@@ -10,9 +10,11 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\Dispute;
@@ -20,6 +22,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerPeriods;
+use App\Services\Ledger\PayerLegalNames;
 use App\Support\Ledger\LedgerMovement;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -35,14 +38,21 @@ use App\Support\Reports\ReportRowValues;
  * income by type. Each names its day, its payer, how it was paid and through which payment company, the
  * system's reference and the payment company's, its invoice, its account and its words. It names no
  * account of the books: the treasurer maps the columns in the accounting package's own import. It needs
- * the permission to export the accounts and names each payer, so it holds personal data.
+ * the permission to export the accounts and names each payer, so it holds personal data. The payer's
+ * legal name is the one its payment keeps, or for an amount of no payment its invoice, as each was made
+ * (MEM-13), where that was written for the row's payer; any other amount, a payout of credit or a credit
+ * given among them, names the payer's legal name as it is now.
  */
 final readonly class AccountingExportReport implements ReportDefinition
 {
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each invoice and payment keeps.
      */
-    public function __construct(private LedgerPeriods $periods) {}
+    public function __construct(
+        private LedgerPeriods $periods,
+        private PayerLegalNames $legalNames,
+    ) {}
 
     /**
      * Its key.
@@ -216,7 +226,10 @@ final readonly class AccountingExportReport implements ReportDefinition
         $people = Person::query()->whereIn('id', array_map(static fn (LedgerMovement $movement): int => $movement->payerKey, $movements))->get()->keyBy('id');
         $payments = Payment::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey, $movements)))->get()->keyBy('id');
         $refunds = Refund::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->refundKey, $movements)))->get()->keyBy('id');
-        $invoices = Invoice::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->invoiceKey, $movements)))->pluck('public_id', 'id')->all();
+        $fromLines = Credit::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey === null && $movement->invoiceKey === null ? $movement->creditKey : null, $movements)))
+            ->whereNotNull('from_line_id')->pluck('from_line_id', 'id')->all();
+        $lineInvoices = InvoiceLine::query()->whereIn('id', array_values($fromLines))->pluck('invoice_id', 'id')->all();
+        $invoices = Invoice::query()->whereIn('id', [...array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->invoiceKey, $movements)), ...array_values($lineInvoices)])->get()->keyBy('id');
         $plugins = PluginRecord::query()->whereIn('public_id', $payments->pluck('plugin')->filter()->all())->pluck('name', 'public_id')->all();
         $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
         $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
@@ -238,12 +251,12 @@ final readonly class AccountingExportReport implements ReportDefinition
             $rows[] = new ReportRowValues($person->publicId(), [
                 'day' => $movement->day,
                 'payer' => $person->display_name,
-                'payerLegalName' => $person->legal_name,
+                'payerLegalName' => $this->legalNameOf($payment, $movement->invoiceKey ?? ($lineInvoices[$fromLines[$movement->creditKey ?? 0] ?? 0] ?? null), $invoices->all(), $person),
                 'method' => $payment !== null ? MoneyReportWords::method($payment->method) : ($payout === null ? null : MoneyReportWords::method($payout->method)),
                 'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
                 'reference' => $refund !== null ? $refund->reference : ($payment !== null ? $payment->reference : $payout?->public_id),
                 'companyReference' => self::companyReference($payment, $refund, $charges, $orders, $disputes),
-                'invoice' => $movement->invoiceKey === null ? null : ($invoices[$movement->invoiceKey] ?? null),
+                'invoice' => $movement->invoiceKey === null ? null : $invoices->get($movement->invoiceKey)?->public_id,
                 'account' => MoneyReportWords::account($movement),
                 'words' => $movement->words,
                 'amount' => new Money($movement->net(), $movement->currency),
@@ -251,6 +264,26 @@ final readonly class AccountingExportReport implements ReportDefinition
         }
 
         return $rows;
+    }
+
+    /**
+     * The payer's legal name an amount gives: the one its payment keeps, or, for an amount of no payment,
+     * the one the invoice it is of keeps; each only where it was written for the row's payer. Otherwise,
+     * and for an amount of neither, the payer's legal name as it is now.
+     *
+     * @param  ?Payment  $payment  The payment it is of; null for none.
+     * @param  ?int  $invoiceKey  The row key of the invoice it is of: its line's, or the line's its credit came from; null for none.
+     * @param  array<int, Invoice>  $invoices  The invoices of the rows, by row key.
+     * @param  Person  $person  The payer.
+     */
+    private function legalNameOf(?Payment $payment, ?int $invoiceKey, array $invoices, Person $person): string
+    {
+        if ($payment !== null) {
+            return $this->legalNames->keptFor($payment, $person) ?? $person->legal_name;
+        }
+        $invoice = $invoiceKey === null ? null : ($invoices[$invoiceKey] ?? null);
+
+        return ($invoice === null ? null : $this->legalNames->keptFor($invoice, $person)) ?? $person->legal_name;
     }
 
     /**

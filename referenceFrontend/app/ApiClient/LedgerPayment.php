@@ -17,7 +17,7 @@ final readonly class LedgerPayment
      * @param  string  $id  The payment's id.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
      * @param  PersonSummary  $payer  The person who paid, named whole.
-     * @param  string|null  $payerLegalName  The payer's legal name, for the record. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
+     * @param  string|null  $payerLegalName  The payer's legal name as it was when the payment was recorded, which the payment keeps unchanged; for a payment recorded before the name was kept, the name as it is now. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
      * @param  LedgerPaymentMethod|string  $method  How it was made.
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.

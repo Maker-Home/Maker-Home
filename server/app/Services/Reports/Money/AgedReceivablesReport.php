@@ -9,8 +9,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
+use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerPeriods;
+use App\Services\Ledger\PayerLegalNames;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -23,7 +25,8 @@ use App\Support\Reports\ReportRowValues;
  * at the end of a day, by how many days past its invoice's due day, as the ledger's reader states each
  * line's figures from the rows on file by then ({@see LedgerPeriods::owedAt()}). It needs the permission
  * that lists the invoices and names each payer, so it holds personal data. A row tells what its payer
- * owed, which is of the class `money` (SEC-10).
+ * owed, which is of the class `money` (SEC-10). Its payer's legal name is the one kept by the newest of
+ * the invoices it owed on that were raised for that payer, as that invoice was made (MEM-13).
  */
 final readonly class AgedReceivablesReport implements ReportDefinition
 {
@@ -32,8 +35,12 @@ final readonly class AgedReceivablesReport implements ReportDefinition
 
     /**
      * @param  LedgerPeriods  $periods  The ledger at a day's end.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each invoice keeps.
      */
-    public function __construct(private LedgerPeriods $periods) {}
+    public function __construct(
+        private LedgerPeriods $periods,
+        private PayerLegalNames $legalNames,
+    ) {}
 
     /**
      * Its key.
@@ -207,13 +214,14 @@ final readonly class AgedReceivablesReport implements ReportDefinition
     {
         $payers = array_slice($this->payers($query), 0, $limit + 1);
         $people = Person::query()->whereIn('id', array_map(static fn (array $payer): int => $payer['payerKey'], $payers))->get()->keyBy('id');
+        $invoices = Invoice::query()->whereIn('id', array_merge([], ...array_map(static fn (array $payer): array => $payer['invoiceKeys'], $payers)))->get()->all();
         $rows = [];
         foreach ($payers as $payer) {
             $person = $people->get($payer['payerKey']);
             if (! $person instanceof Person) {
                 continue;
             }
-            $cells = ['payer' => $person->display_name, 'payerLegalName' => $person->legal_name];
+            $cells = ['payer' => $person->display_name, 'payerLegalName' => $this->legalNameOf($payer['invoiceKeys'], $invoices, $person)];
             foreach ([...array_keys(self::BANDS), 'total'] as $column) {
                 $cells[$column] = new Money($payer[$column], $payer['currency']);
             }
@@ -227,7 +235,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
      * What each payer owed at the day's end, by band, the most owed first, then by payer.
      *
      * @param  ReportQuery  $query  The day.
-     * @return list<array{payerKey: int, currency: string, notDue: int, days1To30: int, days31To60: int, days61To90: int, over90: int, total: int}>
+     * @return list<array{payerKey: int, currency: string, invoiceKeys: list<int>, notDue: int, days1To30: int, days31To60: int, days61To90: int, over90: int, total: int}>
      */
     private function payers(ReportQuery $query): array
     {
@@ -235,7 +243,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
         $payers = [];
         foreach ($this->periods->owedAt($query->to) as $line) {
             $key = "{$line->payerKey}\0{$line->currency}";
-            $payers[$key] ??= ['payerKey' => $line->payerKey, 'currency' => $line->currency, 'notDue' => 0, 'days1To30' => 0, 'days31To60' => 0, 'days61To90' => 0, 'over90' => 0, 'total' => 0];
+            $payers[$key] ??= ['payerKey' => $line->payerKey, 'currency' => $line->currency, 'invoiceKeys' => [], 'notDue' => 0, 'days1To30' => 0, 'days31To60' => 0, 'days61To90' => 0, 'over90' => 0, 'total' => 0];
             $late = $line->dueOn >= $query->to ? 0 : (int) (new \DateTimeImmutable($line->dueOn))->diff($day)->days;
             foreach (self::BANDS as $column => [$first, $last]) {
                 if (($first === null || $late >= $first) && ($last === null || $late <= $last)) {
@@ -243,9 +251,33 @@ final readonly class AgedReceivablesReport implements ReportDefinition
                 }
             }
             $payers[$key]['total'] += $line->owed;
+            if (! in_array($line->invoiceKey, $payers[$key]['invoiceKeys'], true)) {
+                $payers[$key]['invoiceKeys'][] = $line->invoiceKey;
+            }
         }
         usort($payers, static fn (array $one, array $other): int => [$other['total'], $one['payerKey'], $one['currency']] <=> [$one['total'], $other['payerKey'], $other['currency']]);
 
         return $payers;
+    }
+
+    /**
+     * The payer's legal name a row gives: the one kept by the newest of its invoices raised for the row's
+     * own payer, by when each was raised and then by when it was written; the payer's legal name as it is
+     * now where none was, as for a household's invoices raised for its former payer.
+     *
+     * @param  list<int>  $keys  The row keys of the invoices the row owed on.
+     * @param  array<int, Invoice>  $invoices  Every row's invoices, as read.
+     * @param  Person  $person  The row's payer, whose name stands in while the column's migration is pending.
+     */
+    private function legalNameOf(array $keys, array $invoices, Person $person): string
+    {
+        $newest = null;
+        foreach ($invoices as $invoice) {
+            if (in_array($invoice->id, $keys, true) && $invoice->payer_person_id === $person->id && ($newest === null || [$invoice->raised_at, $invoice->id] > [$newest->raised_at, $newest->id])) {
+                $newest = $invoice;
+            }
+        }
+
+        return $newest === null ? $person->legal_name : $this->legalNames->of($newest, $person);
     }
 }

@@ -13,6 +13,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Ledger\ListPaymentsRequest;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerLegalNames;
 use App\Services\Ledger\PayerSight;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\LedgerReferences;
@@ -40,11 +41,13 @@ final readonly class PaymentListReport implements ListReport
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRecords  $people  The payer asked for.
      * @param  ListFilters  $filters  Checks the filter by the list's own rules.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each payment keeps.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRecords $people,
         private ListFilters $filters,
+        private PayerLegalNames $legalNames,
     ) {}
 
     /**
@@ -248,7 +251,7 @@ final readonly class PaymentListReport implements ListReport
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($payment->public_id),
                     'payer' => $summary->payer->display_name,
-                    'payerLegalName' => $summary->payer->legal_name,
+                    'payerLegalName' => $this->legalNames->keptFor($payment, $summary->payer),
                     'method' => $payment->method->value,
                     'receivedOn' => $payment->received_on,
                     'amount' => new Money($payment->amount, $payment->currency),

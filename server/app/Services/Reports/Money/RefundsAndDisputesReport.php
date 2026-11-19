@@ -18,6 +18,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerPeriods;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerLegalNames;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -40,11 +41,13 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
      * @param  LedgerPeriods  $periods  The refunds of a period.
      * @param  LedgerReader  $reader  What each refund gave back.
      * @param  MembershipDays  $days  The organization's days.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each payment keeps.
      */
     public function __construct(
         private LedgerPeriods $periods,
         private LedgerReader $reader,
         private MembershipDays $days,
+        private PayerLegalNames $legalNames,
     ) {}
 
     /**
@@ -226,11 +229,13 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             if (! $person instanceof Person) {
                 continue;
             }
+            $paidBy = $row['paidBy'];
+            unset($row['paidBy']);
             $cells = [];
             foreach ($this->columns() as $column) {
                 $cells[$column->key] = match ($column->key) {
                     'payer' => $person->display_name,
-                    'payerLegalName' => $person->legal_name,
+                    'payerLegalName' => $paidBy === null ? $person->legal_name : $this->legalNames->keptFor($paidBy, $person),
                     default => $row[$column->key],
                 };
             }
@@ -241,10 +246,12 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
     }
 
     /**
-     * The rows before their payers are named.
+     * The rows before their payers are named, each with the payment it is of, whose payer's legal name it
+     * gives: the payment refunded, or the payment of the charge disputed; null for a dispute of a charge
+     * that paid nothing, which names its person's legal name as it is now, since no payment holds one.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{personKey: int, day: string, type: string, payment: ?string, reference: ?string, reason: ?string, refunded: ?Money, dispute: ?string, disputeStatus: ?string, disputed: ?Money}>
+     * @return list<array{personKey: int, paidBy: ?Payment, day: string, type: string, payment: ?string, reference: ?string, reason: ?string, refunded: ?Money, dispute: ?string, disputeStatus: ?string, disputed: ?Money}>
      */
     private function found(ReportQuery $query): array
     {
@@ -257,7 +264,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             ->where('created_at', '<=', $at)->orderBy('id')->get()->keyBy('id');
         $events = DisputeEvent::query()->whereIn('dispute_id', $disputes->keys()->all())->where('created_at', '<=', $at)->orderBy('happened_at')->orderBy('id')->get()->groupBy('dispute_id');
         $charges = Charge::query()->whereIn('id', $disputes->pluck('charge_id')->all())->get()->keyBy('id');
-        $paidBy = Payment::query()->whereIn('reference', $charges->pluck('public_id')->all())->pluck('reference', 'reference')->all();
+        $paidBy = Payment::query()->whereIn('reference', $charges->pluck('public_id')->all())->get()->keyBy('reference');
 
         $found = [];
         foreach ($refunds as ['refund' => $refund, 'day' => $day]) {
@@ -269,6 +276,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             $lastOf = $dispute instanceof Dispute ? $events->get($dispute->id, collect())->last() : null;
             $found[] = [
                 'personKey' => $payment->payer_person_id,
+                'paidBy' => $payment,
                 'day' => $day,
                 'type' => 'Refund',
                 'payment' => $payment->reference,
@@ -294,11 +302,14 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             if ($openedOn > $query->to) {
                 continue;
             }
+            $disputedPayment = $charge instanceof Charge ? $paidBy->get($charge->public_id) : null;
+            $disputedPayment = $disputedPayment instanceof Payment ? $disputedPayment : null;
             $open[] = [
                 'personKey' => $dispute->person_id,
+                'paidBy' => $disputedPayment,
                 'day' => $openedOn,
                 'type' => 'Dispute',
-                'payment' => $charge instanceof Charge ? ($paidBy[$charge->public_id] ?? null) : null,
+                'payment' => $disputedPayment?->reference,
                 'reference' => null,
                 'reason' => null,
                 'refunded' => null,

@@ -15,6 +15,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Ledger\ListInvoicesRequest;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerLegalNames;
 use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\PageRequest;
@@ -45,12 +46,14 @@ final readonly class InvoiceListReport implements ListReport
      * @param  PersonRecords  $people  The payer asked for.
      * @param  MembershipDays  $days  Today, and the day of a moment.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name each invoice keeps.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRecords $people,
         private MembershipDays $days,
         private ListFilters $filters,
+        private PayerLegalNames $legalNames,
     ) {}
 
     /**
@@ -278,7 +281,7 @@ final readonly class InvoiceListReport implements ListReport
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($invoice->public_id),
                     'payer' => $summary->payer->display_name,
-                    'payerLegalName' => $summary->payer->legal_name,
+                    'payerLegalName' => $this->legalNames->keptFor($invoice, $summary->payer),
                     'type' => $invoice->type->value,
                     'state' => $summary->state->value,
                     'raisedOn' => $this->days->dayOf($summary->raisedAt),

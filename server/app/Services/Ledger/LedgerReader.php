@@ -86,6 +86,7 @@ final readonly class LedgerReader
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a credit they name.
+     * @param  PayerLegalNames  $legalNames  The payer's legal name an invoice or a payment keeps.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -93,6 +94,7 @@ final readonly class LedgerReader
         private CursorPager $pager,
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
+        private PayerLegalNames $legalNames,
     ) {}
 
     /**
@@ -314,11 +316,12 @@ final readonly class LedgerReader
     /**
      * An invoice with its lines, what each comes to and what each payment paid of it: what it allocated to
      * the invoice's lines, less what voids of them gave back of it as credit, so the shares add up to what
-     * the invoice answers as paid by payments. Its payer is who pays it now ({@see PresentPayer}).
+     * the invoice answers as paid by payments. Its payer is who pays it now ({@see PresentPayer}); the
+     * person it was raised for, and the legal name it keeps of them, are read beside.
      *
      * @param  Invoice  $invoice  The invoice.
      *
-     * @throws \LogicException When its payer is not on file, which a payer never leaves.
+     * @throws \LogicException When its payer or the person it was raised for is not on file, which neither ever leaves.
      */
     public function view(Invoice $invoice): InvoiceView
     {
@@ -351,10 +354,14 @@ final readonly class LedgerReader
         }
 
         $raisedBy = $invoice->raised_by_person_id === null ? null : Person::query()->whereKey($invoice->raised_by_person_id)->first();
+        $raisedFor = $payer->id === $invoice->payer_person_id ? $payer : Person::query()->whereKey($invoice->payer_person_id)->first();
+        if ($raisedFor === null) {
+            throw new \LogicException('The person an invoice was raised for is always on file.');
+        }
         $figured = $this->invoiceFigures($keys)->where('invoices.id', $invoice->id)->first();
         $state = LedgerInvoiceState::from($figured === null ? LedgerInvoiceState::Void->value : (string) $figured->state);
 
-        return new InvoiceView($invoice, $payer, $views, $shares, $state, $this->days->today(), $raisedBy);
+        return new InvoiceView($invoice, $payer, $raisedFor, $this->legalNames->of($invoice, $raisedFor), $views, $shares, $state, $this->days->today(), $raisedBy);
     }
 
     /**
@@ -395,7 +402,7 @@ final readonly class LedgerReader
         $takenBack = (int) RefundCredit::query()->whereIn('credit_id', array_map(static fn (array $credit): int => $credit['credit']->id, $credits))->sum('amount');
         $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $credits));
 
-        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)), $takenBack, $awaiting);
+        return new PaymentView($payment, $payer, $this->legalNames->of($payment, $payer), $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)), $takenBack, $awaiting);
     }
 
     /**

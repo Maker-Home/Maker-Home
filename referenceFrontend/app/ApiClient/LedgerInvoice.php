@@ -17,7 +17,7 @@ final readonly class LedgerInvoice
      * @param  string  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
      * @param  PersonSummary  $payer  The person who pays it, named whole.
-     * @param  string|null  $payerLegalName  The payer's legal name, for the record. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
+     * @param  LedgerInvoiceRaisedFor|null  $raisedFor  The person it was raised for, with the legal name the invoice keeps of them. Given only to a caller who may see that person's contact details: that person, and an admin who reads people. A household's invoice is paid by the household's present payer, who may be someone else and is not given it for that.
      * @param  LedgerInvoiceType|string  $type  Where it came from.
      * @param  LedgerInvoiceState|string  $state  Where it stands now.
      * @param  string|null  $reason  Why, as an admin wrote it; null for one the system raised.
@@ -37,7 +37,7 @@ final readonly class LedgerInvoice
         public string $id,
         public string $reference,
         public PersonSummary $payer,
-        public ?string $payerLegalName,
+        public ?LedgerInvoiceRaisedFor $raisedFor,
         public LedgerInvoiceType|string $type,
         public LedgerInvoiceState|string $state,
         public ?string $reason,
@@ -67,7 +67,7 @@ final readonly class LedgerInvoice
             id: Decode::asString(Decode::field($data, 'id')),
             reference: Decode::asString(Decode::field($data, 'reference')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
-            payerLegalName: ($data['payerLegalName'] ?? null) === null ? null : Decode::asString($data['payerLegalName'] ?? null),
+            raisedFor: ($data['raisedFor'] ?? null) === null ? null : LedgerInvoiceRaisedFor::fromArray(Decode::asObject($data['raisedFor'] ?? null)),
             type: Decode::caseOrValue(LedgerInvoiceType::class, Decode::asString(Decode::field($data, 'type'))),
             state: Decode::caseOrValue(LedgerInvoiceState::class, Decode::asString(Decode::field($data, 'state'))),
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
@@ -96,7 +96,7 @@ final readonly class LedgerInvoice
         $fields['id'] = $this->id;
         $fields['reference'] = $this->reference;
         $fields['payer'] = $this->payer->toArray();
-        $fields['payerLegalName'] = $this->payerLegalName;
+        $fields['raisedFor'] = $this->raisedFor === null ? null : $this->raisedFor->toArray();
         $fields['type'] = ($this->type instanceof LedgerInvoiceType ? $this->type->value : $this->type);
         $fields['state'] = ($this->state instanceof LedgerInvoiceState ? $this->state->value : $this->state);
         $fields['reason'] = $this->reason;

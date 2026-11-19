@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Http\Resources\Ledger\LedgerInvoiceRaisedFor;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -15,6 +16,8 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use App\Support\Ledger\PresentPayer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $payer_person_id Who it was raised for, as written; who pays it now is {@see presentPayerKey()}.
+ * @property ?string $payer_legal_name The payer's legal name as it was when the row was written, never changed afterwards; null for a row written without it, before the name was kept or by older code while an update finishes, which is read with the person's legal name as it is now.
  * @property LedgerInvoiceType $type
  * @property ?string $origin_key What it was raised for, given by the code that raised it, so a second raise for the same thing answers this one; null where none was given.
  * @property ?string $reason Why, as an admin wrote it; null for one the system raised.
@@ -44,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoices')]
-#[Fillable(['payer_person_id', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'raised_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'payer_legal_name', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'raised_by_person_id', 'brought_by_import'])]
 final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -55,8 +59,9 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
     use WritesMoments;
 
     /**
-     * Each column's audit class. Nothing of the ledger is secret or kept apart: amounts, days and words
-     * are ordinary, and who a row belongs to is a reference.
+     * Each column's audit class. Nothing of the ledger is secret: amounts, days and words are ordinary,
+     * and who a row belongs to is a reference. The payer's legal name the row keeps is kept apart, as the
+     * person's own is.
      *
      * @return array<string, AuditClass>
      */
@@ -66,6 +71,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'payer_person_id' => AuditClass::Ordinary,
+            'payer_legal_name' => AuditClass::Sensitive,
             'type' => AuditClass::Ordinary,
             'origin_key' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
@@ -77,6 +83,16 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * The legal name an invoice keeps is a field of the person it was raised for, read in the trail by
+     * whoever may see that person's profile (AUD-7, AUD-9, MEM-13).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(['payer_legal_name' => [new PersonField(LedgerInvoiceRaisedFor::class, 'legalName')]], 'payer_person_id');
     }
 
     /**

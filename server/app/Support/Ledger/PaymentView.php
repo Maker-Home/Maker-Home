@@ -22,6 +22,7 @@ final readonly class PaymentView
     /**
      * @param  Payment  $payment  The payment.
      * @param  Person  $payer  Who paid.
+     * @param  string  $payerLegalName  The payer's legal name as it was when the payment was recorded (MEM-13).
      * @param  list<PaidLineShare>  $paid  Each line it paid, in the order it paid them, less what a void of the line gave back of it.
      * @param  list<array{refund: Refund, amount: int, disputeId: ?PublicId}>  $refunds  Each refund of it with what it gave back in all and the dispute it answers, the oldest first.
      * @param  ?Credit  $leftOver  What it paid beyond what was owed, kept as credit; null for none.
@@ -32,6 +33,7 @@ final readonly class PaymentView
     public function __construct(
         public Payment $payment,
         public Person $payer,
+        public string $payerLegalName,
         public array $paid,
         public array $refunds,
         public ?Credit $leftOver,
