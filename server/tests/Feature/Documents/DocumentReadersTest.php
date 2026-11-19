@@ -251,7 +251,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         foreach ($documents as $what => $document) {
             $files[$what] = $this->documents->file($document, 'plan.png')[0]->public_id;
         }
-        $this->app->make(DocumentBook::class)->retire($documents['retired'], null);
+        $this->app->make(DocumentBook::class)->retire($documents['retired'], ActedBy::system(), null);
         $documents['retired']->refresh();
 
         [$member, $asMember] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
@@ -498,7 +498,7 @@ final class DocumentReadersTest extends DocumentsTestCase
      */
     private function made(string $title, ?PeopleSetChoice $audience): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, ''), $audience, true, null);
+        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, ''), $audience, true, ActedBy::system());
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         return $made;

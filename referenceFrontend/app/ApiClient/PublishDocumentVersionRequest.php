@@ -17,11 +17,13 @@ final readonly class PublishDocumentVersionRequest
      * @param  string  $title  What the document is called, one line; a document always has a title.
      * @param  string  $body  The document's text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty.
      * @param  int|Omitted  $fromVersion  The number of the version the text was written from: the version the document stood at when the caller read it. Where the document has moved past it since, the version is refused with documentChangedSince and nothing is written. Left out, the version follows the one the document stands at.
+     * @param  string|null|Omitted  $signAgainBy  The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization's time zone, a signature of an earlier version no longer counts. It is after today in the organization's time zone, so that people have time to sign, it is taken only on a document that must be signed, and it is refused while the server's update has not finished. Null or left out where earlier signatures still count.
      */
     public function __construct(
         public string $title,
         public string $body,
         public int|Omitted $fromVersion = Omitted::Field,
+        public string|null|Omitted $signAgainBy = Omitted::Field,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class PublishDocumentVersionRequest
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
             fromVersion: array_key_exists('fromVersion', $data) ? (Decode::asInt($data['fromVersion'])) : Omitted::Field,
+            signAgainBy: array_key_exists('signAgainBy', $data) ? (($data['signAgainBy']) === null ? null : Decode::asString($data['signAgainBy'])) : Omitted::Field,
         );
     }
 
@@ -52,6 +55,9 @@ final readonly class PublishDocumentVersionRequest
         $fields['body'] = $this->body;
         if ($this->fromVersion !== Omitted::Field) {
             $fields['fromVersion'] = $this->fromVersion;
+        }
+        if ($this->signAgainBy !== Omitted::Field) {
+            $fields['signAgainBy'] = $this->signAgainBy;
         }
 
         return $fields;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Documents;
 
+use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -18,9 +19,10 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * caller in the set, and refuses any other with `audienceExcludes`, naming the set, since a document is no
  * person's record and its being there is no secret. A document for everyone, and a retired one, is named by
  * its plain record instead ({@see DocumentPathResolver}), which no relationship reaches: a document for
- * everyone is read by every caller, and a retired one only by a caller who reads every document.
+ * everyone is read by every caller, and a retired one only by a caller who reads every document. It says whether
+ * the document must be signed, as the document does, so no caller has to know which way the path named it.
  */
-final readonly class DocumentForAudience implements AudienceRecord
+final readonly class DocumentForAudience implements AgreementManagedRecord, AudienceRecord
 {
     /**
      * @param  Document  $document  The document, not retired.
@@ -40,6 +42,15 @@ final readonly class DocumentForAudience implements AudienceRecord
     public function audience(): PeopleSetChoice
     {
         return $this->audience;
+    }
+
+    /**
+     * Whether the document must be signed.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->document->mustBeSigned();
     }
 
     /**

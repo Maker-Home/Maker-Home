@@ -20,6 +20,7 @@ final readonly class Document
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
      * @param  DocumentAudience|null  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version.
      * @param  bool  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. False for a retired document, which is listed nowhere.
+     * @param  DocumentSigning|null  $signing  Whether the document must be signed, and on what terms: null where it need not be. A document that must be signed is an agreement.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
@@ -33,6 +34,7 @@ final readonly class Document
         public \DateTimeImmutable $changedAt,
         public ?DocumentAudience $audience,
         public bool $inMenu,
+        public ?DocumentSigning $signing,
         public ?\DateTimeImmutable $retiredAt,
         public DocumentYours $yours,
         public ?bool $audienceInUse,
@@ -56,6 +58,7 @@ final readonly class Document
             changedAt: Decode::asMoment(Decode::field($data, 'changedAt')),
             audience: (Decode::field($data, 'audience')) === null ? null : DocumentAudience::fromArray(Decode::asObject(Decode::field($data, 'audience'))),
             inMenu: Decode::asBool(Decode::field($data, 'inMenu')),
+            signing: (Decode::field($data, 'signing')) === null ? null : DocumentSigning::fromArray(Decode::asObject(Decode::field($data, 'signing'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             yours: DocumentYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             audienceInUse: ($data['audienceInUse'] ?? null) === null ? null : Decode::asBool($data['audienceInUse'] ?? null),
@@ -78,6 +81,7 @@ final readonly class Document
         $fields['changedAt'] = Decode::moment($this->changedAt);
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         $fields['inMenu'] = $this->inMenu;
+        $fields['signing'] = $this->signing === null ? null : $this->signing->toArray();
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['yours'] = $this->yours->toArray();
         $fields['audienceInUse'] = $this->audienceInUse;

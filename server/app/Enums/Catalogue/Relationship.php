@@ -53,6 +53,15 @@ enum Relationship: string
      */
     case ScopeSubject = 'scopeSubject';
 
+    // The documents part.
+
+    /**
+     * The record is a document that must be signed, and the caller holds `members.agreement.manage` for every
+     * record: such a document is written by whoever manages agreements, and by nobody else (CNT-7). It holds as a
+     * role's power holds: only while the caller's roles' powers are live.
+     */
+    case AgreementManager = 'agreementManager';
+
     // The events part.
 
     /**
@@ -79,7 +88,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::Instructor, self::CourseInstructor => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::Instructor, self::CourseInstructor => false,
         };
     }
 }

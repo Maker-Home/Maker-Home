@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -33,11 +34,36 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('document_files')]
 #[Fillable(['document_id', 'name', 'stored_file_id'])]
-final class DocumentFile extends Model implements AuditedRecord
+final class DocumentFile extends Model implements AgreementManagedRecord, AuditedRecord
 {
     use Audited;
     use HasPublicId;
     use WritesMoments;
+
+    /** Whether the document a path names it on must be signed, as the path's resolver found it. */
+    private bool $onAgreement = false;
+
+    /**
+     * Say whether the document a path names this file on must be signed, as the path is resolved, so that whoever
+     * writes the document writes its file.
+     *
+     * @param  bool  $onAgreement  Whether it must be signed.
+     */
+    public function namedOn(bool $onAgreement): static
+    {
+        $this->onAgreement = $onAgreement;
+
+        return $this;
+    }
+
+    /**
+     * Whether the document a path names it on must be signed; false for a file not named by a path.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->onAgreement;
+    }
 
     /**
      * Each column's audit class: nothing of a document's file is a person's.

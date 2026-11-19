@@ -10,6 +10,7 @@ use App\Http\Resources\Documents\DocumentFile;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentFiles;
+use App\Support\Api\Caller;
 use App\Support\Documents\DocumentFileName;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Files\FileRefused;
@@ -42,16 +43,22 @@ final readonly class AddDocumentFile
      * @param  DocumentFileName  $documentFileName  The name the path puts it at.
      * @return DocumentFile|Refusal A refusal with code `fileRefused` for a file of a type a document does not take,
      *                              too large or empty; `requestTooLarge` for a body past what one request may
-     *                              carry; `documentRetired` for a retired document; `unavailable` when no storage plugin
-     *                              can take it now, or when fewer bytes arrived than the call stated.
+     *                              carry; `documentRetired` for a retired document; `documentSigned` for a document
+     *                              that must be signed, which takes no file; `unavailable` when no storage plugin
+     *                              can take it now, when fewer bytes arrived than the call stated, or for a key
+     *                              while a version cannot keep it.
      */
     public function __invoke(AddDocumentFileRequest $request, Document|DocumentForAudience $documentId, DocumentFileName $documentFileName): DocumentFile|Refusal
     {
+        $by = $this->authors->of($request);
+        if ($by instanceof Refusal) {
+            return $by;
+        }
         $sent = $request->sentFile($this->files->largestBytes());
         if ($sent instanceof Refusal) {
             return $sent;
         }
-        $put = $this->files->put(DocumentForAudience::documentOf($documentId), $documentFileName, $sent, $this->authors->of($request));
+        $put = $this->files->put(DocumentForAudience::documentOf($documentId), $documentFileName, $sent, $by, Caller::of($request));
         if ($put instanceof FileRefused) {
             return new Refusal(RefusalCode::FileRefused, 'A document does not take that file: it takes pictures, PDF documents and plain text, up to 20 MB.', "The file was refused: {$put->reason->value}.", ['file' => 'This file is not taken.']);
         }

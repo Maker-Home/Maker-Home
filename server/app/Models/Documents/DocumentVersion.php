@@ -9,6 +9,7 @@ use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentBook;
@@ -37,12 +38,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $number From 1, one more than the version before.
  * @property string $title
  * @property string $body Plain text with marks, its lines ended by a line feed.
- * @property ?int $made_by_person_id The person who made it; null where an integration key did.
+ * @property ?int $made_by_person_id The person who made it; null where an integration key or the system did.
+ * @property ?int $made_by_integration_key_id The integration key that made it; null where a person or the system did.
+ * @property ?string $sign_again_by `Y-m-d`, the day by which everyone who signed an earlier version of an agreement
+ *                                  signs this one; null for none.
  * @property CarbonImmutable $created_at When it was made.
  * @property CarbonImmutable $updated_at
  */
 #[Table('document_versions')]
-#[Fillable(['document_id', 'number', 'title', 'body', 'made_by_person_id'])]
+#[Fillable(['document_id', 'number', 'title', 'body', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
 final class DocumentVersion extends Model implements AuditedRecord
 {
     use Audited;
@@ -81,6 +85,8 @@ final class DocumentVersion extends Model implements AuditedRecord
             'title' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
+            'sign_again_by' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -97,6 +103,7 @@ final class DocumentVersion extends Model implements AuditedRecord
         return [
             'document_id' => AuditReference::toRecord(Document::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -170,6 +177,7 @@ final class DocumentVersion extends Model implements AuditedRecord
             'document_id' => 'integer',
             'number' => 'integer',
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Documents;
 
+use App\Contracts\Permissions\AgreementManagedRecord;
+
 /**
  * The name a file is put at on a document, as a path names it (docs/design.md CNT-1): letters, digits, dots,
  * hyphens and underscores, beginning with a letter or a digit, so it is one plain path segment and a name
- * a browser saves a download under as it is.
+ * a browser saves a download under as it is. As a path names it, it is a name on the document the path names,
+ * and is written by whoever writes that document: by whoever manages agreements where it must be signed.
  */
-final readonly class DocumentFileName
+final readonly class DocumentFileName implements AgreementManagedRecord
 {
     /** What a name is, without delimiters. */
     public const string PATTERN = '^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$';
@@ -19,10 +22,11 @@ final readonly class DocumentFileName
 
     /**
      * @param  string  $value  The name.
+     * @param  bool  $onAgreement  Whether the document the path names it on must be signed.
      *
      * @throws \InvalidArgumentException When it is not a name {@see PATTERN} allows.
      */
-    public function __construct(public string $value)
+    public function __construct(public string $value, public bool $onAgreement = false)
     {
         if (! self::isName($value)) {
             throw new \InvalidArgumentException('A document file\'s name is letters, digits, dots, hyphens and underscores.');
@@ -37,6 +41,15 @@ final readonly class DocumentFileName
     public static function isName(string $text): bool
     {
         return preg_match('/'.self::PATTERN.'/D', $text) === 1;
+    }
+
+    /**
+     * Whether the document it is a name on must be signed.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->onAgreement;
     }
 
     /**

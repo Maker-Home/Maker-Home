@@ -11,6 +11,7 @@ use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentBook;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
+use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
@@ -36,9 +37,19 @@ final readonly class RetireDocument
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
+     * @return DocumentAnswer|Refusal The permission function's refusal where the caller may not write the
+     *                                document as it now stands, or a refusal with code `unavailable` for a key
+     *                                while a version cannot keep it.
      */
-    public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer
+    public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
-        return $this->answers->one(Caller::of($request), $this->book->retire(DocumentForAudience::documentOf($documentId), $this->authors->of($request)));
+        $by = $this->authors->of($request);
+        if ($by instanceof Refusal) {
+            return $by;
+        }
+
+        $retired = $this->book->retire(DocumentForAudience::documentOf($documentId), $by, Caller::of($request));
+
+        return $retired instanceof Refusal ? $retired : $this->answers->one(Caller::of($request), $retired);
     }
 }

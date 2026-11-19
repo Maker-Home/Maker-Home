@@ -10,8 +10,10 @@ namespace App\Http\Resources\Documents;
 final readonly class DocumentYours
 {
     /**
-     * @param  bool  $mayChange  Whether the caller may change it, as the permission function answers: true where
-     *                           they hold the permission to manage documents and it is not retired.
+     * @param  bool  $mayChange  Whether the caller may change it, as the permission function answers for this
+     *                           document: true where they may write it and it is not retired. A document that must
+     *                           be signed is written by whoever manages agreements, and by nobody else; any other,
+     *                           by whoever manages documents.
      */
     public function __construct(public bool $mayChange) {}
 }

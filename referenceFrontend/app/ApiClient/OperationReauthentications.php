@@ -300,6 +300,8 @@ final class OperationReauthentications
         'addDocumentFile' => Reauthentication::None,
         'readDocumentFile' => Reauthentication::None,
         'removeDocumentFile' => Reauthentication::None,
+        'setDocumentSigning' => Reauthentication::None,
+        'clearDocumentSigning' => Reauthentication::None,
         'listDocumentVersions' => Reauthentication::None,
         'publishDocumentVersion' => Reauthentication::None,
         'readDocumentVersion' => Reauthentication::None,

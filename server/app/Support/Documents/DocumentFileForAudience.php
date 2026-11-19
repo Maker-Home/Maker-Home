@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Documents;
 
+use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Models\Documents\DocumentFile;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -14,18 +15,30 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * its document is. An id that names no file of such a document is given the same way, holding no file, so a
  * caller outside the set is refused as for the document whether the id names a file or not, and learns
  * nothing of which files the document holds; a caller who reaches the document is then answered not found. A file
- * of a document for everyone, or of a retired one, is named by its plain record.
+ * of a document for everyone, or of a retired one, is named by its plain record. It says whether its document
+ * must be signed, as its document does, so whoever writes the document writes its file.
  */
-final readonly class DocumentFileForAudience implements AudienceRecord
+final readonly class DocumentFileForAudience implements AgreementManagedRecord, AudienceRecord
 {
     /**
      * @param  ?DocumentFile  $file  The file; null where the id names no file of the document.
      * @param  PeopleSetChoice  $audience  The set its document is for.
+     * @param  bool  $onAgreement  Whether its document must be signed.
      */
     public function __construct(
         public ?DocumentFile $file,
         public PeopleSetChoice $audience,
+        public bool $onAgreement = false,
     ) {}
+
+    /**
+     * Whether the file's document must be signed.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->onAgreement;
+    }
 
     /**
      * The set of people the file's document is for.

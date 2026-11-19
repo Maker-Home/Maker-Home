@@ -13,7 +13,7 @@ use App\Support\PublicId;
 /**
  * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
  * its list and every write to it. Its title and its version are the version it stands at; who may read it and
- * whether it is listed are the document's own. Its body and its files are given by the read alone. The body
+ * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files are given by the read alone. The body
  * is plain text with marks, exactly as the admin wrote it, markup included: a client draws the marks as markup
  * of its own and shows everything else as the text it is, never as markup (SEC-19). Whether its audience can
  * still be chosen is given only to a caller who holds the permission to read every document or to manage
@@ -31,6 +31,8 @@ final readonly class Document
      * @param  bool  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu
      *                        opens, for the people who may read it. A document not listed is still read at its
      *                        address. False for a retired document, which is listed nowhere.
+     * @param  ?DocumentSigning  $signing  Whether the document must be signed, and on what terms: null where it
+     *                                     need not be. A document that must be signed is an agreement.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  ?bool  $audienceInUse  Whether its audience can still be chosen: false where it names a role since
@@ -47,6 +49,7 @@ final readonly class Document
         public \DateTimeInterface $changedAt,
         public ?DocumentAudience $audience,
         public bool $inMenu,
+        public ?DocumentSigning $signing,
         public ?\DateTimeInterface $retiredAt,
         public DocumentYours $yours,
         #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] public ?bool $audienceInUse,

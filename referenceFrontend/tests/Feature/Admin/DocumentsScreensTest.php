@@ -41,7 +41,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'yours' => ['mayChange' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
@@ -70,7 +70,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
-        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'yours' => ['mayChange' => true], ...$fields];
     }
 
@@ -114,7 +114,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function version(int $number, array $fields = []): array
     {
         return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
-            'files' => [], 'madeByPersonId' => A::id('writer'), 'createdAt' => A::MOMENT, ...$fields];
+            'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 
     /** Answer the three lists the audience choice is made from. */

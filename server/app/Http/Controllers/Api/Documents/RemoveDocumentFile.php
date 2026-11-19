@@ -8,6 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentFiles;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentFileForAudience;
 use App\Support\Documents\DocumentForAudience;
@@ -37,8 +38,9 @@ final readonly class RemoveDocumentFile
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @param  DocumentFile|DocumentFileForAudience  $documentFileId  The file of it the path names.
-     * @return ?Refusal A refusal with code `notFound` for an id that names no file of the document, or
-     *                  `documentRetired` for a retired document.
+     * @return ?Refusal A refusal with code `notFound` for an id that names no file of the document,
+     *                  `documentRetired` for a retired document, or `unavailable` for a key while a version
+     *                  cannot keep it.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentFile|DocumentFileForAudience $documentFileId): ?Refusal
     {
@@ -46,7 +48,11 @@ final readonly class RemoveDocumentFile
         if ($file === null) {
             return StandardRefusals::notFound();
         }
-        $removed = $this->files->remove(DocumentForAudience::documentOf($documentId), $file, $this->authors->of($request));
+        $by = $this->authors->of($request);
+        if ($by instanceof Refusal) {
+            return $by;
+        }
+        $removed = $this->files->remove(DocumentForAudience::documentOf($documentId), $file, $by, Caller::of($request));
 
         return $removed instanceof Refusal ? $removed : null;
     }

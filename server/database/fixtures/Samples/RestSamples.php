@@ -29,6 +29,7 @@ use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
+use App\Support\ActedBy;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -177,13 +178,13 @@ final readonly class RestSamples implements SampleChapter
                 continue;
             }
             $actions[] = new SampleAction($context->at(0.02), $this->key(), function () use ($context, $key, $title, $body, $audience, &$made): int {
-                $made[$key] = self::accepted($this->documents->create(new DocumentWriting($title, $body), $this->audience($context, $audience), true, $context->admin()));
+                $made[$key] = self::accepted($this->documents->create(new DocumentWriting($title, $body), $this->audience($context, $audience), true, ActedBy::person($context->admin())));
 
                 return 1;
             });
             if ($retired) {
                 $actions[] = new SampleAction($context->at(0.4), $this->key(), function () use ($context, $key, &$made): int {
-                    $this->documents->retire($made[$key], $context->admin());
+                    $this->documents->retire($made[$key], ActedBy::person($context->admin()), null);
 
                     return 0;
                 });
@@ -191,7 +192,7 @@ final readonly class RestSamples implements SampleChapter
             if ($key === 'shopRules') {
                 $actions[] = new SampleAction($context->at(0.3), $this->key(), function () use ($context, &$made): int {
                     $current = $this->documents->current($made['shopRules']);
-                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), $current->number, $context->admin()));
+                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), $current->number, ActedBy::person($context->admin()), null, null));
 
                     return 0;
                 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Documents\DocumentLocks;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
@@ -14,7 +15,9 @@ use App\Services\Documents\DocumentFiles;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Services\Documents\DocumentPathResolver;
 use App\Services\Documents\DocumentReferenceHolder;
+use App\Services\Documents\DocumentRowLocks;
 use App\Services\Documents\DocumentSearchSource;
+use App\Services\Documents\DocumentSigningColumns;
 use App\Services\Documents\DocumentVersionPathResolver;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -37,12 +40,15 @@ use Illuminate\Support\ServiceProvider;
 final class DocumentsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the question of whether a document keeps its own audience yet, so it is asked once.
+     * Bind the questions of whether a document keeps its own audience yet and whether it keeps whether it
+     * must be signed, so each is asked once, and the lock every change to a document takes.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(DocumentInMenuColumn::class);
+        $this->app->singleton(DocumentSigningColumns::class);
+        $this->app->bind(DocumentLocks::class, DocumentRowLocks::class);
     }
 
     /**

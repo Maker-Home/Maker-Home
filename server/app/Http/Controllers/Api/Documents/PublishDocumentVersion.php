@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * Publish a version of a document (docs/design.md CNT-4, CNT-7): its whole text, kept as its next version with
  * the document's files as they stand, under the person who wrote it. The version before is kept as it was, and
  * a text that is the current version's again writes nothing. The idempotency key is required, so a version
- * sent twice is written once.
+ * sent twice is written once. A version of a document that must be signed may require everyone to sign it again
+ * by a day after today, which the version keeps.
  */
 final readonly class PublishDocumentVersion
 {
@@ -40,12 +41,17 @@ final readonly class PublishDocumentVersion
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document, or
      *                                `documentChangedSince` for a text written from a version the document
-     *                                has moved past.
+     *                                has moved past, `malformed` for a day to sign again by on a document that
+     *                                need not be signed, or `unavailable` for a key while a version cannot keep it.
      */
     public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
+        $by = $this->authors->of($request);
+        if ($by instanceof Refusal) {
+            return $by;
+        }
         $document = DocumentForAudience::documentOf($documentId);
-        $current = $this->book->publish($document, $request->writing(), $request->fromVersion(), $this->authors->of($request));
+        $current = $this->book->publish($document, $request->writing(), $request->fromVersion(), $by, $request->signAgainBy(), Caller::of($request));
 
         return $current instanceof Refusal ? $current : $this->answers->one(Caller::of($request), $document, $current);
     }

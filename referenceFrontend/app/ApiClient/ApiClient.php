@@ -6474,16 +6474,20 @@ final readonly class ApiClient
      * `GET /api/v1/documents`, public.
      *
      * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
+     * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDocuments(?bool $inMenu = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
     {
         $query = [];
         if ($inMenu !== null) {
             $query['inMenu'] = $inMenu ? 'true' : 'false';
+        }
+        if ($signing !== null) {
+            $query['signing'] = $signing ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -6640,6 +6644,45 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Make a document one that must be signed, or set the terms of one that must be already.
+     *
+     * `PUT /api/v1/documents/{documentId}/signing`, permission members.agreement.manage.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  SetDocumentSigningRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setDocumentSigning(string $documentId, SetDocumentSigningRequest $body): Document|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Document::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a document one that need not be signed.
+     *
+     * `DELETE /api/v1/documents/{documentId}/signing`, permission members.agreement.manage.
+     *
+     * @param  string  $documentId  The document's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearDocumentSigning(string $documentId): Document|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**

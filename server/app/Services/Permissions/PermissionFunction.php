@@ -11,6 +11,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HiddenOutsideLimits;
@@ -122,6 +123,13 @@ use Psr\Clock\ClockInterface;
  *   reaches it no more at once. It holds as `instructor` holds: only while the roles' powers are live and
  *   with a token that carries the person's roles; while they are not live the answer is
  *   `secondFactorNeeded`.
+ * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
+ *   an agreement, for a caller who holds the permission to manage agreements for every record, a key's grant
+ *   among them, and for nobody else: the permission given through it, held by a role or a key, gives nothing
+ *   there, and is refused naming the permission to manage agreements, or the second factor where only the
+ *   roles' powers are missing (CNT-7, AGR-1). Any other record is reached by the permission held for every
+ *   record, as though no relationship gave it, and the operation's own step lets past only a caller who holds
+ *   the one or the other.
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
  *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
@@ -204,8 +212,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     #[\Override]
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
+        $byAgreementManager = in_array(Relationship::AgreementManager, $permission->relationships(), true);
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+            return $this->keyHolds($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MembersAgreementManage))
+                ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
             return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, $permission->relationships(), true) ? true : StandardRefusals::permissionMissing($permission);
@@ -221,7 +231,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return true;
         }
         $relationships = $permission->relationships();
-        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value]) !== []) {
+        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value]) !== []) {
             return true;
         }
         if (in_array(Relationship::QueueRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
@@ -230,11 +240,15 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($held->givesWithin($permission) !== []) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
+        $managesAgreements = $byAgreementManager ? $this->holdsUnstamped($caller, Permission::MembersAgreementManage) : null;
+        if ($managesAgreements === true) {
+            return true;
+        }
         if ($byRole) {
             return self::secondFactorNeeded($permission);
         }
 
-        return StandardRefusals::permissionMissing($permission);
+        return $managesAgreements !== null && $managesAgreements->code === RefusalCode::SecondFactorNeeded ? $managesAgreements : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -267,6 +281,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      */
     private function reach(Caller $caller, Permission $permission, object $record): true|Refusal
     {
+        $byAgreementManager = $this->writtenByAgreementManagers($caller, $permission, $record);
+        if ($byAgreementManager !== null) {
+            return $byAgreementManager;
+        }
         $everyRecord = $this->holdsForEveryRecord($caller, $permission);
         if ($everyRecord === true) {
             return true;
@@ -311,6 +329,37 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
 
         return $limited ?? StandardRefusals::notFound();
+    }
+
+    /**
+     * The answer for a record by a permission given through `agreementManager` (CNT-7, AGR-1): a record that
+     * must be signed is reached by a caller who holds the permission to manage agreements for every record, as
+     * that permission answers them, the second factor asked where their roles' powers are not live, and the
+     * permission itself held by a role gives it nothing there; any other record is reached by the permission
+     * held for every record, as before the relationship was listed. Null where the permission is not given
+     * through it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record.
+     */
+    private function writtenByAgreementManagers(Caller $caller, Permission $permission, object $record): true|Refusal|null
+    {
+        if (! in_array(Relationship::AgreementManager, $permission->relationships(), true)) {
+            return null;
+        }
+
+        return $this->holdsForEveryRecord($caller, self::mustBeSigned($record) ? Permission::MembersAgreementManage : $permission);
+    }
+
+    /**
+     * Whether a record must be signed, so that whoever manages agreements writes it ({@see AgreementManagedRecord}).
+     *
+     * @param  object  $record  The record.
+     */
+    private static function mustBeSigned(object $record): bool
+    {
+        return $record instanceof AgreementManagedRecord && $record->mustBeSigned();
     }
 
     /**
@@ -879,6 +928,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
         if (in_array(Relationship::CourseInstructor, $through, true) && $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
             $found[] = Relationship::CourseInstructor;
+        }
+        if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MembersAgreementManage) === true) {
+            $found[] = Relationship::AgreementManager;
         }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
             $found[] = Relationship::Audience;

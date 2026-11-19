@@ -47,7 +47,7 @@ final readonly class ShowDocuments
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, self::CURSOR_FIELD);
-        $documents = $this->api->listDocuments(true, $cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE);
+        $documents = $this->api->listDocuments(inMenu: true, cursor: $cursor !== null && $cursor !== '' ? $cursor : null, limit: self::PAGE_SIZE);
 
         return new Response($this->views->make('portal.documents.index', [
             'documents' => $documents instanceof Refusal ? [] : $documents->items,

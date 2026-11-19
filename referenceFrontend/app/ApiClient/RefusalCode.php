@@ -113,6 +113,8 @@ enum RefusalCode: string
     case FileRefused = 'fileRefused';
     case DocumentRetired = 'documentRetired';
     case DocumentChangedSince = 'documentChangedSince';
+    case DocumentNotSignable = 'documentNotSignable';
+    case DocumentSigned = 'documentSigned';
     case ChannelNeeded = 'channelNeeded';
     case ConsentNeeded = 'consentNeeded';
     case PhoneNotConfirmed = 'phoneNotConfirmed';

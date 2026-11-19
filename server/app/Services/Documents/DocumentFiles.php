@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\Documents\DocumentLocks;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Models\Files\StoredFile;
-use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
+use App\Support\ActedBy;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentFileName;
 use App\Support\Files\FilePurpose;
@@ -47,11 +50,13 @@ final readonly class DocumentFiles
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  StoredFiles  $files  Keeps, gives and removes the stored files.
      * @param  DocumentVersions  $versions  Writes the version each change of a file makes.
+     * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
      */
     public function __construct(
         private ConnectionInterface $database,
         private StoredFiles $files,
         private DocumentVersions $versions,
+        private DocumentLocks $locks,
     ) {}
 
     /**
@@ -81,19 +86,30 @@ final readonly class DocumentFiles
      * @param  Document  $document  The document.
      * @param  DocumentFileName  $name  The name.
      * @param  \SplFileObject  $content  The file, read once from its start.
-     * @param  ?Person  $by  The person putting it; null for an integration key.
+     * @param  ActedBy  $by  Who puts it: a person, an integration key, or the system.
+     * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return array{0: DocumentFile, 1: StoredFile}|FileRefused|Refusal The document file and its stored file;
      *                                                                   refused for its type, size or as empty;
-     *                                                                   a refusal with code `documentRetired` for
-     *                                                                   a retired document, or `unavailable` when
-     *                                                                   no storage plugin can take it now.
+     *                                                                   the permission function's refusal where
+     *                                                                   the caller may not write the document as
+     *                                                                   it now stands; a refusal with code `documentRetired` for
+     *                                                                   a retired document, `documentSigned` for
+     *                                                                   one that must be signed, which takes no
+     *                                                                   file, or `unavailable` when no storage
+     *                                                                   plugin can take it now.
      */
-    public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ?Person $by): array|FileRefused|Refusal
+    public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ActedBy $by, ?Caller $caller): array|FileRefused|Refusal
     {
-        return $this->database->transaction(function () use ($document, $name, $content, $by): array|FileRefused|Refusal {
-            $locked = self::lock($document);
+        return $this->database->transaction(function () use ($document, $name, $content, $by, $caller): array|FileRefused|Refusal {
+            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            if ($locked instanceof Refusal) {
+                return $locked;
+            }
             if ($locked->retired_at !== null) {
                 return self::retired();
+            }
+            if ($locked->mustBeSigned()) {
+                return self::signed('You can\'t add a file to an agreement.', 'The document must be signed, and takes no file.');
             }
             $kept = $this->files->keep(self::PURPOSE, $locked, $content);
             if (! $kept instanceof StoredFile) {
@@ -120,13 +136,19 @@ final readonly class DocumentFiles
      *
      * @param  Document  $document  The document.
      * @param  DocumentFile  $file  One of its files.
-     * @param  ?Person  $by  The person removing it; null for an integration key.
-     * @return true|Refusal A refusal with code `documentRetired` for a retired document, whose files are gone.
+     * @param  ActedBy  $by  Who removes it: a person, an integration key, or the system.
+     * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
+     * @return true|Refusal The permission function's refusal where the caller may not write the document as it
+     *                      now stands; a refusal with code `documentRetired` for a retired document, whose files
+     *                      are gone.
      */
-    public function remove(Document $document, DocumentFile $file, ?Person $by): true|Refusal
+    public function remove(Document $document, DocumentFile $file, ActedBy $by, ?Caller $caller): true|Refusal
     {
-        return $this->database->transaction(function () use ($document, $file, $by): true|Refusal {
-            $locked = self::lock($document);
+        return $this->database->transaction(function () use ($document, $file, $by, $caller): true|Refusal {
+            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            if ($locked instanceof Refusal) {
+                return $locked;
+            }
             if ($locked->retired_at !== null) {
                 return self::retired();
             }
@@ -221,20 +243,21 @@ final readonly class DocumentFiles
     }
 
     /**
-     * Take the lock on a document that changing, retiring and its files take, until the transaction ends.
-     *
-     * @param  Document  $document  The document.
-     */
-    public static function lock(Document $document): Document
-    {
-        return Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
-    }
-
-    /**
      * The answer to a change of a retired document.
      */
     public static function retired(): Refusal
     {
         return new Refusal(RefusalCode::DocumentRetired, 'This document is deleted, so it is changed no more.', 'The document was retired; it takes no change and no file.');
+    }
+
+    /**
+     * The refusal of a change that a document that must be signed does not take (CNT-7, AGR-1).
+     *
+     * @param  string  $message  What the person cannot do, in their words.
+     * @param  string  $devMessage  Why, for a developer.
+     */
+    public static function signed(string $message, string $devMessage): Refusal
+    {
+        return new Refusal(RefusalCode::DocumentSigned, $message, $devMessage);
     }
 }

@@ -4,31 +4,48 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
-use App\Contracts\People\PersonRecords;
-use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who makes a version of a document (docs/design.md CNT-4): the caller's person. An integration key that calls
- * alone makes it in no person's name, and the audit trail names the key.
+ * Who makes a version of a document (docs/design.md CNT-4, API-22): the person a token names, alone or beside a
+ * key, or an integration key that calls alone, which the version then names in place of a person, and the audit
+ * trail names too. Making a document, publishing a version, retiring one and putting or removing a file each
+ * write a version, so each asks here.
  */
 final readonly class DocumentAuthors
 {
-    /**
-     * @param  PersonRecords  $people  Finds the caller's person.
-     */
-    public function __construct(private PersonRecords $people) {}
+    /** The column a version keeps a key in. */
+    private const string KEY_COLUMN = 'document_versions.made_by_integration_key_id';
 
     /**
-     * The person calling; null for a key that calls alone.
+     * @param  ActedByCaller  $actors  Who the caller acts as.
+     * @param  KeyColumns  $keyColumns  Whether a version keeps a key yet.
+     */
+    public function __construct(
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
+    ) {}
+
+    /**
+     * Who the caller writes as.
      *
      * @param  Request  $request  A request that passed the API layer.
+     * @return ActedBy|Refusal A refusal with code `noCredential` for a caller that is neither a person nor a key
+     *                         alone, or `unavailable` for a key while the column that keeps it is pending.
      */
-    public function of(Request $request): ?Person
+    public function of(Request $request): ActedBy|Refusal
     {
-        $personId = Caller::of($request)->personId;
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
 
-        return $personId === null ? null : $this->people->find($personId->value);
+        return $this->keyColumns->refusal($by, 'write documents', [self::KEY_COLUMN]) ?? $by;
     }
 }

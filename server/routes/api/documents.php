@@ -4,7 +4,9 @@
  * The operations of the documents tag (docs/design.md CNT-1 to CNT-7): one list, one read and one read of a
  * file, which anyone may call and which answer each caller the documents they may read (API-25); and the
  * versions of every document, which the admins who read every document read, and the documents the admins who
- * manage documents make, publish versions of, change, retire and attach files to. A personal token reads no
+ * manage documents make, publish versions of, change, retire and attach files to; and whether a document must
+ * be signed, which the admins who manage agreements set, and who alone write a document that must be signed
+ * (CNT-7, AGR-1). A personal token reads no
  * document for a set: it carries none of its person's roles (API-18), and a document for everyone needs no
  * token at all.
  * Loaded under /api/v1 in the api group.
@@ -19,6 +21,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Documents\AddDocumentFile;
 use App\Http\Controllers\Api\Documents\ChangeDocument;
+use App\Http\Controllers\Api\Documents\ClearDocumentSigning;
 use App\Http\Controllers\Api\Documents\CreateDocument;
 use App\Http\Controllers\Api\Documents\ListDocuments;
 use App\Http\Controllers\Api\Documents\ListDocumentVersions;
@@ -28,6 +31,7 @@ use App\Http\Controllers\Api\Documents\ReadDocumentFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Api\Documents\RetireDocument;
+use App\Http\Controllers\Api\Documents\SetDocumentSigning;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -49,7 +53,7 @@ Route::post('/documents', [CreateDocument::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A document sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
@@ -67,13 +71,14 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -88,10 +93,25 @@ Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentF
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned, RefusalCode::Unavailable),
 ]);
 Route::delete('/documents/{documentId}/files/{documentFileId}', [RemoveDocumentFile::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::Unavailable),
+]);
+// Whether a document must be signed is set by whoever manages agreements, and by nobody else (CNT-7, AGR-1).
+Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersAgreementManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince, RefusalCode::DocumentNotSignable, RefusalCode::Unavailable),
+]);
+Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersAgreementManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -108,7 +128,7 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A version sent twice by a person's hand is written once (API-4).
     RequireIdempotencyKey::class,

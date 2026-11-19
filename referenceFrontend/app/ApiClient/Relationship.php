@@ -20,6 +20,7 @@ enum Relationship: string
     case QueueRole = 'queueRole';
     case Audience = 'audience';
     case ScopeSubject = 'scopeSubject';
+    case AgreementManager = 'agreementManager';
     case Instructor = 'instructor';
     case CourseInstructor = 'courseInstructor';
 }

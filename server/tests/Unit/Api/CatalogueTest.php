@@ -47,6 +47,7 @@ final class CatalogueTest extends TestCase
         'queueRole' => ['onlyUnder18' => false],
         'audience' => ['onlyUnder18' => false],
         'scopeSubject' => ['onlyUnder18' => false],
+        'agreementManager' => ['onlyUnder18' => false],
         'instructor' => ['onlyUnder18' => false],
         'courseInstructor' => ['onlyUnder18' => false],
     ];

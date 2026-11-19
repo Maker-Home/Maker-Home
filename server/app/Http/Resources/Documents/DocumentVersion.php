@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Documents;
 
+use App\Enums\Catalogue\Permission;
+use App\Enums\Contract\StringFormat;
+use App\Support\Contract\Format;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
  * One version of a document, as the API gives it (docs/design.md CNT-4, CNT-7): the document's title, body and
- * files as that change left them, and who made the change. Who may read the document is the document's, in no
+ * files as that change left them, who made the change, and on an agreement the day by which everyone signs it again. Who may read the document is the document's, in no
  * version. A version is never changed. A change to the document's
  * files is a version too: it says what the version before it says, and lists the files after the change.
  */
@@ -22,7 +26,13 @@ final readonly class DocumentVersion
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
      *                                            order they were first put, each saying whether its bytes are
      *                                            still kept.
-     * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key did.
+     * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key or the system did.
+     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a
+     *                                             person or the system did. Given only to a caller who may see
+     *                                             integration keys.
+     * @param  ?string  $signAgainBy  The day by which everyone who signed an earlier version of the document must
+     *                                sign this one. From that day, in the organization's time zone, a signature of
+     *                                an earlier version no longer counts. Null where earlier signatures still count.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      */
     public function __construct(
@@ -32,6 +42,8 @@ final readonly class DocumentVersion
         public string $body,
         public array $files,
         public ?PublicId $madeByPersonId,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
+        #[Format(StringFormat::Date)] public ?string $signAgainBy,
         public \DateTimeInterface $createdAt,
     ) {}
 }

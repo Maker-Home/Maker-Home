@@ -40,7 +40,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $public = $this->document('Opening hours '.$word, 'We open at noon.');
         $forRole = $this->document('Shop keys', 'The '.$word.' room key is in the box.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
         $retired = $this->document('Old rules '.$word, 'Gone.');
-        $this->app->make(DocumentBook::class)->retire($retired, null);
+        $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null);
         $this->rebuilt(SearchGroup::Documents);
 
         $lines = $this->linesOf(SearchGroup::Documents, $word, $admin);
@@ -62,7 +62,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $public = $this->document('Visiting '.$word, 'Anyone may come.');
         $forRole = $this->document('Keyholders '.$word, 'Lock up at night.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
         $retired = $this->document('Retired '.$word, 'Gone.');
-        $this->app->make(DocumentBook::class)->retire($retired, null);
+        $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null);
         $this->rebuilt(SearchGroup::Documents);
         $this->plant(SearchGroup::Documents, new SearchDocument($retired->public_id, ['title' => 'Retired '.$word, 'body' => 'Gone.', 'retired' => false, 'audience' => DocumentSearchSource::EVERYONE]));
         $this->plant(SearchGroup::Documents, new SearchDocument($forRole->public_id, ['title' => 'Keyholders '.$word, 'body' => 'Lock up at night.', 'retired' => false, 'audience' => DocumentSearchSource::EVERYONE]));
@@ -123,7 +123,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
      */
     private function document(string $title, string $body, ?PeopleSetChoice $audience = null): Document
     {
-        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, $body), $audience, true, null);
+        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, $body), $audience, true, ActedBy::system());
         $this->assertInstanceOf(Document::class, $document);
 
         return $document;

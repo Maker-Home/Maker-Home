@@ -35,11 +35,15 @@ final readonly class CreateDocument
      *
      * @param  CreateDocumentRequest  $request  The document, and the request, which names the caller.
      * @return DocumentAnswer|Refusal A refusal with code `unknownReference` for an audience that names
-     *                                nothing on record.
+     *                                nothing on record, or `unavailable` for a key while a version cannot keep it.
      */
     public function __invoke(CreateDocumentRequest $request): DocumentAnswer|Refusal
     {
-        $document = $this->book->create($request->writing(), $request->audience(), $request->inMenu(), $this->authors->of($request));
+        $by = $this->authors->of($request);
+        if ($by instanceof Refusal) {
+            return $by;
+        }
+        $document = $this->book->create($request->writing(), $request->audience(), $request->inMenu(), $by);
 
         return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
     }

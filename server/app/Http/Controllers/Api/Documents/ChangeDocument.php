@@ -39,7 +39,7 @@ final readonly class ChangeDocument
      */
     public function __invoke(ChangeDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
-        $document = $this->book->change(DocumentForAudience::documentOf($documentId), $request->change());
+        $document = $this->book->change(DocumentForAudience::documentOf($documentId), $request->change(), Caller::of($request));
 
         return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
     }

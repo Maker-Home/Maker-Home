@@ -2326,6 +2326,8 @@ enum Permission: string
             self::MessagesSubscriptionOwn => [Relationship::Own, Relationship::ScopeSubject],
             // The pages part.
             self::MessagesDocumentRead => [Relationship::Audience],
+            // A document that must be signed is written by whoever manages agreements, and by nobody else (CNT-7).
+            self::MessagesDocumentManage => [Relationship::AgreementManager],
             // The reports part.
             self::ReportsSavedViewOwn => [Relationship::Own],
             // The access part: no relationship gives the check.

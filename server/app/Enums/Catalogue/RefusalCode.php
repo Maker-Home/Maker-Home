@@ -379,6 +379,18 @@ enum RefusalCode: string
     /** The document was changed since the version the change was made from: read it again and change that (CNT-4). */
     case DocumentChangedSince = 'documentChangedSince';
 
+    /**
+     * The document cannot be made one that must be signed: it is for fewer than everyone, or it holds files
+     * (CNT-7, AGR-1).
+     */
+    case DocumentNotSignable = 'documentNotSignable';
+
+    /**
+     * The document must be signed, an agreement, so who may read it is not changed and it takes no file (CNT-7,
+     * AGR-1).
+     */
+    case DocumentSigned = 'documentSigned';
+
     // The notifications part.
 
     /** The person has no channel this can be sent by (NTF-6). */
@@ -1060,7 +1072,9 @@ enum RefusalCode: string
             self::AudienceExcludes => RefusalType::Forbidden,
             self::FileRefused => RefusalType::Rule,
             self::DocumentRetired,
-            self::DocumentChangedSince => RefusalType::Conflict,
+            self::DocumentChangedSince,
+            self::DocumentNotSignable,
+            self::DocumentSigned => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

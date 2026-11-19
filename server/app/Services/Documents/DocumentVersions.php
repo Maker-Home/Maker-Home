@@ -10,7 +10,8 @@ use App\Models\Documents\DocumentFile;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Documents\DocumentVersionFile;
 use App\Models\Files\StoredFile;
-use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -20,7 +21,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * The numbered versions of a document (docs/design.md CNT-4, CNT-7): the one place a version is written and the
  * files it held are read. A new text of a document is a version, with who made it, and so is a file put on it,
  * replaced or taken off, each holding the document's title, body and files as they are after the change, its
- * files by name, type and size. Who may read the document and whether it is listed are the document's and in
+ * files by name, type and size, and who made it: a person or an integration key, or neither for the system's own act. A version of a
+ * document that must be signed may keep the day by which everyone who signed an earlier one signs it again. Who may read the document and whether it is listed are the document's and in
  * no version, and are read here too, so that a database whose migration that moves the audience onto the
  * document is pending is read as it was: there the audience is the newest version's, each new version carries
  * it on, and every document is listed ({@see DocumentInMenuColumn}). The bytes of a file are kept only while
@@ -33,8 +35,14 @@ final readonly class DocumentVersions
 {
     /**
      * @param  DocumentInMenuColumn  $properties  Whether a document keeps its own audience yet.
+     * @param  DocumentSigningColumns  $signing  Whether a version keeps its day to sign again by yet.
+     * @param  KeyColumns  $keyColumns  The pair of columns that keeps who made a version.
      */
-    public function __construct(private DocumentInMenuColumn $properties) {}
+    public function __construct(
+        private DocumentInMenuColumn $properties,
+        private DocumentSigningColumns $signing,
+        private KeyColumns $keyColumns,
+    ) {}
 
     /**
      * Whether the audience and the place in the menu are kept on the document: false while the migration
@@ -94,10 +102,10 @@ final readonly class DocumentVersions
      * files alone.
      *
      * @param  Document  $document  The document, locked in this transaction.
-     * @param  ?Person  $by  The person making the change; null for an integration key.
+     * @param  ActedBy  $by  Who makes the change: a person, an integration key, or the system.
      * @param  list<array{0: DocumentFile, 1: StoredFile}>  $files  The files the document holds after the change.
      */
-    public function next(Document $document, ?Person $by, array $files): DocumentVersion
+    public function next(Document $document, ActedBy $by, array $files): DocumentVersion
     {
         $current = $this->current($document);
 
@@ -110,21 +118,31 @@ final readonly class DocumentVersions
      * @param  Document  $document  The document, locked or new in this transaction.
      * @param  DocumentWriting  $writing  What it says.
      * @param  int  $number  Its number.
-     * @param  ?Person  $by  The person making it; null for an integration key.
+     * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system. A key's act is refused
+     *                       by its operation before it comes here while the column that keeps the key is pending.
      * @param  list<array{0: DocumentFile, 1: StoredFile}>  $files  The files the document holds as the version stands.
      * @param  ?PeopleSetChoice  $audience  Who may read the document, which the version carries only while the
      *                                      migration that moves the audience onto the document is pending, so no
      *                                      document becomes readable by everyone; null for everyone.
+     * @param  ?string  $signAgainBy  The day by which everyone signs an agreement's version again, `Y-m-d`, which
+     *                                its operation lets through only once the version keeps it; null for none.
+     *
+     * @throws \LogicException When a day is given while the migration that keeps it is pending.
      */
-    public function write(Document $document, DocumentWriting $writing, int $number, ?Person $by, array $files, ?PeopleSetChoice $audience): DocumentVersion
+    public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null): DocumentVersion
     {
         $version = new DocumentVersion([
             'document_id' => $document->id,
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
-            'made_by_person_id' => $by?->id,
+            ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
+        if ($this->signing->isThere()) {
+            $version->setAttribute('sign_again_by', $signAgainBy);
+        } elseif ($signAgainBy !== null) {
+            throw new \LogicException('A day to sign again by is kept once the migration that keeps it has run.');
+        }
         if (! $this->properties->isThere()) {
             $version->setAttribute('audience_set', $audience?->key->value);
             $version->setAttribute('audience_record', $audience?->recordId);

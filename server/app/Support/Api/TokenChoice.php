@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * A token is narrowed when every scope it carries is an entry of the choice ({@see TokenScope::isChoice()}).
  * What it reaches follows from what an operation declares and nothing else: the area of its permission, and
  * whether it changes (any method but GET) or only reads. A changing entry includes its area's reading. A
- * permission that only a role gives (no relationship gives it but `queueRole`, and it is not held in good
+ * permission that only a role gives (no relationship gives it but `queueRole` or `agreementManager`, and it is not held in good
  * standing) also asks for the entry of the person's admin work. Every other credential is not narrowed: a
  * token of everything is its person whole, a link's token and a hand-over's are held to the scopes an
  * operation declares, and a key alone consults no scope.
@@ -167,15 +167,15 @@ final readonly class TokenChoice
     }
 
     /**
-     * Whether only a person's roles give a permission: no relationship gives it but `queueRole`, which only a
-     * role held gives, and nobody holds it by being in good standing.
+     * Whether only a person's roles give a permission: no relationship gives it but `queueRole` and
+     * `agreementManager`, which only a role held gives, and nobody holds it by being in good standing.
      *
      * @param  Permission  $permission  The permission.
      */
     public static function needsRolePowers(Permission $permission): bool
     {
         return ! $permission->heldInGoodStanding()
-            && array_filter($permission->relationships(), static fn (Relationship $relationship): bool => $relationship !== Relationship::QueueRole) === [];
+            && array_filter($permission->relationships(), static fn (Relationship $relationship): bool => $relationship !== Relationship::QueueRole && $relationship !== Relationship::AgreementManager) === [];
     }
 
     /**

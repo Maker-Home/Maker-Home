@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Enums\AuditClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
@@ -22,7 +23,10 @@ use Illuminate\Database\Eloquent\Model;
  * whether it is listed in the menu, and the moment it was retired. What it says is in its numbered versions
  * ({@see DocumentVersion}), the newest of which is the document as it stands; its files are {@see DocumentFile}s.
  * Who may read it and where it is listed belong to the document and to no version, so changing either writes
- * none. A retired document is kept with its versions and shown to nobody but the admins who manage documents.
+ * none, and so does whether it must be signed, with the terms of its signatures: a document that must be signed
+ * is an agreement, written by whoever manages agreements and by nobody else ({@see AgreementManagedRecord}).
+ * Until the migration that keeps signing has run, the three columns are not there and no document must be
+ * signed. A retired document is kept with its versions and shown to nobody but the admins who manage documents.
  * Written only through {@see DocumentBook}.
  *
  * @property int $id
@@ -30,13 +34,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $audience_set The set of people it is for, a value of {@see PeopleSetKey}; null for everyone.
  * @property ?string $audience_record The public id of the plan or role the set names; null for a set that names none.
  * @property bool $in_menu Whether it is listed on the portal's Documents list.
+ * @property bool $signing Whether it must be signed: an agreement.
+ * @property ?string $signing_holds_memberships_from `Y-m-d`, the first day it holds a membership at pending
+ *                                                   until it is signed; null for none, and for a document that need not be signed.
+ * @property ?int $signing_lifetime_days Whole days a signature counts; null for one that never runs out, and for a
+ *                                       document that need not be signed.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is shown.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('documents')]
-#[Fillable(['audience_set', 'audience_record', 'in_menu', 'retired_at'])]
-final class Document extends Model implements AuditedRecord
+#[Fillable(['audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_lifetime_days', 'retired_at'])]
+final class Document extends Model implements AgreementManagedRecord, AuditedRecord
 {
     use Audited;
     use HasPublicId;
@@ -55,6 +64,9 @@ final class Document extends Model implements AuditedRecord
             'audience_set' => AuditClass::Ordinary,
             'audience_record' => AuditClass::Ordinary,
             'in_menu' => AuditClass::Ordinary,
+            'signing' => AuditClass::Ordinary,
+            'signing_holds_memberships_from' => AuditClass::Ordinary,
+            'signing_lifetime_days' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -72,6 +84,16 @@ final class Document extends Model implements AuditedRecord
     }
 
     /**
+     * Whether the document must be signed: false while the migration that keeps it is pending, when the column
+     * is not there.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->getAttribute('signing') === true;
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -81,6 +103,8 @@ final class Document extends Model implements AuditedRecord
     {
         return [
             'in_menu' => 'boolean',
+            'signing' => 'boolean',
+            'signing_lifetime_days' => 'integer',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

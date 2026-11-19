@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Contracts\PathRecordResolver;
+use App\Models\Documents\Document;
 use App\Support\Documents\DocumentFileName;
 
 /**
  * Resolves `documentFileName` in a path (docs/design.md CNT-1): the name a file is put at on a document, which
  * need not name a file yet, since putting one there is how a file is added. A name of the wrong shape is
- * not found.
+ * not found. It carries whether its document must be signed, so that whoever writes the document writes it.
  */
 final readonly class DocumentFileNamePathResolver implements PathRecordResolver
 {
@@ -23,6 +24,8 @@ final readonly class DocumentFileNamePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?DocumentFileName
     {
-        return DocumentFileName::isName($value) ? new DocumentFileName($value) : null;
+        $document = $resolvedBefore['documentId'] ?? null;
+
+        return DocumentFileName::isName($value) ? new DocumentFileName($value, $document instanceof Document && $document->mustBeSigned()) : null;
     }
 }

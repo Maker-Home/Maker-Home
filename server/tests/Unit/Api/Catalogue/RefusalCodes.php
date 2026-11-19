@@ -114,6 +114,8 @@ final class RefusalCodes
         'fileRefused' => 422,
         'documentRetired' => 409,
         'documentChangedSince' => 409,
+        'documentNotSignable' => 409,
+        'documentSigned' => 409,
         'channelNeeded' => 422,
         'consentNeeded' => 422,
         'phoneNotConfirmed' => 422,

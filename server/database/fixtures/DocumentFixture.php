@@ -11,6 +11,7 @@ use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentFiles;
+use App\Support\ActedBy;
 use App\Support\Documents\DocumentFileName;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Files\FileRefused;
@@ -45,18 +46,37 @@ final readonly class DocumentFixture
      *
      * @param  ?PeopleSetChoice  $audience  Who it is for; null for everyone.
      * @param  string  $body  What it says.
-     * @param  ?Person  $by  Who made it; null for a key.
+     * @param  ?Person  $by  Who made it; null for the system.
      *
      * @throws \LogicException When the audience names nothing on record.
      */
     public function document(?PeopleSetChoice $audience = null, string $body = "# Sample\n\nA sample page.", ?Person $by = null): Document
     {
-        $document = $this->book->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body), $audience, true, $by);
+        $document = $this->book->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body), $audience, true, ActedBy::personOrSystem($by));
         if ($document instanceof Refusal) {
             throw new \LogicException("The sample page was refused: {$document->devMessage}");
         }
 
         return $document;
+    }
+
+    /**
+     * A document that must be signed, an agreement: a document for everyone, then signing turned on with the
+     * terms given, as the operation turns it on.
+     *
+     * @param  bool  $holdsMemberships  Whether it holds memberships until it is signed.
+     * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
+     *
+     * @throws \LogicException When signing is refused.
+     */
+    public function agreement(bool $holdsMemberships = false, ?int $signatureLifetimeDays = null): Document
+    {
+        $signed = $this->book->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, 1, null);
+        if ($signed instanceof Refusal) {
+            throw new \LogicException("Signing the sample page was refused: {$signed->devMessage}");
+        }
+
+        return $signed;
     }
 
     /**
@@ -74,7 +94,7 @@ final readonly class DocumentFixture
         $content = new \SplTempFileObject;
         $content->fwrite($bytes ?? self::PNG.$this->random->bytes(500));
         $content->rewind();
-        $put = $this->files->put($document, new DocumentFileName($name), $content, null);
+        $put = $this->files->put($document, new DocumentFileName($name), $content, ActedBy::system(), null);
         if ($put instanceof FileRefused || $put instanceof Refusal) {
             throw new \LogicException('The sample file was refused.');
         }

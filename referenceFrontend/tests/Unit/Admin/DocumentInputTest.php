@@ -42,7 +42,7 @@ final class DocumentInputTest extends TestCase
      */
     private static function document(?array $audience): Document
     {
-        return Document::fromArray(['id' => 'DocuDocuDocuDocuDocu01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true,
+        return Document::fromArray(['id' => 'DocuDocuDocuDocuDocu01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true, 'signing' => null,
             'version' => 4, 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'yours' => ['mayChange' => true], 'files' => []]);
     }
 

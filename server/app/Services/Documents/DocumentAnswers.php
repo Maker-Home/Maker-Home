@@ -7,6 +7,7 @@ namespace App\Services\Documents;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\Documents\DocumentFile;
+use App\Http\Resources\Documents\DocumentSigning;
 use App\Http\Resources\Documents\DocumentVersion;
 use App\Http\Resources\Documents\DocumentVersionFile;
 use App\Http\Resources\Documents\DocumentYours;
@@ -14,6 +15,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\Caller;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicId;
@@ -21,7 +23,7 @@ use App\Support\PublicId;
 /**
  * The answers of the documents tag (docs/design.md CNT-1, CNT-4, CNT-7, API-25), built in one place from the
  * records: the title and the body of the version a document stands at, who may read it and whether it is listed
- * from the document, and what the document is to the caller. A document has one shape for every caller, its
+ * from the document, whether it must be signed and on what terms, and what the document is to the caller. A document has one shape for every caller, its
  * read, a row of its list and every write to it.
  */
 final readonly class DocumentAnswers
@@ -30,11 +32,13 @@ final readonly class DocumentAnswers
      * @param  DocumentBook  $book  The documents and their versions.
      * @param  DocumentFiles  $files  The documents' files.
      * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
+     * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
      */
     public function __construct(
         private DocumentBook $book,
         private DocumentFiles $files,
         private DocumentVersions $versions,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -54,13 +58,15 @@ final readonly class DocumentAnswers
         $audience = $this->versions->audienceOf($document, $current);
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
 
-        return $this->answer($document, $current, $audience, $inUse, $this->book->changesAny($caller), $current->body, $files);
+        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files);
     }
 
     /**
      * Documents in a list, as its rows give them to the caller, without their bodies or files. Whether each
      * audience can still be chosen is worked out only for a caller who reads every document, once for each
-     * audience among them.
+     * audience among them. Whether the caller may change a document hangs only on whether it must be signed and
+     * whether it is retired, so the permission function is asked once for a document that must be signed and
+     * once for one that need not.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<Document>  $documents  The documents.
@@ -70,12 +76,13 @@ final readonly class DocumentAnswers
     {
         $current = $this->book->currentOf($documents);
         $everyDocument = $this->book->readsEvery($caller);
-        $changes = $this->book->changesAny($caller);
         $inUse = [];
+        $mayChange = [];
 
-        return array_map(function (Document $document) use ($current, $everyDocument, $changes, &$inUse): DocumentAnswer {
+        return array_map(function (Document $document) use ($caller, $current, $everyDocument, &$inUse, &$mayChange): DocumentAnswer {
             $audience = $this->versions->audienceOf($document, $current[$document->id]);
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
+            $changes = $document->retired_at === null && ($mayChange[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->book->mayChange($caller, $document));
 
             return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $changes, null, null);
         }, $documents);
@@ -88,11 +95,11 @@ final readonly class DocumentAnswers
      * @param  DocumentVersionRecord  $current  The version it stands at.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
      * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null where it was not worked out.
-     * @param  bool  $changesAny  Whether the caller may change documents.
+     * @param  bool  $mayChange  Whether the caller may change the document, retired or not.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $changesAny, ?string $body, ?array $files): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -103,8 +110,9 @@ final readonly class DocumentAnswers
             $current->created_at,
             DocumentAudience::of($audience),
             ! $retired && $this->versions->inMenuOf($document),
+            DocumentSigning::of($document),
             $document->retired_at,
-            new DocumentYours($changesAny && ! $retired),
+            new DocumentYours($mayChange && ! $retired),
             $audienceInUse,
             $body,
             $files,
@@ -124,13 +132,15 @@ final readonly class DocumentAnswers
         $makers = array_values(array_unique(array_filter(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_person_id, $versions), static fn (?int $key): bool => $key !== null)));
         /** @var array<int, string> $ids */
         $ids = $makers === [] ? [] : Person::query()->whereKey($makers)->pluck('public_id', 'id')->all();
+        // A version read while the migration that keeps the key is pending has no such column, and names no key.
+        $keyIds = $this->keys->publicIdsOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
         $kept = [];
         foreach ($this->files->of($document) as [$file, $stored]) {
             $kept[$file->public_id] = $stored->public_id;
         }
 
-        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $held, $kept): DocumentVersion {
+        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $kept): DocumentVersion {
             $maker = $version->made_by_person_id === null ? null : ($ids[$version->made_by_person_id] ?? null);
             $files = array_map(static fn (DocumentVersionFileRecord $file): DocumentVersionFile => new DocumentVersionFile(
                 self::publicId($file->document_file),
@@ -147,6 +157,8 @@ final readonly class DocumentAnswers
                 $version->body,
                 $files,
                 $maker === null ? null : self::publicId($maker),
+                $version->made_by_integration_key_id === null ? null : ($keyIds[$version->made_by_integration_key_id] ?? null),
+                $version->sign_again_by,
                 $version->created_at,
             );
         }, $versions);

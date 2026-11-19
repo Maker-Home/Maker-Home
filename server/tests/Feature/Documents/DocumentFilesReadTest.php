@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Models\Documents\DocumentFile;
 use App\Models\Files\StoredFile;
 use App\Services\Documents\DocumentFiles;
+use App\Support\ActedBy;
 use App\Support\Documents\DocumentFileName;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ final class DocumentFilesReadTest extends DocumentsTestCase
             $content = new \SplTempFileObject;
             $content->fwrite($this->picture());
             $content->rewind();
-            $this->assertIsArray($files->put($document, new DocumentFileName('hall.png'), $content, null));
+            $this->assertIsArray($files->put($document, new DocumentFileName('hall.png'), $content, ActedBy::system(), null));
         });
 
         $listed = $files->of($document);
