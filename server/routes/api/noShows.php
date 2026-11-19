@@ -1,0 +1,83 @@
+<?php
+
+/*
+ * The operations of the no-shows tag (docs/design.md EVT-21, QUE-3): the blocks from registering that
+ * missed classes call for, listed and read by an admin who sees events, and approved, declined or ended
+ * early by an admin who decides them; and a no-show excused, or its excuse cleared, by the same admin.
+ * Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\NoShows\ApproveRegistrationBlock;
+use App\Http\Controllers\Api\NoShows\ClearNoShowExcuse;
+use App\Http\Controllers\Api\NoShows\DeclineRegistrationBlock;
+use App\Http\Controllers\Api\NoShows\EndRegistrationBlock;
+use App\Http\Controllers\Api\NoShows\ExcuseNoShow;
+use App\Http\Controllers\Api\NoShows\ListRegistrationBlocks;
+use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+// A block whose person the caller may not name is left out of every page.
+Route::get('/registrationBlocks', [ListRegistrationBlocks::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Decided by a person: a repeat answers the first approval, and approves nothing twice.
+Route::post('/registrationBlocks/{registrationBlockId}/approval', [ApproveRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+    KeepIdempotency::class,
+]);
+Route::post('/registrationBlocks/{registrationBlockId}/decline', [DeclineRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+    KeepIdempotency::class,
+]);
+// Only a block that holds now is ended.
+Route::put('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+]);
+// A registration whose person the caller may not name is answered as one that does not exist.
+Route::put('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ExcuseNoShow::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotANoShow),
+]);
+Route::delete('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);

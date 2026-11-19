@@ -51,6 +51,8 @@ final class EventsPermissions
         'events.changeRequest.make' => ['level' => 'none', 'relationships' => ['instructor'], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.changeRequest.view' => ['level' => 'manage', 'relationships' => ['instructor'], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.changeRequest.decide' => ['level' => 'manage', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'events.registrationBlock.view' => ['level' => 'view', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'events.registrationBlock.decide' => ['level' => 'apart', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.closure.view' => ['level' => 'view', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.closure.declare' => ['level' => 'manage', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.timeEntry.record' => ['level' => 'none', 'relationships' => ['own', 'instructor'], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],

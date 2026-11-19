@@ -319,6 +319,18 @@ enum HookName: string
      */
     case NoShowRecorded = 'noShow.recorded';
 
+    /**
+     * An admin approved a block from registering for missed classes, and the person is told until which
+     * day it holds. It carries the block's and the person's ids (EVT-21).
+     */
+    case RegistrationBlockApproved = 'registrationBlock.approved';
+
+    /**
+     * An approved block from registering ended, early by an admin or when it ran out, and the person is
+     * told they can register again. It carries the block's and the person's ids (EVT-21).
+     */
+    case RegistrationBlockEnded = 'registrationBlock.ended';
+
     // The reports part.
 
     /**
@@ -446,7 +458,9 @@ enum HookName: string
             self::ClosureDeclared,
             self::ClosureLifted => HookArea::Events,
             // The no-shows part.
-            self::NoShowRecorded => HookArea::Events,
+            self::NoShowRecorded,
+            self::RegistrationBlockApproved,
+            self::RegistrationBlockEnded => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

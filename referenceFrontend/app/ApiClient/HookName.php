@@ -82,6 +82,8 @@ enum HookName: string
     case ClosureDeclared = 'closure.declared';
     case ClosureLifted = 'closure.lifted';
     case NoShowRecorded = 'noShow.recorded';
+    case RegistrationBlockApproved = 'registrationBlock.approved';
+    case RegistrationBlockEnded = 'registrationBlock.ended';
     case ReportExported = 'report.exported';
     case ReportScheduleCreated = 'reportSchedule.created';
     case CertificationGranted = 'certification.granted';

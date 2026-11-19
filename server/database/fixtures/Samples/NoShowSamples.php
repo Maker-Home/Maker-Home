@@ -7,13 +7,16 @@ namespace Database\Fixtures\Samples;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
+use App\Services\NoShows\NoShowExcuses;
 use App\Services\NoShows\NoShowLadder;
+use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Registrations;
@@ -30,17 +33,20 @@ use App\Support\Registrations\RegistrationAsk;
  * everyone else confirmed checked in at its first meeting and its attendance submitted by the sample
  * admin, so the six are its no-shows, each only while they have missed fewer than they are to, a class
  * the attendance chapter took counted already; and each of the six is settled on the ladder: one counted no-show
- * gives a warning, and two give a block that waits for an admin. A class the attendance chapter's teacher
+ * gives a warning, and two give a block that waits for an admin. Then the sample admin decides: the
+ * block of `blocked` is approved, that of `declined` declined, and the latest no-show of `excused` is
+ * excused, which withdraws its block. A class the attendance chapter's teacher
  * teaches, or whose attendance is submitted already, is left as it is. A person registered so once is
- * registered no more, and a class submitted is taken no more, so a second load, or a load weeks on, adds
- * nothing.
+ * registered no more, a class submitted is taken no more, a block decided waits no more and a person
+ * with a no-show excused is excused no more, so a second load, or a load weeks on, adds nothing.
  */
 final readonly class NoShowSamples implements SampleChapter
 {
     /**
      * The six sample people, by roster number, by what their no-shows show: a warning not acknowledged
      * and one acknowledged, one counted no-show each; and a block that waits, one approved, one declined
-     * and one whose no-show is excused, two counted no-shows each, so each has a block that waits here.
+     * and one whose no-show is excused, two counted no-shows each, so each has a block that waits until the
+     * sample admin decides it.
      */
     public const array PEOPLE = ['warning' => 114, 'acknowledged' => 144, 'waiting' => 67, 'blocked' => 2, 'declined' => 4, 'excused' => 104];
 
@@ -53,12 +59,20 @@ final readonly class NoShowSamples implements SampleChapter
     /** The roster number of the sample member who teaches the attendance chapter's class. */
     private const int TEACHER = 0;
 
+    /** Why the sample admin declines the block of `declined`. */
+    private const string DECLINE_REASON = 'Called ahead both times; the messages did not reach the instructor.';
+
+    /** Why the sample admin excuses the latest no-show of `excused`. */
+    private const string EXCUSE_REASON = 'Was in hospital that week.';
+
     /**
      * @param  Registrations  $registrations  Registers each of them.
      * @param  EventBook  $book  Each class's meetings.
      * @param  CheckIns  $checkIns  Checks everyone else in.
      * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
      * @param  NoShowLadder  $ladder  Settles each of them.
+     * @param  RegistrationBlockDecisions  $decisions  Approves and declines a block.
+     * @param  NoShowExcuses  $excuses  Excuses a no-show.
      */
     public function __construct(
         private Registrations $registrations,
@@ -66,6 +80,8 @@ final readonly class NoShowSamples implements SampleChapter
         private CheckIns $checkIns,
         private AttendanceSubmissions $submissions,
         private NoShowLadder $ladder,
+        private RegistrationBlockDecisions $decisions,
+        private NoShowExcuses $excuses,
     ) {}
 
     /**
@@ -83,7 +99,7 @@ final readonly class NoShowSamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'no-shows at past classes, with a warning and blocks that wait';
+        return 'no-shows at past classes, with a warning, blocks that wait, one approved, one declined and a no-show excused';
     }
 
     /**
@@ -193,8 +209,53 @@ final readonly class NoShowSamples implements SampleChapter
         foreach ($people as $person) {
             $this->ladder->settle($person);
         }
+        $made += $this->decide($context);
 
         return $made + (new RegistrationBlock)->newQuery()->whereIn('person_id', $keys)->count() - $blocks;
+    }
+
+    /**
+     * As the sample admin, approve the waiting block of `blocked`, decline that of `declined`, and excuse
+     * the latest counted no-show of `excused` where none of theirs is excused yet.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int How many decisions were made.
+     */
+    private function decide(SampleContext $context): int
+    {
+        $made = 0;
+        $waiting = static fn (Person $person): ?RegistrationBlock => (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', RegistrationBlockState::Pending->value)->first();
+        $blocked = $context->people[self::PEOPLE['blocked']] ?? null;
+        $block = $blocked === null ? null : $waiting($blocked);
+        if ($block !== null) {
+            $approved = $this->decisions->approve($block, $context->admin());
+            if ($approved instanceof Refusal) {
+                throw new \LogicException('A sample block was not approved: '.$approved->devMessage);
+            }
+            $made++;
+        }
+        $declined = $context->people[self::PEOPLE['declined']] ?? null;
+        $block = $declined === null ? null : $waiting($declined);
+        if ($block !== null) {
+            $done = $this->decisions->decline($block, $context->admin(), self::DECLINE_REASON);
+            if ($done instanceof Refusal) {
+                throw new \LogicException('A sample block was not declined: '.$done->devMessage);
+            }
+            $made++;
+        }
+        $excused = $context->people[self::PEOPLE['excused']] ?? null;
+        $ladder = $excused === null ? [] : $this->ladder->of([$excused])[$excused->id];
+        $counted = array_values(array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->counts));
+        $already = array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->registration->no_show_excused_at !== null);
+        if ($already === [] && $counted !== []) {
+            $done = $this->excuses->excuse($counted[count($counted) - 1]->registration, $context->admin(), self::EXCUSE_REASON);
+            if ($done instanceof Refusal) {
+                throw new \LogicException('A sample no-show was not excused: '.$done->devMessage);
+            }
+            $made++;
+        }
+
+        return $made;
     }
 
     /**

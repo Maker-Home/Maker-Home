@@ -78,6 +78,11 @@ enum QueueRecordType: string
     /** A request to move or cancel a class, read at `/eventChangeRequests` (EVT-11). */
     case EventChangeRequest = 'eventChangeRequest';
 
+    // The no-shows part.
+
+    /** A block from registering for missed classes, read at `/registrationBlocks/{id}` (EVT-21). */
+    case RegistrationBlock = 'registrationBlock';
+
     // The class demand part.
 
     /** A course, read at `/courses/{id}`, that needs a teacher or is not meeting demand (EVT-20, REP-10). */

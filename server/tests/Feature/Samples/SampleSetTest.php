@@ -362,22 +362,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
-    public function test_six_sample_people_missed_classes_one_with_a_warning_and_four_with_a_block_that_waits(): void
+    public function test_six_sample_people_missed_classes_with_a_warning_a_block_that_waits_one_approved_one_declined_and_one_excused(): void
     {
         $names = [];
         foreach (SampleRoster::people() as $sample) {
             $names[$sample->number] = $sample->firstName;
         }
         $noShows = $this->app->make(NoShows::class);
+        $expected = ['waiting' => ['pending'], 'blocked' => ['approved'], 'declined' => ['declined'], 'excused' => ['withdrawn']];
         foreach (NoShowSamples::PEOPLE as $purpose => $number) {
             $person = $this->person($names[$number]);
-            $waits = DB::table('registration_blocks')->where('person_id', $person->id)->where('state', 'pending')->count();
+            $blocks = DB::table('registration_blocks')->where('person_id', $person->id)->orderBy('id')->pluck('state')->all();
             if (in_array($purpose, ['warning', 'acknowledged'], true)) {
                 $this->assertNotNull($noShows->warningOf($person), "{$purpose} has a warning.");
-                $this->assertSame(0, $waits, "{$purpose} has no block.");
+                $this->assertSame([], $blocks, "{$purpose} has no block.");
             } else {
-                $this->assertSame(1, $waits, "{$purpose} has a block that waits.");
+                $this->assertSame($expected[$purpose], $blocks, "{$purpose}'s block.");
             }
+            $excused = DB::table('event_registrations')->where('person_id', $person->id)->whereNotNull('no_show_excused_at')->count();
+            $this->assertSame($purpose === 'excused' ? 1 : 0, $excused, "{$purpose}'s no-shows excused.");
         }
     }
 

@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\NoShows;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\QueueKey;
+use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
+use App\Models\NoShows\RegistrationBlock;
+use App\Models\Registrations\Registration;
+use App\Services\Events\EventDays;
+use App\Services\NoShows\NoShowsQueue;
+use App\Services\NoShows\RegistrationBlockEndAnnouncements;
+use App\Services\NoShows\RegistrationBlockNotices;
+use App\Support\Queues\QueueDeclarations;
+use Carbon\CarbonImmutable;
+
+/**
+ * Deciding a block from registering, and excusing a no-show (docs/design.md EVT-21): an approval runs for
+ * the days its no-show's step gives to the start of a day, tells the person once and announces its hook,
+ * and keeps the registrations held; a second approval, a decline after one, and an approval after its
+ * no-show was excused are refused; a decline tells nobody and lets the next no-show wait; only a block
+ * that holds is ended, once; an excuse withdraws the waiting block, clearing it brings one back, and
+ * neither ends one approved; the queue holds a waiting block; and the daily job tells of a block that ran
+ * out once.
+ */
+final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
+{
+    public function test_an_approval_runs_for_its_steps_days_to_the_start_of_a_day_tells_the_person_once_and_keeps_what_they_hold(): void
+    {
+        [$person, $block] = $this->waitingBlock();
+        $held = $this->registered($this->aClass(40), $person);
+        $as = [...$this->decider(), 'Idempotency-Key' => 'approve-'.$block->public_id];
+        $waiting = $this->read($block, $as)->assertStatus(200);
+        $this->assertSame(['pending', 2, 30], [$waiting->json('status'), $waiting->json('noShowCount'), $waiting->json('days')]);
+        $this->assertSame(self::iso($this->dayStartAfter(30)), $waiting->json('endsAt'), 'While it waits, what an approval would write now.');
+
+        $approved = $this->approve($block, $as)->assertStatus(200);
+        $repeat = $this->approve($block, $as)->assertStatus(200);
+        $this->workNoShows();
+
+        $this->assertSame($approved->json(), $repeat->json(), 'A repeat answers the first approval.');
+        $this->assertSame(['active', 30, self::iso($this->dayStartAfter(30))], [$approved->json('status'), $approved->json('days'), $approved->json('endsAt')]);
+        $stored = $this->fresh($block);
+        $this->assertSame(['approved', 30], [$stored->state->value, $stored->days]);
+        $this->assertTrue($stored->ends_at?->equalTo($this->dayStartAfter(30)));
+        $this->assertSame('00:00', $this->app->make(EventDays::class)->local($stored->ends_at)->format('H:i'));
+        $sent = $this->noticesOfBlock(RegistrationBlockNotices::BLOCKED, $block);
+        $this->assertSame([[$person->id, ['day' => $this->app->make(EventDays::class)->local($stored->ends_at)->format('l j F')]]], $sent);
+        $this->assertSame(1, $this->hooksOfBlock('registrationBlock.approved', $block));
+        $this->assertNull($this->stored(Registration::class)->whereKey($held->id)->sole()->canceled_at, 'What they hold stays theirs.');
+    }
+
+    public function test_a_second_approval_a_decline_after_one_and_an_approval_after_the_no_show_was_excused_are_refused(): void
+    {
+        [, $block] = $this->waitingBlock();
+        $path = '/api/v1/registrationBlocks/'.$block->public_id;
+        $this->callOperation('POST', $path.'/approval', ['days' => 365], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $path.'/decline', ['reason' => ''], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertSame('pending', $this->fresh($block)->state->value, 'A field it does not take, or a blank reason, is refused.');
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->approve($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided')
+            ->assertJsonPath('error.message', 'You can\'t decide this block, because it was already decided or withdrawn.');
+        $this->decline($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->assertSame('approved', $this->fresh($block)->state->value);
+        $this->assertNull($this->fresh($block)->decline_reason);
+
+        [, $other, $missed] = $this->waitingBlock();
+        $this->excuse($missed[1], $this->member(null));
+        $this->approve($other, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->assertNull($this->fresh($other)->days, 'Nothing of an approval is written.');
+        $this->assertNotSame('approved', $this->fresh($other)->state->value);
+    }
+
+    public function test_a_decline_keeps_its_reason_tells_nobody_and_lets_the_next_no_show_wait(): void
+    {
+        [$person, $block, $missed] = $this->waitingBlock(classes: 3);
+        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
+
+        $this->decline($block, $as)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declineReason', 'Called ahead both times.')
+            ->assertJsonPath('decidedBy.id', $admin->public_id)->assertJsonPath('days', null)->assertJsonPath('endsAt', null);
+        $this->workNoShows();
+
+        $this->assertSame([], $this->noticesOfBlock(RegistrationBlockNotices::BLOCKED, $block), 'Nobody is told.');
+        $this->assertSame([[$missed[1]->id, 'declined'], [$missed[2]->id, 'pending']], $this->blocksOf($person));
+    }
+
+    public function test_only_a_block_that_holds_is_ended_once_with_the_person_told(): void
+    {
+        [$person, $block] = $this->waitingBlock();
+        $this->end($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided')
+            ->assertJsonPath('error.message', 'You can\'t end this block, because it isn\'t active.');
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->travel(2)->days();
+
+        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
+        $ended = $this->end($block, $as)->assertStatus(200);
+        $this->end($block, $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->workNoShows();
+
+        $this->assertSame(['ended', $admin->public_id, 'Spoke with them; it will not happen again.', self::iso(CarbonImmutable::now())], [$ended->json('status'), $ended->json('endedBy.id'), $ended->json('endReason'), $ended->json('endsAt')]);
+        $this->assertNotNull($this->fresh($block)->end_announced_at);
+        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::ENDED_EARLY]]], $this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block));
+        $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
+        $this->assertSame(0, $this->app->make(RegistrationBlockEndAnnouncements::class)->announce(), 'Ended early is announced already.');
+
+        [, $ranOut] = $this->waitingBlock();
+        $this->approve($ranOut, $this->decider())->assertStatus(200);
+        $this->travel(31)->days();
+        $this->end($ranOut, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->assertNull($this->fresh($ranOut)->ended_by_person_id);
+    }
+
+    public function test_an_excuse_withdraws_the_waiting_block_clearing_brings_one_back_and_neither_ends_one_approved(): void
+    {
+        [$person, $block, $missed] = $this->waitingBlock();
+        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
+
+        $this->excuseThrough($missed[1], $as)->assertStatus(200)->assertJsonPath('id', $missed[1]->public_id);
+        $excused = $this->stored(Registration::class)->whereKey($missed[1]->id)->sole();
+        $this->assertSame([$admin->id, 'Was in hospital that week.'], [$excused->no_show_excused_by_person_id, $excused->no_show_excuse_reason]);
+        $this->assertSame('withdrawn', $this->fresh($block)->state->value);
+
+        $this->clearThrough($missed[1], $as)->assertStatus(200)->assertJsonPath('id', $missed[1]->public_id);
+        $this->assertNull($this->stored(Registration::class)->whereKey($missed[1]->id)->sole()->no_show_excused_at);
+        $this->assertSame([[$missed[1]->id, 'withdrawn'], [$missed[1]->id, 'pending']], $this->blocksOf($person));
+
+        $again = $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->where('state', 'pending')->sole();
+        $this->approve($again, $as)->assertStatus(200);
+        $this->excuseThrough($missed[1], $as)->assertStatus(200);
+        $this->assertSame('active', $this->read($again, $this->reader())->assertStatus(200)->json('status'), 'An excuse ends no approved block.');
+
+        $attended = $this->registered($this->aClass(60), $person);
+        $this->excuseThrough($attended, $as)->assertStatus(422)->assertJsonPath('error.code', 'notANoShow')
+            ->assertJsonPath('error.message', 'You can\'t excuse this registration, because it isn\'t a no-show.');
+        $this->assertNull($this->stored(Registration::class)->whereKey($attended->id)->sole()->no_show_excused_at);
+    }
+
+    public function test_the_boards_queue_holds_a_waiting_block_with_its_person_until_it_is_decided(): void
+    {
+        [$person, $block] = $this->waitingBlock();
+        $queue = $this->app->make(NoShowsQueue::class);
+        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::NoShows);
+        $this->assertSame(['No-shows to confirm', ['Board member']], [$declaration?->name, $declaration?->startingRoles]);
+
+        $item = $queue->find($block->publicId());
+        $this->assertNotNull($item);
+        $this->assertSame(['registrationBlock', $person->id], [$item->type->value, $item->person?->id]);
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->assertNull($queue->find($block->publicId()));
+    }
+
+    public function test_the_daily_job_tells_of_a_block_that_ran_out_once(): void
+    {
+        [$person, $block] = $this->waitingBlock();
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->workNoShows();
+        $this->travelTo($this->dayStartAfter(30)->addMinute());
+
+        $this->app->call([new AnnounceRegistrationBlocksEnded, 'handle']);
+        $this->app->call([new AnnounceRegistrationBlocksEnded, 'handle']);
+        $this->workNoShows();
+
+        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::RAN_OUT]]], $this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block));
+        $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
+        $this->assertNotNull($this->fresh($block)->end_announced_at);
+        $this->assertSame('ended', $this->read($block, $this->reader())->json('status'));
+    }
+
+    /**
+     * A moment as the API writes it.
+     *
+     * @param  \DateTimeInterface  $moment  The moment.
+     */
+    private static function iso(\DateTimeInterface $moment): string
+    {
+        return CarbonImmutable::instance($moment)->utc()->format('Y-m-d\TH:i:s\Z');
+    }
+}

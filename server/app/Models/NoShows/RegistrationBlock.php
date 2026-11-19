@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Models\NoShows;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\NoShows\RegistrationBlockState;
+use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Registrations\Registration;
 use App\Services\NoShows\NoShowLadder;
+use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -23,7 +28,9 @@ use Illuminate\Database\Eloquent\Model;
  * A block from registering (docs/design.md EVT-21): the person, the no-show that called for it, where it
  * stands, who decided it and when, an admin's words where it was let go, and for one approved how many
  * days it runs, from when and until when, who ended it early and why, and when its end was announced.
- * The ladder makes one pending and withdraws it ({@see NoShowLadder}); nothing else of it is written here.
+ * The ladder makes one pending and withdraws it ({@see NoShowLadder}); an admin's decisions approve,
+ * decline and end it ({@see RegistrationBlockDecisions}). It is its person's record, so a path that names it
+ * is answered only to a caller who may see that person (SEC-10).
  *
  * @property int $id
  * @property string $public_id
@@ -44,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('registration_blocks')]
 #[Fillable(['person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_at', 'decline_reason', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'end_reason', 'end_announced_at'])]
-final class RegistrationBlock extends Model implements AuditedRecord
+final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
@@ -86,6 +93,31 @@ final class RegistrationBlock extends Model implements AuditedRecord
             'decided_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * Why a block was declined or ended early is a field of its person, read in the trail by whoever may
+     * see the block today (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'decline_reason' => [new PersonField(RegistrationBlockAnswer::class, 'declineReason')],
+                'end_reason' => [new PersonField(RegistrationBlockAnswer::class, 'endReason')],
+            ],
+            'person_id',
+        );
+    }
+
+    /**
+     * The person it blocks.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
     }
 
     /**

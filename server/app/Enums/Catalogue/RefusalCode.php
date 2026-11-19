@@ -675,6 +675,17 @@ enum RefusalCode: string
     /** The request to move or cancel the class was approved, declined or withdrawn already (EVT-11). */
     case ChangeRequestDecided = 'changeRequestDecided';
 
+    // The no-shows part.
+
+    /**
+     * The block from registering was approved, declined or withdrawn already, so it is not decided again;
+     * or, to end it early, it does not hold now (EVT-21).
+     */
+    case RegistrationBlockDecided = 'registrationBlockDecided';
+
+    /** The registration is not a no-show, so nothing of one is excused or acknowledged (EVT-21). */
+    case NotANoShow = 'notANoShow';
+
     // The time entries part.
 
     /**
@@ -1030,6 +1041,9 @@ enum RefusalCode: string
             // The class change requests part.
             self::ChangeRequestPending,
             self::ChangeRequestDecided => RefusalType::Conflict,
+            // The no-shows part.
+            self::RegistrationBlockDecided => RefusalType::Conflict,
+            self::NotANoShow => RefusalType::Rule,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.

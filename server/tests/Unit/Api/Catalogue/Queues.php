@@ -29,6 +29,7 @@ final class Queues
         'certificationNotEarned' => ['startingRole' => 'Events', 'tells' => ['name']],
         'attendanceDue' => ['startingRole' => 'Events', 'tells' => []],
         'instructorRequests' => ['startingRole' => 'Events', 'tells' => ['name']],
+        'noShows' => ['startingRole' => 'Board member', 'tells' => ['name', 'account']],
         'classDemand' => ['startingRole' => 'Events', 'tells' => []],
         'needsTeacher' => ['startingRole' => 'Events', 'tells' => []],
         'teachingOffers' => ['startingRole' => 'Events', 'tells' => ['name']],

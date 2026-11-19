@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\NoShows;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\EventGround\Attendance;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\People\StandingPeople;
+use App\Services\Registrations\AttendanceReader;
+use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * An admin's excuse of a no-show (docs/design.md EVT-21): who excused it, when and why, kept on the
+ * registration, so it counts for nothing on the ladder. A repeat replaces the three, and clearing empties
+ * them. Each is one transaction: the person held first, then the registration's row for update, and the
+ * person's ladder settled in the same transaction ({@see NoShowLadder::settle()}), so a waiting block whose
+ * no-show was excused is withdrawn, and one comes back where clearing makes it call for one again. Neither
+ * ends a block already approved.
+ */
+final readonly class NoShowExcuses
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each.
+     * @param  StandingPeople  $people  Holds the registration's person.
+     * @param  AttendanceReader  $attendance  Whether the registration is a no-show.
+     * @param  NoShowLadder  $ladder  Settles the person.
+     * @param  RegistrationBlockTerms  $terms  The moment now.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private StandingPeople $people,
+        private AttendanceReader $attendance,
+        private NoShowLadder $ladder,
+        private RegistrationBlockTerms $terms,
+    ) {}
+
+    /**
+     * Excuse a no-show, or replace its excuse.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  The admin who excuses it.
+     * @param  string  $reason  Why.
+     * @return Registration|Refusal The registration as stored now; a refusal with code `notANoShow` for one that is not a no-show.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function excuse(Registration $registration, Person $by, string $reason): Registration|Refusal
+    {
+        return $this->database->transaction(function () use ($registration, $by, $reason): Registration|Refusal {
+            [$person, $locked] = $this->hold($registration);
+            if (($this->attendance->of([$locked])[$locked->id] ?? null)?->attendance !== Attendance::NoShow) {
+                return new Refusal(RefusalCode::NotANoShow, 'You can\'t excuse this registration, because it isn\'t a no-show.', 'The registration is not a no-show.');
+            }
+            $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), 'no_show_excused_by_person_id' => $by->id, 'no_show_excuse_reason' => $reason]);
+            $locked->save();
+            $this->ladder->settle($person);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Clear a no-show's excuse, so it counts again. One with none is left as it is.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return Registration The registration as stored now.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function clear(Registration $registration): Registration
+    {
+        return $this->database->transaction(function () use ($registration): Registration {
+            [$person, $locked] = $this->hold($registration);
+            if ($locked->no_show_excused_at === null) {
+                return $locked;
+            }
+            $locked->fill(['no_show_excused_at' => null, 'no_show_excused_by_person_id' => null, 'no_show_excuse_reason' => null]);
+            $locked->save();
+            $this->ladder->settle($person);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Hold the registration's person, then lock its row, inside the transaction.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return array{0: Person, 1: Registration}
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    private function hold(Registration $registration): array
+    {
+        $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+        $this->people->hold($person);
+
+        return [$person, Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail()];
+    }
+}

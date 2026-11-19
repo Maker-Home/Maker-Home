@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\NoShows;
+
+use App\Http\Resources\Registrations\Registration;
+use App\Models\Registrations\Registration as RegistrationRecord;
+use App\Services\NoShows\NoShowExcuses;
+use App\Services\Registrations\RegistrationAnswers;
+
+/**
+ * Clear a no-show's excuse (docs/design.md EVT-21), so it counts again on its person's ladder: where it
+ * then calls for a block, one waits again. One with no excuse is left as it is. The answer is the
+ * registration, as its read gives it.
+ */
+final readonly class ClearNoShowExcuse
+{
+    /**
+     * @param  NoShowExcuses  $excuses  Clears it.
+     * @param  RegistrationAnswers  $answers  The answer.
+     */
+    public function __construct(
+        private NoShowExcuses $excuses,
+        private RegistrationAnswers $answers,
+    ) {}
+
+    /**
+     * Clear it.
+     *
+     * @param  RegistrationRecord  $eventRegistrationId  The registration the path names.
+     */
+    public function __invoke(RegistrationRecord $eventRegistrationId): Registration
+    {
+        return $this->answers->registrations([$this->excuses->clear($eventRegistrationId)])[0];
+    }
+}

@@ -1445,6 +1445,24 @@ enum Permission: string
      */
     case EventsChangeRequestDecide = 'events.changeRequest.decide';
 
+    // The no-shows part.
+
+    /**
+     * Read the blocks from registering that missed classes call for, each with its person, the no-show that
+     * called for it and how it was decided.
+     *
+     * @see docs/design.md EVT-21
+     */
+    case EventsRegistrationBlockView = 'events.registrationBlock.view';
+
+    /**
+     * Approve, decline or end early a block from registering, and excuse a no-show or clear its excuse:
+     * apart from the levels, and for a person only, so a decision always names who made it.
+     *
+     * @see docs/design.md EVT-21, PRM-3
+     */
+    case EventsRegistrationBlockDecide = 'events.registrationBlock.decide';
+
     // The closures part.
 
     /**
@@ -1866,6 +1884,9 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => Area::Events,
+            // The no-shows part.
+            self::EventsRegistrationBlockView,
+            self::EventsRegistrationBlockDecide => Area::Events,
             // The closures part.
             self::EventsClosureView,
             self::EventsClosureDeclare => Area::Events,
@@ -2138,6 +2159,10 @@ enum Permission: string
             self::EventsChangeRequestMake => Level::None,
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => Level::Manage,
+            // The no-shows part: a role that sees events reads the blocks; deciding one stands apart, given
+            // to the board.
+            self::EventsRegistrationBlockView => Level::View,
+            self::EventsRegistrationBlockDecide => null,
             // The closures part: a role that sees events reads them; the highest level declares and lifts.
             self::EventsClosureView => Level::View,
             self::EventsClosureDeclare => Level::Manage,
@@ -2299,6 +2324,9 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView => [Relationship::Instructor],
             self::EventsChangeRequestDecide => [],
+            // The no-shows part: nobody decides their own block through a relationship.
+            self::EventsRegistrationBlockView,
+            self::EventsRegistrationBlockDecide => [],
             // The closures part: a closure is the organization's, and nobody's own.
             self::EventsClosureView,
             self::EventsClosureDeclare => [],
@@ -2435,6 +2463,9 @@ enum Permission: string
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => true,
             self::EventsChangeRequestMake => false,
+            // The no-shows part: a block names its person and who decided it.
+            self::EventsRegistrationBlockView,
+            self::EventsRegistrationBlockDecide => true,
             // The closures part: a closure is the organization's, and the names of who declared and lifted
             // it go only to a caller who may see them.
             self::EventsClosureView,
@@ -2792,6 +2823,9 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestDecide => true,
             self::EventsChangeRequestView => false,
+            // The no-shows part: a decision names the person who made it, so no key decides; a key may read.
+            self::EventsRegistrationBlockDecide => true,
+            self::EventsRegistrationBlockView => false,
             // The closures part: declaring cancels classes and gives their money back, and a closure names
             // who declared and lifted it, so no key does either; a key may read them.
             self::EventsClosureDeclare => true,

@@ -35,6 +35,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
     /** The lists that leave out before paging every row a filter could tell of, by operation, with the reason. */
     private const array DROPPED_BEFORE_PAGING = [
         'listLegacySubscriptions' => 'It fills each page with the subscriptions the caller may be given, reading on past those whose person they may not see, so neither a page nor its cursor tells how many a filter keeps beside them.',
+        'listRegistrationBlocks' => 'It leaves out every block whose person the caller may not name before the page is cut, so neither a page nor its cursor tells how many a filter keeps beside them.',
     ];
 
     #[Group('slow')]

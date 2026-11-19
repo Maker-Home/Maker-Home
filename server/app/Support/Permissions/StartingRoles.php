@@ -21,7 +21,8 @@ use App\Enums\Catalogue\Permission;
  * role, which binds cards for anyone (ACC-18); keeping a person's orientation photo to each role that
  * records an identity check, the system admin, the board, the membership and employee roles, since the
  * two are one step of bringing a member on (MEM-18); setting how the instructors of a class are paid to
- * the events role and the treasurer (INS-3). The system admin also holds stating a caller's address
+ * the events role and the treasurer (INS-3); deciding a block from registering for missed classes,
+ * and excusing a no-show, to the board (EVT-21). The system admin also holds stating a caller's address
  * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
  * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
  * rule that a key never holds more than its maker (PRM-12, API-17, API-13). The system admin carries
@@ -106,6 +107,7 @@ final class StartingRoles
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
                 Permission::MembersOrientationPhotoSet,
+                Permission::EventsRegistrationBlockDecide,
             ]),
             self::role(self::MEMBERSHIP, 'manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,

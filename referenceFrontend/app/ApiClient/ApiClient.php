@@ -11807,6 +11807,168 @@ final readonly class ApiClient
     }
 
     /**
+     * Excuse a no-show, with the admin's words, so it counts for nothing on its person's ladder.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  ExcuseNoShowRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function excuseNoShow(string $eventRegistrationId, ExcuseNoShowRequest $body): Registration|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear a no-show's excuse, so it counts again on its person's ladder.
+     *
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearNoShowExcuse(string $eventRegistrationId): Registration|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the blocks from registering that missed classes called for, the newest made first.
+     *
+     * `GET /api/v1/registrationBlocks`, permission events.registrationBlock.view.
+     *
+     * @param  string|null  $status  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
+     * @param  string|null  $personId  Only the blocks of this person.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): RegistrationBlockList|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/registrationBlocks', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationBlockList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one block from registering, as the list answers it.
+     *
+     * `GET /api/v1/registrationBlocks/{registrationBlockId}`, permission events.registrationBlock.view.
+     *
+     * @param  string  $registrationBlockId  The registration block's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRegistrationBlock(string $registrationBlockId): RegistrationBlock|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/registrationBlocks/{registrationBlockId}', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationBlock::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Approve a block from registering that waits.
+     *
+     * `POST /api/v1/registrationBlocks/{registrationBlockId}/approval`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $registrationBlockId  The registration block's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function approveRegistrationBlock(string $registrationBlockId, ?string $idempotencyKey = null): RegistrationBlock|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/approval', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationBlock::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline a block from registering that waits, with the admin's words.
+     *
+     * `POST /api/v1/registrationBlocks/{registrationBlockId}/decline`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $registrationBlockId  The registration block's id.
+     * @param  DeclineRegistrationBlockRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineRegistrationBlock(string $registrationBlockId, DeclineRegistrationBlockRequest $body, ?string $idempotencyKey = null): RegistrationBlock|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/decline', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationBlock::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End a block from registering that holds now, before it runs out, with the admin's words.
+     *
+     * `PUT /api/v1/registrationBlocks/{registrationBlockId}/end`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $registrationBlockId  The registration block's id.
+     * @param  EndRegistrationBlockRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endRegistrationBlock(string $registrationBlockId, EndRegistrationBlockRequest $body): RegistrationBlock|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/registrationBlocks/{registrationBlockId}/end', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationBlock::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the closures, newest first.
      *
      * `GET /api/v1/closures`, permission events.closure.view.

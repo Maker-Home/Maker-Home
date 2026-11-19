@@ -7,6 +7,7 @@ namespace Tests\Feature\NoShows;
 use App\Contracts\NoShows\NoShows;
 use App\Enums\Catalogue\Permission;
 use App\Jobs\NoShows\SendNoShowNotice;
+use App\Jobs\NoShows\SendRegistrationBlockNotice;
 use App\Jobs\NoShows\SettleNoShows;
 use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
@@ -46,10 +47,10 @@ abstract class NoShowsTestCase extends AttendanceTestCase
     {
         $worked = 0;
         while (($row = DB::table('jobs')->where('id', '>', $this->jobsBefore)->where(static function (Builder $query): void {
-            $query->where('payload', 'like', '%SettleNoShows%')->orWhere('payload', 'like', '%SendNoShowNotice%');
+            $query->where('payload', 'like', '%SettleNoShows%')->orWhere('payload', 'like', '%SendNoShowNotice%')->orWhere('payload', 'like', '%SendRegistrationBlockNotice%');
         })->orderBy('id')->first(['id', 'payload'])) !== null) {
             $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
-            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SettleNoShows::class, SendNoShowNotice::class]]) : null;
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SettleNoShows::class, SendNoShowNotice::class, SendRegistrationBlockNotice::class]]) : null;
             DB::table('jobs')->where('id', $row->id)->delete();
             $handle = [$job, 'handle'];
             $this->assertIsCallable($handle);

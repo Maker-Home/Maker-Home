@@ -57,7 +57,7 @@ final class StartingQueuesTest extends TestCase
         }
 
         foreach ($this->declaredKeys() as $queue) {
-            $pair = [DB::table('queues')->where('queue_key', $queue->value)->value('public_id'), DB::table('roles')->where('name', $queue->startingRole())->value('public_id')];
+            $pair = [DB::table('queues')->where('queue_key', $queue->value)->value('public_id'), DB::table('roles')->where('starting_key', StartingRoles::keyOf($queue->startingRole()))->value('public_id')];
             $this->assertContains($pair, $given, $queue->value);
         }
         $this->assertCount(count($this->declaredKeys()), $given, 'Each was given its one starting role and no other.');

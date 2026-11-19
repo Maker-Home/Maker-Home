@@ -285,6 +285,7 @@ TEXT;
         'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
         'teachingOffers' => 'Offering to teach a course or a class that needs a teacher, a person\'s own offers and every one, and accepting, declining or withdrawing one (EVT-18).',
         'eventChangeRequests' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).',
+        'noShows' => 'The blocks from registering that missed classes call for, every one or one person\'s, an admin approving, declining or ending one early, and excusing a no-show or clearing its excuse (EVT-21).',
         'closures' => 'Declaring the organization closed for a period, as for a storm, with the events of it canceled or their instructors asked, lifting a closure, and reading them (EVT-27).',
         'timeEntries' => 'When each instructor of a class paid by the hours taught really started and stopped each meeting: Start class, End class where attendance cannot be submitted yet, the stop that submitting attendance records, an admin\'s correction with a reason, and a class\'s list of them (INS-1, INS-2, POR-12).',
         'instructorPay' => 'How the instructors of a course\'s classes, and of one class, are paid, and each instructor\'s share of a class (INS-3).',

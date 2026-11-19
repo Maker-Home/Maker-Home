@@ -218,6 +218,10 @@ final class RefusalCodes
         'changeRequestPending' => 409,
         'changeRequestDecided' => 409,
 
+        // The no-shows part.
+        'registrationBlockDecided' => 409,
+        'notANoShow' => 422,
+
         // The time entries part.
         'notTeachingTime' => 422,
 
