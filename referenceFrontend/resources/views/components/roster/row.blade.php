@@ -22,13 +22,15 @@
     which a press undoes as a DELETE. For a person waiting on the waiver, where the page gives `signing`
     (its `action` and `key`), Show code to sign, a POST there with `delivery` `code` and the key; where
     `signing['permitted']` is false it is drawn disabled with the kit's sentence (<x-permitted-action>),
-    whether or not the marks can be changed. Where no button is drawn for a person here, the time stands
-    on the right in its place.
+    whether or not the marks can be changed. Where the person may not take the attendance (`permitted`
+    false) the one button, whichever it is, is drawn disabled with the kit's sentence in place of being
+    left out, and More still opens the sheet, whose acts are drawn disabled the same way. Where no button
+    is drawn for a person here, the time stands on the right in its place.
 
     More (`more`, the person's sheet, <x-roster.sheet>) is a quiet button with three dots, "More for" and
     the name to a screen reader, a link the modal opens; with script off it is a page of its own. Where
-    the marks can no longer be changed (`editable` false) the row draws the words, "Completed" on the
-    right where it is set, and no button, no More and no form. `testid` names the row.
+    the marks can no longer be changed (`editable` false, the record's state) the row draws the words,
+    "Completed" on the right where it is set, and no button, no More and no form. `testid` names the row.
 
         <x-roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
         <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
@@ -39,7 +41,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'testid' => 'rosterRow'])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'testid' => 'rosterRow'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -57,7 +59,7 @@
     $present = $checkedIn && $guestCount > 0 ? max(0, min($guestCount, (int) ($guestsPresent ?? $guestCount))) : null;
     $timeAside = $checkedIn && ! $offersCompletion && ! ($completed && ! $editable);
     $signs = $waiting && is_array($signing) && $given($signing['action'] ?? null);
-    $signsPermitted = $signs && ($signing['permitted'] ?? true) === true;
+    $signsPermitted = $signs && $permitted === true && ($signing['permitted'] ?? true) === true;
     $offersSigning = $signs && (! $signsPermitted || $editable);
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--waiting' => $waiting]) }} data-testid="{{ $testid }}">
@@ -119,28 +121,34 @@
                 </form>
             </x-permitted-action>
         @elseif ($offersCheckIn)
-            <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
-                @csrf
-                @if ($key !== null && $key !== '')
-                    <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
-                @endif
-                <button type="submit" class="btn btn-primary">Check in<span class="visually-hidden"> {{ $name }}</span></button>
-            </form>
+            <x-permitted-action :when="$permitted === true" label="Check in" :testid="$testid.'CheckIn'">
+                <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
+                    @csrf
+                    @if ($key !== null && $key !== '')
+                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
+                    @endif
+                    <button type="submit" class="btn btn-primary">Check in<span class="visually-hidden"> {{ $name }}</span></button>
+                </form>
+            </x-permitted-action>
         @elseif ($opensForm)
-            <div class="mh-roster__form" data-testid="{{ $testid }}Completion">
-                <a class="btn btn-outline-primary" href="{{ $completionForm }}" data-mh-modal>Mark completed<span class="visually-hidden"> for {{ $name }}</span></a>
-            </div>
+            <x-permitted-action :when="$permitted === true" label="Mark completed" :testid="$testid.'Completion'">
+                <div class="mh-roster__form" data-testid="{{ $testid }}Completion">
+                    <a class="btn btn-outline-primary" href="{{ $completionForm }}" data-mh-modal>Mark completed<span class="visually-hidden"> for {{ $name }}</span></a>
+                </div>
+            </x-permitted-action>
         @elseif ($offersCompletion)
-            <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion">
-                @csrf
-                @if ($completed)
-                    @method('DELETE')
-                    <button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><x-icon name="circle-check" /> Completed<span class="visually-hidden">, for {{ $name }}. Press to undo</span></button>
-                @else
-                    @method('PUT')
-                    <button type="submit" class="btn btn-outline-primary">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
-                @endif
-            </form>
+            <x-permitted-action :when="$permitted === true" :label="$completed ? 'Completed' : 'Mark completed'" :testid="$testid.'Completion'">
+                <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion">
+                    @csrf
+                    @if ($completed)
+                        @method('DELETE')
+                        <button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><x-icon name="circle-check" /> Completed<span class="visually-hidden">, for {{ $name }}. Press to undo</span></button>
+                    @else
+                        @method('PUT')
+                        <button type="submit" class="btn btn-outline-primary">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
+                    @endif
+                </form>
+            </x-permitted-action>
         @elseif ($completed && ! $editable)
             <span class="mh-roster__mark mh-roster__mark--done" data-testid="{{ $testid }}Completed"><x-icon name="circle-check" /> Completed</span>
         @elseif ($timeAside)

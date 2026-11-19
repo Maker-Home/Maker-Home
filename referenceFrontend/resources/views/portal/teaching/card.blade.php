@@ -11,7 +11,7 @@
     a check-in or Start class answered as too early ($early) draws there the kit's confirm box with the
     server's words and one button (admin.events.earlyCheckIn).
 
-    Under the summary, while the person may take attendance: Start class ($time['start'], a timed class
+    Under the summary: Start class ($time['start'], a timed class
     until it is pressed) as the main button, End class ($time['end']) behind the kit's "are you sure",
     then the scan panel (portal.teaching.scanPanel), full width, with the answer to the last scan and its
     offers, then Add a walk-in ($walkIn['make']), soft and full width, except while a code is open or a
@@ -33,6 +33,13 @@
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, and the two buttons ($ask), each opening its form in the modal.
 
+    Where the person may not take the attendance ($permitted false, the class's own answer), each of
+    those controls is drawn disabled with the kit's sentence (<x-permitted-action>), in place of being
+    left out: Scan a code, Add a walk-in ($walkInWithheld, while the class is not canceled and its
+    attendance not submitted), Submit attendance, and each row's one button; More still opens the sheet,
+    whose acts are drawn disabled the same way. Once the attendance is submitted the rows are words for
+    them ($editable false).
+
     From the page a scan comes back to, public/assets/portal/scan.js takes the panel's answer line, the
     summary (#cardFacts), the roster (#cardRoster) and the count of Submit attendance (#submitCounts), each
     by its id; walkIn.js takes those and the walk-in's and the code to sign's parts by theirs.
@@ -52,10 +59,12 @@
 @php
     $practice ??= null;
     $signing ??= null;
+    $permitted ??= true;
+    $walkInWithheld ??= false;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
-        @if ($scan !== null && $practice === null)
+        @if ($scan !== null && $permitted && $practice === null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         @endif
         @if ($walkIn !== null || ($signing ?? null) !== null)
@@ -147,7 +156,9 @@
             @endif
 
             @if ($scan !== null)
-                @include('portal.teaching.scanPanel', ['scan' => $scan, 'practice' => $practice !== null])
+                <x-permitted-action :when="$permitted" label="Scan a code" testid="scanPanelButton" class="w-100 mb-3">
+                    @include('portal.teaching.scanPanel', ['scan' => $scan, 'practice' => $practice !== null])
+                </x-permitted-action>
             @endif
 
             @if ($walkIn !== null)
@@ -172,6 +183,8 @@
                         <p class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</p>
                     @endif
                 </div>
+            @elseif ($walkInWithheld)
+                <x-permitted-action :when="$permitted" label="Add a walk-in" testid="addWalkIn" class="w-100" />
             @endif
 
             @if ($signing !== null)
@@ -195,7 +208,7 @@
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
-                                              :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" />
+                                              :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted" />
                             @endforeach
                         </x-roster>
                     @endforeach
@@ -204,13 +217,15 @@
 
             @if ($submit !== null)
                 <div class="mh-teach__submit" data-testid="submitAttendance">
-                    <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
-                                      :action="$submit['action']" testid="submitBox">
-                        <x-slot:fields>
-                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
-                        </x-slot:fields>
-                        <p class="mb-0" id="submitCounts" data-testid="submitCounts">{{ $submit['words'] }}@if ($submit['paying'] !== null)<br><span data-testid="submitPaying">{{ $submit['paying'] }}</span>@endif</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$permitted" :label="$submit['label']" testid="submitBox">
+                        <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
+                                          :action="$submit['action']" testid="submitBox">
+                            <x-slot:fields>
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
+                            </x-slot:fields>
+                            <p class="mb-0" id="submitCounts" data-testid="submitCounts">{{ $submit['words'] }}@if ($submit['paying'] !== null)<br><span data-testid="submitPaying">{{ $submit['paying'] }}</span>@endif</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 </div>
             @endif
 

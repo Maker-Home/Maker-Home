@@ -196,6 +196,14 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('No classes need a teacher', self::cardOf($page, 'needTeacher'));
     }
 
+    public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/portal/teaching', [], function (): void {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+            $this->scriptBoard([self::course('wood', 'Woodshop basics')]);
+        });
+    }
+
     public function test_neither_card_is_drawn_for_a_person_on_no_courses_list(): void
     {
         $this->signInTeaching();

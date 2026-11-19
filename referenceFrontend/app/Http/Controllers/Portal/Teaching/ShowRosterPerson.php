@@ -22,10 +22,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * sheet on a class's roster (docs/design.md POR-12, EVT-9), which More on their row opens: No-show and its
  * Undo, Late, Left early, how many guests came and Undo check-in, each a form to the route the row's marks
  * always had, which comes back to the roster at the meeting ({@see RosterSheet}). The class is read as the
- * roster reads it (`readEvent`), and where the person may not take its attendance, or it is submitted and
- * no guest may change, the sheet shows the marks with no act. For a person waiting on the waiver, while
- * the class is not canceled and its attendance not submitted, Email the link
- * (`portal.teaching.signatureRequests`, AGR-6), drawn disabled where the person may not take its attendance.
+ * roster reads it (`readEvent`); once it is submitted no guest may change. Whether the person may take
+ * its attendance is the class's own answer (`yours.mayTakeAttendance`), since an instructor holds that
+ * permission for their own class alone: where it says they may not, each act is drawn disabled with the
+ * kit's sentence, in place of being left out, and once its attendance is submitted the sheet shows
+ * them the marks with no act. For a person waiting on the waiver, while the class is not
+ * canceled and its attendance not submitted, Email the link (`portal.teaching.signatureRequests`, AGR-6),
+ * drawn disabled the same way.
  */
 final readonly class ShowRosterPerson
 {
@@ -78,6 +81,6 @@ final readonly class ShowRosterPerson
                 'key' => $this->keys->forForm($request, TeachingSignatureRequests::emailForm($eventRegistrationId)),
                 'permitted' => $permitted,
             ] : null,
-        ], $permitted, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal');
+        ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted);
     }
 }

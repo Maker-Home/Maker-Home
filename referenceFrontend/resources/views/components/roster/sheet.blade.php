@@ -15,7 +15,9 @@
     (`email['key']`). Where `email['fault']` is given the field says it, and holds what was typed
     (`email['typed']`); where `email['permitted']` is false the field and Send are drawn disabled with the
     kit's sentence. Then each act (`acts`): its words, a form to its `action` with its `method` and its
-    hidden `fields`, drawn pressed with the check icon where `pressed` is true. Each form also carries
+    hidden `fields`, drawn pressed with the check icon where `pressed` is true. Where an act's `permitted`
+    is false, or `guests['permitted']` is for Fewer and More, it is drawn disabled with the kit's sentence
+    (<x-permitted-action>), in place of being left out. Each form also carries
     {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Each
     link (`links`) is a full-width button to a page of its own. Last, Close, back to the roster (`back`).
     Every address and word is the page's. `testid` names the sheet; each act and link is named by its own.
@@ -60,13 +62,15 @@
             <span>Guests here: {{ (int) $guests['present'] }} of {{ (int) $guests['of'] }}</span>
             @foreach ($steps as $step)
                 @if ($step['to'] >= 0 && $step['to'] <= (int) $guests['of'])
-                    <form method="post" action="{{ $guests['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="{{ RosterActions::GUESTS_PRESENT }}" value="{{ $step['to'] }}">
-                        <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-                        <button type="submit" class="btn btn-outline-secondary"><span aria-hidden="true">{{ $step['glyph'] }}</span> {{ $step['words'] }}<span class="visually-hidden"> guests</span></button>
-                    </form>
+                    <x-permitted-action :when="($guests['permitted'] ?? true) === true" :label="$step['words']" :testid="$testid.'Guests'.$step['testid']">
+                        <form method="post" action="{{ $guests['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="{{ RosterActions::GUESTS_PRESENT }}" value="{{ $step['to'] }}">
+                            <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
+                            <button type="submit" class="btn btn-outline-secondary"><span aria-hidden="true">{{ $step['glyph'] }}</span> {{ $step['words'] }}<span class="visually-hidden"> guests</span></button>
+                        </form>
+                    </x-permitted-action>
                 @endif
             @endforeach
         </div>
@@ -100,28 +104,30 @@
                 @endif
             </div>
             <x-permitted-action :when="$emailPermitted" label="Send" :testid="$testid.'EmailSend'" class="w-100">
-                <button type="submit" class="btn btn-primary w-100" data-testid="{{ $testid }}EmailSend">Send</button>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="{{ $testid }}EmailSend">Send</button>
             </x-permitted-action>
         </form>
     @endif
     @if ($acts !== [] || $links !== [])
         <div class="mh-roster-sheet__acts">
             @foreach ($acts as $act)
-                <form method="post" action="{{ $act['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}{{ $act['testid'] }}">
-                    @csrf
-                    @if (strtoupper($act['method']) !== 'POST')
-                        @method(strtoupper($act['method']))
-                    @endif
-                    @foreach ($act['fields'] ?? [] as $field => $value)
-                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
-                    @endforeach
-                    <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-                    @if (array_key_exists('pressed', $act) && $act['pressed'] !== null)
-                        <button type="submit" @class(['btn', 'btn-outline-secondary', 'w-100', 'active' => $act['pressed']]) aria-pressed="{{ $act['pressed'] ? 'true' : 'false' }}">@if ($act['pressed'])<x-icon name="circle-check" /> @endif{{ $act['words'] }}</button>
-                    @else
-                        <button type="submit" class="btn btn-outline-secondary w-100">{{ $act['words'] }}</button>
-                    @endif
-                </form>
+                <x-permitted-action :when="($act['permitted'] ?? true) === true" :label="$act['words']" :testid="$testid.$act['testid']" class="w-100">
+                    <form method="post" action="{{ $act['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}{{ $act['testid'] }}">
+                        @csrf
+                        @if (strtoupper($act['method']) !== 'POST')
+                            @method(strtoupper($act['method']))
+                        @endif
+                        @foreach ($act['fields'] ?? [] as $field => $value)
+                            <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                        @endforeach
+                        <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
+                        @if (array_key_exists('pressed', $act) && $act['pressed'] !== null)
+                            <button type="submit" @class(['btn', 'btn-outline-secondary', 'w-100', 'active' => $act['pressed']]) aria-pressed="{{ $act['pressed'] ? 'true' : 'false' }}">@if ($act['pressed'])<x-icon name="circle-check" /> @endif{{ $act['words'] }}</button>
+                        @else
+                            <button type="submit" class="btn btn-outline-secondary w-100">{{ $act['words'] }}</button>
+                        @endif
+                    </form>
+                </x-permitted-action>
             @endforeach
             @foreach ($links as $link)
                 <a class="btn btn-outline-secondary w-100" href="{{ $link['href'] }}" data-testid="{{ $testid }}{{ $link['testid'] }}">{{ $link['words'] }}</a>

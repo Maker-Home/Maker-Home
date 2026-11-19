@@ -23,7 +23,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * sending the value it would change to, and Undo check-in. For a person waiting, above Undo, Email the link,
  * where the page gives where it sends ({@see self::email()}). Every act is one of the forms the row's marks
  * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
- * server's rules. A refusal of one of them comes back to the sheet, in the server's words.
+ * server's rules. Where the page says the person may not take the attendance, each act and each step of
+ * the guests is drawn disabled with the kit's sentence (`permitted` false), in place of being left out
+ * (docs/codingStandards.md, Pages). A refusal of one of them comes back to the sheet, in the server's words.
  *
  * The page of a real roster ({@see self::page()}) reads the roster at the meeting as the roster does, and
  * is drawn in the layout of the roster it was opened from, by the view events/rosterPerson.
@@ -56,10 +58,11 @@ final readonly class RosterSheet
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
+     * @param  bool  $permitted  Whether the person may take the attendance; where not, each act is drawn disabled.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the event.
      */
-    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout): Response
+    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout, bool $permitted = true): Response
     {
         $lines = $this->roster->lines($eventId, $meetingId);
         $readRefused = $lines instanceof ShownRefusal ? $lines : null;
@@ -85,7 +88,7 @@ final readonly class RosterSheet
             'back' => $back,
             'readRefused' => $readRefused,
             'sheet' => $line === null || $at === null ? null : [
-                ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal),
+                ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted),
                 'links' => $editable ? ($at['links'] ?? []) : [],
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['key'], $email['permitted'], $faults),
             ],
@@ -103,26 +106,27 @@ final readonly class RosterSheet
      * @param  bool  $guestsChange  Whether how many guests came may still change.
      * @param  string  $back  The roster.
      * @param  ?ShownRefusal  $refusal  A refusal of one of its acts, in the server's words.
-     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, pressed?: bool}>, guests: ?array{present: int, of: int, action: string}, back: string, refusal: ?ShownRefusal}
+     * @param  bool  $permitted  Whether the person may take the attendance; where not, each act and each step of the guests is drawn disabled.
+     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, permitted: bool, pressed?: bool}>, guests: ?array{present: int, of: int, action: string, permitted: bool}, back: string, refusal: ?ShownRefusal}
      */
-    public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null): array
+    public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null, bool $permitted = true): array
     {
         $here = $line->checkedInAt !== null;
         $waiting = ! $here && $line->arrived;
         $acts = [];
         if ($editable && $here && $checkIn !== null) {
-            $acts[] = ['words' => 'Late', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LATE => $line->late ? '0' : '1'], 'testid' => 'Late', 'pressed' => $line->late];
-            $acts[] = ['words' => 'Left early', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LEFT_EARLY => $line->leftEarly ? '0' : '1'], 'testid' => 'LeftEarly', 'pressed' => $line->leftEarly];
-            $acts[] = ['words' => 'Undo check-in', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'];
+            $acts[] = ['words' => 'Late', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LATE => $line->late ? '0' : '1'], 'testid' => 'Late', 'pressed' => $line->late, 'permitted' => $permitted];
+            $acts[] = ['words' => 'Left early', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LEFT_EARLY => $line->leftEarly ? '0' : '1'], 'testid' => 'LeftEarly', 'pressed' => $line->leftEarly, 'permitted' => $permitted];
+            $acts[] = ['words' => 'Undo check-in', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn', 'permitted' => $permitted];
         } elseif ($editable && $waiting && $checkIn !== null) {
-            $acts[] = ['words' => 'Undo', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo'];
+            $acts[] = ['words' => 'Undo', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo', 'permitted' => $permitted];
         } elseif ($editable && ! $here && ! $waiting) {
             $acts[] = $line->noShow
-                ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow']
-                : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow'];
+                ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow', 'permitted' => $permitted]
+                : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow', 'permitted' => $permitted];
         }
         $guests = $editable && $here && $checkIn !== null && $guestsChange && $line->guests > 0
-            ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn]
+            ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn, 'permitted' => $permitted]
             : null;
 
         return ['name' => $line->name, 'line' => $this->line($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal];

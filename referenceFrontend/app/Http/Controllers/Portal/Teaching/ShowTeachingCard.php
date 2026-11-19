@@ -44,9 +44,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * next, or else the last ({@see MeetingChoice}), and the summary ({@see self::summary()}): how many of
  * the roster are here, the guests, how many wait on the waiver and how many completed, and, from the
  * person's own time at the meeting for a timed class, when it started ({@see TeachingTime}); once
- * attendance is submitted, "Attendance submitted" with the counts in its place. Under it, while the
- * person may take attendance: Start class for a timed class until it is pressed, End class at a meeting
- * before the last once started, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
+ * attendance is submitted, "Attendance submitted" with the counts in its place. Under it: Start class
+ * for a timed class until it is pressed, End class at a meeting before the last once started, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
  * to show where the browser can open a camera, with the answer kept for this page,
  * {@see RosterActions::scanned()}), and Add a walk-in with its code panel and the line of people paying
  * ({@see TeachingWalkIns}); none of them once attendance is submitted. Under the walk-in, the code panel of
@@ -72,7 +71,17 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * once (`yours.mayMoveOrCancel`), Move and Cancel class. While a request of the class waits for an admin,
  * its notice stands there, with its reason and the day it was asked, read from the class's requests
  * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
- * the two buttons are then drawn only where they read Move and Cancel class.
+ * the two buttons are then drawn only where they read Move and Cancel class. Neither asks first whether
+ * the person may ask: the server refuses where they may not, in its own words at the top.
+ *
+ * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
+ * since an instructor holds that permission for their own class alone and no read of what the person
+ * holds can say so. Where it says they may not, each control that taking the attendance needs is drawn
+ * disabled with the kit's sentence (docs/codingStandards.md, Pages), in place of being left out: each
+ * row's one button and each act of its sheet, Scan a code, Add a walk-in while the class is not canceled
+ * and its attendance not submitted, Submit attendance once it can be submitted, and Show code to sign.
+ * Once the attendance is submitted, a person who may not take it is shown the marks in words with no
+ * button: the class's instructors take nothing more once it is submitted (EVT-11).
  *
  * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the
  * signature requests one more where someone waits on the waiver or a code to sign is kept; each read of
@@ -80,8 +89,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * {@see TeachingSignatureRequests::dropRunOut()}).
  * A read the script marks as its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press
  * flashed for the page it was flashed for. While the person's second factor is not live the server
- * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here. A
- * class the person may no longer take attendance for shows its marks in words, with no button.
+ * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  */
 final readonly class ShowTeachingCard
 {
@@ -161,9 +169,9 @@ final readonly class ShowTeachingCard
         }
         $submittable = RosterActions::submittable($event, $now);
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
-        $editable = $event->yours?->mayTakeAttendance === true;
+        $permitted = $event->yours?->mayTakeAttendance === true;
         $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting, $submittable);
-        $walkIn = $editable && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
+        $walkIn = $permitted && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
         $faults = FormFaults::fromSession($this->session);
         $roster = is_array($lines) && $meeting !== null;
         $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [];
@@ -171,7 +179,7 @@ final readonly class ShowTeachingCard
             $request, $event, $lines,
             fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['eventId' => $eventId, 'meetingId' => $meeting->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
             $this->urls->route('portal.teaching.signingCode.close', ['eventId' => $eventId, 'meetingId' => $meeting->id]),
-            $editable,
+            $permitted,
         ) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
@@ -181,10 +189,12 @@ final readonly class ShowTeachingCard
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
             'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
             'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
-            'editable' => $editable && is_array($lines),
-            'submit' => $editable && $submittable && $roster ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
-            'scan' => $editable && $roster ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
+            'editable' => $permitted || $event->attendanceSubmittedAt === null,
+            'permitted' => $permitted,
+            'submit' => $submittable && $roster ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
+            'scan' => $roster && $event->attendanceSubmittedAt === null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
+            'walkInWithheld' => ! $permitted && $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null,
             'signing' => $signing,
             'time' => $time['line'],
             'faults' => $faults,

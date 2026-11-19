@@ -8,6 +8,7 @@ use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
@@ -682,22 +683,70 @@ final class TeachingTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
     }
 
-    public function test_no_guest_button_once_attendance_is_submitted_and_no_control_where_the_person_may_not_take_it(): void
+    public function test_no_guest_button_once_attendance_is_submitted(): void
     {
         $this->signInTeaching();
-        $locked = $this->tonightWithGuests();
-        $locked['yours']['mayTakeAttendance'] = false;
-
-        // Each route gives its answers in order and then keeps giving the last.
         $this->scriptGuests($this->tonightWithGuests(['attendanceSubmittedAt' => A::MOMENT]));
-        $this->scriptGuests($locked);
-        $this->get(self::person('amy'))->assertOk()->assertSeeText('Late')->assertDontSee('name="guestsPresent"', false);
 
-        $page = $this->get(self::card())->assertOk();
-        $page->assertSeeTextInOrder(['Bob Waiting', 'Amy Arrived', '2 of 3 guests here']);
-        foreach (['class="mh-roster__form"', 'data-testid="rosterRowMore"', 'data-testid="scanPanel"'] as $gone) {
-            $page->assertDontSee($gone, false);
+        $this->get(self::person('amy'))->assertOk()->assertSeeText('Late')->assertDontSee('name="guestsPresent"', false);
+    }
+
+    public function test_the_card_and_the_sheet_leave_out_no_control_for_want_of_a_permission_the_person_holds(): void
+    {
+        $script = function (): void {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+            $this->scriptGuests($this->tonightWithGuests());
+        };
+
+        $this->assertControlsDisabledNotLeftOut(self::card(), [], $script);
+        $this->assertControlsDisabledNotLeftOut(self::person('amy'), [], $script);
+    }
+
+    public function test_where_the_class_says_the_person_may_not_take_its_attendance_each_control_of_the_card_and_the_sheet_is_drawn_disabled(): void
+    {
+        // The class's one meeting has started, so Submit attendance stands, and it grants a certification, so Amy, here, has Mark completed.
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $script = function (bool $mayTake) use ($meeting): void {
+            $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'name' => 'Router table']]]);
+            $event['yours']['mayTakeAttendance'] = $mayTake;
+            $this->scriptRoster($event, [
+                self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
+                self::registrant('bob', 'Bob Coming', ['guestCount' => 1]),
+                self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false]),
+            ], [
+                self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2]),
+                self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false]),
+            ]);
+        };
+        $drawn = static function (\Closure $get) use ($script): array {
+            $pages = [];
+            foreach ([true, false] as $mayTake) {
+                $script($mayTake);
+                $pages[] = (string) $get()->assertOk()->getContent();
+            }
+
+            return $pages;
+        };
+
+        [$all, $fewer] = $drawn(fn (): TestResponse => $this->get(self::card()));
+        $this->assertSame([], self::controlsLeftOut($all, $fewer), 'Each control of the card is drawn, disabled, for a person who may not take the attendance.');
+        $script(false);
+        $card = $this->get(self::card())->assertOk();
+        foreach (['scanPanelButton', 'addWalkIn', 'submitBox', 'rosterRowCheckIn', 'rosterRowCompletion', 'rosterRowSigningCode'] as $testid) {
+            self::assertControlDisabled($card, $testid);
         }
-        $this->get(self::person('amy'))->assertOk()->assertSeeText('Amy Arrived')->assertDontSee('class="mh-roster__form"', false)->assertDontSee('name="fromSheet"', false);
+        $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-testid="rosterRowMore"', false)
+            ->assertDontSee('class="mh-roster__form"', false)->assertDontSee('/assets/portal/scan.js', false);
+
+        [$all, $fewer] = $drawn(fn (): TestResponse => $this->get(self::person('amy')));
+        $this->assertSame([], self::controlsLeftOut($all, $fewer), 'Each act of the sheet is drawn, disabled, for a person who may not take the attendance.');
+        $script(false);
+        $sheet = $this->get(self::person('amy'))->assertOk();
+        foreach (['rosterSheetGuestsFewer', 'rosterSheetGuestsMore', 'rosterSheetLate', 'rosterSheetLeftEarly', 'rosterSheetUndoCheckIn'] as $testid) {
+            self::assertControlDisabled($sheet, $testid);
+        }
+        $sheet->assertDontSee('name="fromSheet"', false);
     }
 }
