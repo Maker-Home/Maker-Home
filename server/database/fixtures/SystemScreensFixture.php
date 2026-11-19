@@ -9,6 +9,7 @@ use App\Enums\Scheduling\Schedule;
 use App\Models\People\Person;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Scheduling\ScheduledJobs;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
@@ -69,7 +70,7 @@ final readonly class SystemScreensFixture
             Schedule::Morning,
             null,
             [],
-            $by?->publicId(),
+            ActedBy::personOrSystem($by),
         ));
         if ($row instanceof Refusal) {
             throw new \LogicException('The sample job could not be scheduled: '.$row->devMessage);

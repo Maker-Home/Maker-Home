@@ -10,6 +10,7 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\SecondFactor\ResetToSystemAdmins;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Support\ActedBy;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
@@ -47,7 +48,7 @@ final class ResetNoticesTest extends NotificationsTestCase
         });
         $before = count($this->hooks->announced);
 
-        $this->assertTrue(DB::transaction(static fn (): true|Refusal => $factors->reset($person, $resetBy)));
+        $this->assertTrue(DB::transaction(static fn (): true|Refusal => $factors->reset($person, ActedBy::person($resetBy))));
         $announced = array_slice($this->hooks->announced, $before);
         $this->assertCount(1, $announced);
         [$name, $about] = $announced[0] ?? [HookName::PersonMerged, []];

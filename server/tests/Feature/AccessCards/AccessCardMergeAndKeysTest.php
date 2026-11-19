@@ -16,6 +16,7 @@ use App\Services\AccessCards\AccessCardResolver;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Audit\WorkingStore;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
@@ -66,7 +67,7 @@ final class AccessCardMergeAndKeysTest extends AccessCardsTestCase
         $key = $this->app->make(AccessCardDigestKey::class);
         try {
             $this->assertSame($holder->public_id, $this->app->make(AccessCardResolver::class)->resolve($number, now()->toDateTimeImmutable())?->personId->value, 'Still matched before anything is encrypted again.');
-            $second = $this->app->make(AccessCards::class)->assign($this->people->person(), AccessCardNumber::parse($number) ?? throw new \LogicException('A number.'), null, null);
+            $second = $this->app->make(AccessCards::class)->assign($this->people->person(), AccessCardNumber::parse($number) ?? throw new \LogicException('A number.'), null, null, ActedBy::system());
             $this->assertSame(RefusalCode::AccessCardTaken, $second instanceof Refusal ? $second->code : null, 'No number is assigned a second time meanwhile.');
             $names = array_map(static fn (object $registered): string => $registered->name(), $this->app->make(ReencryptableStores::class)->all());
             $this->assertContains('Access card numbers', $names);

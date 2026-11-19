@@ -15,6 +15,7 @@ use App\Models\People\Suspension;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\System\StoredLog;
+use App\Support\ActedBy;
 use App\Support\Queues\QueueSettingNames;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
@@ -267,9 +268,9 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->callOperation('PUT', $taker($suspended), headers: $third['headers'])->assertStatus(200);
 
         $grant = (new RoleGrant)->newQuery()->where('person_id', $first['person']->id)->where('role_id', $first['role']->id)->firstOrFail();
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $third['role']], $manager['headers']);
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($third['person'], 'Sample suspension.', $manager['person']));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($third['person'], 'Sample suspension.', ActedBy::person($manager['person'])));
         $other = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $third['role'], $other['role']], $manager['headers']);
         $items = $this->itemsOf(QueueKey::GuardianMissing, $other['headers']);

@@ -17,6 +17,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
 use App\Services\SignIn\FrontendCodes;
 use App\Services\SignInPages\SignIns;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SignIn\IssuedSignInCode;
 use Database\Fixtures\CallerFixture;
@@ -142,7 +143,7 @@ final class FrontendCodesTest extends SignInTestCase
         [, $challenge] = $this->pkce();
         $this->assertInstanceOf(SignInSession::class, $this->app->make(SignIns::class)->current(), 'The guard holds the session it found for this request.');
 
-        $this->app->make(Suspensions::class)->suspend($person, 'For the test.', $this->people->person());
+        $this->app->make(Suspensions::class)->suspend($person, 'For the test.', ActedBy::person($this->people->person()));
         $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
 
         $this->assertRefused(RefusalCode::SignInNeeded, $issued);

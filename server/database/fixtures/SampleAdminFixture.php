@@ -147,7 +147,7 @@ final readonly class SampleAdminFixture
                 email: $address,
                 displayName: SampleAdmin::MEMBERSHIP_NAME,
             ));
-            $held = $this->grants->give($person, $this->membershipRole(), null, null);
+            $held = $this->grants->give($person, $this->membershipRole(), null, ActedBy::system());
             // A holding an admin gave another end since is theirs, and left as it is.
             if ($held instanceof Refusal && $held->code !== RefusalCode::RoleAlreadyHeld) {
                 throw new \LogicException("The second sample sign-in's role was refused: {$held->devMessage}");

@@ -15,7 +15,10 @@ use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Permissions\RoleHoldings;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\People\PeopleSettings;
 use App\Support\PublicId;
@@ -62,6 +65,8 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
      * @param  RoleHoldings  $holdings  Whether the person holds a role now.
      * @param  SettingsReader  $settings  How long an ID check holds.
+     * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
+     * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -71,6 +76,8 @@ final readonly class SignInAddressService implements SignInAddresses
         private StandingPeople $standing,
         private RoleHoldings $holdings,
         private SettingsReader $settings,
+        private KeyColumns $keyColumns,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -255,20 +262,21 @@ final readonly class SignInAddressService implements SignInAddresses
 
     /**
      * Record that a photo ID was seen, unless the admin who saw it is the person: nobody changes their
-     * own sign-in address this way, which would tell their old address nothing and leave no undo.
+     * own sign-in address this way, which would tell their old address nothing and leave no undo, and an
+     * integration key never changes its maker's, since it acts within its maker's authority.
      *
      * @param  Person  $person  The person.
      * @param  string  $idTypeSeen  The type of document.
-     * @param  Person  $seenBy  The admin.
+     * @param  ActedBy  $seenBy  The admin, or the integration key that records the check.
      * @param  string  $newAddress  The address the check allows.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
      *
      * @throws RecordGone When either was merged into another person.
      */
     #[\Override]
-    public function recordIdSeen(Person $person, string $idTypeSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
+    public function recordIdSeen(Person $person, string $idTypeSeen, ActedBy $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
     {
-        if ($seenBy->id === $person->id) {
+        if ($this->responsible->is($seenBy, $person->id)) {
             return new Refusal(
                 RefusalCode::OwnRecord,
                 'You change your own sign-in address on your security page, where the address you have now is told and can undo it.',
@@ -277,11 +285,11 @@ final readonly class SignInAddressService implements SignInAddresses
         }
 
         return $this->database->transaction(function () use ($person, $idTypeSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
-            $this->standing->hold($person, $seenBy);
+            $this->standing->hold($person, ...($seenBy->person === null ? [] : [$seenBy->person]));
             $check = new SignInAddressCheck([
                 'person_id' => $person->id,
                 'id_type_seen' => $idTypeSeen,
-                'seen_by_person_id' => $seenBy->id,
+                ...$this->keyColumns->columns($seenBy, 'sign_in_address_checks', 'seen'),
                 'new_address' => $newAddress,
                 'by_system_admin' => $bySystemAdmin,
                 'used_at' => null,

@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -82,7 +83,7 @@ final readonly class AdminEventCategoriesScreensFixture
             $levels[$area->value] = $area === Area::Events ? $level : Level::None;
         }
         $role = $this->roles->create(new RoleDefinition('Event categories screens '.$level->value.' '.$signIn['person']->public_id, new AreaLevels($levels), []));
-        if ($this->grants->give($signIn['person'], $role, null, null) instanceof Refusal) {
+        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);

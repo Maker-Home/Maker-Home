@@ -24,6 +24,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Channels\AutomaticChannelWriting;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -163,7 +164,7 @@ abstract class ChannelsTestCase extends NotificationsTestCase
      */
     protected function give(Person $person, Role $role): RoleGrant
     {
-        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($person, $role, null, null)));
+        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system())));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
@@ -176,7 +177,7 @@ abstract class ChannelsTestCase extends NotificationsTestCase
      */
     protected function end(RoleGrant $grant): void
     {
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null))));
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()))));
     }
 
     /**

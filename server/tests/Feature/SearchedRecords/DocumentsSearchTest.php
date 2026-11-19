@@ -17,6 +17,7 @@ use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
@@ -149,6 +150,6 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
      */
     private function hold(Person $person, Role $role): void
     {
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 }

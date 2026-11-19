@@ -21,6 +21,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\SuspensionService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\SignIn\SinglePurposeLinkService;
+use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -255,7 +256,7 @@ final class DocumentReadersTest extends DocumentsTestCase
 
         [$member, $asMember] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         $callers = [
             'nobody' => [],
             'nonMember' => $this->signedIn()[1],
@@ -334,7 +335,7 @@ final class DocumentReadersTest extends DocumentsTestCase
     private function suspended(Plan $plan): array
     {
         [$person, $headers] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
-        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionService::class)->suspend($person, 'Held for review.', $this->people->person()));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionService::class)->suspend($person, 'Held for review.', ActedBy::person($this->people->person())));
 
         return $headers;
     }

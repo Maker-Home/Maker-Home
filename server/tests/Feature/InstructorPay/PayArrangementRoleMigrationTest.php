@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ final class PayArrangementRoleMigrationTest extends InstructorPayTestCase
         }
         try {
             foreach ($asMade as $name => [$role]) {
-                $this->assertNotInstanceOf(Refusal::class, $roles->change($role, "Renamed {$name}", null, [Permission::MembersSignInAddressChangeForAnother], null));
+                $this->assertNotInstanceOf(Refusal::class, $roles->change($role, "Renamed {$name}", null, [Permission::MembersSignInAddressChangeForAnother], ActedBy::system()));
             }
             $last = (int) DB::table('audit_entries')->max('id');
 
@@ -57,7 +58,7 @@ final class PayArrangementRoleMigrationTest extends InstructorPayTestCase
             $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Run again, it changes nothing.');
         } finally {
             foreach ($asMade as [$role, $name, $apart]) {
-                $roles->change($role, $name, null, $apart, null);
+                $roles->change($role, $name, null, $apart, ActedBy::system());
             }
         }
     }

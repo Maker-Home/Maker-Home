@@ -11,6 +11,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\RateLimits\BlockedAddresses;
+use App\Support\ActedBy;
 use App\Support\RateLimits\IpRange;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $code = $this->codeOf($this->states->inGoodStanding());
         $this->check($code, $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
         $grants = $this->app->make(RoleGrantService::class);
-        $ended = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->end($admin['grant'], null)));
+        $ended = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->end($admin['grant'], ActedBy::system())));
         $this->assertTrue($ended);
         $before = $this->lastRecord();
         $asked = $this->codeReads;
@@ -75,7 +76,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $blocked = '2001:db8:540:'.dechex(random_int(1, 0xFFFF)).'::9';
         $range = IpRange::parse($blocked);
         $this->assertInstanceOf(IpRange::class, $range);
-        DB::transaction(fn (): mixed => $this->app->make(BlockedAddresses::class)->block($range, 'Probing.', null, $admin['person']->publicId()));
+        DB::transaction(fn (): mixed => $this->app->make(BlockedAddresses::class)->block($range, 'Probing.', null, ActedBy::person($admin['person'])));
         $before = $this->lastRecord();
 
         $this->withServerVariables(['REMOTE_ADDR' => $blocked]);

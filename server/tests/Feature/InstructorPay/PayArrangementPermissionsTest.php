@@ -16,6 +16,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -171,7 +172,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
 

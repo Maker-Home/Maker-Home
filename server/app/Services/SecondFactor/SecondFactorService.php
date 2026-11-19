@@ -21,6 +21,8 @@ use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\PasskeyOwner;
 use App\Models\SecondFactor\RecoveryCode;
 use App\Models\SignIn\SignInSession;
+use App\Services\IntegrationKeys\ResponsiblePerson;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -123,6 +125,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
      * @param  NamedLock  $locks  The person's lock for a change.
      * @param  PasskeyAddress  $address  The address of the request in hand, where a passkey works.
+     * @param  ResponsiblePerson  $responsible  Whether a reset is of the resetter's own, or a key's maker's.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -142,6 +145,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private Repository $cache,
         private NamedLock $locks,
         private PasskeyAddress $address,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -472,14 +476,16 @@ final readonly class SecondFactorService implements SecondFactorStates
      * removed and every browser's sign-in session of theirs ends.
      *
      * @param  Person  $person  The person whose factor is reset.
-     * @param  Person  $by  The person resetting it.
-     * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person, or
+     * @param  ActedBy  $by  Who resets it: a person, or an integration key, which acts within its maker's
+     *                       authority.
+     * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person, or the person
+     *                      is the maker of the key that resets it, or
      *                      `noSecondFactor` when the person has none set up, read under the person's lock,
      *                      so the second of two resets at once ends and announces nothing.
      */
-    public function reset(Person $person, Person $by): true|Refusal
+    public function reset(Person $person, ActedBy $by): true|Refusal
     {
-        if ($person->id === $by->id) {
+        if ($this->responsible->is($by, $person->id)) {
             return new Refusal(
                 RefusalCode::OwnSecondFactor,
                 'You cannot reset your own second factor. Another admin does it.',

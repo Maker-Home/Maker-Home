@@ -12,6 +12,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
@@ -85,7 +86,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $none = $this->people->person(name: "{$tag} None");
         $suspended = $this->people->person(name: "{$tag} Suspended");
         $this->fixture->inGoodStanding(holder: $suspended);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($admin)));
         $wider = 'Wide'.bin2hex(random_bytes(4));
         for ($n = 0; $n < 6; $n++) {
             $this->fixture->inGoodStanding(holder: $this->people->person(name: "{$wider} Member {$n}"));

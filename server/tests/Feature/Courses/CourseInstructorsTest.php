@@ -13,6 +13,7 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -73,7 +74,7 @@ final class CourseInstructorsTest extends CoursesTestCase
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->actors->actAs(FakeActorContext::person());
-        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $admin);
+        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($admin));
         $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
     }
 

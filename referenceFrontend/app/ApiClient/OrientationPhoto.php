@@ -15,11 +15,13 @@ final readonly class OrientationPhoto
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $takenAt  When the picture on record now was taken.
-     * @param  PersonSummary|null  $takenBy  Who took it; null where nobody is recorded, or the caller may not see their name.
+     * @param  PersonSummary|null  $takenBy  Who took it; null where nobody is recorded, an integration key took it, or the caller may not see their name.
+     * @param  string|null  $takenByIntegrationKeyId  The integration key that took it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public \DateTimeImmutable $takenAt,
         public ?PersonSummary $takenBy,
+        public ?string $takenByIntegrationKeyId,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class OrientationPhoto
         return new self(
             takenAt: Decode::asMoment(Decode::field($data, 'takenAt')),
             takenBy: (Decode::field($data, 'takenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'takenBy'))),
+            takenByIntegrationKeyId: ($data['takenByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['takenByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class OrientationPhoto
         $fields = [];
         $fields['takenAt'] = Decode::moment($this->takenAt);
         $fields['takenBy'] = $this->takenBy === null ? null : $this->takenBy->toArray();
+        $fields['takenByIntegrationKeyId'] = $this->takenByIntegrationKeyId;
 
         return $fields;
     }

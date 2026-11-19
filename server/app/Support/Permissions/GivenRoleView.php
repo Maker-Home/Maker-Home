@@ -7,10 +7,11 @@ namespace App\Support\Permissions;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Support\PublicId;
 
 /**
  * One holding of a role with what its answer names (docs/design.md PRM-4, PRM-8): the holding, its
- * role, its holder, and who gave it.
+ * role, its holder, and who gave it: a person, an integration key, or neither for the command line.
  */
 final readonly class GivenRoleView
 {
@@ -20,6 +21,7 @@ final readonly class GivenRoleView
      * @param  Person  $person  Who holds it.
      * @param  ?Person  $givenBy  Who gave it; null where the command line or the system did.
      * @param  ?\DateTimeImmutable  $lastUsedAt  When the role last allowed the holder something; null when never.
+     * @param  ?PublicId  $givenByIntegrationKeyId  The integration key that gave it; null where a person, the command line or the system did.
      */
     public function __construct(
         public RoleGrant $grant,
@@ -27,5 +29,6 @@ final readonly class GivenRoleView
         public Person $person,
         public ?Person $givenBy,
         public ?\DateTimeImmutable $lastUsedAt = null,
+        public ?PublicId $givenByIntegrationKeyId = null,
     ) {}
 }

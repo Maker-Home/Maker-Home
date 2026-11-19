@@ -7,7 +7,8 @@ namespace App\Services\Scheduling;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob;
-use App\Support\PublicId;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,8 +30,12 @@ final readonly class ScheduledJobs
 
     /**
      * @param  SchedulableJobs  $jobs  The schedulable jobs.
+     * @param  KeyColumns  $keyColumns  Whether a row keeps the integration key that scheduled it yet.
      */
-    public function __construct(private SchedulableJobs $jobs) {}
+    public function __construct(
+        private SchedulableJobs $jobs,
+        private KeyColumns $keyColumns,
+    ) {}
 
     /**
      * Schedule a job.
@@ -39,12 +44,15 @@ final readonly class ScheduledJobs
      * @param  Schedule  $schedule  When it runs.
      * @param  ?\DateTimeImmutable  $runAt  When a one-off job runs; null for any other schedule.
      * @param  array<array-key, mixed>  $parameters  Its arguments, by parameter name.
-     * @param  ?PublicId  $scheduledBy  The person scheduling it; null when the system schedules it for itself.
+     * @param  ActedBy  $scheduledBy  Who schedules it: a person, an integration key, or the system for itself.
      * @return ScheduledJob|Refusal A refusal with code `notSchedulable` for a job or arguments the job does
      *                              not declare, or `malformed` for a time given or missing against the
      *                              schedule.
+     *
+     * @throws \LogicException When a key schedules it before the column that keeps the key is there: the
+     *                         operation's guard was not asked.
      */
-    public function schedule(string $job, Schedule $schedule, ?\DateTimeImmutable $runAt, array $parameters, ?PublicId $scheduledBy): ScheduledJob|Refusal
+    public function schedule(string $job, Schedule $schedule, ?\DateTimeImmutable $runAt, array $parameters, ActedBy $scheduledBy): ScheduledJob|Refusal
     {
         $made = $this->jobs->make($job, $parameters);
         if ($made instanceof Refusal) {
@@ -58,12 +66,17 @@ final readonly class ScheduledJobs
                 ['runAt' => $schedule === Schedule::Once ? 'A job that runs once needs its time.' : 'Only a job that runs once has a time.'],
             );
         }
+        $keyKept = $this->keyColumns->isThere('scheduled_jobs.scheduled_by_integration_key_id');
+        if ($scheduledBy->isKey() && ! $keyKept) {
+            throw new \LogicException('A key\'s act is refused until scheduled_jobs.scheduled_by_integration_key_id is there.');
+        }
         $row = new ScheduledJob([
             'job' => $job,
             'schedule' => $schedule,
             'run_at' => $runAt,
             'parameters' => $parameters,
-            'scheduled_by_person' => $scheduledBy?->value,
+            'scheduled_by_person' => $scheduledBy->person?->public_id,
+            ...($keyKept ? ['scheduled_by_integration_key_id' => $scheduledBy->key?->id] : []),
         ]);
         $row->save();
 

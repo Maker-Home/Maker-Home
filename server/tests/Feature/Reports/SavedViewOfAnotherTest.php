@@ -12,6 +12,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Reports\SavedView;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\ActedBy;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportSort;
 use Illuminate\Support\Facades\DB;
@@ -189,7 +190,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         [$maker, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         $viewId = $this->made($owner, 'Shared before', ['standing' => 'good']);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->sole();
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
 
         $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over', 'shared' => false, 'parameters' => []], $owner)

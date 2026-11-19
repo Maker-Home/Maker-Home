@@ -9,6 +9,7 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -154,17 +155,17 @@ interface SignInAddresses
      *
      * @param  Person  $person  The person whose ID was seen.
      * @param  string  $idTypeSeen  What type of document it was.
-     * @param  Person  $seenBy  The admin.
+     * @param  ActedBy  $seenBy  The admin, or the integration key that records the check for one.
      * @param  string  $newAddress  The address the admin asks for, the only one the check allows.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission, which
      *                               decides at confirmation whether a role holder may be changed.
      * @return SignInAddressCheck|Refusal The check; a refusal with code `ownRecord` when the admin who saw
-     *                                    the ID is the person, who changes their own address on the
+     *                                    the ID is the person, or a key's maker is, who changes their own address on the
      *                                    sign-in pages' security page instead, and nothing is kept.
      *
      * @throws RecordGone When either was merged into another person.
      */
-    public function recordIdSeen(Person $person, string $idTypeSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal;
+    public function recordIdSeen(Person $person, string $idTypeSeen, ActedBy $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal;
 
     /**
      * Make an address a person's sign-in address for them, once it is confirmed from that address: how

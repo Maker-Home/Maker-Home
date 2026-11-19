@@ -17,6 +17,7 @@ use App\Services\RateLimits\SecurityEvents;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\Guess;
@@ -67,7 +68,7 @@ final class PersonLockTest extends SecondFactorTestCase
                 $factors->removeAuthenticator($authenticator);
             },
             fn (): array => $factors->newRecoveryCodes($person),
-            fn (): true|Refusal => $factors->reset($person, $admin),
+            fn (): true|Refusal => $factors->reset($person, ActedBy::person($admin)),
         ] as $change) {
             try {
                 $change();
@@ -156,7 +157,7 @@ final class PersonLockTest extends SecondFactorTestCase
         $this->factors->removeAuthenticator($this->factors->authenticatorsOf($person)[0]);
 
         $this->factors->removeAuthenticator($stale);
-        $reset = $this->factors->reset($person, $this->people->withSignIn());
+        $reset = $this->factors->reset($person, ActedBy::person($this->people->withSignIn()));
 
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $stale->public_id)->where('action', 'deleted')->count(), 'One removal, one entry.');
         $this->assertCount(1, $this->announced(HookName::SecondFactorRemoved));

@@ -20,6 +20,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migration;
@@ -45,7 +46,7 @@ return new class extends Migration
                 if (in_array(Permission::MembersOrientationPhotoSet, $carried, true) || ! in_array(Permission::MembersIdentityCheckRecord, $holdings->gives($role), true)) {
                     continue;
                 }
-                $changed = $roles->change($role, null, null, [...$carried, Permission::MembersOrientationPhotoSet], null);
+                $changed = $roles->change($role, null, null, [...$carried, Permission::MembersOrientationPhotoSet], ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The role {$role->starting_key} was not given keeping an orientation photo: {$changed->devMessage}");
                 }

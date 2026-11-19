@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
@@ -196,7 +197,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->app->make(ClientService::class)->remove($removed);
         $unmarked = $this->admin(apart: [Permission::SystemCallerAddressState]);
         $suspended = $this->systemAdmin();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'A test of suspension', $this->callers->admin()['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = DB::table('integration_keys')->count();
 
         foreach ([

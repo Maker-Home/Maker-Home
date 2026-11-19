@@ -11,6 +11,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\People\PostalAddress;
 use Database\Fixtures\AreaFixture;
 
@@ -176,7 +177,7 @@ final class EventsJoinedTest extends EventsTestCase
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $role = $this->stored(Role::class)->where('starting_key', 'events')->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
 
         return $made['headers'];
     }

@@ -12,6 +12,7 @@ use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\PassportCallerIdentifier;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
@@ -87,7 +88,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $personal = $this->callers->withPersonalToken($signedIn['person']);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
 
-        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', $this->people->person());
+        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);

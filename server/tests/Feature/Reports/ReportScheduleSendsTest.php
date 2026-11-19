@@ -29,6 +29,7 @@ use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportSchedules;
 use App\Services\Reports\ScheduleDays;
+use App\Support\ActedBy;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportSort;
@@ -173,8 +174,8 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         [$suspended, $ofSuspended] = $this->scheduleToRole('peopleList', $role, ReportScheduleFrequency::Daily);
         [, $standing] = $this->scheduleToRole('peopleList', $role, ReportScheduleFrequency::Daily);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $lost->id)->sole();
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null)));
-        $this->assertInstanceOf(Suspension::class, DB::transaction(fn (): mixed => $this->app->make(Suspensions::class)->suspend($suspended, 'A reason a test gives.', $this->people->person())));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
+        $this->assertInstanceOf(Suspension::class, DB::transaction(fn (): mixed => $this->app->make(Suspensions::class)->suspend($suspended, 'A reason a test gives.', ActedBy::person($this->people->person()))));
         $this->travel(2)->days();
 
         $this->runScheduled(SendReportSchedules::class);
@@ -252,7 +253,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame([false, false, false], [$outlived()[$byFilter], $outlived()[$byOrder], $outlived()[$plain]]);
 
         $extra = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->orderByDesc('id')->firstOrFail();
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($extra, null)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($extra, ActedBy::system())));
 
         $this->assertSame([true, true, false], [$outlived()[$byFilter], $outlived()[$byOrder], $outlived()[$plain]], 'A schedule whose filter or order its maker may no longer use sends nothing.');
     }
@@ -371,7 +372,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $holders = [];
         for ($i = 0; $i < $count; $i++) {
             $holder = $this->people->withSignIn();
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, null)));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
             $holders[] = $holder;
         }
 

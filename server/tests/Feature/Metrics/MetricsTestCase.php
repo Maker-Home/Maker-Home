@@ -15,6 +15,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Metrics\MetricSources;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingLimitRecords;
@@ -64,7 +65,7 @@ abstract class MetricsTestCase extends ReportsTestCase
             }
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $listId));
+        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $listId));
         $this->assertInstanceOf(RoleGrant::class, $grant);
     }
 

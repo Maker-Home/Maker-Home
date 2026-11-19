@@ -7,6 +7,7 @@ namespace Tests\Feature\Permissions;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -115,6 +116,6 @@ final class EmployeeRoleMigrationTest extends PermissionsTestCase
      */
     private function rename(Role $role, string $name): void
     {
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, null, null, null)));
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, null, null, ActedBy::system())));
     }
 }

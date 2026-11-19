@@ -12,6 +12,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 
@@ -47,7 +48,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $this->grant($holder['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
-        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, $keeper['person']));
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($keeper['person'])));
         $this->grant($holder['headers'], $person, $id)->assertStatus(200);
     }
 
@@ -79,7 +80,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $this->assertInstanceOf(RoleDefinition::class, $definition, $name);
         $signedIn = $this->callers->admin();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $definition->levels, $definition->permissionsApart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }

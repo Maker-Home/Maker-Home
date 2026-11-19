@@ -17,7 +17,8 @@ final readonly class GivenRole
      * @param  string  $id  The holding's id.
      * @param  PersonSummary  $person  Who holds it.
      * @param  RoleSummary  $role  The role.
-     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), and where the caller may not see the name of the person who gave it.
+     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  string|null  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null where a person or the command line did. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
@@ -28,6 +29,7 @@ final readonly class GivenRole
         public PersonSummary $person,
         public RoleSummary $role,
         public ?string $givenByPersonId,
+        public ?string $givenByIntegrationKeyId,
         public \DateTimeImmutable $givenAt,
         public ?\DateTimeImmutable $endsAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -48,6 +50,7 @@ final readonly class GivenRole
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             role: RoleSummary::fromArray(Decode::asObject(Decode::field($data, 'role'))),
             givenByPersonId: (Decode::field($data, 'givenByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'givenByPersonId')),
+            givenByIntegrationKeyId: ($data['givenByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['givenByIntegrationKeyId'] ?? null),
             givenAt: Decode::asMoment(Decode::field($data, 'givenAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
@@ -67,6 +70,7 @@ final readonly class GivenRole
         $fields['person'] = $this->person->toArray();
         $fields['role'] = $this->role->toArray();
         $fields['givenByPersonId'] = $this->givenByPersonId;
+        $fields['givenByIntegrationKeyId'] = $this->givenByIntegrationKeyId;
         $fields['givenAt'] = Decode::moment($this->givenAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);

@@ -34,6 +34,7 @@ use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\TextConsentBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Blasts\BlastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
@@ -260,7 +261,7 @@ abstract class BlastsTestCase extends MailingListsTestCase
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sender '.$this->unknownId()->value, new AreaLevels($levels), []));
         $this->assertInstanceOf(Role::class, $role);
-        $this->app->make(RoleGrantService::class)->give($sender, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
+        $this->app->make(RoleGrantService::class)->give($sender, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
 
         return [$sender, $as];
     }

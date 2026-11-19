@@ -23,36 +23,19 @@ final class KeyCensus
     /** @var list<array{string, string, string}> Each place: the operation, the file under server/, and `C2`, `D` or `fact`. */
     public const array ROWS = [
         ['acknowledgeNoShow', 'app/Http/Controllers/Api/Registrations/AcknowledgeNoShow.php', 'fact'],
-        ['addHardware', 'app/Http/Controllers/Api/Hardware/AddHardware.php', 'D'],
         ['addQueueItemNote', 'app/Services/People/CallingPerson.php', 'fact'],
         ['appealNoShow', 'app/Http/Controllers/Api/NoShows/AppealNoShow.php', 'fact'],
         ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'D'],
-        ['blockAddress', 'app/Http/Controllers/Api/RateLimits/BlockAddress.php', 'D'],
-        ['changeGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['changeRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['changeSignInAddressForPerson', 'app/Services/People/CallingPerson.php', 'D'],
         ['correctInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/CorrectInstructorEarning.php', 'D'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
-        ['createReportSchedule', 'app/Http/Controllers/Api/Reports/CreateReportSchedule.php', 'D'],
-        ['createRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['endGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],
-        ['recordIdentityCheck', 'app/Http/Controllers/Api/IdentityChecks/RecordIdentityCheck.php', 'D'],
         ['registerForEvent', 'app/Http/Controllers/Api/Registrations/RegisterForEvent.php', 'fact'],
-        ['reinstatePerson', 'app/Services/People/CallingPerson.php', 'D'],
         ['releaseQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
         ['requestEventChange', 'app/Http/Controllers/Api/EventChangeRequests/RequestEventChange.php', 'fact'],
         ['requestReauthentication', 'app/Http/Controllers/Api/SignIn/RequestReauthentication.php', 'fact'],
-        ['resetSecondFactor', 'app/Services/People/CallingPerson.php', 'D'],
-        ['retireRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['revokeCurrentToken', 'app/Http/Controllers/Api/SignIn/RevokeCurrentToken.php', 'fact'],
         ['scheduleClass', 'app/Http/Controllers/Api/Events/ScheduleClass.php', 'fact'],
-        ['scheduleJob', 'app/Http/Controllers/Api/Jobs/ScheduleJob.php', 'D'],
-        ['setSignatureScan', 'app/Http/Controllers/Api/Agreements/SetSignatureScan.php', 'D'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
-        ['startHardwareSetUp', 'app/Http/Controllers/Api/Hardware/StartHardwareSetUp.php', 'D'],
-        ['suspendPerson', 'app/Services/People/CallingPerson.php', 'D'],
         ['takeItem', 'app/Http/Controllers/Api/RecurringItems/TakeItem.php', 'fact'],
         ['takeQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
         ['withdrawEventChangeRequest', 'app/Http/Controllers/Api/EventChangeRequests/WithdrawEventChangeRequest.php', 'fact'],
@@ -61,7 +44,7 @@ final class KeyCensus
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 0, 'D' => 19, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 2, 'fact' => 17];
 
     /**
      * The operations that do not yet serve a key alone, each once.

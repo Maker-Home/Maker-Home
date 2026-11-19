@@ -17,6 +17,7 @@ use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
+use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -140,7 +141,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
         $signedIn = $this->callers->admin();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         $made = $this->makeKey($signedIn['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
 

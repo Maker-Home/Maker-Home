@@ -14,6 +14,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -60,7 +61,7 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
             $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('People viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=certificationHoldings', headers: $signedIn['headers'])->assertStatus(200);
 

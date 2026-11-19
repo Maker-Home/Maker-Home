@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\SignIn\SinglePurposeLink;
 use App\Services\SignIn\SinglePurposeLinkService;
+use App\Support\ActedBy;
 use App\Support\NoShows\NoShowSettings;
 use App\Support\Refusal;
 use App\Support\SignIn\SinglePurposeLinkSettings;
@@ -100,7 +101,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
     {
         [$person, $missed] = $this->missedOne();
         $token = $this->exchanged($this->issued($missed));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
         $this->appeal($missed, $token)->assertStatus(401);
 
         [$merged, $other] = $this->missedOne();

@@ -12,6 +12,7 @@ use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\UnderAreaLimit;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Tools\Tool;
@@ -46,7 +47,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $name What the admin called it.
  * @property string $type A key of the catalogue of hardware types.
  * @property ?int $added_by_person_id Who added it; null where nobody on record did.
+ * @property ?int $added_by_integration_key_id The integration key that added it, where a key called alone; null otherwise.
  * @property ?int $set_up_by_person_id Who started its latest set-up; null where nobody on record did.
+ * @property ?int $set_up_by_integration_key_id The integration key that started its set-up, where a key called alone; null otherwise.
  * @property ?string $set_up_fingerprint The SHA-256 of a waiting set-up code's whole text; null while none waits.
  * @property ?CarbonImmutable $set_up_expires_at When the waiting code stops working; null while none waits.
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
@@ -63,7 +66,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -85,7 +88,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'name' => AuditClass::Ordinary,
             'type' => AuditClass::Ordinary,
             'added_by_person_id' => AuditClass::Ordinary,
+            'added_by_integration_key_id' => AuditClass::Ordinary,
             'set_up_by_person_id' => AuditClass::Ordinary,
+            'set_up_by_integration_key_id' => AuditClass::Ordinary,
             'set_up_fingerprint' => AuditClass::Secret,
             'set_up_expires_at' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
@@ -111,7 +116,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     {
         return [
             'added_by_person_id' => AuditReference::toRecord(Person::class),
+            'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'set_up_by_person_id' => AuditReference::toRecord(Person::class),
+            'set_up_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'added_for_area_id' => AuditReference::toRecord(Area::class),
             'tool_id' => AuditReference::toRecord(Tool::class),
             'area_id' => AuditReference::toRecord(Area::class),
@@ -240,7 +247,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     {
         return [
             'added_by_person_id' => 'integer',
+            'added_by_integration_key_id' => 'integer',
             'set_up_by_person_id' => 'integer',
+            'set_up_by_integration_key_id' => 'integer',
             'added_for_area_id' => 'integer',
             'tool_id' => 'integer',
             'area_id' => 'integer',

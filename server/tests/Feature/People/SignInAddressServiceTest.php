@@ -13,6 +13,7 @@ use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\ContactPoint;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
+use App\Support\ActedBy;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
 use Illuminate\Database\QueryException;
@@ -162,7 +163,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         $address = $this->address();
-        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', $checker, $address, false);
+        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', ActedBy::person($checker), $address, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $outcome = $this->signIns->changeForAnother($person, $address, $check);
 
@@ -189,7 +190,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->withSignIn();
         $address = $this->address();
-        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $address, false);
+        $check = $this->signIns->recordIdSeen($person, 'Passport', ActedBy::person($this->fixture->person()), $address, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $address, $check));
         $now = $this->signIns->of($person);
@@ -202,7 +203,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $this->assertSame($now?->value, $this->signIns->of($person)?->value);
         $this->assertSame([], $this->hooks->announced);
         $next = $this->address();
-        $fresh = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $next, false);
+        $fresh = $this->signIns->recordIdSeen($person, 'Passport', ActedBy::person($this->fixture->person()), $next, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $fresh);
         $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $next, $fresh));
     }
@@ -211,7 +212,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->withSignIn();
         $taken = (string) $this->signIns->of($this->fixture->withSignIn())?->value;
-        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $taken, false);
+        $check = $this->signIns->recordIdSeen($person, 'Passport', ActedBy::person($this->fixture->person()), $taken, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $this->assertSame(SignInAddressOutcome::Taken, $this->signIns->changeForAnother($person, $taken, $check));
 
@@ -226,7 +227,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $person = $this->fixture->withSignIn();
         $before = $this->signIns->of($person)?->value;
         $address = $this->address();
-        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $address, false);
+        $check = $this->signIns->recordIdSeen($person, 'Passport', ActedBy::person($this->fixture->person()), $address, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
 
         $other = $this->signIns->changeForAnother($person, $this->address(), $check);
@@ -268,7 +269,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->person();
         $someoneElse = $this->fixture->person();
-        $check = $this->signIns->recordIdSeen($someoneElse, 'Passport', $this->fixture->person(), $this->address(), false);
+        $check = $this->signIns->recordIdSeen($someoneElse, 'Passport', ActedBy::person($this->fixture->person()), $this->address(), false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
 
         $this->expectException(\LogicException::class);

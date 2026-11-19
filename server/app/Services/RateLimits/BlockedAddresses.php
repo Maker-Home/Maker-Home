@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Services\RateLimits;
 
 use App\Models\RateLimits\BlockedAddress;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 use App\Support\Refusal;
@@ -35,10 +36,12 @@ final readonly class BlockedAddresses
     /**
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  KeyColumns  $keyColumns  Whether a block keeps the integration key that made it yet.
      */
     public function __construct(
         private ClockInterface $clock,
         private CursorPager $pager,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -87,14 +90,22 @@ final readonly class BlockedAddresses
      * @param  IpRange  $range  What to block.
      * @param  string  $reason  Why, as the person wrote it.
      * @param  ?\DateTimeImmutable  $endsAt  When it lifts by itself; null to hold until lifted.
-     * @param  PublicId  $personId  The person blocking it.
+     * @param  ActedBy  $by  Who blocks it: a person, or an integration key.
+     *
+     * @throws \LogicException When nobody blocks it, or a key blocks it before the column that keeps the key
+     *                         is there: the operation's guard was not asked.
      */
-    public function block(IpRange $range, string $reason, ?\DateTimeImmutable $endsAt, PublicId $personId): BlockedAddress
+    public function block(IpRange $range, string $reason, ?\DateTimeImmutable $endsAt, ActedBy $by): BlockedAddress
     {
+        $keyKept = $this->keyColumns->isThere('blocked_addresses.blocked_by_integration_key_id');
+        if ($by->isSystem() || ($by->isKey() && ! $keyKept)) {
+            throw new \LogicException('A block is made by a person, or by a key once blocked_addresses.blocked_by_integration_key_id is there.');
+        }
         $block = new BlockedAddress([
             'range' => $range->text(),
             'reason' => $reason,
-            'blocked_by_person' => $personId->value,
+            'blocked_by_person' => $by->person?->public_id,
+            ...($keyKept ? ['blocked_by_integration_key_id' => $by->key?->id] : []),
             'ends_at' => $endsAt,
         ]);
         $block->save();

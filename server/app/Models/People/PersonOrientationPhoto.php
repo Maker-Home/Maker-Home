@@ -9,6 +9,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\People\PersonOrientationPhotos;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -29,11 +30,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id Whose photo it is.
  * @property CarbonImmutable $taken_at When the picture on record now was taken.
  * @property ?int $taken_by_person_id Who set the picture on record now; null for one set with no person calling, or before this was kept.
+ * @property ?int $taken_by_integration_key_id The integration key that took it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('person_orientation_photos')]
-#[Fillable(['person_id', 'taken_by_person_id', 'taken_at'])]
+#[Fillable(['person_id', 'taken_by_person_id', 'taken_by_integration_key_id', 'taken_at'])]
 final class PersonOrientationPhoto extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -52,6 +54,7 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'taken_by_person_id' => AuditClass::Ordinary,
+            'taken_by_integration_key_id' => AuditClass::Ordinary,
             'taken_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -78,6 +81,7 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'taken_by_person_id' => AuditReference::toRecord(Person::class),
+            'taken_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -92,6 +96,7 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
         return [
             'person_id' => 'integer',
             'taken_by_person_id' => 'integer',
+            'taken_by_integration_key_id' => 'integer',
             'taken_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

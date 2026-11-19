@@ -17,17 +17,19 @@ final readonly class BlockedAddress
      * @param  string  $id  The block's id.
      * @param  string  $range  An address, or a range in CIDR form.
      * @param  string  $reason  Why it was blocked.
-     * @param  string  $blockedByPersonId  The person who blocked it.
+     * @param  string|null  $blockedByPersonId  The person who blocked it; null where an integration key did.
      * @param  \DateTimeImmutable  $createdAt  When it was blocked.
      * @param  \DateTimeImmutable|null  $endsAt  When it lifts by itself; null while it holds until lifted.
+     * @param  string|null  $blockedByIntegrationKeyId  The integration key that blocked it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
         public string $range,
         public string $reason,
-        public string $blockedByPersonId,
+        public ?string $blockedByPersonId,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endsAt,
+        public ?string $blockedByIntegrationKeyId,
     ) {}
 
     /**
@@ -43,9 +45,10 @@ final readonly class BlockedAddress
             id: Decode::asString(Decode::field($data, 'id')),
             range: Decode::asString(Decode::field($data, 'range')),
             reason: Decode::asString(Decode::field($data, 'reason')),
-            blockedByPersonId: Decode::asString(Decode::field($data, 'blockedByPersonId')),
+            blockedByPersonId: (Decode::field($data, 'blockedByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'blockedByPersonId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
+            blockedByIntegrationKeyId: ($data['blockedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['blockedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -63,6 +66,7 @@ final readonly class BlockedAddress
         $fields['blockedByPersonId'] = $this->blockedByPersonId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        $fields['blockedByIntegrationKeyId'] = $this->blockedByIntegrationKeyId;
 
         return $fields;
     }

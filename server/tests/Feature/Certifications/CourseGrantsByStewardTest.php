@@ -14,6 +14,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +136,7 @@ final class CourseGrantsByStewardTest extends CertificationsTestCase
             };
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Courses '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward['person'], $role, null, ActedBy::system()));
 
         return $steward['headers'];
     }

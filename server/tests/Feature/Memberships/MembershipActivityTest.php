@@ -190,7 +190,7 @@ final class MembershipActivityTest extends MembershipsTestCase
     public function test_a_suspension_and_its_reinstatement(): void
     {
         $person = $this->people->person();
-        $suspension = $this->app->make(Suspensions::class)->suspend($person, 'Suspended for the activity.', $this->people->person(), CarbonImmutable::now()->addHour()->toDateTimeImmutable());
+        $suspension = $this->app->make(Suspensions::class)->suspend($person, 'Suspended for the activity.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addHour()->toDateTimeImmutable());
         $this->assertInstanceOf(Suspension::class, $suspension);
 
         $lines = $this->lines($person);
@@ -269,9 +269,9 @@ final class MembershipActivityTest extends MembershipsTestCase
             $this->accepted($this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day($through + 1), $this->fixture->day($through + 5), MembershipWriter::Payment));
         }
         $suspensions = $this->app->make(Suspensions::class);
-        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted.', $this->people->person(), CarbonImmutable::now()->addMinute()->toDateTimeImmutable()));
+        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addMinute()->toDateTimeImmutable()));
         $this->travelTo(CarbonImmutable::now()->addMinutes(2));
-        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', $this->people->person()));
+        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', ActedBy::person($this->people->person())));
 
         $counted = function (Person $person): int {
             $this->source()->lines($person, ActivityBound::newest(), 50);

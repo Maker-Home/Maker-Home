@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\People\SuspensionService;
 use App\Support\Audit\AuditReference;
 use App\Support\Audit\PersonField;
@@ -31,13 +32,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $reason Why, as the admin wrote it.
  * @property CarbonImmutable $starts_at
  * @property ?CarbonImmutable $ends_at When it ends or ended; null while it holds until lifted.
- * @property int $suspended_by_person_id Who suspended them.
+ * @property ?int $suspended_by_person_id The person who suspended them; null where an integration key did.
+ * @property ?int $suspended_by_integration_key_id The integration key that suspended them, where a key called alone; null where a person did.
  * @property ?int $lifted_by_person_id Who lifted it; null unless it was lifted.
+ * @property ?int $lifted_by_integration_key_id The integration key that lifted it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('suspensions')]
-#[Fillable(['person_id', 'reason', 'starts_at', 'ends_at', 'suspended_by_person_id', 'lifted_by_person_id'])]
+#[Fillable(['person_id', 'reason', 'starts_at', 'ends_at', 'suspended_by_person_id', 'suspended_by_integration_key_id', 'lifted_by_person_id', 'lifted_by_integration_key_id'])]
 final class Suspension extends Model implements AuditedRecord
 {
     use Audited;
@@ -60,7 +63,9 @@ final class Suspension extends Model implements AuditedRecord
             'starts_at' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
             'suspended_by_person_id' => AuditClass::Ordinary,
+            'suspended_by_integration_key_id' => AuditClass::Ordinary,
             'lifted_by_person_id' => AuditClass::Ordinary,
+            'lifted_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -77,7 +82,9 @@ final class Suspension extends Model implements AuditedRecord
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'suspended_by_person_id' => AuditReference::toRecord(Person::class),
+            'suspended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'lifted_by_person_id' => AuditReference::toRecord(Person::class),
+            'lifted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -107,7 +114,9 @@ final class Suspension extends Model implements AuditedRecord
         return [
             'person_id' => 'integer',
             'suspended_by_person_id' => 'integer',
+            'suspended_by_integration_key_id' => 'integer',
             'lifted_by_person_id' => 'integer',
+            'lifted_by_integration_key_id' => 'integer',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

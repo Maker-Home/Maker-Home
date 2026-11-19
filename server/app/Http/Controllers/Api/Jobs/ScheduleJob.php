@@ -6,8 +6,11 @@ namespace App\Http\Controllers\Api\Jobs;
 
 use App\Http\Requests\Jobs\ScheduleJobRequest;
 use App\Http\Resources\Jobs\ScheduledJob;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -15,15 +18,22 @@ use App\Support\Refusal;
  * declares, on one of the eight schedules or once at a time. Its runs are the system's doing at this
  * person's request.
  *
- * The schedule names its person, so `system.job.schedule` is for a person only (PRM-14) and is refused
- * to a key alone.
+ * An integration key given the permission schedules a job too, and the row records the key; its runs
+ * are then the system's doing for nobody, with the job as their cause (API-22). Until the migration that
+ * keeps the key has run, a key is refused as unavailable.
  */
 final readonly class ScheduleJob
 {
     /**
      * @param  ScheduledJobs  $jobs  The rows.
+     * @param  ActedByCaller  $actors  Who schedules it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a row keeps the key yet.
      */
-    public function __construct(private ScheduledJobs $jobs) {}
+    public function __construct(
+        private ScheduledJobs $jobs,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
+    ) {}
 
     /**
      * Schedule it.
@@ -31,19 +41,21 @@ final readonly class ScheduleJob
      * @param  ScheduleJobRequest  $request  The job, its schedule, its time and its parameters.
      * @return ScheduledJob|Refusal A refusal with code `notSchedulable` for a job that does not declare
      *                              itself schedulable or parameters it does not declare, or `malformed`
-     *                              for a time given or missing against the schedule.
-     *
-     * @throws \LogicException When the permission function let a caller with no person through, which a
-     *                         permission for a person only never does.
+     *                              for a time given or missing against the schedule, or `unavailable`
+     *                              for a key while the update that keeps it has not run.
      */
     public function __invoke(ScheduleJobRequest $request): ScheduledJob|Refusal
     {
-        $personId = Caller::of($request)->personId;
-        if ($personId === null) {
-            throw new \LogicException('system.job.schedule is for a person only: the permission step refuses it to a key alone.');
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
         }
-        $row = $this->jobs->schedule($request->job(), $request->schedule(), $request->runAt(), $request->parameters(), $personId);
+        $pending = $this->keyColumns->refusal($by, 'schedule jobs', ['scheduled_jobs.scheduled_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        $row = $this->jobs->schedule($request->job(), $request->schedule(), $request->runAt(), $request->parameters(), $by);
 
-        return $row instanceof Refusal ? $row : ScheduledJob::ofRow($row);
+        return $row instanceof Refusal ? $row : ScheduledJob::ofRow($row, scheduledByKey: $by->key?->publicId());
     }
 }

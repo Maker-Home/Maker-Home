@@ -13,17 +13,19 @@ use App\Enums\Scheduling\Schedule as ScheduleName;
 use App\Jobs\Backups\RunBackup;
 use App\Jobs\Backups\TestRestore;
 use App\Jobs\Backups\WatchBackups;
+use App\Models\People\Person;
 use App\Models\Scheduling\ScheduledJob;
 use App\Providers\BackupsServiceProvider;
 use App\Services\Integrations\GuardedBackupDestinationPlugin;
 use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Scheduling\ScheduledJobs;
+use App\Support\ActedBy;
 use App\Support\Backups\BackupSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
-use App\Support\PublicId;
 use App\Support\Refusal;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -74,10 +76,11 @@ final class BackupScheduleTest extends BackupsTestCase
 
     public function test_a_persons_scheduled_backup_and_restore_test_run_and_name_that_person(): void
     {
-        $personId = $this->ids->next();
+        $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
+        $personId = $person->publicId();
         $this->travelPastEveryRun();
-        $backupRow = $this->scheduledOnce(RunBackup::key(), $personId);
-        $testRow = $this->scheduledOnce(TestRestore::key(), $personId);
+        $backupRow = $this->scheduledOnce(RunBackup::key(), $person);
+        $testRow = $this->scheduledOnce(TestRestore::key(), $person);
 
         [$backupCode, $backupPrinted] = $this->runCommand(RunScheduledJobCommand::NAME, ['scheduledJobId' => $backupRow->public_id]);
         [$testCode, $testPrinted] = $this->runCommand(RunScheduledJobCommand::NAME, ['scheduledJobId' => $testRow->public_id]);
@@ -138,11 +141,11 @@ final class BackupScheduleTest extends BackupsTestCase
      * A one-off row for a job, due now, scheduled by a person.
      *
      * @param  string  $job  The job's key.
-     * @param  PublicId  $personId  Who scheduled it.
+     * @param  Person  $person  Who scheduled it.
      */
-    private function scheduledOnce(string $job, PublicId $personId): ScheduledJob
+    private function scheduledOnce(string $job, Person $person): ScheduledJob
     {
-        $row = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($personId->value), fn (): ScheduledJob|Refusal => DB::transaction(fn (): ScheduledJob|Refusal => $this->app->make(ScheduledJobs::class)->schedule($job, ScheduleName::Once, now()->subMinute()->toDateTimeImmutable(), [], $personId)));
+        $row = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($person->public_id), fn (): ScheduledJob|Refusal => DB::transaction(fn (): ScheduledJob|Refusal => $this->app->make(ScheduledJobs::class)->schedule($job, ScheduleName::Once, now()->subMinute()->toDateTimeImmutable(), [], ActedBy::person($person))));
         $this->assertInstanceOf(ScheduledJob::class, $row);
 
         return $row;

@@ -17,8 +17,9 @@ final readonly class IdentityCheck
      * @param  string  $id  The check's id.
      * @param  string  $personId  Whose document it was.
      * @param  IdentityDocumentType|string  $documentType  The type of document.
-     * @param  PersonSummary|null  $checkedBy  Who looked at it. Left out where the caller may not see their name.
+     * @param  PersonSummary|null  $checkedBy  Who looked at it; null where an integration key recorded it. Left out where the caller may not see their name.
      * @param  \DateTimeImmutable  $checkedAt  When.
+     * @param  string|null  $checkedByIntegrationKeyId  The integration key that recorded it, where a key did; null where an admin did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -26,6 +27,7 @@ final readonly class IdentityCheck
         public IdentityDocumentType|string $documentType,
         public ?PersonSummary $checkedBy,
         public \DateTimeImmutable $checkedAt,
+        public ?string $checkedByIntegrationKeyId,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class IdentityCheck
             documentType: Decode::caseOrValue(IdentityDocumentType::class, Decode::asString(Decode::field($data, 'documentType'))),
             checkedBy: ($data['checkedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['checkedBy'] ?? null)),
             checkedAt: Decode::asMoment(Decode::field($data, 'checkedAt')),
+            checkedByIntegrationKeyId: ($data['checkedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['checkedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -59,6 +62,7 @@ final readonly class IdentityCheck
         $fields['documentType'] = ($this->documentType instanceof IdentityDocumentType ? $this->documentType->value : $this->documentType);
         $fields['checkedBy'] = $this->checkedBy === null ? null : $this->checkedBy->toArray();
         $fields['checkedAt'] = Decode::moment($this->checkedAt);
+        $fields['checkedByIntegrationKeyId'] = $this->checkedByIntegrationKeyId;
 
         return $fields;
     }

@@ -31,7 +31,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -97,7 +96,6 @@ Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, 
 ]);
 // A scan is set once and never replaced, so a second is refused rather than kept in its place.
 Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MembersAgreementRecordPaper),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

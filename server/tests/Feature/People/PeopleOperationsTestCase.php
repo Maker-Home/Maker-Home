@@ -37,6 +37,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -208,7 +209,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
      */
     protected function give(Person $person, Role $role): void
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $this->assertInstanceOf(RoleGrant::class, $grant);
     }
 

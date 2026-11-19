@@ -10,6 +10,7 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
@@ -87,7 +88,7 @@ final readonly class AccessCheckFixture
     public function suspended(?string $name = null): Person
     {
         $person = $this->inGoodStanding($name);
-        $this->accepted($this->suspensions->suspend($person, 'Sample suspension.', $this->people->person(50)));
+        $this->accepted($this->suspensions->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
 
         return $person;
     }

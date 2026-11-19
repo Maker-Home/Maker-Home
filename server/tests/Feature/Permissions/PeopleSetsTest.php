@@ -11,6 +11,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\PeopleSets\MembersInGoodStanding;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -132,7 +133,7 @@ final class PeopleSetsTest extends PermissionsTestCase
         $plan = $this->asSomeone(fn (): Plan => $this->memberships->plan());
         $role = $this->role();
         $retired = $this->role();
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, null)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, ActedBy::system())));
 
         $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::GoodStanding)));
         $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::GoodStandingOrGrace)));

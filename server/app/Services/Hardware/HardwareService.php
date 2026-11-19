@@ -15,8 +15,10 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\Places\PlaceAnswers;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -30,7 +32,6 @@ use App\Support\Hardware\SetUpStarted;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyText;
-use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -92,6 +93,7 @@ final readonly class HardwareService
      * @param  IntegrationKeyService  $keys  Makes and revokes the hardware's keys.
      * @param  KeyHealth  $health  When each key last called, and what it said of itself.
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
+     * @param  KeyColumns  $keyColumns  Writes who added a piece and who started its set-up.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -101,6 +103,7 @@ final readonly class HardwareService
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private SettingsReader $settings,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -110,17 +113,13 @@ final readonly class HardwareService
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareType  $type  Its type.
-     * @param  PublicId  $byId  Who adds it, a person on record.
+     * @param  ActedBy  $by  Who adds it: a person, or an integration key, who also starts its set-up.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
      * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
      *                              as much hardware as it may.
-     *
-     * @throws \LogicException When nobody on record has that id.
      */
-    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null): SetUpStarted|Refusal
     {
-        $by = $this->person($byId);
-
         return $this->database->transaction(function () use ($name, $type, $by, $location): SetUpStarted|Refusal {
             if ($location !== null && $this->isFull($location)) {
                 return self::locationFull();
@@ -131,8 +130,7 @@ final readonly class HardwareService
                 'added_for_area_id' => null,
                 'tool_id' => $location instanceof Tool ? $location->id : null,
                 'area_id' => $location instanceof Area ? $location->id : null,
-                'added_by_person_id' => $by->id,
-                'set_up_by_person_id' => null,
+                ...$this->keyColumns->columns($by, 'hardware', 'added'),
                 'set_up_fingerprint' => null,
                 'set_up_expires_at' => null,
                 'screen_layout' => null,
@@ -208,18 +206,14 @@ final readonly class HardwareService
      * set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  PublicId  $byId  Who starts it, a person on record, who becomes the maker of the key it
-     *                          brings.
+     * @param  ActedBy  $by  Who starts it: a person, who becomes the maker of the key it brings, or an
+     *                       integration key, whose maker becomes the maker of that key.
      * @return SetUpStarted|Refusal The code, or a refusal with code `notFound` for a piece that is
      *                              retired, or gone, by the time it is locked, or `alreadySetUp` for
      *                              one that holds a working key, online or offline.
-     *
-     * @throws \LogicException When nobody on record has that id.
      */
-    public function startSetUp(Hardware $hardware, PublicId $byId): SetUpStarted|Refusal
+    public function startSetUp(Hardware $hardware, ActedBy $by): SetUpStarted|Refusal
     {
-        $by = $this->person($byId);
-
         return $this->database->transaction(function () use ($hardware, $by): SetUpStarted|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null || $locked->retired_at !== null) {
@@ -239,7 +233,8 @@ final readonly class HardwareService
 
     /**
      * Hand in a set-up code: the hardware it waits for is given a new key, of its type's shape, made by
-     * whoever started the set-up, and any key it had is revoked. The code is used. The caller has its
+     * the person who started the set-up, or for a set-up an integration key started, by that key's maker,
+     * whose authority bounds the key; and any key it had is revoked. The code is used. The caller has its
      * actor set, and is the system: no person is calling.
      *
      * @param  string  $presented  The code, exactly as sent, a secret.
@@ -266,9 +261,9 @@ final readonly class HardwareService
                 || ! hash_equals($locked->set_up_fingerprint, $fingerprint) || $locked->setUpEndsAfter($now) === null) {
                 return StandardRefusals::notFound();
             }
-            $maker = $locked->set_up_by_person_id === null ? null : Person::query()->whereKey($locked->set_up_by_person_id)->first();
+            $maker = $this->setUpMaker($locked);
             if ($maker === null) {
-                throw new \LogicException('A set-up code is made by a person on record, who stays on record or is merged into one.');
+                throw new \LogicException('A set-up code is made by a person on record, or by a key whose maker is, who stays on record or is merged into one.');
             }
             $locked->set_up_fingerprint = null;
             $locked->set_up_expires_at = null;
@@ -604,15 +599,15 @@ final readonly class HardwareService
      * Give a piece a new set-up code and save it.
      *
      * @param  Hardware  $hardware  The piece, new or locked.
-     * @param  Person  $by  Who starts the set-up.
+     * @param  ActedBy  $by  Who starts the set-up: a person, or an integration key.
      */
-    private function withCode(Hardware $hardware, Person $by): SetUpStarted
+    private function withCode(Hardware $hardware, ActedBy $by): SetUpStarted
     {
         $code = SetUpCodeText::made($this->random);
         $endsAt = $this->now()->addMinutes(self::SET_UP_MINUTES);
         $hardware->set_up_fingerprint = $code->fingerprint();
         $hardware->set_up_expires_at = $endsAt;
-        $hardware->set_up_by_person_id = $by->id;
+        $hardware->fill($this->keyColumns->columns($by, 'hardware', 'set_up'));
         $hardware->save();
 
         return new SetUpStarted($hardware, $code, $endsAt->toDateTimeImmutable());
@@ -753,15 +748,20 @@ final readonly class HardwareService
     }
 
     /**
-     * The person on record an acting caller's id names.
+     * Who makes the key a piece's set-up code brings: the person who started the set-up, or the maker of the
+     * integration key that started it, read where they were merged into another record; null where neither
+     * is on record.
      *
-     * @param  PublicId  $id  The id.
-     *
-     * @throws \LogicException When nobody on record has it, which the API layer has made sure of.
+     * @param  Hardware  $hardware  The piece, locked.
      */
-    private function person(PublicId $id): Person
+    private function setUpMaker(Hardware $hardware): ?Person
     {
-        return Person::query()->where('public_id', $id->value)->first() ?? throw new \LogicException('The person acting is on record.');
+        if ($hardware->set_up_by_person_id !== null) {
+            return Person::query()->whereKey($hardware->set_up_by_person_id)->first();
+        }
+        $key = $hardware->set_up_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($hardware->set_up_by_integration_key_id)->first();
+
+        return $key === null ? null : ($this->keys->makersOf([$key])[$key->id] ?? null);
     }
 
     /**

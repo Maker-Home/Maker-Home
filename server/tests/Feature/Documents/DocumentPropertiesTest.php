@@ -9,6 +9,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
@@ -74,7 +75,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
     {
         $role = $this->role();
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));

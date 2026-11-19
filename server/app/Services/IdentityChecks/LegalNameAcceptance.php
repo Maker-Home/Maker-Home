@@ -10,6 +10,7 @@ use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
 use App\Services\People\LegalNameLocks;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -46,14 +47,14 @@ final readonly class LegalNameAcceptance
      *
      * @param  Person  $person  Whose document it was.
      * @param  IdentityDocumentType  $type  The type of document.
-     * @param  Person  $checkedBy  Who looked at it.
+     * @param  ActedBy  $checkedBy  Who looked at it: an admin, or the integration key that records it for one.
      * @param  ?string  $legalName  The legal name as the ID shows it; null to leave the one on record.
      * @return IdentityCheck|Refusal A refusal with code `legalNameLocked` for a name other than the one an
      *                               earlier check accepted.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function record(Person $person, IdentityDocumentType $type, Person $checkedBy, ?string $legalName): IdentityCheck|Refusal
+    public function record(Person $person, IdentityDocumentType $type, ActedBy $checkedBy, ?string $legalName): IdentityCheck|Refusal
     {
         return $this->database->transaction(function () use ($person, $type, $checkedBy, $legalName): IdentityCheck|Refusal {
             $this->standing->hold($person);

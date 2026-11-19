@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
@@ -28,8 +29,8 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
             $this->assertTrue($households->changePayer($family['household'], $family['adult']));
         }
         $this->assertTrue($households->remove($left['household'], $left['payer']));
-        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($left['payer'], 'For the test.', $admin));
-        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($paying['adult'], 'For the test.', $admin));
+        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($left['payer'], 'For the test.', ActedBy::person($admin)));
+        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($paying['adult'], 'For the test.', ActedBy::person($admin)));
 
         $this->assertSame('good', $this->standingOf($left['membership'], $as), 'The first holder who left and is suspended does not suspend the household.');
         $this->assertSame('suspended', $this->standingOf($paying['membership'], $as), 'The payer it is answered as is suspended.');

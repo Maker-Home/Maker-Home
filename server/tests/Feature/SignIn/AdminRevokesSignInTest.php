@@ -19,6 +19,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\PersonalTokenService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\PersonFixture;
@@ -310,7 +311,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
             $levels[$area->value] = Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 
     /**

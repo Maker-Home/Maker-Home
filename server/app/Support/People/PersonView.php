@@ -32,7 +32,7 @@ final readonly class PersonView
      * @param  bool  $secondFactorSetUp  Whether they have a second factor set up.
      * @param  ?PublicId  $householdId  The household they are in.
      * @param  ?Suspension  $suspension  The suspension that holds now.
-     * @param  ?Person  $suspendedBy  Who made that suspension; null where there is none.
+     * @param  ?Person  $suspendedBy  Who made that suspension; null where there is none, or an integration key made it.
      * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
      * @param  ?bool  $under18  Whether they are under 18 now, as the one rule of it answers; null where nothing on record says how old they are.
      * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
@@ -71,5 +71,6 @@ final readonly class PersonView
         public ?\DateTimeImmutable $registrationBlockedUntil = null,
         public bool $legalNameLocked = false,
         public ?OrientationPhotoView $orientationPhoto = null,
+        public ?PublicId $suspendedByIntegrationKeyId = null,
     ) {}
 }

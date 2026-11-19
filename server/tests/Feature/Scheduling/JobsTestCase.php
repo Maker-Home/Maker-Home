@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scheduling;
 
+use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
@@ -13,16 +14,19 @@ use App\Http\Requests\Jobs\ListJobQueueItemsRequest;
 use App\Http\Requests\Jobs\ListScheduledJobRunsRequest;
 use App\Http\Requests\Jobs\ScheduleJobRequest;
 use App\Http\Requests\PagedListRequest;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Scheduling\SchedulableJobs;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Scheduling\RecordingSchedulableJob;
 
 /**
@@ -79,14 +83,14 @@ abstract class JobsTestCase extends ApiTestCase
     }
 
     /**
-     * A person signed in with a token of the given scope; the token is the person's id.
+     * A person on file signed in with a token of the given scope; the token is the person's id.
      *
      * @param  TokenScope  $scope  The token's scope.
      * @return array{0: PublicId, 1: array<string, string>} The person, and the header that names them.
      */
     protected function person(TokenScope $scope = TokenScope::Everything): array
     {
-        $personId = $this->ids->next();
+        $personId = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person())->publicId();
         $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
 

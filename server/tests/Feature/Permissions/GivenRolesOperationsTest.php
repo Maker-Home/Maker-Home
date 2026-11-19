@@ -41,10 +41,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             ->assertJsonPath('person', ['id' => $person->public_id, 'name' => $person->display_name])
             ->assertJsonPath('role', ['id' => $role->public_id, 'name' => $role->name])
             ->assertJsonPath('givenByPersonId', $admin->public_id)
+            ->assertJsonPath('givenByIntegrationKeyId', null)
             ->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('lastUsedAt', null)
             ->assertJsonPath('limit', null);
-        $this->assertSame(['id', 'person', 'role', 'givenByPersonId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'person', 'role', 'givenByPersonId', 'givenByIntegrationKeyId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);

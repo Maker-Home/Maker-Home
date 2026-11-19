@@ -21,6 +21,7 @@ use App\Enums\CredentialType;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migration;
@@ -58,7 +59,7 @@ return new class extends Migration
                     if ($holdings->apartOf([$role]) !== []) {
                         continue;
                     }
-                    $retired = $roles->retire($role, null);
+                    $retired = $roles->retire($role, ActedBy::system());
                     if ($retired instanceof Refusal) {
                         $log->warning('A starting role with no limit is still held, so it was not retired', ['roleId' => $role->public_id, 'name' => $name, 'code' => $retired->codeText()]);
                     }
@@ -67,7 +68,7 @@ return new class extends Migration
             foreach ($this->asMade($holdings, self::SYSTEM_ADMIN, null) as $role) {
                 $carried = $holdings->apartOf([$role])[$role->id] ?? [];
                 if (in_array(Permission::SystemGlobalAdmin, $carried, true) && ! in_array(Permission::SystemCallerAddressState, $carried, true)) {
-                    $changed = $roles->change($role, null, null, [...$carried, Permission::SystemCallerAddressState], null);
+                    $changed = $roles->change($role, null, null, [...$carried, Permission::SystemCallerAddressState], ActedBy::system());
                     if ($changed instanceof Refusal) {
                         throw new LogicException("The system admin role was not changed: {$changed->devMessage}");
                     }

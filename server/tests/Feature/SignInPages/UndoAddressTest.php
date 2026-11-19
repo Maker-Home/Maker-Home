@@ -22,6 +22,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -235,7 +236,7 @@ final class UndoAddressTest extends SignInPagesTestCase
 
         $given = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $given): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $given, false);
+            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $given, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $given, $check);
         });
@@ -277,7 +278,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $old = $this->addressOf($person);
         $new = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $new): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $new, false);
+            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $new, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $new, $check);
         });

@@ -14,6 +14,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -63,7 +64,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $this->callOperation('POST', '/api/v1/plans', $this->planBody('Student '.$word), $this->signedIn([Permission::MoneyPlanManage])[1])->assertStatus(201);
         $role = $this->role('Steward '.$word);
         $retired = $this->role('Retired steward '.$word);
-        $this->assertTrue($this->app->make(RoleService::class)->retire($retired, null));
+        $this->assertTrue($this->app->make(RoleService::class)->retire($retired, ActedBy::system()));
         $client = $this->app->make(ClientService::class)->register('Signage '.$word, ['https://signage.example.org/back'])->client;
         $removed = $this->app->make(ClientService::class)->register('Removed signage '.$word, ['https://removed.example.org/back'])->client;
         $this->app->make(ClientService::class)->remove($removed);

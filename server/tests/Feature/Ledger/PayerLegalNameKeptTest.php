@@ -21,6 +21,7 @@ use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\LegalNameAcceptance;
 use App\Services\Ledger\Ledger;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\NewInvoice;
@@ -58,7 +59,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice, 400);
         [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MembersPersonView]);
 
-        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(LegalNameAcceptance::class)->record($payer->refresh(), IdentityDocumentType::Passport, $this->people->person(), 'Checked Legal Name'));
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(LegalNameAcceptance::class)->record($payer->refresh(), IdentityDocumentType::Passport, ActedBy::person($this->people->person()), 'Checked Legal Name'));
         $this->assertSame('Checked Legal Name', $payer->refresh()->legal_name, 'The ID check locked a new name.');
         $later = $this->ledgerRows->invoice($payer, [300]);
         $laterPayment = $this->ledgerRows->pay($invoice, 500);

@@ -16,6 +16,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\AccessCheckFixture;
@@ -122,7 +123,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
             $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('People viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         $this->callOperation('GET', '/api/v1/people?holdsCertificationsToEnter=false&limit=1', headers: $signedIn['headers'])->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')

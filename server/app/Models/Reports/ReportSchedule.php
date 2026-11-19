@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Permissions\Role;
@@ -34,7 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, string> $parameters The report's own parameters it is run with.
  * @property ?string $group_by The column its rows are grouped by; null for none.
  * @property ?string $sort The order of its report's list; null for the list's own.
- * @property int $made_by_person_id Who made it.
+ * @property ?int $made_by_person_id The person who made it; null where an integration key did.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null where a person did.
  * @property ReportScheduleFrequency $frequency
  * @property ?int $role_id The role whose holders it goes to; null for a shared place.
  * @property ?string $place_plugin The public id of the message transport that reaches the place.
@@ -43,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('report_schedules')]
-#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'sort', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
+#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'sort', 'made_by_person_id', 'made_by_integration_key_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
 final class ReportSchedule extends Model implements AuditedRecord
 {
     use Audited;
@@ -66,6 +68,7 @@ final class ReportSchedule extends Model implements AuditedRecord
             'group_by' => AuditClass::Ordinary,
             'sort' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
             'frequency' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
             'place_plugin' => AuditClass::Ordinary,
@@ -85,6 +88,7 @@ final class ReportSchedule extends Model implements AuditedRecord
     {
         return [
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'role_id' => AuditReference::toRecord(Role::class),
         ];
     }
@@ -100,6 +104,7 @@ final class ReportSchedule extends Model implements AuditedRecord
         return [
             'parameters' => 'array',
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'role_id' => 'integer',
             'frequency' => ReportScheduleFrequency::class,
             'created_at' => 'immutable_datetime',

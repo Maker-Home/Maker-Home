@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\Roles;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ShownWith;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\PublicId;
@@ -17,7 +19,9 @@ use App\Support\PublicId;
  * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
  * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
- * who may see that person's name, and is null for any other (R129). A holding limited to a type of record
+ * who may see that person's name, and is null for any other (R129). Where an integration key gave it, the
+ * key is named to a caller who may see integration keys, so a key's holding never reads as the command
+ * line's. A holding limited to a type of record
  * the catalogue no longer holds gives nothing, and answers no limit.
  */
 final readonly class GivenRole implements PersonRecordAnswer
@@ -26,8 +30,10 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  PublicId  $id  The holding's id.
      * @param  PersonSummary  $person  Who holds it.
      * @param  RoleSummary  $role  The role.
-     * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), and
-     *                                      where the caller may not see the name of the person who gave it.
+     * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where
+     *                                      an integration key gave it, and where the caller may not see the
+     *                                      name of the person who gave it.
+     * @param  ?PublicId  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null where a person or the command line did. Given only to a caller who may see integration keys.
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
@@ -38,6 +44,7 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public RoleSummary $role,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?PublicId $givenByPersonId,
+        #[Visibility(VisibilityClass::Roles)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $givenByIntegrationKeyId,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
@@ -61,6 +68,7 @@ final readonly class GivenRole implements PersonRecordAnswer
             PersonSummary::of($view->person),
             RoleSummary::of($view->role),
             $givenBy !== null && $nameable($givenBy) ? $givenBy->publicId() : null,
+            $view->givenByIntegrationKeyId,
             $view->grant->created_at,
             $view->grant->ends_at,
             $view->lastUsedAt,

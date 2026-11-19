@@ -11,6 +11,8 @@ use App\Models\People\ProfileFieldValue;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Directory\DirectoryReferenceHolder;
 use App\Services\Files\StoredFiles;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotoFileReader;
 use App\Services\People\PersonPhotos;
@@ -61,6 +63,8 @@ final class DirectoryServiceProvider extends ServiceProvider
             $app->make(ConnectionInterface::class),
             $app->make(TakenColumns::class),
             $app->make(ClockInterface::class),
+            $app->make(KeyColumns::class),
+            $app->make(IntegrationKeyService::class),
         ));
         $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
             static fn (): PersonPhotos => $app->make(PersonPhotos::class),

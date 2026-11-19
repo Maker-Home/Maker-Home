@@ -12,6 +12,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Database\Fixtures\ItemFixture;
@@ -31,7 +32,7 @@ final class ExpiredItemNoticeTest extends NotificationsTestCase
     {
         $this->transport();
         $admin = $this->knownPerson();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, $this->membershipRole(), null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, $this->membershipRole(), null, ActedBy::system()));
         $items = $this->app->make(ItemFixture::class);
         $item = $items->item();
         $unit = $items->unit($item, 'T-'.bin2hex(random_bytes(2)));
@@ -52,7 +53,7 @@ final class ExpiredItemNoticeTest extends NotificationsTestCase
 
     public function test_the_membership_role_is_never_retired_since_notices_go_to_it(): void
     {
-        $refused = DB::transaction(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($this->membershipRole(), null));
+        $refused = DB::transaction(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($this->membershipRole(), ActedBy::system()));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NoticesGoToRole, $refused->code);

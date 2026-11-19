@@ -16,12 +16,14 @@ final readonly class Suspension
      *
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $suspendedAt  When it took effect.
-     * @param  PersonSummary|null  $suspendedBy  Who suspended the person; null where the caller may not see their name, or there is none.
+     * @param  PersonSummary|null  $suspendedBy  Who suspended the person; null where the caller may not see their name, where an integration key did, or there is none.
+     * @param  string|null  $suspendedByIntegrationKeyId  The integration key that suspended the person, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $suspendedAt,
         public ?PersonSummary $suspendedBy,
+        public ?string $suspendedByIntegrationKeyId,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class Suspension
             reason: Decode::asString(Decode::field($data, 'reason')),
             suspendedAt: Decode::asMoment(Decode::field($data, 'suspendedAt')),
             suspendedBy: (Decode::field($data, 'suspendedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'suspendedBy'))),
+            suspendedByIntegrationKeyId: ($data['suspendedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['suspendedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -51,6 +54,7 @@ final readonly class Suspension
         $fields['reason'] = $this->reason;
         $fields['suspendedAt'] = Decode::moment($this->suspendedAt);
         $fields['suspendedBy'] = $this->suspendedBy === null ? null : $this->suspendedBy->toArray();
+        $fields['suspendedByIntegrationKeyId'] = $this->suspendedByIntegrationKeyId;
 
         return $fields;
     }

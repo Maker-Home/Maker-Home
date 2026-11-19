@@ -199,7 +199,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, 'Sponsored.', null, ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', ActedBy::person($admin))));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
         [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
 
         $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 2);

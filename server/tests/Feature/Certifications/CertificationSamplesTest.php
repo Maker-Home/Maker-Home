@@ -166,7 +166,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
         $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
         // The sample orientation requires an ID check, so it is recorded first (CERT-15).
-        $actors->actingAs($system, fn (): mixed => $this->app->make(IdentityChecks::class)->record($member, IdentityDocumentType::DrivingLicense, $this->app->make(SampleAdminFixture::class)->sampleAdmin()));
+        $actors->actingAs($system, fn (): mixed => $this->app->make(IdentityChecks::class)->record($member, IdentityDocumentType::DrivingLicense, ActedBy::person($this->app->make(SampleAdminFixture::class)->sampleAdmin())));
         $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, ActedBy::system(), 'Walked through the building.'));
         $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
     }

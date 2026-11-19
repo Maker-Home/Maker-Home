@@ -19,6 +19,7 @@ use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -119,10 +120,10 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $person = $this->person();
         $role = $this->role(['members' => 'view']);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertTrue($this->app->make(RoleService::class)->retire($role, $actor));
+            $this->assertTrue($this->app->make(RoleService::class)->retire($role, ActedBy::person($actor)));
         });
 
-        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, $actor));
+        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::person($actor)));
         $this->assertInstanceOf(Refusal::class, $given);
         $this->assertSame('unknownReference', $given->code->value);
         $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($person), Permission::MembersPersonList));

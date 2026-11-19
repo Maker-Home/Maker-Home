@@ -11,6 +11,7 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\SecondPress;
@@ -297,9 +298,9 @@ final class SignInStepTest extends SecondFactorPagesTestCase
             $this->signInWithPassword($this->addressOf($made['person']));
             $other = $this->people->withSignIn();
             match ($meanwhile) {
-                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($made['person'], 'Sample suspension.', $this->people->person(50))),
+                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($made['person'], 'Sample suspension.', ActedBy::person($this->people->person(50)))),
                 'merged' => DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($other, $made['person'], $other)),
-                'reset' => $this->assertTrue($this->factors->reset($made['person'], $other)),
+                'reset' => $this->assertTrue($this->factors->reset($made['person'], ActedBy::person($other))),
             };
 
             $answered = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);

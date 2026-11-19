@@ -16,6 +16,7 @@ use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
@@ -99,7 +100,7 @@ final class StandingTest extends MembershipsTestCase
         $person = $this->people->person();
         $membership = $this->paid($person, -10, 30, 14);
         $suspensions = $this->app->make(Suspensions::class);
-        $suspended = $suspensions->suspend($person, 'For the test.', $this->people->person());
+        $suspended = $suspensions->suspend($person, 'For the test.', ActedBy::person($this->people->person()));
         $this->assertNotInstanceOf(Refusal::class, $suspended);
         $during = $this->days->now();
 
@@ -108,7 +109,7 @@ final class StandingTest extends MembershipsTestCase
         $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(-1)), 'Before the suspension it was good.');
 
         $this->travel(1)->hours();
-        $suspensions->reinstate($person, $this->people->person());
+        $suspensions->reinstate($person, ActedBy::person($this->people->person()));
 
         $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
         $this->assertSame(Standing::Suspended, $this->standings->membershipAt($membership, $during), 'The past keeps its suspension.');

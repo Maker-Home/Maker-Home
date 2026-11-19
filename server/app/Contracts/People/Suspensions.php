@@ -6,6 +6,7 @@ namespace App\Contracts\People;
 
 use App\Models\People\Person;
 use App\Models\People\Suspension;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -25,25 +26,25 @@ interface Suspensions
      *
      * @param  Person  $person  The person.
      * @param  string  $reason  Why, as the admin wrote it.
-     * @param  Person  $by  Who suspends them.
+     * @param  ActedBy  $by  Who suspends them: a person, or an integration key.
      * @param  ?\DateTimeImmutable  $until  When it ends by itself, after now; null to hold until lifted.
      * @return Suspension|Refusal The suspension made, or a refusal: `alreadySuspended` when one holds
      *                            now, or `malformed` naming `until` when it is not after now.
      *
-     * @throws RecordGone When either person was merged into another.
+     * @throws RecordGone When the person, or the person who suspends them, was merged into another.
      */
-    public function suspend(Person $person, string $reason, Person $by, ?\DateTimeImmutable $until = null): Suspension|Refusal;
+    public function suspend(Person $person, string $reason, ActedBy $by, ?\DateTimeImmutable $until = null): Suspension|Refusal;
 
     /**
      * Lift every suspension of the person that holds now.
      *
      * @param  Person  $person  The person.
-     * @param  Person  $by  Who lifts it.
+     * @param  ActedBy  $by  Who lifts it: a person, or an integration key.
      * @return bool Whether one held.
      *
-     * @throws RecordGone When either person was merged into another.
+     * @throws RecordGone When the person, or the person who lifts it, was merged into another.
      */
-    public function reinstate(Person $person, Person $by): bool;
+    public function reinstate(Person $person, ActedBy $by): bool;
 
     /**
      * The suspension of the person that holds now, the latest made if several do; null when none does.

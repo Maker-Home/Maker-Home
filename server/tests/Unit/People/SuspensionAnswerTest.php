@@ -60,6 +60,6 @@ final class SuspensionAnswerTest extends TestCase
      */
     private function suspension(): Suspension
     {
-        return new Suspension('Left the door propped open.', new \DateTimeImmutable, new PersonSummary($this->suspender, 'Sample Admin'));
+        return new Suspension('Left the door propped open.', new \DateTimeImmutable, new PersonSummary($this->suspender, 'Sample Admin'), null);
     }
 }

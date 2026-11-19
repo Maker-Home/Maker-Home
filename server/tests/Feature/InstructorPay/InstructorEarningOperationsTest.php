@@ -20,6 +20,7 @@ use App\Services\InstructorPay\InstructorEarningAnswers;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPayQueue;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\People\PersonMerge;
 use App\Support\Permissions\StartingRoles;
@@ -340,7 +341,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
 

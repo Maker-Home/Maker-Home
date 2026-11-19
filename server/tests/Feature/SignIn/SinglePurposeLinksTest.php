@@ -21,6 +21,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignIn\SinglePurposeLinkService;
+use App\Support\ActedBy;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\PublicIdGenerator;
@@ -353,7 +354,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
     {
         $person = $this->people->person();
         $secret = $this->issue(SinglePurposeLinkType::PayOverdue, $person);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
 
         $this->exchange($secret)->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }

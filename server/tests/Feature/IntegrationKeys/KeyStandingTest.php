@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -51,7 +52,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->read($maker['headers'], $made['id'])->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', true);
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
         $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view'])
             ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', true);
@@ -63,7 +64,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.job.view']);
         $other = $this->admin();
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', $other['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
 
         $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', [])->assertJsonPath('outlivesMaker', true);
     }
@@ -74,7 +75,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
         $other = $this->admin();
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
 
         $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.callerAddress.state'])
             ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', false)->assertJsonPath('type', 'frontend');
@@ -88,7 +89,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $plain = $this->makeKey($maker['headers'], ['system.job.view']);
         $leaving = $this->admin();
         $orphan = $this->makeKey($leaving['headers'], ['system.job.view']);
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($leaving['grant'], null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($leaving['grant'], ActedBy::system()));
 
         $reads = $this->ids($maker['headers'], ['readsPersonalData' => 'true']);
         $readsNot = $this->ids($maker['headers'], ['readsPersonalData' => 'false']);
@@ -131,7 +132,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

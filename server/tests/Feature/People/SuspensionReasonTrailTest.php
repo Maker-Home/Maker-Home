@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Suspension;
+use App\Support\ActedBy;
 use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\TableText;
 
@@ -25,7 +26,7 @@ final class SuspensionReasonTrailTest extends PeopleTestCase
         $admin = $this->fixture->person();
         $reason = 'Left the laser cutter running '.bin2hex(random_bytes(6));
 
-        $suspension = $this->app->make(Suspensions::class)->suspend($person, $reason, $admin);
+        $suspension = $this->app->make(Suspensions::class)->suspend($person, $reason, ActedBy::person($admin));
 
         $this->assertInstanceOf(Suspension::class, $suspension);
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $reason));

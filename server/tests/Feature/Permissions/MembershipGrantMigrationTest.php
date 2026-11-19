@@ -14,6 +14,7 @@ use App\Models\Queues\QueueRole;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -158,6 +159,6 @@ final class MembershipGrantMigrationTest extends PermissionsTestCase
      */
     private function change(Role $role, ?string $name, AreaLevels $levels): void
     {
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, $levels, null, null)));
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, $levels, null, ActedBy::system())));
     }
 }

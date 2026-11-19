@@ -10,6 +10,8 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -22,11 +24,13 @@ use Psr\Clock\ClockInterface;
  * Suspensions (docs/design.md MEM-10): the one place a person is suspended or reinstated, and the one
  * answer to whether they are suspended now, derived from the rows and the clock.
  *
- * Every change first reads the person's row, and the row of whoever acts, under a lock: two
+ * Every change first reads the person's row, and the row of the person who acts, under a lock: two
  * suspensions at once take turns, and a person merged into another is not written about
  * ({@see RecordGone}). A person who is suspended is not suspended again, whatever the new reason or
  * end, so no reason is dropped unseen: the suspension that holds stays as it is (R77). A merge can still
- * bring a second one, so reinstating lifts every one that holds.
+ * bring a second one, so reinstating lifts every one that holds. Who suspends and who lifts is a person or
+ * an integration key that calls alone, kept in a pair of columns of which one is set; a suspension that
+ * runs out by itself names nobody who lifted it.
  */
 final readonly class SuspensionService implements Suspensions
 {
@@ -35,12 +39,14 @@ final readonly class SuspensionService implements Suspensions
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  ClockInterface  $clock  The time now.
      * @param  StandingPeople  $standing  Checks the people named still stand, under a lock.
+     * @param  KeyColumns  $keyColumns  Writes who suspends and who lifts.
      */
     public function __construct(
         private ConnectionInterface $database,
         private HookAnnouncer $hooks,
         private ClockInterface $clock,
         private StandingPeople $standing,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -48,13 +54,13 @@ final readonly class SuspensionService implements Suspensions
      *
      * @param  Person  $person  The person.
      * @param  string  $reason  Why.
-     * @param  Person  $by  Who suspends them.
+     * @param  ActedBy  $by  Who suspends them: a person, or an integration key.
      * @param  ?\DateTimeImmutable  $until  When it ends by itself; null to hold until lifted.
      *
      * @throws RecordGone When either person was merged into another.
      */
     #[\Override]
-    public function suspend(Person $person, string $reason, Person $by, ?\DateTimeImmutable $until = null): Suspension|Refusal
+    public function suspend(Person $person, string $reason, ActedBy $by, ?\DateTimeImmutable $until = null): Suspension|Refusal
     {
         $now = $this->now();
         $ends = $until === null ? null : CarbonImmutable::instance($until)->utc();
@@ -63,7 +69,7 @@ final readonly class SuspensionService implements Suspensions
         }
 
         return $this->database->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension|Refusal {
-            $this->standing->hold($person, $by);
+            $this->standing->hold($person, ...self::people($by));
             if ($this->isSuspended($person)) {
                 return new Refusal(RefusalCode::AlreadySuspended, 'This person is suspended already. Lift that suspension first to give a new reason or end.', 'A suspension of the person holds now, and a person is not suspended again (MEM-10, R77).');
             }
@@ -72,8 +78,8 @@ final readonly class SuspensionService implements Suspensions
                 'reason' => $reason,
                 'starts_at' => $now,
                 'ends_at' => $ends,
-                'suspended_by_person_id' => $by->id,
-                'lifted_by_person_id' => null,
+                ...$this->keyColumns->columns($by, 'suspensions', 'suspended'),
+                ...$this->keyColumns->columns(ActedBy::system(), 'suspensions', 'lifted'),
             ]);
             $suspension->save();
             $this->hooks->announce(HookName::MembershipSuspended, ['personId' => $person->publicId()->value, 'suspensionId' => $suspension->publicId()->value]);
@@ -86,22 +92,22 @@ final readonly class SuspensionService implements Suspensions
      * Lift every suspension that holds now.
      *
      * @param  Person  $person  The person.
-     * @param  Person  $by  Who lifts it.
+     * @param  ActedBy  $by  Who lifts it: a person, or an integration key.
      *
      * @throws RecordGone When either person was merged into another.
      */
     #[\Override]
-    public function reinstate(Person $person, Person $by): bool
+    public function reinstate(Person $person, ActedBy $by): bool
     {
         return $this->database->transaction(function () use ($person, $by): bool {
-            $this->standing->hold($person, $by);
+            $this->standing->hold($person, ...self::people($by));
             $holding = $this->holding($person)->orderBy('id')->lockForUpdate()->get();
             if ($holding->isEmpty()) {
                 return false;
             }
             $now = $this->now();
             foreach ($holding as $suspension) {
-                $suspension->fill(['ends_at' => $now, 'lifted_by_person_id' => $by->id]);
+                $suspension->fill(['ends_at' => $now, ...$this->keyColumns->columns($by, 'suspensions', 'lifted')]);
                 $suspension->save();
             }
             $this->hooks->announce(HookName::MembershipReinstated, ['personId' => $person->publicId()->value]);
@@ -215,6 +221,17 @@ final readonly class SuspensionService implements Suspensions
             ->where(static function (Builder $query) use ($moment): void {
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $moment);
             });
+    }
+
+    /**
+     * The people who act, to be held beside the person acted on: the person, or none for a key.
+     *
+     * @param  ActedBy  $by  Who acts.
+     * @return list<Person>
+     */
+    private static function people(ActedBy $by): array
+    {
+        return $by->person === null ? [] : [$by->person];
     }
 
     /**

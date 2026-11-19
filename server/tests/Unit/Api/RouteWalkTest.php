@@ -330,15 +330,15 @@ final class RouteWalkTest extends TestCase
         $rows = array_values(array_filter(KeyCensus::ROWS, static fn (array $row): bool => $row[0] !== 'approveInstructorEarning'));
         $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
         $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
-        $rows[] = ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'fact'];
+        $rows[] = ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'fact'];
         $rows[] = ['scheduleClass', 'app/Http/Controllers/Api/Events/NoSuchFile.php', 'fact'];
 
         $findings = $walk->keyCensusFindings($routes, $rows);
 
         $this->assertContains('approveInstructorEarning: declares NoKeyYet and is not in the census, which only shrinks', $findings);
         $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
-        $this->assertContains('giveRole: its census row is a fact, and a role gives system.globalAdmin, so a key may hold it', $findings);
-        $this->assertContains('giveRole: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
+        $this->assertContains('approveInstructorEarning: its census row is a fact, and a role gives money.instructorPay.manage, so a key may hold it', $findings);
+        $this->assertContains('approveInstructorEarning: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
         $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
         $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);

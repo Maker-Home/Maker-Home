@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -95,6 +96,6 @@ final class MembershipBadgeRevokeMigrationTest extends PermissionsTestCase
      */
     private function changeApart(Role $role, array $apart, ?string $name): void
     {
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, null, $apart, null)));
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, null, $apart, ActedBy::system())));
     }
 }

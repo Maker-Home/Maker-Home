@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ final class RegistrationBlockRoleMigrationTest extends NoShowsTestCase
         $this->assertInstanceOf(Role::class, $role);
         [$name, $apart] = [$role->name, $holdings->apartOf([$role])[$role->id] ?? []];
         try {
-            $this->assertNotInstanceOf(Refusal::class, $roles->change($role, 'Renamed board', null, [Permission::MembersPersonSuspend], null));
+            $this->assertNotInstanceOf(Refusal::class, $roles->change($role, 'Renamed board', null, [Permission::MembersPersonSuspend], ActedBy::system()));
             $last = (int) DB::table('audit_entries')->max('id');
 
             (require database_path(self::MIGRATION))->up();
@@ -49,7 +50,7 @@ final class RegistrationBlockRoleMigrationTest extends NoShowsTestCase
             (require database_path(self::MIGRATION))->up();
             $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Run again, it changes nothing.');
         } finally {
-            $roles->change($role, $name, null, $apart, null);
+            $roles->change($role, $name, null, $apart, ActedBy::system());
         }
     }
 }

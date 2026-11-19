@@ -21,6 +21,7 @@ use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountService;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\ChatAccountTie;
@@ -348,7 +349,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->assertCount(1, $this->tiesOf($person));
         $addresses = $this->app->make(SignInAddresses::class);
         $right = 'right-'.bin2hex(random_bytes(4)).'@example.org';
-        $check = $addresses->recordIdSeen($person, 'Passport', $this->people->person(), $right, false);
+        $check = $addresses->recordIdSeen($person, 'Passport', ActedBy::person($this->people->person()), $right, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $this->assertSame(SignInAddressOutcome::Changed, $addresses->changeForAnother($person, $right, $check));
         $change = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Http\Resources\Messages\SharedPlace;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
+use App\Support\Contract\ShownWith;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -30,13 +32,16 @@ final readonly class ReportSchedule
      * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a place.
      * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
-     * @param  ?PublicId  $madeBy  The person who made it; null where they are no longer on file.
+     * @param  ?PublicId  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is
      *                               suspended, or no longer holds what sending it needs: the permission to
      *                               manage schedules, the report's own and, for a report that holds
      *                               personal data sent to a role, the permission to export it. Such a
      *                               schedule sends nothing until it is removed or its maker holds them again.
+     *                               A schedule an integration key made has outlived it once the key is
+     *                               revoked, past its end, or no longer holds those.
+     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public PublicId $id,
@@ -49,13 +54,14 @@ final readonly class ReportSchedule
         public ?PublicId $madeBy,
         public \DateTimeInterface $createdAt,
         public bool $outlivedMaker,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId = null,
     ) {}
 
     /**
      * The answer for a schedule.
      *
      * @param  ReportScheduleRecord  $schedule  The schedule.
-     * @param  array{role: ?Role, maker: ?Person, outlivedMaker: bool}  $names  What it names.
+     * @param  array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}  $names  What it names.
      */
     public static function of(ReportScheduleRecord $schedule, array $names): self
     {
@@ -80,6 +86,7 @@ final readonly class ReportSchedule
             $names['maker']?->publicId(),
             $schedule->created_at,
             $names['outlivedMaker'],
+            $names['makerKey'],
         );
     }
 }

@@ -12,6 +12,7 @@ use App\Models\People\PersonOrientationPhoto;
 use App\Services\Audit\MigrationWindow;
 use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\TakenColumns;
+use App\Support\ActedBy;
 use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -152,7 +153,7 @@ final class OrientationPhotoTakenByTest extends DirectoryTestCase
         $file = new \SplTempFileObject;
         $file->fwrite(self::png(5, 4));
         $file->rewind();
-        $this->assertInstanceOf(StoredFile::class, DB::transaction(fn (): StoredFile|FileRefused|Refusal => $this->app->make(PersonOrientationPhotos::class)->put($person, $file, $takenBy)));
+        $this->assertInstanceOf(StoredFile::class, DB::transaction(fn (): StoredFile|FileRefused|Refusal => $this->app->make(PersonOrientationPhotos::class)->put($person, $file, $takenBy === null ? null : ActedBy::person($takenBy))));
     }
 
     /**

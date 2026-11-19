@@ -14,6 +14,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\IntegrationKeyFields;
 use App\Support\IntegrationKeys\KeyText;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +142,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
         $signedIn = $this->callers->admin();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         $this->makeKey($signedIn['headers'], ['system.callerAddress.state']);
     }

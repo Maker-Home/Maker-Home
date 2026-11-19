@@ -26,6 +26,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginAdministration;
+use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
@@ -186,7 +187,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->importFrom($source);
         $wren = $this->linked($source->recordId, ImportLinkType::Person, 'w1', Person::class);
         $checker = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Checker'));
-        $this->app->make(IdentityChecks::class)->record($wren, IdentityDocumentType::Passport, $checker);
+        $this->app->make(IdentityChecks::class)->record($wren, IdentityDocumentType::Passport, ActedBy::person($checker));
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('w1', 'Wren Otherwise', [ImportFields::EMAIL => $email]));

@@ -24,6 +24,7 @@ use App\Models\People\SignInAddressCheck;
 use App\Models\People\Suspension;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\AuditReader;
+use App\Support\ActedBy;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
@@ -82,11 +83,11 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertTrue($this->app->make(Households::class)->add($household, $minor));
         $this->assertTrue($this->app->make(Guardianships::class)->add($merged, $minor));
         $lifted = $this->fixture->suspended();
-        $suspensions->reinstate($lifted, $merged);
-        $suspensions->suspend($this->fixture->person(), 'Suspended by the merged person.', $merged);
-        $suspensions->suspend($merged, 'The merged person is suspended.', $oldGuardian);
-        $signIns->recordIdSeen($this->fixture->person(), 'Passport', $merged, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
-        $signIns->recordIdSeen($merged, 'Passport', $oldGuardian, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $suspensions->reinstate($lifted, ActedBy::person($merged));
+        $suspensions->suspend($this->fixture->person(), 'Suspended by the merged person.', ActedBy::person($merged));
+        $suspensions->suspend($merged, 'The merged person is suspended.', ActedBy::person($oldGuardian));
+        $signIns->recordIdSeen($this->fixture->person(), 'Passport', ActedBy::person($merged), 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $signIns->recordIdSeen($merged, 'Passport', ActedBy::person($oldGuardian), 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
         $earlier = $this->fixture->person(42);
         $this->assertInstanceOf(Person::class, $this->merger->merge($merged, $earlier, $merged));
         $before = $this->referencesTo($merged);
@@ -122,7 +123,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $kept = $this->fixture->person(12);
         $sessions = $this->app->make(SignInSessions::class);
         $session = $sessions->start($kept, SignInFactor::Password, 'Sample browser', '192.0.2.10');
-        $suspension = $this->app->make(Suspensions::class)->suspend($merged, 'Left the door propped open.', $this->fixture->person());
+        $suspension = $this->app->make(Suspensions::class)->suspend($merged, 'Left the door propped open.', ActedBy::person($this->fixture->person()));
         $this->assertInstanceOf(Suspension::class, $suspension);
         $this->hooks->announced = [];
 
@@ -138,7 +139,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
 
         ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split($announced[0]);
         $this->app->make(EndSessionsOnSuspension::class)->handle(new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::MembershipSuspended, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], $facts, null, null, null));
-        $this->assertTrue($suspensions->reinstate($kept, $this->fixture->person()));
+        $this->assertTrue($suspensions->reinstate($kept, ActedBy::person($this->fixture->person())));
         $this->assertFalse($sessions->isLive($this->stored(SignInSession::class)->whereKey($session->id)->firstOrFail()), 'A session made before the suspension arrived stays ended after it is lifted.');
     }
 
@@ -276,7 +277,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $merged = $this->fixture->person();
         $this->assertTrue($this->app->make(Households::class)->add($household, $merged));
         $signIns = $this->app->make(SignInAddresses::class);
-        $check = $signIns->recordIdSeen($merged, 'Passport', $adult, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $check = $signIns->recordIdSeen($merged, 'Passport', ActedBy::person($adult), 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $staleMinor = $this->fresh($minor);
         $stale = $this->fresh($merged);
@@ -295,11 +296,11 @@ final class PersonMergeServiceTest extends PeopleTestCase
             'correctDateOfBirth' => static fn (): mixed => $records->correctDateOfBirth($stale, null),
             'changeOwn' => static fn (): mixed => $signIns->changeOwn($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org'),
             'changeForAnother' => static fn (): mixed => $signIns->changeForAnother($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org', $check),
-            'recordIdSeen' => static fn (): mixed => $signIns->recordIdSeen($stale, 'Passport', $adult, 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
-            'recordIdSeen by' => static fn (): mixed => $signIns->recordIdSeen($adult, 'Passport', $stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
-            'suspend' => static fn (): mixed => $suspensions->suspend($stale, 'Stale.', $adult),
-            'suspend by' => static fn (): mixed => $suspensions->suspend($adult, 'Stale.', $stale),
-            'reinstate' => static fn (): mixed => $suspensions->reinstate($stale, $adult),
+            'recordIdSeen' => static fn (): mixed => $signIns->recordIdSeen($stale, 'Passport', ActedBy::person($adult), 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
+            'recordIdSeen by' => static fn (): mixed => $signIns->recordIdSeen($adult, 'Passport', ActedBy::person($stale), 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
+            'suspend' => static fn (): mixed => $suspensions->suspend($stale, 'Stale.', ActedBy::person($adult)),
+            'suspend by' => static fn (): mixed => $suspensions->suspend($adult, 'Stale.', ActedBy::person($stale)),
+            'reinstate' => static fn (): mixed => $suspensions->reinstate($stale, ActedBy::person($adult)),
             'guardian add' => static fn (): mixed => $guardianships->add($adult, $staleMinor),
             'guardian remove' => static fn (): mixed => $guardianships->remove($payer, $staleMinor),
             'household create' => static fn (): mixed => $households->create($stale),

@@ -15,6 +15,7 @@ use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -54,9 +55,9 @@ final class RoleRulesTest extends PermissionsTestCase
         $grant = $this->give($admin, $role);
         $before = DB::table('role_grants')->where('person_id', $admin->id)->count();
 
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($admin, $this->role(), null, $admin)));
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), $admin)));
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, $admin)));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($admin, $this->role(), null, ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($admin))));
 
         $this->assertSame($before, DB::table('role_grants')->where('person_id', $admin->id)->count());
         $this->assertNull($grant->fresh()?->ends_at);
@@ -71,15 +72,15 @@ final class RoleRulesTest extends PermissionsTestCase
             $role = $this->stored(Role::class)->findOrFail($grant->role_id);
             $other = $this->limitedAdmin();
 
-            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, $other)));
-            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), $other)));
-            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [], $other)));
+            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($other))));
+            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($other))));
+            $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [], ActedBy::person($other))));
             $this->assertNull($grant->fresh()?->ends_at);
             $this->assertContains(Permission::SystemGlobalAdmin, $this->app->make(RoleHoldings::class)->apartOf([$role])[$role->id]);
 
-            $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, null, $other));
+            $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, null, ActedBy::person($other)));
             $this->assertInstanceOf(RoleGrant::class, $changed, 'An end taken away never leaves fewer admins.');
-            $renamed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Renamed '.$this->ids->next()->value, null, null, $other));
+            $renamed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Renamed '.$this->ids->next()->value, null, null, ActedBy::person($other)));
             $this->assertInstanceOf(Role::class, $renamed);
         });
     }
@@ -93,7 +94,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($second));
             $grant = $this->adminGrantOf($admin->id);
 
-            $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, $second)));
+            $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($second))));
             $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
         });
     }
@@ -103,11 +104,11 @@ final class RoleRulesTest extends PermissionsTestCase
         $role = $this->role(['events' => 'view']);
         $grant = $this->give($this->person(), $role);
 
-        $this->assertRefusal('roleStillHeld', $this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, null)));
+        $this->assertRefusal('roleStillHeld', $this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, ActedBy::system())));
         $this->assertNotNull($this->roles->find($role->public_id));
 
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, null)));
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, null)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::system())));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, ActedBy::system())));
         $this->assertNull($this->roles->find($role->public_id));
         $this->assertNotNull($role->fresh()?->retired_at);
     }
@@ -122,7 +123,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertNotNull($this->grants->findCurrent($person, $grant->public_id));
         $this->travelTo($now->addMinutes(5));
         $this->assertNull($this->grants->findCurrent($person, $grant->public_id));
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, null)), 'A holding that has ended holds nothing.');
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, ActedBy::system())), 'A holding that has ended holds nothing.');
     }
 
     public function test_giving_a_role_already_held_answers_the_holding_only_when_it_ends_as_asked(): void
@@ -133,8 +134,8 @@ final class RoleRulesTest extends PermissionsTestCase
         $first = $this->give($person, $role, $endsAt);
 
         $same = $this->give($person, $role, $endsAt);
-        $longer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, null, null));
-        $shorter = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, $endsAt->subDay(), null));
+        $longer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, null, ActedBy::system()));
+        $shorter = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, $endsAt->subDay(), ActedBy::system()));
 
         $this->assertSame($first->id, $same->id);
         $this->assertRefusal('roleAlreadyHeld', $longer);
@@ -173,17 +174,17 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->give($admin, $role);
         $notHeld = $this->role(['events' => 'edit']);
 
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, $admin)));
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::SystemGlobalAdmin], $admin)));
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['members' => 'view']), null, $admin)), 'A level in another area is a raise too.');
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::SystemGlobalAdmin], ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['members' => 'view']), null, ActedBy::person($admin))), 'A level in another area is a raise too.');
         $this->assertSame('edit', $this->stored(Role::class)->findOrFail($role->id)->events_level);
         $this->assertSame(['members.person.suspend'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
 
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, $this->levels(['events' => 'view']), [], $admin)));
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, $this->levels(['events' => 'view']), [], ActedBy::person($admin))));
         $this->assertSame('view', $this->stored(Role::class)->findOrFail($role->id)->events_level);
         $this->assertSame(0, DB::table('role_permissions_apart')->where('role_id', $role->id)->count());
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, $this->levels(['events' => 'manage']), [Permission::MembersPersonSuspend], $admin)), 'A role one does not hold may be raised.');
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, null)), 'The command line names nobody.');
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, $this->levels(['events' => 'manage']), [Permission::MembersPersonSuspend], ActedBy::person($admin))), 'A role one does not hold may be raised.');
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::system())), 'The command line names nobody.');
     }
 
     #[Group('slow')]
@@ -199,7 +200,7 @@ final class RoleRulesTest extends PermissionsTestCase
                     }
                     // The role the system sends notices to is never retired; it carries no global admin.
                     if (! in_array($role->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
-                        $this->assertTrue($this->roles->retire($role, null));
+                        $this->assertTrue($this->roles->retire($role, ActedBy::system()));
                     }
                 });
             }
@@ -235,7 +236,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $this->assertTrue($this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPersonList));
             $this->assertTrue($log->has('warning', 'A role carries a permission the catalogue no longer holds'));
 
-            $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend], null));
+            $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend], ActedBy::system()));
             $this->assertInstanceOf(Role::class, $changed);
             $this->assertSame(['members.person.suspend'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all(), 'A change of the role clears it.');
         } finally {

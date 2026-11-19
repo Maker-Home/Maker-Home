@@ -297,7 +297,7 @@ final readonly class AccessBenchFixture
             }
             $holder = self::accepted($this->codes->holderAt($code, $this->clock->now()));
             $person = self::accepted($this->records->find($holder->value));
-            self::accepted($this->cards->assign($person, $number, self::CARD_NAME, null));
+            self::accepted($this->cards->assign($person, $number, self::CARD_NAME, null, ActedBy::system()));
         }
     }
 
@@ -398,7 +398,7 @@ final readonly class AccessBenchFixture
     private function suspend(Person $person, Person $admin, Plan $plan): void
     {
         $this->paid($person, $plan, -10, self::YEARS_IN_DAYS);
-        self::accepted($this->suspensions->suspend($person, 'Sample suspension.', $admin));
+        self::accepted($this->suspensions->suspend($person, 'Sample suspension.', ActedBy::person($admin)));
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Services\IntegrationKeys\KeyGrantRules;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Refusal;
@@ -45,7 +46,7 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $plain = $this->admin([Area::System->value => Level::View]);
         $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
         $suspended = $this->admin(apart: [Permission::SystemCallerAddressState]);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', $maker['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', ActedBy::person($maker['person'])));
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));

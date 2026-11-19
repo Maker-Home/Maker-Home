@@ -18,6 +18,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -44,7 +45,7 @@ return new class extends Migration
                 if (in_array(Permission::EventsRegistrationBlockDecide, $carried, true)) {
                     continue;
                 }
-                $changed = $roles->change($role, null, null, [...$carried, Permission::EventsRegistrationBlockDecide], null);
+                $changed = $roles->change($role, null, null, [...$carried, Permission::EventsRegistrationBlockDecide], ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The role {$role->starting_key} was not given deciding blocks from registering: {$changed->devMessage}");
                 }

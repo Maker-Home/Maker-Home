@@ -244,7 +244,7 @@ final class RosterHoldsToEnterTest extends AttendanceTestCase
             $levels[$area->value] = $area === PermissionArea::Certifications ? Level::View : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit($type, $recordId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
 
         return $as;
     }

@@ -14,6 +14,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -87,7 +88,7 @@ final class MailingListSetsTest extends MailingListsTestCase
         $few = $this->statementsOfMembers($list, $as, 2);
         foreach (range(1, 4) as $more) {
             $holder = $this->holder();
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         }
 
         $this->assertSame($few, $this->statementsOfMembers($list, $as, 6), 'Six members cost what two do.');
@@ -106,7 +107,7 @@ final class MailingListSetsTest extends MailingListsTestCase
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role '.$this->ids->next()->value, new AreaLevels($levels), []));
         foreach ($holders as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         }
 
         return $role;

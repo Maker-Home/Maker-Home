@@ -8,6 +8,7 @@ use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Support\ActedBy;
 
 /**
  * The sample set's identity checks (docs/design.md CERT-15, MEM-18): before a sample person is granted a
@@ -38,7 +39,7 @@ final readonly class SampleIdentityChecks
         if (! $requires || $person->id === $admin->id || $this->checks->latestOf([$person->id]) !== []) {
             return 0;
         }
-        $this->checks->record($person, IdentityDocumentType::DrivingLicense, $admin);
+        $this->checks->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($admin));
 
         return 1;
     }

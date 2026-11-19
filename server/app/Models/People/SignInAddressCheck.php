@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\People\SignInAddressService;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -27,7 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $person_id The person whose ID was seen.
  * @property string $id_type_seen The type of document, as the admin named it.
- * @property int $seen_by_person_id The admin who checked it against the person in front of them.
+ * @property ?int $seen_by_person_id The admin who checked it against the person in front of them; null where an integration key recorded it.
+ * @property ?int $seen_by_integration_key_id The integration key that recorded the check, where a key called alone; null where an admin did.
  * @property ?string $new_address The address it allows them to be given; null on a check made before checks named one, which allows nothing.
  * @property ?bool $by_system_admin Whether the admin held the global admin permission when they checked it.
  * @property ?CarbonImmutable $used_at When a confirmation used it, whatever came of it.
@@ -35,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_address_checks')]
-#[Fillable(['person_id', 'id_type_seen', 'seen_by_person_id', 'new_address', 'by_system_admin', 'used_at'])]
+#[Fillable(['person_id', 'id_type_seen', 'seen_by_person_id', 'seen_by_integration_key_id', 'new_address', 'by_system_admin', 'used_at'])]
 final class SignInAddressCheck extends Model implements AuditedRecord
 {
     use Audited;
@@ -55,6 +57,7 @@ final class SignInAddressCheck extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'id_type_seen' => AuditClass::Ordinary,
             'seen_by_person_id' => AuditClass::Ordinary,
+            'seen_by_integration_key_id' => AuditClass::Ordinary,
             'new_address' => AuditClass::Sensitive,
             'by_system_admin' => AuditClass::Ordinary,
             'used_at' => AuditClass::Ordinary,
@@ -74,6 +77,7 @@ final class SignInAddressCheck extends Model implements AuditedRecord
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'seen_by_person_id' => AuditReference::toRecord(Person::class),
+            'seen_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -88,6 +92,7 @@ final class SignInAddressCheck extends Model implements AuditedRecord
         return [
             'person_id' => 'integer',
             'seen_by_person_id' => 'integer',
+            'seen_by_integration_key_id' => 'integer',
             'by_system_admin' => 'boolean',
             'used_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

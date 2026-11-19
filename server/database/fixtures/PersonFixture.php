@@ -14,6 +14,7 @@ use App\Contracts\RandomSource;
 use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
@@ -147,7 +148,7 @@ final readonly class PersonFixture
     public function suspended(?Person $by = null): Person
     {
         $person = $this->person();
-        $suspension = $this->suspensions->suspend($person, 'Sample suspension.', $by ?? $this->person(50));
+        $suspension = $this->suspensions->suspend($person, 'Sample suspension.', ActedBy::person($by ?? $this->person(50)));
         if ($suspension instanceof Refusal) {
             throw new \LogicException("The sample suspension was refused: {$suspension->devMessage}");
         }

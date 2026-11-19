@@ -32,6 +32,7 @@ use App\Services\Memberships\MembershipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -229,7 +230,7 @@ abstract class MembershipsTestCase extends ApiTestCase
             }
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
     }
 

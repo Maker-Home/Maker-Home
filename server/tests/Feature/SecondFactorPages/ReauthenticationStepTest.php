@@ -14,6 +14,7 @@ use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
@@ -255,6 +256,6 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
             $levels[$area->value] = $area === Area::Members ? Level::Manage : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->app->make(PublicIdGenerator::class)->next()->value, new AreaLevels($levels), []));
-        $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+        $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
     }
 }

@@ -156,7 +156,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $eventsAdmin = $this->people->withSignIn();
         $asEventsAdmin = $this->live($eventsAdmin);
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::EVENTS))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($eventsAdmin, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($eventsAdmin, $role, null, ActedBy::system()));
         $asMember = $this->live($this->people->withSignIn());
         $lists = ['purchases', 'waitlistEntries', 'accessRecords'];
 

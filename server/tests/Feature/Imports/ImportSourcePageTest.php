@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Scheduling\ScheduledJobs;
+use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
@@ -74,8 +75,8 @@ final class ImportSourcePageTest extends ImportsTestCase
         $other = $this->source();
         $scheduled = $this->app->make(ScheduledJobs::class);
         [$hourly, $elsewhere] = DB::transaction(static fn (): array => [
-            $scheduled->schedule('imports.mirror', Schedule::Hourly, null, ['pluginId' => $source->id->value, 'dryRun' => false], null),
-            $scheduled->schedule('imports.mirror', Schedule::Minutely, null, ['pluginId' => $other->id->value], null),
+            $scheduled->schedule('imports.mirror', Schedule::Hourly, null, ['pluginId' => $source->id->value, 'dryRun' => false], ActedBy::system()),
+            $scheduled->schedule('imports.mirror', Schedule::Minutely, null, ['pluginId' => $other->id->value], ActedBy::system()),
         ]);
         $this->assertInstanceOf(ScheduledJob::class, $hourly);
         $this->assertInstanceOf(ScheduledJob::class, $elsewhere);

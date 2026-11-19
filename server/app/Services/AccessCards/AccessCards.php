@@ -11,7 +11,10 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\AccessCards\AccessCard;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -65,6 +68,8 @@ final readonly class AccessCards
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that a card was assigned or unassigned, by its id.
      * @param  AssignedByColumn  $assignedBy  Whether a card keeps who assigned it yet.
+     * @param  KeyColumns  $keyColumns  Writes who assigned a card: a person, or an integration key.
+     * @param  IntegrationKeyService  $keys  The public id of the key that assigned a card.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -76,17 +81,21 @@ final readonly class AccessCards
         private ClockInterface $clock,
         private LoggerInterface $log,
         private AssignedByColumn $assignedBy,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
      * Assign a card to a person, replacing one of theirs where one is named. The caller has its actor set.
-     * Who assigned it is kept with it, once the column is there ({@see AssignedByColumn}).
+     * Who assigned it is kept with it, once the column is there ({@see AssignedByColumn}): a person, or an
+     * integration key, in a pair of columns of which at most one is set.
      *
      * @param  Person  $person  Whose it is to be.
      * @param  AccessCardNumber  $number  The card's number.
      * @param  ?string  $name  What it is listed by, 1 to 100 characters; the default where null.
      * @param  ?string  $replacementFor  The public id of the person's card it replaces; null for none.
-     * @param  ?Person  $assignedBy  The person assigning it; null where no person is calling.
+     * @param  ActedBy  $assignedBy  Who assigns it: a person, an integration key, or the system where
+     *                               nobody calls.
      * @return AccessCard|Refusal The card, or the one already assigned to the person with this number; or a
      *                            refusal: `signInNotSetUp` for a child on a plan who has never signed in,
      *                            `unknownReference` where the card to replace is none of the person's,
@@ -94,7 +103,7 @@ final readonly class AccessCards
      *
      * @throws \RuntimeException When another assignment holds the lock past the wait.
      */
-    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ?Person $assignedBy = null): AccessCard|Refusal
+    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ActedBy $assignedBy): AccessCard|Refusal
     {
         if ($this->children->awaitsSignIn($person)) {
             return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (D273).');
@@ -133,7 +142,7 @@ final readonly class AccessCards
                 'number_digest' => $digest,
                 'encrypted_number' => $this->numbers->encrypt($number),
                 'unassigned_at' => null,
-                ...($withAssigner ? ['assigned_by_person_id' => $assignedBy?->id] : []),
+                ...($withAssigner ? $this->keyColumns->columns($assignedBy, 'access_cards', 'assigned') : []),
             ]);
             $card->save();
             $this->hooks->announce(HookName::AccessCardAssigned, ['personId' => $person->public_id, 'accessCardId' => $card->public_id]);
@@ -193,6 +202,27 @@ final readonly class AccessCards
         }
 
         return $people;
+    }
+
+    /**
+     * The public id of the integration key that assigned a card; null where none did.
+     *
+     * @param  AccessCard  $card  The card.
+     */
+    public function assigningKeyOf(AccessCard $card): ?PublicId
+    {
+        return $this->keys->publicIdOf($card->assigned_by_integration_key_id);
+    }
+
+    /**
+     * The public ids of the integration keys that assigned some cards, in one statement.
+     *
+     * @param  list<AccessCard>  $cards  The cards.
+     * @return array<int, PublicId> By the key's row key.
+     */
+    public function assigningKeysOf(array $cards): array
+    {
+        return $this->keys->publicIdsOf(array_map(static fn (AccessCard $card): ?int => $card->assigned_by_integration_key_id, $cards));
     }
 
     /**

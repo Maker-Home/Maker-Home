@@ -19,6 +19,7 @@ use App\Models\Tools\ToolCertification;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -203,7 +204,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
                 $levels[$area->value] = $area === $kept ? Level::View : Level::None;
             }
             $role = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $role, null, null, $limit));
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $role, null, ActedBy::system(), $limit));
         }
         $inShop = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $signedIn['headers'])->assertStatus(200);
         $this->assertSame([[$tools[1], $tools[0]], [$shop]], [$names($inShop, 'tools'), $names($inShop, 'areas')], 'A tool or an area outside the shop, and a tool in no area, are left out.');

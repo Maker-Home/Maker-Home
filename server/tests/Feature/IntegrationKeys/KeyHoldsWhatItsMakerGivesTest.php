@@ -15,6 +15,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ReauthenticationService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -81,19 +82,19 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
             $levels[$area->value] = $area === Area::Money ? Level::Manage : Level::None;
         }
         $money = $this->app->make(RoleService::class)->create(new RoleDefinition('Taxes '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $taxes = $this->app->make(RoleGrantService::class)->give($maker['person'], $money, null, null);
+        $taxes = $this->app->make(RoleGrantService::class)->give($maker['person'], $money, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $taxes);
         $key = $this->withKey($this->makeKey($maker['headers'], [Permission::MoneyTaxTableManage->value, Permission::SystemSettingManage->value])['key']);
         $setting = '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME;
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($taxes, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($taxes, ActedBy::system()));
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
         $this->callOperation('PUT', $setting, ['value' => 'Still held'], $key)->assertStatus(200);
 
         $other = $this->admin();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', $other['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
         $this->callOperation('PUT', $setting, ['value' => 'Not while suspended'], $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 

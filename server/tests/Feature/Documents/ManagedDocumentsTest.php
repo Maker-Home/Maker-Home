@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
@@ -62,7 +63,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
         $forRetired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
         $forKept = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $kept->public_id));
         $open = $this->documents->document();
-        $this->assertTrue($this->app->make(RoleService::class)->retire($role, null));
+        $this->assertTrue($this->app->make(RoleService::class)->retire($role, ActedBy::system()));
 
         $listed = [];
         $cursor = null;

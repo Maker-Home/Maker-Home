@@ -33,7 +33,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -44,12 +43,11 @@ Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::eachRecord(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
@@ -72,12 +70,11 @@ Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->mi
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySetUp),
+    DeclareRefusals::using(RefusalCode::AlreadySetUp, RefusalCode::Unavailable),
     AnswerStatus::using(201),
 ]);
 Route::delete('/hardware/{hardwareId}/key', [RevokeHardwareKey::class, '__invoke'])->middleware([

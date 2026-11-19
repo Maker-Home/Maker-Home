@@ -19,7 +19,8 @@ final readonly class AccessCard
      * @param  string  $name  What it is listed by.
      * @param  \DateTimeImmutable  $assignedAt  When it was assigned.
      * @param  \DateTimeImmutable|null  $unassignedAt  When it stopped being the person's; null while it is.
-     * @param  PersonSummary|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller may not see their name.
+     * @param  PersonSummary|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller may not see their name, and one an integration key assigned.
+     * @param  string|null  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -28,6 +29,7 @@ final readonly class AccessCard
         public \DateTimeImmutable $assignedAt,
         public ?\DateTimeImmutable $unassignedAt,
         public ?PersonSummary $assignedBy,
+        public ?string $assignedByIntegrationKeyId,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class AccessCard
             assignedAt: Decode::asMoment(Decode::field($data, 'assignedAt')),
             unassignedAt: (Decode::field($data, 'unassignedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'unassignedAt')),
             assignedBy: (Decode::field($data, 'assignedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'assignedBy'))),
+            assignedByIntegrationKeyId: ($data['assignedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['assignedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -63,6 +66,7 @@ final readonly class AccessCard
         $fields['assignedAt'] = Decode::moment($this->assignedAt);
         $fields['unassignedAt'] = $this->unassignedAt === null ? null : Decode::moment($this->unassignedAt);
         $fields['assignedBy'] = $this->assignedBy === null ? null : $this->assignedBy->toArray();
+        $fields['assignedByIntegrationKeyId'] = $this->assignedByIntegrationKeyId;
 
         return $fields;
     }

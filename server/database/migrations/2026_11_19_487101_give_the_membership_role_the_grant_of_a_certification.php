@@ -20,6 +20,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\StartingRoles;
@@ -49,7 +50,7 @@ return new class extends Migration
                     continue;
                 }
                 $raised = new AreaLevels([Area::Certifications->value => Level::Edit] + $levels->all());
-                $changed = $roles->change($role, null, $raised, null, null);
+                $changed = $roles->change($role, null, $raised, null, ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The membership role was not changed: {$changed->devMessage}");
                 }

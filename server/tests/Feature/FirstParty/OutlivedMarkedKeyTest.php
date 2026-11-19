@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
@@ -28,7 +29,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
     public function test_a_marked_key_whose_maker_is_suspended_still_passes_the_first_party_step(): void
     {
         $maker = $this->maker();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker, 'A test of a key outliving its maker', $this->anotherSystemAdmin()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker, 'A test of a key outliving its maker', ActedBy::person($this->anotherSystemAdmin())));
 
         $this->assertOutlivedAndPasses();
     }
@@ -38,7 +39,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
         $maker = $this->maker();
         $by = $this->anotherSystemAdmin();
         $grant = $this->app->make(RoleHoldings::class)->current()->where('person_id', $maker->id)->firstOrFail();
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, $by));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($by)));
 
         $this->assertOutlivedAndPasses();
     }

@@ -10,6 +10,7 @@ use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleAnnouncements;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
@@ -31,9 +32,9 @@ final class RoleHooksTest extends PermissionsTestCase
         $role = $this->role(['events' => 'view']);
         $endsAt = CarbonImmutable::now()->addWeek()->startOfSecond();
 
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, $admin));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::person($admin)));
         $this->assertInstanceOf(RoleGrant::class, $grant);
-        $again = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, $admin));
+        $again = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::person($admin)));
         $this->assertInstanceOf(RoleGrant::class, $again);
         $madeAdmin = $this->admin();
 
@@ -54,7 +55,7 @@ final class RoleHooksTest extends PermissionsTestCase
     public function test_a_refused_give_announces_nothing(): void
     {
         $admin = $this->limitedAdmin();
-        $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($admin, $this->role(), null, $admin));
+        $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($admin, $this->role(), null, ActedBy::person($admin)));
 
         $this->assertSame([], array_filter($this->announced(HookName::RoleGranted), static fn (array $about): bool => $about['personId'] === $admin->public_id && $about['carriesGlobalAdmin'] === false));
     }
@@ -66,7 +67,7 @@ final class RoleHooksTest extends PermissionsTestCase
         $role = $this->role();
         $grant = $this->give($person, $role);
 
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, $admin)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($admin))));
         $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
 
         $ended = array_values(array_filter($this->announced(HookName::RoleEnded), static fn (array $about): bool => $about['givenRoleId'] === $grant->public_id));
@@ -117,7 +118,7 @@ final class RoleHooksTest extends PermissionsTestCase
         $grant = $this->give($this->person(), $this->role(), $now->addWeek());
         $grants = $this->app->make(RoleGrantService::class);
 
-        $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, $now->subDays(10)->toDateTimeImmutable(), $admin));
+        $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, $now->subDays(10)->toDateTimeImmutable(), ActedBy::person($admin)));
         $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
 
         $this->assertInstanceOf(RoleGrant::class, $changed);
@@ -133,7 +134,7 @@ final class RoleHooksTest extends PermissionsTestCase
         $this->travelTo($now);
 
         foreach ([$now, $now->subDay()] as $endsAt) {
-            $refused = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $this->role(), $endsAt, null));
+            $refused = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $this->role(), $endsAt, ActedBy::system()));
 
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame('malformed', $refused->code->value);

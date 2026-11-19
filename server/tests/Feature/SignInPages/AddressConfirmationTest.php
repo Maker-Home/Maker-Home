@@ -11,6 +11,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
 use App\Services\SignInPages\SignInAddressRequests;
+use App\Support\ActedBy;
 use App\Support\SignInPages\SignInPagesNotices;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -117,7 +118,7 @@ final class AddressConfirmationTest extends SignInPagesTestCase
     private function askFor(Person $person, string $address): void
     {
         DB::transaction(function () use ($person, $address): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $address, false);
+            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $address, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $address, $check);
         });

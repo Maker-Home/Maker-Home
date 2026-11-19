@@ -24,6 +24,7 @@ use App\Enums\Notifications\Channel;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
@@ -86,6 +87,7 @@ final readonly class PersonViews
      * @param  LegalNameLocks  $locks  Whose legal names are locked.
      * @param  PersonOrientationPhotos  $orientationPhotos  When and by whom each orientation photo was taken.
      * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
+     * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
      */
     public function __construct(
         private PersonRecords $people,
@@ -108,6 +110,7 @@ final readonly class PersonViews
         private LegalNameLocks $locks,
         private PersonOrientationPhotos $orientationPhotos,
         private Minors $minors,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -217,7 +220,7 @@ final readonly class PersonViews
             $points[] = new ReachablePoint(Channel::Email, null, null, $email->value, $this->doNotSend->reasonFor($email->value) ?? $email->not_working_reason, null);
         }
         $suspension = $this->suspensions->current($person);
-        $suspendedBy = $suspension === null ? null : Person::query()->whereKey($suspension->suspended_by_person_id)->first();
+        $suspendedBy = $suspension?->suspended_by_person_id === null ? null : Person::query()->whereKey($suspension->suspended_by_person_id)->first();
 
         return new PersonView(
             $person,
@@ -244,6 +247,7 @@ final readonly class PersonViews
             $blockedUntil,
             $legalNameLocked,
             $orientationPhoto,
+            $this->keys->publicIdOf($suspension?->suspended_by_integration_key_id),
         );
     }
 

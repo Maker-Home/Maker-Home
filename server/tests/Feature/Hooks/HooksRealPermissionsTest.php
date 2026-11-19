@@ -25,6 +25,7 @@ use App\Services\Hooks\WebhookSender;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookQueue;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -201,7 +202,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
             $levels[$area->value] = $area === Area::System ? $system : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         return $signedIn['headers'];
     }

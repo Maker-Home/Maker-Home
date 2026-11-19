@@ -8,6 +8,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Suspension;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
@@ -33,7 +34,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $person = $this->fixture->person();
         $admin = $this->fixture->person();
 
-        $suspension = $this->suspensions->suspend($person, 'Left a machine running.', $admin);
+        $suspension = $this->suspensions->suspend($person, 'Left a machine running.', ActedBy::person($admin));
 
         $this->assertInstanceOf(Suspension::class, $suspension);
         $this->assertTrue($this->suspensions->isSuspended($person));
@@ -53,10 +54,10 @@ final class SuspensionServiceTest extends PeopleTestCase
         $held = $this->fixture->person();
         $never = $this->fixture->person();
         $admin = $this->fixture->person();
-        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($lifted, 'Left a door open.', $admin));
-        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($held, 'Left a machine running.', $admin));
+        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($lifted, 'Left a door open.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($held, 'Left a machine running.', ActedBy::person($admin)));
         $this->travelTo($start->addDay());
-        $this->assertTrue($this->suspensions->reinstate($lifted, $admin));
+        $this->assertTrue($this->suspensions->reinstate($lifted, ActedBy::person($admin)));
         $liftedAt = CarbonImmutable::now()->toDateTimeImmutable();
         $keys = [$lifted->id, $held->id, $never->id];
 
@@ -73,7 +74,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $admin = $this->fixture->person();
         $this->hooks->announced = [];
 
-        $again = $this->suspensions->suspend($person, 'Another reason.', $admin);
+        $again = $this->suspensions->suspend($person, 'Another reason.', ActedBy::person($admin));
 
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::AlreadySuspended, $again->code);
@@ -88,7 +89,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $person = $this->fixture->suspended();
         $admin = $this->fixture->person();
 
-        $this->assertTrue($this->suspensions->reinstate($person, $admin));
+        $this->assertTrue($this->suspensions->reinstate($person, ActedBy::person($admin)));
 
         $this->assertFalse($this->suspensions->isSuspended($person));
         $this->assertNull($this->suspensions->current($person));
@@ -96,7 +97,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertSame($admin->id, $row->lifted_by_person_id);
         $this->assertNotNull($row->ends_at);
         $this->assertSame([['personId' => $person->public_id]], $this->announced(HookName::MembershipReinstated));
-        $this->assertFalse($this->suspensions->reinstate($person, $admin));
+        $this->assertFalse($this->suspensions->reinstate($person, ActedBy::person($admin)));
     }
 
     public function test_a_suspension_with_an_end_ends_by_itself(): void
@@ -106,7 +107,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $person = $this->fixture->person();
         $until = $start->addWeek();
 
-        $this->suspensions->suspend($person, 'A week off.', $this->fixture->person(), $until);
+        $this->suspensions->suspend($person, 'A week off.', ActedBy::person($this->fixture->person()), $until);
 
         $this->travelTo($until->subSecond());
         $this->assertTrue($this->suspensions->isSuspended($person));
@@ -120,12 +121,12 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->travelTo($start);
         $person = $this->fixture->person();
         $admin = $this->fixture->person();
-        $week = $this->suspensions->suspend($person, 'A week off.', $admin, $start->addWeek());
+        $week = $this->suspensions->suspend($person, 'A week off.', ActedBy::person($admin), $start->addWeek());
         $this->assertInstanceOf(Suspension::class, $week);
         $this->hooks->announced = [];
 
         foreach ([$start->addDay(), $start->addMonth(), null] as $until) {
-            $answer = $this->suspensions->suspend($person, 'Longer.', $admin, $until);
+            $answer = $this->suspensions->suspend($person, 'Longer.', ActedBy::person($admin), $until);
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::AlreadySuspended, $answer->code);
         }
@@ -133,7 +134,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertSame($week->id, $this->suspensions->current($person)?->id);
 
         $this->travelTo($start->addWeek());
-        $next = $this->suspensions->suspend($person, 'Until the board says.', $admin);
+        $next = $this->suspensions->suspend($person, 'Until the board says.', ActedBy::person($admin));
         $this->assertInstanceOf(Suspension::class, $next);
         $this->assertSame([['personId' => $person->public_id, 'suspensionId' => $next->public_id]], $this->announced(HookName::MembershipSuspended));
     }
@@ -147,7 +148,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         foreach ([$start, $start->subMinute()] as $until) {
-            $answer = $this->suspensions->suspend($person, 'Too late.', $admin, $until);
+            $answer = $this->suspensions->suspend($person, 'Too late.', ActedBy::person($admin), $until);
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Malformed, $answer->code);
             $this->assertArrayHasKey('until', $answer->fields);

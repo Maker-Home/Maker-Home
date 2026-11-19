@@ -23,6 +23,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
@@ -155,7 +156,7 @@ abstract class AccessTestCase extends ApiTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];

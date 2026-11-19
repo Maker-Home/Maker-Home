@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -230,7 +231,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         foreach ($names as $name) {
             $starting = $this->startingRole($name);
             $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
         }
 
         return $made['headers'];

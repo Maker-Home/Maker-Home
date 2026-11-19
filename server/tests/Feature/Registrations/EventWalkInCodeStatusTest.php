@@ -12,6 +12,7 @@ use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
+use App\Support\ActedBy;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
 
         [$second, $suspended] = $this->taughtClass();
         $code = $this->press($second, $this->signedIn(person: $suspended)[1])->assertStatus(201);
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
+        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Its maker is suspended.');
 
         [$third, $submitter] = $this->taughtClass();

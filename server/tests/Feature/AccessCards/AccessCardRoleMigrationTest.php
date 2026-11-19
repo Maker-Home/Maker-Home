@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ final class AccessCardRoleMigrationTest extends AccessCardsTestCase
         $this->assertInstanceOf(Role::class, $role);
         $asMade = [$role->name, $holdings->apartOf([$role])[$role->id] ?? []];
         try {
-            $installed = $this->app->make(RoleService::class)->change($role, 'Renamed by an admin', null, [Permission::MembersSignInAddressChangeForAnother], null);
+            $installed = $this->app->make(RoleService::class)->change($role, 'Renamed by an admin', null, [Permission::MembersSignInAddressChangeForAnother], ActedBy::system());
             $this->assertNotInstanceOf(Refusal::class, $installed);
             $this->assertSame([Permission::MembersSignInAddressChangeForAnother], $holdings->apartOf([$role])[$role->id] ?? []);
             $last = (int) DB::table('audit_entries')->max('id');
@@ -51,7 +52,7 @@ final class AccessCardRoleMigrationTest extends AccessCardsTestCase
             (require database_path(self::MIGRATION))->up();
             $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Run again, it changes nothing.');
         } finally {
-            $this->app->make(RoleService::class)->change($role, $asMade[0], null, $asMade[1], null);
+            $this->app->make(RoleService::class)->change($role, $asMade[0], null, $asMade[1], ActedBy::system());
         }
     }
 }

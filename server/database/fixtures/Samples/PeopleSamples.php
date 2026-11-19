@@ -186,7 +186,7 @@ final readonly class PeopleSamples implements SampleChapter
             if ($sample->suspended) {
                 $at = max($context->at(0.7), $this->madeAt($context, $sample)->modify('+1 day'));
                 $actions[] = new SampleAction($at > $context->now ? $context->now : $at, $this->key(), function () use ($context, $sample): int {
-                    self::accepted($this->suspensions->suspend($context->people[$sample->number], SampleSetWords::REASONS['suspension'], $context->admin()));
+                    self::accepted($this->suspensions->suspend($context->people[$sample->number], SampleSetWords::REASONS['suspension'], ActedBy::person($context->admin())));
 
                     return 0;
                 });
@@ -218,7 +218,7 @@ final readonly class PeopleSamples implements SampleChapter
             // A member the set suspends whom an earlier load, made before the set suspended them, never
             // suspended is suspended once; one an admin reinstated since is left as they are.
             if ($sample->suspended && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->suspensions->lastBegan($person) === null) {
-                self::accepted($this->suspensions->suspend($person, SampleSetWords::REASONS['suspension'], $context->admin()));
+                self::accepted($this->suspensions->suspend($person, SampleSetWords::REASONS['suspension'], ActedBy::person($context->admin())));
                 $mended++;
             }
         }
@@ -319,7 +319,7 @@ final readonly class PeopleSamples implements SampleChapter
             $this->givePassword($person);
         }
         if ($sample->role !== null && isset($context->roles[$sample->role])) {
-            self::accepted($this->grants->give($person, $context->roles[$sample->role], null, null));
+            self::accepted($this->grants->give($person, $context->roles[$sample->role], null, ActedBy::system()));
         }
         if ($sample->printedCode) {
             $this->codes->make($person, SampleSetWords::CODE_LABEL);

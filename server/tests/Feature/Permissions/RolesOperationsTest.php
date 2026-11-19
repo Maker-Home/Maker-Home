@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -170,7 +171,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $role = $this->role(['reports' => 'view']);
         $retired = $this->role();
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, null)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, ActedBy::system())));
 
         $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->assertJsonPath('levels.reports', 'view');
         $retiredAnswer = $this->callOperation('GET', '/api/v1/roles/'.$retired->public_id, headers: $as)->assertStatus(404);

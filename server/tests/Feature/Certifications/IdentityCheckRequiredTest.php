@@ -13,6 +13,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\IdentityCheckColumn;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationFacts;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +86,7 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $required = $this->certification($admin['headers'], ['requiresIdCheck' => true]);
-        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::ProofOfAddress, $admin['person']));
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::ProofOfAddress, ActedBy::person($admin['person'])));
 
         $this->grant($admin['headers'], $person, $required)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
@@ -140,6 +141,6 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
      */
     private function checked(Person $person, Person $by): void
     {
-        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, $by));
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($by)));
     }
 }

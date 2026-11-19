@@ -15,6 +15,7 @@ use App\Models\Reports\Export;
 use App\Models\Reports\ReportSchedule;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Reports\ReportNotices;
+use App\Support\ActedBy;
 use App\Support\Notifications\NotificationTarget;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $first = $this->people->withSignIn();
         $second = $this->people->withSignIn();
         foreach ([$first, $second] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, null)));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
         }
         $this->travel(1)->days();
 
@@ -98,7 +99,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $first = $this->people->withSignIn();
         $second = $this->people->withSignIn();
         foreach ([$first, $second] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, null)));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
         }
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
@@ -111,7 +112,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         }
 
         foreach ($this->stored(RoleGrant::class)->where('person_id', $maker->id)->get() as $grant) {
-            $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null)));
+            $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         }
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);

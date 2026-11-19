@@ -29,6 +29,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
 use App\Services\Permissions\StartingRoleSeeder;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Permissions\AreaLevels;
@@ -231,7 +232,7 @@ abstract class PermissionsTestCase extends ApiTestCase
      */
     protected function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt = null): RoleGrant
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, null));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::system()));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
@@ -295,7 +296,7 @@ abstract class PermissionsTestCase extends ApiTestCase
             $this->asSomeone(function () use ($holdings, $grants, $admin): void {
                 foreach ($holdings->current()->whereNull('ends_at')->where('person_id', '!=', $admin->id)->get() as $grant) {
                     if (in_array($grant->person_id, $holdings->lastingSystemAdmins(), true)) {
-                        $this->assertTrue($grants->end($grant, null));
+                        $this->assertTrue($grants->end($grant, ActedBy::system()));
                     }
                 }
             });

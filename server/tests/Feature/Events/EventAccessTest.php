@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -289,7 +290,7 @@ final class EventAccessTest extends EventsTestCase
             $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sees one area '.$this->unknownId()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
     }
 
     /**

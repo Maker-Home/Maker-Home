@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Roles;
 
 use App\Models\Permissions\Role;
-use App\Services\Permissions\ActingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -19,11 +21,11 @@ final readonly class RetireRole
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  ActingPerson  $acting  The person retiring it.
+     * @param  ActedByCaller  $actors  Who is retiring it: the caller's person, or an integration key.
      */
     public function __construct(
         private RoleService $roles,
-        private ActingPerson $acting,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -36,7 +38,11 @@ final readonly class RetireRole
      */
     public function __invoke(Role $roleId, Request $request): ?Refusal
     {
-        $retired = $this->roles->retire($roleId, $this->acting->of($request));
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $retired = $this->roles->retire($roleId, $by);
 
         return $retired instanceof Refusal ? $retired : null;
     }

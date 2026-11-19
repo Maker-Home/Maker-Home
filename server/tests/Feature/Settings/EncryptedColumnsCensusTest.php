@@ -31,6 +31,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingsStore;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
@@ -150,7 +151,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $checkouts->completed($saving, ['checkout' => FakePaymentPlugin::checkoutId($saving->view->checkout->charge_reference), 'testOutcome' => 'succeeded']);
                 $number = AccessCardNumber::parse('census'.bin2hex(random_bytes(8)));
                 $this->assertNotNull($number);
-                $this->assertInstanceOf(AccessCard::class, $this->app->make(AccessCards::class)->assign($owner, $number, 'Census card', null));
+                $this->assertInstanceOf(AccessCard::class, $this->app->make(AccessCards::class)->assign($owner, $number, 'Census card', null, ActedBy::system()));
             });
             $types = new PurchaseTypes;
             $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);

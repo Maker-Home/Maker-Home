@@ -25,6 +25,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Access\ScannedCredential;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
@@ -103,7 +104,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $phone = $this->phoneOf($person);
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left a machine running.', $this->people->person()));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left a machine running.', ActedBy::person($this->people->person())));
 
         $this->identify($this->codeOf($phone, $person), $this->holding(StartingRoles::MEMBERSHIP))->assertStatus(200)
             ->assertJsonPath('id', $person->public_id)->assertJsonPath('suspended', true);
@@ -287,7 +288,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
 

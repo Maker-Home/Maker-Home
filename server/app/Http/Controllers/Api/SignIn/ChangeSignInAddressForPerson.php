@@ -10,8 +10,10 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\People\Person;
-use App\Services\People\CallingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -28,19 +30,26 @@ use App\Support\Refusal;
  * answered again at confirmation. Nobody changes their own address this way: a caller whose own record
  * the path names is refused with `ownRecord`, and changes it on the sign-in pages' security page, which
  * tells the old address and offers the undo.
+ *
+ * An integration key given the permission changes another person's address as an admin does, and the ID
+ * check records the key as who saw it (API-22). A key acts within its maker's authority, so it is refused
+ * its maker's own record as its maker is. Until the migration that keeps the key has run, a key is refused
+ * as unavailable.
  */
 final readonly class ChangeSignInAddressForPerson
 {
     /**
      * @param  SignInAddresses  $signIns  Records the ID check.
      * @param  SignInAddressConfirmations  $confirmations  Asks the new address to confirm.
-     * @param  CallingPerson  $callers  The admin.
+     * @param  ActedByCaller  $actors  The admin, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether an ID check keeps the key yet.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private SignInAddresses $signIns,
         private SignInAddressConfirmations $confirmations,
-        private CallingPerson $callers,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -50,17 +59,26 @@ final readonly class ChangeSignInAddressForPerson
      * @param  ChangeSignInAddressForPersonRequest  $request  The new address and the type of ID seen.
      * @param  Person  $personId  The person the path named.
      * @return ?Refusal A refusal with code `roleHolder` for a person who holds a role and a caller who is
-     *                  not a system admin, `ownRecord` for the caller's own record, or `unavailable` when
-     *                  the new address cannot be asked now.
+     *                  not a system admin, `ownRecord` for the caller's own record or a key's maker's, or
+     *                  `unavailable` when the new address cannot be asked now, or for a key while the update
+     *                  that keeps it has not run.
      */
     public function __invoke(ChangeSignInAddressForPersonRequest $request, Person $personId): ?Refusal
     {
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'change sign-in addresses', ['sign_in_address_checks.seen_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $bySystemAdmin = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin) === true;
         $refusal = $this->signIns->refusalForAnother($personId, $bySystemAdmin);
         if ($refusal !== null) {
             return $refusal;
         }
-        $check = $this->signIns->recordIdSeen($personId, $request->idTypeSeen(), $this->callers->of($request), $request->newAddress(), $bySystemAdmin);
+        $check = $this->signIns->recordIdSeen($personId, $request->idTypeSeen(), $by, $request->newAddress(), $bySystemAdmin);
         if ($check instanceof Refusal) {
             return $check;
         }

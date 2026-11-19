@@ -102,7 +102,7 @@ final readonly class AdminScreensFixture
         }
         $apart = array_values(array_filter(Permission::cases(), LevelPermissions::standsApart(...)));
         $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, new AreaLevels($levels), $apart));
-        if ($this->grants->give($signIn['person'], $role, null, null) instanceof Refusal) {
+        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $this->giveQueue(QueueKey::GuardianMissing, $role);

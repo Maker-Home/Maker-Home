@@ -15,6 +15,7 @@ use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -111,6 +112,6 @@ final class StandingReauthenticationTest extends SignInTestCase
             $levels[$area] = $area === 'members' ? Level::Manage : $none;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', new AreaLevels($levels), [Permission::MembersPersonSuspend]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 }

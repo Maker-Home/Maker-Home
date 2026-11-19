@@ -16,19 +16,24 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
+use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\Notifications\Channel;
 use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportRunState;
 use App\Enums\Reports\ReportScheduleFrequency;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule;
 use App\Models\Reports\SavedView;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Lists\DayRanges;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -66,14 +71,17 @@ use Psr\Log\LoggerInterface;
  * was told, so a send that failed part way is finished by a later run, which works the runs still
  * waiting, records the export once and tells each holder, the notifier sending nothing twice.
  *
- * A schedule checks its maker again at every send: it sends only while its maker is on file, is not
- * suspended, and their roles still give the permission to manage schedules, the report's own, the
+ * Its maker is a person, or an integration key given the permission to manage schedules (API-22), kept in
+ * a pair of columns of which one is set. A schedule checks its maker again at every send: a person's sends
+ * only while they are on file, are not suspended, and their roles still give the permission to manage schedules, the report's own, the
  * permissions its run asks for everyone by its parameters, its order and its day (as
  * {@see ReportEngine::mayAsk()} asks of a caller) and, for a report that holds personal data sent to a
- * role, the permission to export it. Where one is gone it has
- * outlived its maker, which is derived and not stored: nothing is sent, each day that was due logs an
- * error, which reaches the system faults queue, and the list shows it. Each send is the system's doing at
- * its maker's request, so what it writes names the maker (AUD-4).
+ * role, the permission to export it; a key's sends only while the key stands (not revoked, not past its
+ * end) and holds each of those permissions now, as {@see IntegrationKeyService::standingOf()} says. Where
+ * one is gone it has outlived its maker, which is derived and not stored: nothing is sent, each day that
+ * was due logs an error, which reaches the system faults queue, and the list shows it. Each send is the
+ * system's doing at its maker's request, so what it writes names the maker (AUD-4); a key's is the
+ * system's for nobody, and its run for a place and its export name the key.
  *
  * Holders are worked out when it is sent, not when it was made: each holder then is given a run of
  * their own, read through the permission function like any run, so each sees only what they may see,
@@ -109,6 +117,8 @@ final readonly class ReportSchedules
      * @param  LoggerInterface  $log  The log.
      * @param  ReportOrderColumns  $orderColumns  Whether a schedule keeps its order yet.
      * @param  DayRanges  $ranges  Turns a view's preset of days into the bounds a send covers.
+     * @param  IntegrationKeyService  $keys  Where a key that made a schedule stands now.
+     * @param  KeyColumns  $keyColumns  Writes who made a schedule.
      */
     public function __construct(
         private CursorPager $pager,
@@ -130,13 +140,15 @@ final readonly class ReportSchedules
         private LoggerInterface $log,
         private ReportOrderColumns $orderColumns,
         private DayRanges $ranges,
+        private IntegrationKeyService $keys,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Make a schedule, in the caller's transaction, and announce it.
      *
      * @param  Caller  $caller  Who makes it.
-     * @param  Person  $maker  The person they are.
+     * @param  ActedBy  $maker  The person they are, or the integration key that calls alone.
      * @param  ReportDefinition  $definition  The report.
      * @param  ?SavedView  $view  The view whose parameters and group it sends; null for the report with
      *                            no parameters.
@@ -152,7 +164,7 @@ final readonly class ReportSchedules
      *
      * @throws \InvalidArgumentException When neither or both of a role and a place are given.
      */
-    public function create(Caller $caller, Person $maker, ReportDefinition $definition, ?SavedView $view, ReportScheduleFrequency $frequency, ?Role $role, ?SharedPlace $place): ReportSchedule|Refusal
+    public function create(Caller $caller, ActedBy $maker, ReportDefinition $definition, ?SavedView $view, ReportScheduleFrequency $frequency, ?Role $role, ?SharedPlace $place): ReportSchedule|Refusal
     {
         if (($role === null) === ($place === null)) {
             throw new \InvalidArgumentException('A schedule goes to one role or one place.');
@@ -184,7 +196,7 @@ final readonly class ReportSchedules
             'parameters' => (object) ($view->parameters ?? []),
             'group_by' => $view?->group_by,
             ...($this->orderColumns->areThere() ? ['sort' => $view?->sort] : []),
-            'made_by_person_id' => $maker->id,
+            ...$this->keyColumns->columns($maker, 'report_schedules', 'made'),
             'frequency' => $frequency,
             'role_id' => $role?->id,
             'place_plugin' => $place?->pluginId->value,
@@ -192,7 +204,8 @@ final readonly class ReportSchedules
         ]);
         $this->hooks->announce(HookName::ReportScheduleCreated, [
             'reportScheduleId' => $schedule->public_id,
-            'madeByPersonId' => $maker->public_id,
+            'madeByPersonId' => $maker->person?->public_id,
+            'madeByIntegrationKeyId' => $maker->key?->public_id,
             'roleId' => $role?->public_id,
             'reportKey' => $definition->key(),
             'frequency' => $frequency->value,
@@ -262,17 +275,18 @@ final readonly class ReportSchedules
     }
 
     /**
-     * What a schedule names, for its answer: its role and its maker, and whether it has outlived its
-     * maker.
+     * What a schedule names, for its answer: its role and its maker, a person or an integration key, and
+     * whether it has outlived its maker.
      *
      * @param  ReportSchedule  $schedule  The schedule.
-     * @return array{role: ?Role, maker: ?Person, outlivedMaker: bool}
+     * @return array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}
      */
     public function namesOf(ReportSchedule $schedule): array
     {
         return [
             'role' => $schedule->role_id === null ? null : Role::query()->whereKey($schedule->role_id)->first(),
-            'maker' => Person::query()->whereKey($schedule->made_by_person_id)->first(),
+            'maker' => $schedule->made_by_person_id === null ? null : Person::query()->whereKey($schedule->made_by_person_id)->first(),
+            'makerKey' => $this->keys->publicIdOf($schedule->made_by_integration_key_id),
             'outlivedMaker' => ! $this->makerStands($schedule, $this->makerOf($schedule)),
         ];
     }
@@ -306,7 +320,8 @@ final readonly class ReportSchedules
     }
 
     /**
-     * Move what names one person to another, for a merge (MEM-14): who made each schedule.
+     * Move what names one person to another, for a merge (MEM-14): who made each schedule. A schedule an
+     * integration key made names no person, and is left as it is.
      *
      * @param  int  $fromPersonKey  The person merged away.
      * @param  int  $toPersonKey  The person kept.
@@ -353,13 +368,13 @@ final readonly class ReportSchedules
      * Send one schedule for one day it was due, finishing what a run before began.
      *
      * @param  ReportSchedule  $schedule  The schedule.
-     * @param  ?Person  $maker  Its maker, as they stand.
+     * @param  ?ActedBy  $maker  Its maker, a person or a key, as they stand.
      * @param  string  $day  The day it was due, `Y-m-d`.
      * @return bool Whether it sent; false where it sends nothing for the day.
      *
      * @throws \RuntimeException When a holder could not be told, after every other was.
      */
-    private function sendDay(ReportSchedule $schedule, ?Person $maker, string $day): bool
+    private function sendDay(ReportSchedule $schedule, ?ActedBy $maker, string $day): bool
     {
         $definition = $this->definitions->find($schedule->report_key);
         if ($definition === null) {
@@ -374,8 +389,12 @@ final readonly class ReportSchedules
         }
         $role = $schedule->role_id === null ? null : Role::query()->whereKey($schedule->role_id)->first();
         $query = $this->queryOf($definition, $schedule, $day);
-        foreach ($role !== null ? $this->holdersOf($role) : [$maker] as $person) {
-            $this->runs->begin($definition->key(), $person->id, null, $query, false, $schedule->group_by, $schedule->public_id, $day);
+        if ($role !== null) {
+            foreach ($this->holdersOf($role) as $person) {
+                $this->runs->begin($definition->key(), $person->id, null, $query, false, $schedule->group_by, $schedule->public_id, $day);
+            }
+        } else {
+            $this->runs->begin($definition->key(), $maker->person?->id, $maker->key?->id, $query, false, $schedule->group_by, $schedule->public_id, $day);
         }
         [$done, $result] = $this->worked($definition, $this->runs->ofScheduleDay($schedule->public_id, $day));
         if ($done === [] || $result === null) {
@@ -456,18 +475,20 @@ final readonly class ReportSchedules
     }
 
     /**
-     * Whether a schedule's maker may still send it, as they stand: on file, not suspended, and their
-     * roles giving the permission to manage schedules, the report's own, the one that shows each class
-     * its run tells beside its cells ({@see ReportEngine::classesAsked()}) and, for a report that holds
-     * personal data sent to a role, the permission to export it.
+     * Whether a schedule's maker may still send it, as they stand: a person on file, not suspended, and
+     * their roles giving the permission to manage schedules, the report's own, the one that shows each
+     * class its run tells beside its cells ({@see ReportEngine::classesAsked()}) and, for a report that
+     * holds personal data sent to a role, the permission to export it; a key not revoked, not past its
+     * end, and holding each of those now, as the permission function reads a key, where the global admin
+     * permission holds every one.
      *
      * @param  ReportSchedule  $schedule  The schedule.
-     * @param  ?Person  $maker  Its maker, as they stand; null for none.
+     * @param  ?ActedBy  $maker  Its maker, as they stand; null for none.
      * @param  ?ReportDefinition  $definition  Its report; looked up when null.
      */
-    private function makerStands(ReportSchedule $schedule, ?Person $maker, ?ReportDefinition $definition = null): bool
+    private function makerStands(ReportSchedule $schedule, ?ActedBy $maker, ?ReportDefinition $definition = null): bool
     {
-        if ($maker === null || $this->suspensions->isSuspended($maker)) {
+        if ($maker === null || ($maker->person !== null && $this->suspensions->isSuspended($maker->person))) {
             return false;
         }
         $definition ??= $this->definitions->find($schedule->report_key);
@@ -481,7 +502,21 @@ final readonly class ReportSchedules
                 $needed[] = $permission;
             }
         }
-        $held = $this->holdings->of($maker->id);
+        if ($maker->key !== null) {
+            $standing = $this->keys->standingOf($maker->key);
+            if ($standing->state !== IntegrationKeyState::Working) {
+                return false;
+            }
+            if (in_array(Permission::SystemGlobalAdmin, $standing->held, true)) {
+                return true;
+            }
+
+            return array_diff(array_map(static fn (Permission $permission): string => $permission->value, $needed), array_map(static fn (Permission $permission): string => $permission->value, $standing->held)) === [];
+        }
+        if ($maker->person === null) {
+            return false;
+        }
+        $held = $this->holdings->of($maker->person->id);
         foreach ($needed as $permission) {
             if (! $held->gives($permission)) {
                 return false;
@@ -501,23 +536,32 @@ final readonly class ReportSchedules
     }
 
     /**
-     * A schedule's maker as they stand; null for one merged away or no longer on file.
+     * A schedule's maker as they stand: the person, or the integration key; null for a person merged away
+     * or no longer on file, or a key no longer on file.
      *
      * @param  ReportSchedule  $schedule  The schedule.
      */
-    private function makerOf(ReportSchedule $schedule): ?Person
+    private function makerOf(ReportSchedule $schedule): ?ActedBy
     {
-        return Person::query()->whereKey($schedule->made_by_person_id)->whereNull('merged_into_person_id')->first();
+        if ($schedule->made_by_person_id !== null) {
+            $person = Person::query()->whereKey($schedule->made_by_person_id)->whereNull('merged_into_person_id')->first();
+
+            return $person === null ? null : ActedBy::person($person);
+        }
+        $key = $schedule->made_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($schedule->made_by_integration_key_id)->first();
+
+        return $key === null ? null : ActedBy::key($key);
     }
 
     /**
-     * The system acting at a maker's request, with the sending as its cause (AUD-4).
+     * The system acting at a maker's request, with the sending as its cause (AUD-4): for a person, at
+     * their request; for an integration key, for nobody.
      *
-     * @param  ?Person  $maker  The maker; null for one no longer on file.
+     * @param  ?ActedBy  $maker  The maker; null for one no longer on file.
      */
-    private static function actorFor(?Person $maker): Actor
+    private static function actorFor(?ActedBy $maker): Actor
     {
-        return new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, forPersonId: $maker?->public_id, cause: self::CAUSE);
+        return new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, forPersonId: $maker?->person?->public_id, cause: self::CAUSE);
     }
 
     /**

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\ShownWith;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\PublicId;
 
@@ -40,6 +42,7 @@ final readonly class Hardware
      * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
+     * @param  ?PublicId  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public PublicId $id,
@@ -58,6 +61,7 @@ final readonly class Hardware
         public ?HardwareDemonstration $demonstration,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $addedByIntegrationKeyId = null,
     ) {}
 
     /**
@@ -69,11 +73,12 @@ final readonly class Hardware
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
+     * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -101,6 +106,7 @@ final readonly class Hardware
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
             $key,
             $addedBy,
+            $addedByKey,
         );
     }
 }

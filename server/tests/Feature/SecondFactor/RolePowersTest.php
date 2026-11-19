@@ -15,6 +15,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SecondFactor\SessionRolePowers;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -141,7 +142,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->callOperation('GET', '/api/v1/people', headers: $noFactor['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->callOperation('GET', '/api/v1/people/'.$without->public_id, headers: $noFactor['headers'])->assertStatus(200);
 
-        $this->assertTrue($this->factors->reset($admin, $this->people->withSignIn()));
+        $this->assertTrue($this->factors->reset($admin, ActedBy::person($this->people->withSignIn())));
 
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200)->assertJsonPath('rolePowersLive', false);
@@ -156,18 +157,18 @@ final class RolePowersTest extends SecondFactorTestCase
             $all[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($admin, $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($admin, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
         $personal = $this->callers->withPersonalToken($admin);
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
 
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($admin, 'For the test.', $this->people->withSignIn()));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($admin, 'For the test.', ActedBy::person($this->people->withSignIn())));
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($admin, $this->people->withSignIn()));
+        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($admin, ActedBy::person($this->people->withSignIn())));
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401);
     }
 

@@ -26,6 +26,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingLimitRecords;
@@ -131,7 +132,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers'], 'session' => $signedIn['session'], 'person' => $signedIn['person'], 'grant' => $grant, 'role' => $role];
@@ -218,6 +219,6 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
         $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleHoldings::class)->gives($role), 'The starting role gives the mark.');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $listId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $listId)));
     }
 }

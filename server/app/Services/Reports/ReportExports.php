@@ -10,11 +10,11 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ExportPath;
-use App\Models\People\Person;
 use App\Models\Reports\Export;
 use App\Models\Reports\ReportSchedule;
 use App\Services\Audit\AuditPath;
 use App\Services\Files\StoredFiles;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Files\FileRefused;
 use App\Support\Files\StoredFileDownload;
@@ -118,19 +118,19 @@ final readonly class ReportExports
     /**
      * Record a schedule's sending to the holders of a role, once for the schedule and the day: who they
      * were, worked out when it was sent, how many rows the run found and how many people they held, the
-     * schedule, its day and its maker, for whom the system sent it. A second record of the same day
+     * schedule, its day and its maker, for whom the system sent it: a person, or an integration key. A second record of the same day
      * records nothing, so a sending finished by a later run is one export.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportSchedule  $schedule  The schedule.
      * @param  string  $day  The day it was sent for, `Y-m-d`.
-     * @param  Person  $maker  Who made it.
+     * @param  ActedBy  $maker  Who made it: a person, or an integration key.
      * @param  KeptReportRun  $run  One of the runs it made.
      * @param  int  $rowCount  How many rows the run found.
      * @param  int  $peopleCount  How many people its rows name.
      * @param  string  $sentTo  The role, and how many holders it went to.
      */
-    public function recordScheduled(ReportDefinition $definition, ReportSchedule $schedule, string $day, Person $maker, KeptReportRun $run, int $rowCount, int $peopleCount, string $sentTo): void
+    public function recordScheduled(ReportDefinition $definition, ReportSchedule $schedule, string $day, ActedBy $maker, KeptReportRun $run, int $rowCount, int $peopleCount, string $sentTo): void
     {
         $this->database->transaction(function () use ($definition, $schedule, $day, $maker, $run, $rowCount, $peopleCount, $sentTo): void {
             if (Export::query()->where('report_schedule', $schedule->public_id)->where('schedule_day', $day)->exists()) {
@@ -140,8 +140,8 @@ final readonly class ReportExports
                 'report_key' => $definition->key(),
                 'report_run' => $run->publicId->value,
                 'path' => ExportPath::Schedule,
-                'person_id' => $maker->id,
-                'integration_key_id' => null,
+                'person_id' => $maker->person?->id,
+                'integration_key_id' => $maker->key?->id,
                 'sent_to' => $sentTo,
                 'row_count' => $rowCount,
                 'people_count' => $peopleCount,
@@ -149,7 +149,7 @@ final readonly class ReportExports
                 'schedule_day' => $day,
             ]);
             $this->audit->recordExport($export, $peopleCount, $sentTo, ['reportKey' => $definition->key(), 'rowCount' => $rowCount, 'reportScheduleId' => $schedule->public_id]);
-            $this->announce($export, $maker->public_id, null);
+            $this->announce($export, $maker->person?->public_id, $maker->key?->public_id);
         });
     }
 

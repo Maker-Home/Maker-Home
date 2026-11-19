@@ -15,6 +15,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Memberships\ContinuousStanding;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -71,12 +72,12 @@ final class VotingRollReportTest extends ReportsTestCase
         $person = $this->member([[-300, 60]]);
         $admin = $this->people->person();
         $suspensions = $this->app->make(Suspensions::class);
-        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($person, 'A sample reason.', $admin));
+        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($person, 'A sample reason.', ActedBy::person($admin)));
         $standing = $this->app->make(ContinuousStanding::class);
         $this->assertNull($standing->goodSince([$person->id], $this->fixture->day(0))[$person->id], 'Suspended today, not in good standing today.');
 
         $this->travel(2)->days();
-        $this->assertTrue($suspensions->reinstate($person, $admin));
+        $this->assertTrue($suspensions->reinstate($person, ActedBy::person($admin)));
 
         $this->assertSame($this->fixture->day(0), $standing->goodSince([$person->id], $this->fixture->day(0))[$person->id], 'The run begins after the last day suspended.');
         $this->assertSame($this->fixture->day(-302), $standing->goodSince([$person->id], $this->fixture->day(-3))[$person->id], 'Before it, the run is whole.');

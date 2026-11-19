@@ -11,6 +11,7 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -101,7 +102,7 @@ final class ConcurrentAccessCardWrite
         $parsed = AccessCardNumber::parse($number) ?? throw new \RuntimeException('Not a number.');
 
         return static function () use ($cards, $person, $parsed, $replacementFor): string {
-            $made = $cards->assign($person, $parsed, 'Sample card', $replacementFor === '' ? null : $replacementFor);
+            $made = $cards->assign($person, $parsed, 'Sample card', $replacementFor === '' ? null : $replacementFor, ActedBy::system());
 
             return $made instanceof Refusal ? $made->code->value : $made->public_id;
         };

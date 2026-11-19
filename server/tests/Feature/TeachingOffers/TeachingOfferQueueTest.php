@@ -17,6 +17,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclaration;
@@ -180,7 +181,7 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, new AreaLevels($all), []));
         $person = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         if ($given) {

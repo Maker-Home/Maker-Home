@@ -30,6 +30,7 @@ final readonly class Hardware
      * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  PersonSummary|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
+     * @param  string|null  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -48,6 +49,7 @@ final readonly class Hardware
         public ?HardwareDemonstration $demonstration,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
+        public ?string $addedByIntegrationKeyId,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class Hardware
             demonstration: (Decode::field($data, 'demonstration')) === null ? null : HardwareDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
             addedBy: (Decode::field($data, 'addedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
+            addedByIntegrationKeyId: ($data['addedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['addedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -103,6 +106,7 @@ final readonly class Hardware
         $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
         $fields['key'] = $this->key === null ? null : $this->key->toArray();
         $fields['addedBy'] = $this->addedBy === null ? null : $this->addedBy->toArray();
+        $fields['addedByIntegrationKeyId'] = $this->addedByIntegrationKeyId;
 
         return $fields;
     }

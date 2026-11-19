@@ -17,6 +17,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\BlockedAddresses;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\RateLimits\IpRange;
@@ -117,7 +118,7 @@ final readonly class SecurityScreensFixture
     {
         $role = $this->role();
         $person = $this->people->person();
-        $given = $this->grants->give($person, $role, null, null);
+        $given = $this->grants->give($person, $role, null, ActedBy::system());
         if ($given instanceof Refusal) {
             throw new \LogicException('The fixture\'s role was not given: '.$given->devMessage);
         }
@@ -146,7 +147,7 @@ final readonly class SecurityScreensFixture
     {
         $range = IpRange::parse(self::BLOCKED_PREFIX.implode(':', str_split($this->tail(), 4)).'::1/128') ?? throw new \LogicException('The fixture\'s range is not one.');
 
-        $blockedBy = $this->people->person()->publicId();
+        $blockedBy = ActedBy::person($this->people->person());
 
         return $this->database->transaction(fn (): BlockedAddress => $this->blocked->block($range, 'Sample block '.$this->tail(), null, $blockedBy));
     }

@@ -871,7 +871,7 @@ final class BillingDaysTest extends MembershipsTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left the shop open.', $this->people->person()));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left the shop open.', ActedBy::person($this->people->person())));
     }
 
     /**

@@ -30,6 +30,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
@@ -186,7 +187,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 
     /**

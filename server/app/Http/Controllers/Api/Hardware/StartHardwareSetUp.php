@@ -7,7 +7,10 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Http\Resources\Hardware\HardwareSetUp;
 use App\Models\Hardware\Hardware;
 use App\Services\Hardware\HardwareService;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -17,15 +20,23 @@ use Illuminate\Http\Request;
  *
  * The answer carries the code this once. A code that was waiting stops working. A piece that holds a
  * working key, online or offline, is refused as already set up: it is revoked first to be set up again, so a key is replaced in two plain
- * steps. A piece that is retired is not set up: it is answered as not found. Setting up is for a person only, so the permission function refuses it to
- * a key.
+ * steps. A piece that is retired is not set up: it is answered as not found. An integration key given the
+ * permission starts a set-up too, and the piece records the key; the key the code brings is then made by
+ * the key's maker (API-22). Until the migration that keeps the key has run, a key is refused as
+ * unavailable.
  */
 final readonly class StartHardwareSetUp
 {
     /**
      * @param  HardwareService  $hardware  Makes the code.
+     * @param  ActedByCaller  $actors  Who starts it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a piece keeps the key yet.
      */
-    public function __construct(private HardwareService $hardware) {}
+    public function __construct(
+        private HardwareService $hardware,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
+    ) {}
 
     /**
      * Start it.
@@ -33,17 +44,20 @@ final readonly class StartHardwareSetUp
      * @param  Request  $request  The call, which carries the caller and nothing else.
      * @param  Hardware  $hardwareId  The piece the path named.
      * @return HardwareSetUp|Refusal A refusal with code `notFound` for a piece that is retired, or
-     *                               `alreadySetUp` for one that holds a working key.
-     *
-     * @throws \LogicException When the caller is not a person, which the permission function refuses.
+     *                               `alreadySetUp` for one that holds a working key, or `unavailable`
+     *                               for a key while the update that keeps it has not run.
      */
     public function __invoke(Request $request, Hardware $hardwareId): HardwareSetUp|Refusal
     {
-        $caller = Caller::of($request);
-        if ($caller->personId === null) {
-            throw new \LogicException('Only a person holds the permission to manage hardware, which the API layer has checked.');
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
         }
-        $started = $this->hardware->startSetUp($hardwareId, $caller->personId);
+        $pending = $this->keyColumns->refusal($by, 'set up hardware', ['hardware.set_up_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        $started = $this->hardware->startSetUp($hardwareId, $by);
 
         return $started instanceof Refusal ? $started : HardwareSetUp::of($started);
     }

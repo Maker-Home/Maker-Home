@@ -18,6 +18,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\People\PersonListing;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonFilter;
@@ -107,7 +108,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
             return $person;
         });
         $suspended = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Suspended {$word}"));
-        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $plain));
+        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($plain)));
         $search = '/api/v1/people?search='.urlencode($word);
 
         $this->assertSame([$signsIn->public_id], $this->callOperation('GET', $search.'&hasSignIn=true', headers: $as)->assertStatus(200)->json('items.*.id'));

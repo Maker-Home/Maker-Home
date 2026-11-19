@@ -11,6 +11,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -55,7 +56,7 @@ final class KeysAlone
             }
         }
         $role = $app->make(RoleService::class)->create(new RoleDefinition('Key maker '.bin2hex(random_bytes(6)), new AreaLevels($levels), $apart));
-        if (! $app->make(RoleGrantService::class)->give($maker, $role, null, null) instanceof RoleGrant) {
+        if (! $app->make(RoleGrantService::class)->give($maker, $role, null, ActedBy::system()) instanceof RoleGrant) {
             throw new \LogicException('The maker is given the role.');
         }
 

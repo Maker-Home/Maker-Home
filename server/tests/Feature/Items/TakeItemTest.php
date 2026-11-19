@@ -27,6 +27,7 @@ use App\Services\Items\RecurringItemReader;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
@@ -353,7 +354,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $starting = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === $name))[0];
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
 
         return $made['headers'];
     }

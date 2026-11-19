@@ -14,6 +14,7 @@ use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Support\ActedBy;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
@@ -97,7 +98,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $suspended = $this->member();
         $code = $this->code($event);
         $headers = [...$this->signedIn(person: $suspended)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
+        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $refused = $this->callOperation('POST', '/api/v1/people/'.$suspended->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'walkInCode' => $code, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]], $headers);
         $this->assertNotSame(201, $refused->getStatusCode(), 'A suspension is the permission function\'s, and a code does not lift it.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $suspended->id)->count());

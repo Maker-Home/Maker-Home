@@ -8,7 +8,9 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\RateLimits\BlockedAddresses;
+use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -23,13 +25,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $range The canonical address or CIDR range.
  * @property string $reason Why it was blocked, as the person wrote it.
- * @property string $blocked_by_person The public id of the person who blocked it.
+ * @property ?string $blocked_by_person The public id of the person who blocked it; null where an integration key did.
+ * @property ?int $blocked_by_integration_key_id The integration key that blocked it, where a key called alone; null where a person did.
  * @property ?CarbonImmutable $ends_at When it lifts by itself; null while it holds until lifted.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('blocked_addresses')]
-#[Fillable(['range', 'reason', 'blocked_by_person', 'ends_at'])]
+#[Fillable(['range', 'reason', 'blocked_by_person', 'blocked_by_integration_key_id', 'ends_at'])]
 final class BlockedAddress extends Model implements AuditedRecord
 {
     use Audited;
@@ -63,9 +66,23 @@ final class BlockedAddress extends Model implements AuditedRecord
             'range' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'blocked_by_person' => AuditClass::Ordinary,
+            'blocked_by_integration_key_id' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'blocked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -78,6 +95,7 @@ final class BlockedAddress extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
+            'blocked_by_integration_key_id' => 'integer',
             'ends_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

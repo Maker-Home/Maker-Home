@@ -28,6 +28,7 @@ use App\Services\People\GuardianshipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -144,7 +145,7 @@ abstract class QueuesTestCase extends ApiTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return ['person' => $signedIn['person'], 'role' => $role, 'headers' => $signedIn['headers'], 'session' => $signedIn['session']];

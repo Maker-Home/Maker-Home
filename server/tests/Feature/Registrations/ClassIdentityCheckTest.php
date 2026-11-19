@@ -154,7 +154,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         $checker = $this->member(null);
-        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $checker);
+        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($checker));
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         $teacher = $this->member(null);
@@ -207,12 +207,12 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->assertSame('You can\'t submit attendance while people marked completed have no ID check on record. Clear the marks, or ask an admin to record the checks.', $both->json('error.message'));
         $this->assertNull($this->submit($event, $blind)->assertStatus(422)->json('error.registrations'), 'A person the caller is not given is not named.');
         $checker = $this->member(null);
-        $this->app->make(IdentityChecks::class)->record($people[0], IdentityDocumentType::Passport, $checker);
+        $this->app->make(IdentityChecks::class)->record($people[0], IdentityDocumentType::Passport, ActedBy::person($checker));
         $one = $this->submit($event, $this->live($teacher))->assertStatus(422);
         $this->assertSame('You can\'t submit attendance while a person marked completed has no ID check on record. Clear the mark, or ask an admin to record the check.', $one->json('error.message'));
         $this->assertSame([['id' => $registrations[1]->public_id, 'person' => ['id' => $people[1]->public_id, 'name' => $people[1]->display_name]]], $one->json('error.registrations'));
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at, 'Nothing is submitted.');
-        $this->app->make(IdentityChecks::class)->record($people[1], IdentityDocumentType::IdCard, $checker);
+        $this->app->make(IdentityChecks::class)->record($people[1], IdentityDocumentType::IdCard, ActedBy::person($checker));
         $this->submit($event, $this->live($teacher))->assertStatus(200);
         $this->assertSame(2, $this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->count(), 'Submission grants it.');
     }
@@ -228,7 +228,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::IdentityCheckNeeded, $refused->code);
-        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $by);
+        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($by));
         $this->assertTrue(DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, ActedBy::person($by))));
     }
 
@@ -244,7 +244,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
             foreach (range(1, $size) as $index) {
                 $person = $this->member(null);
                 if ($index % 2 === 0) {
-                    $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::IdCard, $checker);
+                    $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::IdCard, ActedBy::person($checker));
                 }
                 $keys[] = $person->id;
             }

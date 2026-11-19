@@ -38,7 +38,7 @@ Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invok
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AccessCardTaken, RefusalCode::SignInNotSetUp, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::AccessCardTaken, RefusalCode::SignInNotSetUp, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     AnswerStatus::using(201),
 ]);
 // Only a caller unassigning another person's card is asked a recent reauthentication: a member unassigns

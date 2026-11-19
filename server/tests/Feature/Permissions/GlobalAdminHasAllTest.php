@@ -18,6 +18,7 @@ use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
+use App\Support\ActedBy;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Refusal;
@@ -131,7 +132,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/givenRoles', ['roleId' => $other->public_id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertFalse($this->stored(RoleGrant::class)->where('person_id', $admin->id)->where('role_id', $other->id)->exists());
-        $raised = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($admin, $this->role(['money' => 'manage']), null, $admin));
+        $raised = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($admin, $this->role(['money' => 'manage']), null, ActedBy::person($admin)));
         $this->assertInstanceOf(Refusal::class, $raised);
         $this->assertSame('ownRoles', $raised->code->value);
     }

@@ -18,6 +18,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\SentToPersonColumn;
 use App\Services\Registrations\SignatureRequestReferenceHolder;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonMerge;
@@ -67,14 +68,14 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         ['admin' => $admin, 'as' => $as, 'person' => $person] = $this->onboarding();
         $made = $this->pressFor($person, $as)->assertStatus(201);
         foreach ($this->stored(RoleGrant::class)->where('person_id', $admin->id)->get() as $grant) {
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->changeEnd($grant, CarbonImmutable::now()->subSecond(), null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->changeEnd($grant, CarbonImmutable::now()->subSecond(), ActedBy::system()));
         }
         $this->assertSame('ended', $this->statusOf($made), 'The role taken.');
 
         ['admin' => $suspended, 'as' => $theirs, 'person' => $other] = $this->onboarding();
         $code = $this->pressFor($other, $theirs)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($code));
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
+        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Suspended.');
         $this->assertSame('signatureRequestRefused', $this->signFor($code)->json('error.code'));
     }

@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Api\RateLimits;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\RateLimits\BlockedAddress;
 use App\Http\Resources\RateLimits\BlockedAddressList;
+use App\Models\RateLimits\BlockedAddress as BlockedAddressRecord;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Support\Refusal;
 
@@ -17,8 +19,12 @@ final readonly class ListBlockedAddresses
 {
     /**
      * @param  BlockedAddresses  $blocks  The blocks.
+     * @param  IntegrationKeyService  $keys  The integration key that made a block, where a key did.
      */
-    public function __construct(private BlockedAddresses $blocks) {}
+    public function __construct(
+        private BlockedAddresses $blocks,
+        private IntegrationKeyService $keys,
+    ) {}
 
     /**
      * One page of the blocks.
@@ -33,6 +39,8 @@ final readonly class ListBlockedAddresses
             return $page;
         }
 
-        return new BlockedAddressList(array_map(BlockedAddress::of(...), $page->items), $page->nextCursor);
+        $keyIds = $this->keys->publicIdsOf(array_map(static fn (BlockedAddressRecord $block): ?int => $block->blocked_by_integration_key_id, $page->items));
+
+        return new BlockedAddressList(array_map(static fn (BlockedAddressRecord $block): BlockedAddress => BlockedAddress::of($block, $block->blocked_by_integration_key_id === null ? null : ($keyIds[$block->blocked_by_integration_key_id] ?? null)), $page->items), $page->nextCursor);
     }
 }

@@ -15,6 +15,7 @@ use App\Jobs\Scheduling\RunDeferredSteps;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Database\ForegroundStepScheduler;
 use App\Services\Database\MigrationCatalogue;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -94,7 +95,7 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
             Schedule::Once,
             CarbonImmutable::instance($this->clock->now())->utc()->toDateTimeImmutable(),
             $parameters,
-            null,
+            ActedBy::system(),
         ));
         $current = $this->actors->current();
         $row = $current === null ? $this->actors->actingAs($this->systemActor($migration), $write) : $write();

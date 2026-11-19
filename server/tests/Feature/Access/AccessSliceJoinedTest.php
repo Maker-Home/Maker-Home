@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Access\CredentialResolvers;
+use App\Support\ActedBy;
 use App\Support\PrintedCodes\PrintedCodeText;
 use Database\Fixtures\AccessBenchFixture;
 use Illuminate\Support\Facades\DB;
@@ -97,9 +98,9 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $suspendedCode = $this->makeCode($suspended, $admin['headers'])['code'];
         $texts[] = $suspendedCode;
         $suspensions = $this->app->make(Suspensions::class);
-        $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', $admin['person'])));
+        $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', ActedBy::person($admin['person']))));
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $bench)->json());
-        $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, $admin['person'])));
+        $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, ActedBy::person($admin['person']))));
         $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $bench)->json(), 'Allowed again once reinstated.');
 
         /** @var list<string> $tables */

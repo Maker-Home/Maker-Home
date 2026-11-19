@@ -40,7 +40,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
 
         $suspended = $this->arrivedWaiting();
         $code = $this->press($suspended['checkInId'], $suspended['as'])->assertStatus(201);
-        $this->app->make(Suspensions::class)->suspend($suspended['teacher'], 'For the test.', $this->people->withSignIn());
+        $this->app->make(Suspensions::class)->suspend($suspended['teacher'], 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Suspended.');
         $this->assertSame('signatureRequestRefused', $this->sign($code)->json('error.code'));
     }
@@ -53,7 +53,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $this->assertSame('open', $this->statusOf($made));
 
         foreach ($this->stored(RoleGrant::class)->where('person_id', $admin->id)->get() as $grant) {
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->changeEnd($grant, CarbonImmutable::now()->subSecond(), null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->changeEnd($grant, CarbonImmutable::now()->subSecond(), ActedBy::system()));
         }
         $this->assertSame('ended', $this->statusOf($made));
     }

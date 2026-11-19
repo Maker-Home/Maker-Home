@@ -25,6 +25,7 @@ use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RolesReferenceHolder;
+use App\Support\ActedBy;
 use App\Support\Api\OperationDeclarations;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -145,7 +146,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
             $this->assertSame([$admin->id], $holdings->lastingSystemAdmins(), 'A limited holding is never one who keeps the system run.');
             $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->whereNull('ends_at')->firstOrFail();
-            $refused = $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, null));
+            $refused = $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
             $this->assertRefused('lastSystemAdmin', $refused, 'Ending the last working system admin is refused beside a limited holding of the role.');
         });
     }
@@ -168,7 +169,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
             $this->assertSame([$admin->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
             $this->assertSame([], $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)));
             $held = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->whereNull('ends_at')->firstOrFail();
-            $this->assertRefused('lastSystemAdmin', $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($held, null)));
+            $this->assertRefused('lastSystemAdmin', $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($held, ActedBy::system())));
         });
     }
 
@@ -382,7 +383,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
      */
     private function giveLimited(Person $person, Role $role, string $listId): RoleGrant
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $listId)));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $listId)));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

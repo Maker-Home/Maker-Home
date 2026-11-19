@@ -17,6 +17,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migration;
@@ -46,7 +47,7 @@ return new class extends Migration
         app(ActorContext::class)->actingAs($system, static function (): void {
             $roles = app(RoleService::class);
             foreach (app(RoleHoldings::class)->inUse()->where('starting_key', self::KEY)->where('name', self::OLD_NAME)->orderBy('id')->get() as $role) {
-                $changed = $roles->change($role, self::NEW_NAME, null, null, null);
+                $changed = $roles->change($role, self::NEW_NAME, null, null, ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The starting role of the desk was not renamed: {$changed->devMessage}");
                 }

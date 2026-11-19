@@ -19,6 +19,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -85,7 +86,7 @@ abstract class CertificationsTestCase extends AreasTestCase
             };
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Keeper '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }
@@ -115,10 +116,10 @@ abstract class CertificationsTestCase extends AreasTestCase
             return new AreaLevels($levels);
         };
         $limited = $roles->create(new RoleDefinition('Limited '.$this->ids->next()->value, $only(Area::Certifications, $level), []));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $limited, null, null, new HoldingLimit($type, $recordId)));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $limited, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
         if ($seesPeople) {
             $viewer = $roles->create(new RoleDefinition('People viewer '.$this->ids->next()->value, $only(Area::Members, Level::View), []));
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, null));
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
         }
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];

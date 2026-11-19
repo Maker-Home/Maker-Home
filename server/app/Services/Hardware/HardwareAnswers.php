@@ -12,6 +12,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
@@ -35,12 +36,14 @@ final readonly class HardwareAnswers
      * @param  PermissionAnswer  $permissions  Whether the caller may see keys, and hardware.
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  ClockInterface  $clock  The moment of the answer, against which a demonstration lasts.
+     * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
      */
     public function __construct(
         private HardwareService $hardware,
         private PermissionAnswer $permissions,
         private NamesShown $names,
         private ClockInterface $clock,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -92,6 +95,7 @@ final readonly class HardwareAnswers
         foreach ($ids === [] ? [] : Person::query()->whereKey($ids)->get() as $person) {
             $adders[$person->id] = $person;
         }
+        $keyIds = $this->keys->publicIdsOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
         $shown = $this->names->for($caller);
         $now = $this->clock->now();
         $answers = [];
@@ -105,6 +109,7 @@ final readonly class HardwareAnswers
                 $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
                 $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
                 $now,
+                $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
             );
         }
 

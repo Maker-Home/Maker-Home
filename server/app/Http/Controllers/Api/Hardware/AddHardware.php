@@ -10,7 +10,10 @@ use App\Http\Resources\Hardware\HardwareSetUp;
 use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePlaces;
 use App\Services\Hardware\HardwareService;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -23,8 +26,9 @@ use App\Support\Refusal;
  *
  * The answer carries the code this once: the hardware hands it in, by a scan or typed on its set-up
  * page, within ten minutes, and is given its key then, which no person sees. A repeat with the same
- * idempotency key is answered with the first answer and adds nothing. Adding is for a person only, so
- * the permission function refuses it to a key.
+ * idempotency key is answered with the first answer and adds nothing. An integration key given the
+ * permission adds a piece too, and the piece records the key as who added it and started its set-up
+ * (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class AddHardware
 {
@@ -32,11 +36,15 @@ final readonly class AddHardware
      * @param  HardwareService  $hardware  Adds the piece.
      * @param  HardwarePlaces  $places  Where it is located, and whether the caller may leave it nowhere.
      * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  ActedByCaller  $actors  Who adds it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a piece keeps the key yet.
      */
     public function __construct(
         private HardwareService $hardware,
         private HardwarePlaces $places,
         private HardwareAnswers $answers,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -46,15 +54,19 @@ final readonly class AddHardware
      * @return AddedHardware|Refusal A refusal with code `malformed` for a type of place its type does not
      *                               allow, `unknownReference` for a place not found, `permissionMissing`
      *                               for none, from a caller who may add hardware only in some areas, or
-     *                               `locationFull` for a place with eight pieces.
-     *
-     * @throws \LogicException When the caller is not a person, which the permission function refuses.
+     *                               `locationFull` for a place with eight pieces, or `unavailable` for a
+     *                               key while the update that keeps it has not run.
      */
     public function __invoke(AddHardwareRequest $request): AddedHardware|Refusal
     {
         $caller = Caller::of($request);
-        if ($caller->personId === null) {
-            throw new \LogicException('Only a person holds the permission to manage hardware, which the API layer has checked.');
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'add hardware', ['hardware.added_by_integration_key_id', 'hardware.set_up_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $type = $request->locationType();
         $locationId = $request->locationId();
@@ -62,7 +74,7 @@ final readonly class AddHardware
         if ($location instanceof Refusal) {
             return $location;
         }
-        $added = $this->hardware->add($request->name(), $request->type(), $caller->personId, $location === true ? null : $location);
+        $added = $this->hardware->add($request->name(), $request->type(), $by, $location === true ? null : $location);
         if ($added instanceof Refusal) {
             return $added;
         }

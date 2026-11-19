@@ -16,6 +16,7 @@ use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
@@ -83,7 +84,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $course = $this->course();
         $area = $this->ground->area('Wood shop');
         [$teacher, $as] = $this->instructorOf($course);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($teacher, $this->eventsRole(), null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($teacher, $this->eventsRole(), null, ActedBy::system()));
 
         $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $area->id], $as)->assertStatus(201)->json('id');
         $this->assertSame(1, $this->sendNotices());
@@ -147,7 +148,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
     private function eventsRoleHolder(): Person
     {
         $person = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $this->eventsRole(), null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $this->eventsRole(), null, ActedBy::system()));
 
         return $person;
     }

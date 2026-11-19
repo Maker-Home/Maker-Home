@@ -366,7 +366,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     {
         $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersSignInAddressChangeForAnother, Permission::MembersSecondFactorReset]);
         $hidden = $this->people->withSignIn();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($hidden, 'A reason.', $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($hidden, 'A reason.', ActedBy::person($this->people->person())));
         $calls = [
             'reinstatePerson' => ['DELETE', '/suspension', null],
             'changeSignInAddressForPerson' => ['POST', '/signInAddressChanges', ['newAddress' => 'changed-'.$this->ids->next()->value.'@example.org', 'idTypeSeen' => 'Passport']],
@@ -630,7 +630,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+        $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
 
         return $this->callers->signedIn($person, null, $live)['headers'];
     }

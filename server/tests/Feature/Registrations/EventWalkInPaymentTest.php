@@ -13,6 +13,7 @@ use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
 use App\Services\Registrations\CertificationNotEarnedQueue;
+use App\Support\ActedBy;
 use App\Support\PublicId;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
@@ -113,7 +114,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $this->teach($third, [$suspended]);
         $opened = $this->buyWith($third, $this->code($third, $suspended));
         $this->answered($opened, 201, 'a visitor');
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
+        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertRefusedCode($this->beginCheckout($opened), 'paying once its maker is suspended');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $this->purchaseOf($opened)->id)->count());
     }

@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\Roles;
 
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\ActingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -20,11 +22,11 @@ final readonly class EndGivenRole
 {
     /**
      * @param  RoleGrantService  $grants  The holdings.
-     * @param  ActingPerson  $acting  The person ending it.
+     * @param  ActedByCaller  $actors  Who is ending it: the caller's person, or an integration key.
      */
     public function __construct(
         private RoleGrantService $grants,
-        private ActingPerson $acting,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -37,7 +39,11 @@ final readonly class EndGivenRole
      */
     public function __invoke(Person $personId, RoleGrant $givenRoleId, Request $request): ?Refusal
     {
-        $ended = $this->grants->end($givenRoleId, $this->acting->of($request));
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $ended = $this->grants->end($givenRoleId, $by);
 
         return $ended instanceof Refusal ? $ended : null;
     }

@@ -15,6 +15,7 @@ use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
@@ -63,7 +64,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->staff(Level::Manage));
         $word = 'Zq'.$this->unknownId();
         [$first, $second, $third] = array_map(fn (string $name): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$name} {$word}")), ['Ann', 'Ben', 'Cal']);
-        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($second, 'For the test.', $first));
+        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($second, 'For the test.', ActedBy::person($first)));
         $query = 'search='.urlencode($word).'&suspended=false';
 
         $left = $this->callOperation('GET', "/api/v1/people/{$second->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);

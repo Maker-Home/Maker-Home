@@ -16,6 +16,7 @@ use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\SignInPages\SignInAddressRequests;
+use App\Support\ActedBy;
 use App\Support\Contract\ContractFrame;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesQueue;
@@ -121,7 +122,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $admin->id)->count());
         $this->assertSame([], $this->confirmations->asked);
-        $refused = $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->recordIdSeen($admin, 'Passport', $admin, $body['newAddress'], true));
+        $refused = $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->recordIdSeen($admin, 'Passport', ActedBy::person($admin), $body['newAddress'], true));
         $this->assertInstanceOf(Refusal::class, $refused, 'The rule is the service\'s, whoever calls it.');
         $this->assertSame('ownRecord', $refused->code->value);
     }

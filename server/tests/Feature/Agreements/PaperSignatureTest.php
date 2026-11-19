@@ -25,6 +25,7 @@ use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An agreement signed on paper, recorded by an admin with its scan (docs/design.md AGR-2, AGR-7, AGR-8,
@@ -33,7 +34,8 @@ use Tests\Support\FakeActorContext;
  * in the trail as the admin's act; a child's two parts are {@see MinorPaperSignatureTest}'s. Its scan, a PDF, a JPEG or a PNG,
  * is kept encrypted, once, and never replaced; it is read back as an attachment nothing may store by
  * whoever reads the person's agreements, and each reading is a sensitive read. Anyone else is answered
- * as for a signature that does not exist.
+ * as for a signature that does not exist. An integration key given the permission keeps a scan as an
+ * admin does (API-22).
  */
 final class PaperSignatureTest extends AgreementsTestCase
 {
@@ -218,6 +220,24 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->putScan($signatureId, self::PDF.random_bytes(500), $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->putScan($signatureId, self::PDF.random_bytes(500), $personal)->assertStatus(403);
         $this->assertSame(1, $this->scanReadings($signatureId), 'A refused reading records nothing.');
+    }
+
+    public function test_an_integration_key_with_the_permission_keeps_a_scan_and_one_without_it_is_refused(): void
+    {
+        $this->freezeTime();
+        $person = $this->people->person();
+        [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
+        $refused = $this->paperSignature($person, $as);
+        $kept = $this->paperSignature($person, $as);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementView]);
+        $able = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementRecordPaper, Permission::MembersAgreementView, Permission::MembersPersonView]);
+
+        $this->putScan($refused, self::PDF.random_bytes(500), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->putScan($kept, self::PDF.random_bytes(500), KeysAlone::headers($able))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('agreementSignatureId', $kept)->assertJsonPath('type', 'pdf');
+        $this->assertNotNull($this->scanFile($kept)->encrypted_key);
+
+        $this->putScan($refused, self::PDF.random_bytes(500), $as)->assertStatus(200)->assertJsonPath('agreementSignatureId', $refused);
     }
 
     /**

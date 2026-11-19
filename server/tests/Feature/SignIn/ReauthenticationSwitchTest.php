@@ -9,6 +9,7 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Services\AccessCards\AccessCards;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\SignIn\ReauthenticationSwitch;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,7 +78,7 @@ final class ReauthenticationSwitchTest extends SignInTestCase
         if (str_contains($path, '{card}')) {
             $number = AccessCardNumber::parse(bin2hex(random_bytes(8)));
             $this->assertNotNull($number);
-            $card = $this->app->make(AccessCards::class)->assign($person, $number, 'Sample card', null);
+            $card = $this->app->make(AccessCards::class)->assign($person, $number, 'Sample card', null, ActedBy::system());
             $this->assertInstanceOf(AccessCard::class, $card);
             $path = str_replace('{card}', $card->public_id, $path);
         }

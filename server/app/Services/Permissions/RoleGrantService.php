@@ -10,7 +10,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -51,7 +55,8 @@ use Psr\Clock\ClockInterface;
  * refused as `roleAlreadyHeld` when it ends otherwise, since the end is changed by changing the holding.
  * A role given and a holding ended are announced in the change's own transaction (`role.granted`,
  * `role.ended`, {@see RoleAnnouncements}); a holding that reaches its end by itself is announced by the
- * part's daily job. Who gave a role is null where the command line gave it.
+ * part's daily job. Who gave a role is a person or an integration key, and neither where the command line
+ * gave it. An integration key is refused a holding of its maker's as its maker would be.
  */
 final readonly class RoleGrantService implements SystemAdmins
 {
@@ -66,6 +71,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  StandingPeople  $standing  Holds the person given a role, who must still stand.
      * @param  RoleAnnouncements  $announcements  Announces a role given and a holding ended.
      * @param  HoldingLimitRecords  $limitRecords  Whether a limit names a record that is there.
+     * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
+     * @param  KeyColumns  $keyColumns  Writes who gave a role.
+     * @param  IntegrationKeyService  $keys  The public id of the key that gave a role.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -78,6 +86,9 @@ final readonly class RoleGrantService implements SystemAdmins
         private StandingPeople $standing,
         private RoleAnnouncements $announcements,
         private HoldingLimitRecords $limitRecords,
+        private ResponsiblePerson $responsible,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -86,9 +97,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  Person  $person  Who is given it, who stands.
      * @param  Role  $role  A role in use.
      * @param  ?\DateTimeImmutable  $endsAt  When it ends by itself; null to hold until ended.
-     * @param  ?Person  $by  Who gives it; null for the command line or the system.
+     * @param  ActedBy  $by  Who gives it, a person or an integration key; the system for the command line.
      * @param  ?HoldingLimit  $limit  The limit it carries; null for none.
-     * @return RoleGrant|Refusal The holding, or a refusal: `ownRoles` when the giver is the person,
+     * @return RoleGrant|Refusal The holding, or a refusal: `ownRoles` when the giver, or the key's maker, is the person,
      *                           `malformed` for an end that is not later than now, which would give a
      *                           role that is over already, `unknownReference` for a role retired
      *                           meanwhile or a limit's record that is not there, `permissionMissing` when
@@ -98,9 +109,9 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
-    public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ?Person $by, ?HoldingLimit $limit = null): RoleGrant|Refusal
+    public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ActedBy $by, ?HoldingLimit $limit = null): RoleGrant|Refusal
     {
-        if ($by !== null && $by->id === $person->id) {
+        if ($this->responsible->is($by, $person->id)) {
             return self::ownRoles();
         }
         $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
@@ -134,7 +145,7 @@ final readonly class RoleGrantService implements SystemAdmins
             $grant = new RoleGrant([
                 'person_id' => $person->id,
                 'role_id' => $role->id,
-                'given_by_person_id' => $by?->id,
+                ...$this->keyColumns->columns($by, 'role_grants', 'given'),
                 'ends_at' => $end,
                 'limit_type' => $limit?->type->value,
                 'limit_record' => $limit?->recordId,
@@ -153,10 +164,10 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @param  RoleGrant  $grant  A holding that counts now.
      * @param  ?\DateTimeImmutable  $endsAt  Its new end; null to hold until ended.
-     * @param  ?Person  $by  Who changes it; null for the command line or the system.
+     * @param  ActedBy  $by  Who changes it; the system for the command line.
      * @return RoleGrant|Refusal The holding as stored now, or a refusal as {@see change()} answers.
      */
-    public function changeEnd(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ?Person $by): RoleGrant|Refusal
+    public function changeEnd(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ActedBy $by): RoleGrant|Refusal
     {
         return $this->change($grant, $endsAt, $by);
     }
@@ -168,7 +179,7 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @param  RoleGrant  $grant  A holding that counts now.
      * @param  ?\DateTimeImmutable  $endsAt  Its new end; null to hold until ended.
-     * @param  ?Person  $by  Who changes it; null for the command line or the system.
+     * @param  ActedBy  $by  Who changes it; the system for the command line.
      * @param  bool  $changesLimit  Whether the limit is changed; when false the limit it has is kept.
      * @param  ?HoldingLimit  $limit  The limit it carries from now on, where it is changed; null for none.
      * @return RoleGrant|Refusal The holding as stored now, or a refusal: `ownRoles` for one's own
@@ -180,7 +191,7 @@ final readonly class RoleGrantService implements SystemAdmins
      *                           is not there, or `roleAlreadyHeld` when the person holds the role under
      *                           that limit already in another holding.
      */
-    public function change(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ?Person $by, bool $changesLimit = false, ?HoldingLimit $limit = null): RoleGrant|Refusal
+    public function change(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ActedBy $by, bool $changesLimit = false, ?HoldingLimit $limit = null): RoleGrant|Refusal
     {
         return $this->database->transaction(function () use ($grant, $endsAt, $by, $changesLimit, $limit): RoleGrant|Refusal {
             $stored = $this->storedUnderLock($grant, $by);
@@ -216,13 +227,13 @@ final readonly class RoleGrantService implements SystemAdmins
      * End a holding now.
      *
      * @param  RoleGrant  $grant  A holding that counts now.
-     * @param  ?Person  $by  Who ends it; null for the command line or the system.
+     * @param  ActedBy  $by  Who ends it; the system for the command line.
      * @return true|Refusal A refusal: `ownRoles` for one's own holding, `notFound` for one that ended or
      *                      moved meanwhile, `permissionMissing` when the person ending it no longer holds
      *                      the global admin permission, or `lastSystemAdmin` when it would leave nobody
      *                      holding that permission with no end.
      */
-    public function end(RoleGrant $grant, ?Person $by): true|Refusal
+    public function end(RoleGrant $grant, ActedBy $by): true|Refusal
     {
         return $this->database->transaction(function () use ($grant, $by): true|Refusal {
             $stored = $this->storedUnderLock($grant, $by);
@@ -256,7 +267,7 @@ final readonly class RoleGrantService implements SystemAdmins
             $this->roles->lock();
             $role = $this->roles->firstCarrying(Permission::SystemGlobalAdmin) ?? $this->roles->create(StartingRoles::systemAdmin());
             $held = $this->heldUnder($person, $role, null);
-            $grant = $held === null ? $this->give($person, $role, null, null) : $this->changeEnd($held, null, null);
+            $grant = $held === null ? $this->give($person, $role, null, ActedBy::system()) : $this->changeEnd($held, null, ActedBy::system());
             if ($grant instanceof Refusal) {
                 throw new \LogicException("A system admin made from the server is never refused: {$grant->devMessage}");
             }
@@ -352,6 +363,7 @@ final readonly class RoleGrantService implements SystemAdmins
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
         $lastUsed = $this->uses->lastUsedAt(array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
+        $keyIds = $this->keys->publicIdsOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
         $views = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -360,7 +372,7 @@ final readonly class RoleGrantService implements SystemAdmins
             if (! $role instanceof Role || ! $person instanceof Person) {
                 throw new \LogicException('A holding names its role and its person.');
             }
-            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable());
+            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable(), $grant->given_by_integration_key_id === null ? null : ($keyIds[$grant->given_by_integration_key_id] ?? null));
         }
 
         return $views;
@@ -371,11 +383,11 @@ final readonly class RoleGrantService implements SystemAdmins
      * person's, the person acting still able to change it, and not their own.
      *
      * @param  RoleGrant  $grant  The holding as the request found it.
-     * @param  ?Person  $by  Who changes it.
+     * @param  ActedBy  $by  Who changes it.
      * @return RoleGrant|Refusal The stored holding, or a refusal with code `permissionMissing`, `notFound`
      *                           or `ownRoles`.
      */
-    private function storedUnderLock(RoleGrant $grant, ?Person $by): RoleGrant|Refusal
+    private function storedUnderLock(RoleGrant $grant, ActedBy $by): RoleGrant|Refusal
     {
         $this->roles->lock();
         $refused = $this->roles->refusalOfActing($by);
@@ -386,7 +398,7 @@ final readonly class RoleGrantService implements SystemAdmins
         if ($stored === null) {
             return StandardRefusals::notFound();
         }
-        if ($by !== null && $by->id === $stored->person_id) {
+        if ($this->responsible->is($by, $stored->person_id)) {
             return self::ownRoles();
         }
 

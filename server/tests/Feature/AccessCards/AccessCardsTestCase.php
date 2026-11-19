@@ -19,6 +19,7 @@ use App\Services\AccessCards\AccessCards;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Database\ConnectionInterface;
@@ -81,7 +82,7 @@ abstract class AccessCardsTestCase extends AccessTestCase
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
+        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];
@@ -106,7 +107,7 @@ abstract class AccessCardsTestCase extends AccessTestCase
     {
         $parsed = AccessCardNumber::parse($number ?? $this->newNumber());
         $this->assertNotNull($parsed);
-        $card = $this->app->make(AccessCards::class)->assign($person, $parsed, 'Sample card', null, $assignedBy);
+        $card = $this->app->make(AccessCards::class)->assign($person, $parsed, 'Sample card', null, ActedBy::personOrSystem($assignedBy));
         $this->assertInstanceOf(AccessCard::class, $card);
 
         return $card;

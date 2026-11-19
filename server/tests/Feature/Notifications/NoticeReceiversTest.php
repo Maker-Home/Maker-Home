@@ -35,6 +35,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -94,7 +95,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $given = $this->people->person();
         $checked = 'checked-'.bin2hex(random_bytes(4)).'@example.org';
-        $check = $signIns->recordIdSeen($given, 'Passport', $this->people->person(), $checked, false);
+        $check = $signIns->recordIdSeen($given, 'Passport', ActedBy::person($this->people->person()), $checked, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeForAnother($given, $checked, $check));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
@@ -187,7 +188,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $boardMember = $this->knownPerson();
         $bystander = $this->knownPerson();
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, ActedBy::system()));
         $newAdmin = $this->people->person(name: 'Sample New Admin');
 
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'carriesGlobalAdmin' => false]));
@@ -209,11 +210,11 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $board = (new Role)->newQuery()->where('starting_key', 'boardMember')->firstOrFail();
         $roles = $this->app->make(RoleService::class);
         $name = $board->name;
-        $this->assertInstanceOf(Role::class, $roles->change($board, 'Trustees '.$this->ids->next()->value, null, null, null));
+        $this->assertInstanceOf(Role::class, $roles->change($board, 'Trustees '.$this->ids->next()->value, null, null, ActedBy::system()));
         try {
             $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'carriesGlobalAdmin' => true]));
         } finally {
-            $this->assertInstanceOf(Role::class, $roles->change($board->refresh(), $name, null, null, null));
+            $this->assertInstanceOf(Role::class, $roles->change($board->refresh(), $name, null, null, ActedBy::system()));
         }
 
         $this->assertSame(['board.systemAdminMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)), 'The board is found by its key, not its name.');
@@ -237,7 +238,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $boardMember = $this->knownPerson();
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, ActedBy::system()));
         $maker = $this->people->person();
 
         $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false]));
@@ -325,13 +326,13 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $roles = $this->app->make(RoleService::class);
         $impostor = $this->knownPerson();
         $named = $roles->create(new RoleDefinition(StartingRoles::BOARD, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($impostor, $named, null, null));
-        $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, null, null)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($impostor, $named, null, ActedBy::system()));
+        $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, null, ActedBy::system())));
         try {
             $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person()));
         } finally {
-            DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, null, null));
-            DB::transaction(static fn (): mixed => $roles->retire($named, null));
+            DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, null, ActedBy::system()));
+            DB::transaction(static fn (): mixed => $roles->retire($named, ActedBy::system()));
         }
 
         $this->assertCount(1, $this->boardMessages($boardMember), 'The board renamed is still told.');
@@ -458,7 +459,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $unconfirmed = $this->people->person();
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($unconfirmed, $board, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($unconfirmed, $board, null, ActedBy::system()));
         $name = 'Sample keyholders '.bin2hex(random_bytes(3));
         $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), [])));
 
@@ -478,7 +479,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $second = $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
 
         $this->withOnly($admin, [], function () use ($admin, $entry, $first, $second): void {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A sample reason', $this->people->person()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A sample reason', ActedBy::person($this->people->person())));
 
             $this->assertSame([], $this->toldOf($entry, $first), 'The one system admin is suspended, and nobody else can be told.');
             $this->assertSame([], $this->toldOf($entry, $second));
@@ -495,7 +496,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
 
-        $refused = DB::transaction(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($board, null));
+        $refused = DB::transaction(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($board, ActedBy::system()));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NoticesGoToRole, $refused->code);
@@ -673,7 +674,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
             $this->app->make(SystemAdmins::class)->make($admin);
             $boardRole = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
             foreach ($board as $holder) {
-                $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $boardRole, null, null));
+                $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $boardRole, null, ActedBy::system()));
             }
             $kept = [$admin->id => true];
             $adminRoles = [];
@@ -684,13 +685,13 @@ final class NoticeReceiversTest extends NotificationsTestCase
             }
             foreach ($holdings->current()->whereIn('role_id', array_keys($adminRoles))->get() as $grant) {
                 if (! isset($kept[$grant->person_id])) {
-                    $this->assertTrue($grants->end($grant, null));
+                    $this->assertTrue($grants->end($grant, ActedBy::system()));
                 }
             }
             $boardKeys = array_map(static fn (Person $holder): int => $holder->id, $board);
             foreach ($holdings->current()->where('role_id', $boardRole->id)->get() as $grant) {
                 if (! in_array($grant->person_id, $boardKeys, true)) {
-                    $this->assertTrue($grants->end($grant, null));
+                    $this->assertTrue($grants->end($grant, ActedBy::system()));
                 }
             }
             $this->app->make(HoldingsMemo::class)->forget();
@@ -708,7 +709,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $person = $this->knownPerson();
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $board, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $board, null, ActedBy::system()));
 
         return $person;
     }

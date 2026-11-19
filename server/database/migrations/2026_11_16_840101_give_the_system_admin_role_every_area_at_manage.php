@@ -22,6 +22,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\StartingRoles;
@@ -52,7 +53,7 @@ return new class extends Migration
                 if (! in_array(Permission::SystemGlobalAdmin, $carried, true) || $role->levels()->all() === $manage->all()) {
                     continue;
                 }
-                $changed = $roles->change($role, null, $manage, null, null);
+                $changed = $roles->change($role, null, $manage, null, ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The system admin role was not changed: {$changed->devMessage}");
                 }

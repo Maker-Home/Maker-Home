@@ -20,6 +20,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ReauthenticationService;
+use App\Support\ActedBy;
 use App\Support\People\PeopleSettings;
 use App\Support\SettingDeclarations;
 use Illuminate\Database\Events\QueryExecuted;
@@ -327,7 +328,7 @@ final class AgeLinesTest extends AreasTestCase
         $signedIn = $this->callers->admin();
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers']];
     }

@@ -32,6 +32,7 @@ use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Services\ShadowBilling\ShadowComparison;
 use App\Services\SignIn\SigningKeys;
+use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
@@ -596,7 +597,7 @@ final class SampleSetTest extends ApiTestCase
         $admin = $this->asSystem(function () use ($role): array {
             $made = $this->app->make(CallerFixture::class)->signedIn();
             $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, null));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
 
             return $made;
         });

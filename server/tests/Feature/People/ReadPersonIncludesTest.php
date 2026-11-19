@@ -23,6 +23,7 @@ use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\PersonMessagesInclude;
+use App\Support\ActedBy;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
@@ -289,7 +290,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $checks = $this->app->make(IdentityChecks::class);
         for ($made = 0; $made < $count; $made++) {
             $checker = $this->person();
-            $this->asSomeone(fn (): IdentityCheck => $checks->record($person, IdentityDocumentType::Passport, $checker));
+            $this->asSomeone(fn (): IdentityCheck => $checks->record($person, IdentityDocumentType::Passport, ActedBy::person($checker)));
         }
     }
 

@@ -22,7 +22,6 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -45,12 +44,11 @@ Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->midd
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::SystemAddressBlock),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnAddress),
+    DeclareRefusals::using(RefusalCode::OwnAddress, RefusalCode::Unavailable),
     AnswerStatus::using(201),
 ]);
 Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([

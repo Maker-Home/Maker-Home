@@ -11,6 +11,7 @@ use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\IdentityChecks\IdentityChecks;
@@ -30,13 +31,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $person_id Whose document it was.
  * @property IdentityDocumentType $document_type
- * @property int $checked_by_person_id Who looked at it.
+ * @property ?int $checked_by_person_id Who looked at it; null where an integration key recorded it.
+ * @property ?int $checked_by_integration_key_id The integration key that recorded it, where a key called alone; null where an admin did.
  * @property CarbonImmutable $checked_at When.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('identity_checks')]
-#[Fillable(['person_id', 'document_type', 'checked_by_person_id', 'checked_at'])]
+#[Fillable(['person_id', 'document_type', 'checked_by_person_id', 'checked_by_integration_key_id', 'checked_at'])]
 final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -59,6 +61,7 @@ final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditClass::Ordinary,
             'document_type' => AuditClass::Ordinary,
             'checked_by_person_id' => AuditClass::Ordinary,
+            'checked_by_integration_key_id' => AuditClass::Ordinary,
             'checked_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -76,6 +79,7 @@ final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'checked_by_person_id' => AuditReference::toRecord(Person::class),
+            'checked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -111,6 +115,7 @@ final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => 'integer',
             'document_type' => IdentityDocumentType::class,
             'checked_by_person_id' => 'integer',
+            'checked_by_integration_key_id' => 'integer',
             'checked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

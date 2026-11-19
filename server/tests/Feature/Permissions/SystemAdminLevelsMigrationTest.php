@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -68,7 +69,7 @@ final class SystemAdminLevelsMigrationTest extends PermissionsTestCase
             $carried = $this->app->make(RoleHoldings::class)->apartOf([$role])[$role->id] ?? [];
             $without = array_values(array_filter($carried, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin));
             $this->give($this->person(), $this->role([], [Permission::SystemGlobalAdmin]));
-            $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->asInstalled($role), $without, null));
+            $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->asInstalled($role), $without, ActedBy::system()));
             $this->assertInstanceOf(Role::class, $changed);
 
             (require database_path(self::MIGRATION))->up();
@@ -139,6 +140,6 @@ final class SystemAdminLevelsMigrationTest extends PermissionsTestCase
      */
     private function change(Role $role, ?string $name, AreaLevels $levels): void
     {
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, $levels, null, null)));
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, $name, $levels, null, ActedBy::system())));
     }
 }

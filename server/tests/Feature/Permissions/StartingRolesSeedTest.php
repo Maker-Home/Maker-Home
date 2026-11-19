@@ -16,6 +16,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\StartingRoleSeeder;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
@@ -120,7 +121,7 @@ final class StartingRolesSeedTest extends PermissionsTestCase
             $admin = $roles->firstCarrying(Permission::SystemGlobalAdmin);
             $this->assertInstanceOf(Role::class, $admin);
             $without = array_values(array_filter($holdings->apartOf([$admin])[$admin->id], static fn (Permission $permission): bool => $permission !== Permission::SystemCallerAddressState));
-            $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $roles->change($admin, null, null, $without, null)));
+            $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $roles->change($admin, null, null, $without, ActedBy::system())));
             $this->storedAsBeforeTheEditLevel([$instructor, $steward, $changedSince]);
 
             (require database_path('migrations/2026_11_13_001204_update_starting_roles.php'))->up();

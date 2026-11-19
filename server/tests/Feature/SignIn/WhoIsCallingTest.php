@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -168,7 +169,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
             $levels = AreaLevels::everywhere(Level::None)->all();
             $levels[Area::cases()[$n % count(Area::cases())]->value] = Level::View;
             $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin['person'], $role, null, null));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin['person'], $role, null, ActedBy::system()));
         }
 
         $twenty = $this->statementsOf($admin['headers']);

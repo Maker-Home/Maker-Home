@@ -26,6 +26,7 @@ use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Access\ScannedCredential;
+use App\Support\ActedBy;
 use App\Support\Events\EventsSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
@@ -306,7 +307,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(201);
         $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(201)->assertJsonPath('id', $first->json('id'));
         $view = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->orderByDesc('id')->firstOrFail();
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($view, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($view, ActedBy::system()));
 
         $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(422)->assertJsonPath('error.code', 'notRegistered');
         $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

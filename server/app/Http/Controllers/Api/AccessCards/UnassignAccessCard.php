@@ -33,6 +33,6 @@ final readonly class UnassignAccessCard
     {
         $card = $this->cards->unassign($accessCardId);
 
-        return AccessCard::of($card, $personId->publicId(), $this->cards->assignerOf($card));
+        return AccessCard::of($card, $personId->publicId(), $this->cards->assignerOf($card), $this->cards->assigningKeyOf($card));
     }
 }

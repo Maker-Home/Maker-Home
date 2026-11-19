@@ -14,6 +14,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
@@ -72,7 +73,7 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $starting = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === $name))[0];
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
 
         return [$made['person'], $made['headers']];
     }

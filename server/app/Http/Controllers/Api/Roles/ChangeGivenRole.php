@@ -8,10 +8,11 @@ use App\Http\Requests\Roles\ChangeGivenRoleRequest;
 use App\Http\Resources\Roles\GivenRole;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\ActingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -24,12 +25,12 @@ final readonly class ChangeGivenRole
 {
     /**
      * @param  RoleGrantService  $grants  The holdings.
-     * @param  ActingPerson  $acting  The person changing it.
+     * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  HoldingNames  $names  Whose names the caller may see.
      */
     public function __construct(
         private RoleGrantService $grants,
-        private ActingPerson $acting,
+        private ActedByCaller $actors,
         private HoldingNames $names,
     ) {}
 
@@ -46,7 +47,11 @@ final readonly class ChangeGivenRole
      */
     public function __invoke(Person $personId, RoleGrant $givenRoleId, ChangeGivenRoleRequest $request): GivenRole|Refusal
     {
-        $changed = $this->grants->change($givenRoleId, $request->endsAt(), $this->acting->of($request), $request->sentLimit(), $request->limit());
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $changed = $this->grants->change($givenRoleId, $request->endsAt(), $by, $request->sentLimit(), $request->limit());
         if ($changed instanceof Refusal) {
             return $changed;
         }

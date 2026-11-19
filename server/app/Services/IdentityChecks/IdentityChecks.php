@@ -7,6 +7,8 @@ namespace App\Services\IdentityChecks;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -34,12 +36,14 @@ final readonly class IdentityChecks
      * @param  CursorPager  $pager  Pages a person's checks.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that a check was recorded, by its id.
+     * @param  KeyColumns  $keyColumns  Writes who looked at it: an admin, or an integration key.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -47,15 +51,15 @@ final readonly class IdentityChecks
      *
      * @param  Person  $person  Whose document it was.
      * @param  IdentityDocumentType  $type  The type of document.
-     * @param  Person  $checkedBy  Who looked at it.
+     * @param  ActedBy  $checkedBy  Who looked at it: an admin, or the integration key that records it.
      */
-    public function record(Person $person, IdentityDocumentType $type, Person $checkedBy): IdentityCheck
+    public function record(Person $person, IdentityDocumentType $type, ActedBy $checkedBy): IdentityCheck
     {
         return $this->database->transaction(function () use ($person, $type, $checkedBy): IdentityCheck {
             $check = new IdentityCheck([
                 'person_id' => $person->id,
                 'document_type' => $type,
-                'checked_by_person_id' => $checkedBy->id,
+                ...$this->keyColumns->columns($checkedBy, 'identity_checks', 'checked'),
                 'checked_at' => CarbonImmutable::instance($this->clock->now())->utc(),
             ]);
             $check->save();
@@ -88,7 +92,8 @@ final readonly class IdentityChecks
      * When each of some people's latest ID check was made, in one read: the one answer to whether a person's
      * ID check is on record (CERT-15, MEM-18). Only a check of a government ID counts, never a check of
      * the document that shows an address alone, and never a check whose checker is the person checked, as a merge of two records of
-     * one person can leave: nobody checks their own ID. A check on record holds for good, so a person with
+     * one person can leave: nobody checks their own ID. A check an integration key recorded counts as an
+     * admin's does. A check on record holds for good, so a person with
      * any that counts is checked.
      *
      * @param  list<int>  $personKeys  The people's row keys.
@@ -101,7 +106,9 @@ final readonly class IdentityChecks
         }
         $latest = [];
         $types = array_map(static fn (IdentityDocumentType $type): string => $type->value, IdentityDocumentType::governmentIds());
-        foreach (IdentityCheck::query()->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('document_type', $types)->whereColumn('checked_by_person_id', '<>', 'person_id')->orderBy('person_id')->orderBy('checked_at')->orderBy('id')->get() as $check) {
+        foreach (IdentityCheck::query()->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('document_type', $types)->where(static function (Builder $query): void {
+            $query->whereNull('checked_by_person_id')->orWhereColumn('checked_by_person_id', '<>', 'person_id');
+        })->orderBy('person_id')->orderBy('checked_at')->orderBy('id')->get() as $check) {
             $latest[$check->person_id] = $check->checked_at;
         }
 
@@ -109,14 +116,14 @@ final readonly class IdentityChecks
     }
 
     /**
-     * The people who made some checks, in one read.
+     * The people who made some checks, in one read; a check an integration key recorded names none.
      *
      * @param  list<IdentityCheck>  $checks  The checks.
      * @return array<int, Person> Each person by their row key.
      */
     public function checkersOf(array $checks): array
     {
-        $keys = array_values(array_unique(array_map(static fn (IdentityCheck $check): int => $check->checked_by_person_id, $checks)));
+        $keys = array_values(array_unique(array_filter(array_map(static fn (IdentityCheck $check): ?int => $check->checked_by_person_id, $checks), static fn (?int $key): bool => $key !== null)));
         if ($keys === []) {
             return [];
         }
@@ -129,19 +136,20 @@ final readonly class IdentityChecks
     }
 
     /**
-     * The person whose document a check was, and the person who checked it.
+     * The person whose document a check was, and the person who checked it; none where an integration key
+     * recorded it.
      *
      * @param  IdentityCheck  $check  The check.
-     * @return array{0: Person, 1: Person}
+     * @return array{0: Person, 1: ?Person}
      *
      * @throws \LogicException When either is not on file, which a check never allows.
      */
     public function peopleOf(IdentityCheck $check): array
     {
-        $people = Person::query()->whereKey([$check->person_id, $check->checked_by_person_id])->get()->keyBy('id');
+        $people = Person::query()->whereKey($check->checked_by_person_id === null ? [$check->person_id] : [$check->person_id, $check->checked_by_person_id])->get()->keyBy('id');
         $person = $people->get($check->person_id);
-        $checkedBy = $people->get($check->checked_by_person_id);
-        if (! $person instanceof Person || ! $checkedBy instanceof Person) {
+        $checkedBy = $check->checked_by_person_id === null ? null : $people->get($check->checked_by_person_id);
+        if (! $person instanceof Person || ($check->checked_by_person_id !== null && ! $checkedBy instanceof Person)) {
             throw new \LogicException('A check names a person and a checker on file.');
         }
 

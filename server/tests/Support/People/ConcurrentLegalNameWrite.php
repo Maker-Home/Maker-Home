@@ -11,6 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\LegalNameAcceptance;
+use App\Support\ActedBy;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -75,7 +76,7 @@ final class ConcurrentLegalNameWrite
             $checker = self::person($values[1]);
             $locks = $app->make(NamedLock::class);
             $app->make(ConnectionInterface::class)->transaction(static function () use ($app, $person, $checker, $locks, $values): void {
-                $app->make(LegalNameAcceptance::class)->record($person, IdentityDocumentType::Passport, $checker, null);
+                $app->make(LegalNameAcceptance::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($checker), null);
                 fwrite(STDOUT, "recorded\n");
                 fflush(STDOUT);
                 if (! $locks->takeForSession($values[2], 60.0)) {

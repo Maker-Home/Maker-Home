@@ -12,6 +12,7 @@ use App\Enums\People\PersonInclude;
 use App\Http\Resources\IdentityChecks\IdentityCheck;
 use App\Models\IdentityChecks\IdentityCheck as IdentityCheckRecord;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -27,11 +28,15 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
 {
     /**
      * @param  IdentityChecks  $checks  The checks.
+     * @param  IntegrationKeyService  $keys  The integration keys that recorded checks.
      */
-    public function __construct(private IdentityChecks $checks) {}
+    public function __construct(
+        private IdentityChecks $checks,
+        private IntegrationKeyService $keys,
+    ) {}
 
     /**
-     * One page of the person's checks, newest first, each with who made it.
+     * One page of the person's checks, newest first, each with who made it: an admin, or an integration key.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -44,8 +49,14 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
             return $found;
         }
         $checkers = $this->checks->checkersOf($found->items);
+        $keys = $this->keys->publicIdsOf(array_map(static fn (IdentityCheckRecord $check): ?int => $check->checked_by_integration_key_id, $found->items));
 
-        return new Page(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of($check, $person, $checkers[$check->checked_by_person_id]), $found->items), $found->nextCursor);
+        return new Page(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of(
+            $check,
+            $person,
+            $check->checked_by_person_id === null ? null : ($checkers[$check->checked_by_person_id] ?? null),
+            $check->checked_by_integration_key_id === null ? null : ($keys[$check->checked_by_integration_key_id] ?? null),
+        ), $found->items), $found->nextCursor);
     }
 
     /**

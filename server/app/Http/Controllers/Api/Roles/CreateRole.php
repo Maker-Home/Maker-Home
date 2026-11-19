@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\Roles;
 
 use App\Http\Requests\Roles\CreateRoleRequest;
 use App\Http\Resources\Roles\Role;
-use App\Services\Permissions\ActingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -19,11 +21,11 @@ final readonly class CreateRole
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  ActingPerson  $acting  The person making it.
+     * @param  ActedByCaller  $actors  Who is making it: the caller's person, or an integration key.
      */
     public function __construct(
         private RoleService $roles,
-        private ActingPerson $acting,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -35,8 +37,12 @@ final readonly class CreateRole
      */
     public function __invoke(CreateRoleRequest $request): Role|Refusal
     {
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
         $definition = $request->definition();
-        $role = $this->roles->createAs($definition, $this->acting->of($request));
+        $role = $this->roles->createAs($definition, $by);
 
         return $role instanceof Refusal ? $role : Role::of($role, $definition->permissionsApart);
     }

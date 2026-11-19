@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
@@ -83,12 +84,12 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
-        $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, null);
+        $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $members);
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view']);
     }

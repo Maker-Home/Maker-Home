@@ -13,6 +13,7 @@ use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -54,7 +55,7 @@ abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
      */
     protected function checkOf(Person $person, Person $checkedBy, IdentityDocumentType $type = IdentityDocumentType::DrivingLicense): IdentityCheck
     {
-        return $this->asSomeone(fn (): IdentityCheck => $this->app->make(IdentityChecks::class)->record($person, $type, $checkedBy));
+        return $this->asSomeone(fn (): IdentityCheck => $this->app->make(IdentityChecks::class)->record($person, $type, ActedBy::person($checkedBy)));
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleUses;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $keptHolding = $this->give($kept, $both);
         $duplicate = $this->give($merged, $both);
         $moving = $this->give($merged, $onlyMerged);
-        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($this->person(), $this->role(), null, $merged));
+        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($this->person(), $this->role(), null, ActedBy::person($merged)));
         $this->assertInstanceOf(RoleGrant::class, $given);
 
         $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -87,7 +88,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $duplicate = $this->give($merged, $both);
         $moving = $this->give($merged, $onlyMerged);
         $endedHolding = $this->give($merged, $this->role());
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($endedHolding, $this->admin())));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($endedHolding, ActedBy::person($this->admin()))));
         $before = count($this->grantedTo($kept));
 
         $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));

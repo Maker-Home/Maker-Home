@@ -15,6 +15,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Joining\JoiningNotices;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
@@ -112,7 +113,7 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
     {
         $person = $this->knownPerson();
         $role = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
 
         return $person;
     }

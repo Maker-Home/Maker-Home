@@ -7,11 +7,13 @@ namespace Tests\Feature\Scheduling;
 use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\DeferredStepState;
 use App\Enums\Scheduling\Schedule as ScheduleName;
 use App\Jobs\Scheduling\PurgeSchedulerRuns;
 use App\Jobs\Scheduling\RunDeferredSteps;
+use App\Models\People\Person;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Database\DeferredStepStore;
 use App\Services\Database\MigrationCatalogue;
@@ -20,12 +22,13 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobRunner;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Services\Scheduling\SchedulerRuns;
-use App\Support\PublicId;
+use App\Support\ActedBy;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -165,7 +168,7 @@ final class ScheduledJobsTest extends TestCase
 
     public function test_a_run_is_the_systems_doing_for_the_person_who_scheduled_it_and_a_one_off_row_is_then_removed(): void
     {
-        $personId = $this->newId();
+        $personId = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person())->public_id;
         $name = 'run-'.$this->newId();
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($personId));
         $row = $this->scheduleRow('testing.recordThing', ScheduleName::Once, now()->subMinute()->toDateTimeImmutable(), ['name' => $name]);
@@ -359,8 +362,8 @@ final class ScheduledJobsTest extends TestCase
     private function scheduleRow(string $job, ScheduleName $schedule, ?\DateTimeImmutable $runAt = null, array $parameters = []): ScheduledJob
     {
         $actor = $this->app->make(ActorContext::class)->current();
-        $person = $actor?->personId === null ? null : PublicId::fromText($actor->personId);
-        $row = DB::transaction(fn (): ScheduledJob|Refusal => $this->app->make(ScheduledJobs::class)->schedule($job, $schedule, $runAt, $parameters, $person instanceof PublicId ? $person : null));
+        $person = $actor?->personId === null ? null : $this->app->make(PersonRecords::class)->find($actor->personId);
+        $row = DB::transaction(fn (): ScheduledJob|Refusal => $this->app->make(ScheduledJobs::class)->schedule($job, $schedule, $runAt, $parameters, ActedBy::personOrSystem($person)));
         $this->assertInstanceOf(ScheduledJob::class, $row);
 
         return $row;

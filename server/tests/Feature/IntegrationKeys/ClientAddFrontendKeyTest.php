@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\LogContextKey;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
@@ -165,7 +166,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A test of suspension', $this->callers->admin()['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = $this->counts();
 
         foreach ([[], ['--frontend-key' => true]] as $option) {

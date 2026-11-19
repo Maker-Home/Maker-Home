@@ -236,7 +236,7 @@ final class EndMembershipTest extends MembershipsTestCase
         ['membership' => $paid, 'household' => $household, 'payer' => $payer] = $this->fixture->family();
         // A second membership of the household is a paid one, since a person a membership covers is assigned no other.
         $assigned = $this->paidFor($household, $payer);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
         $this->assertSame($this->planOf($assigned)->id, $this->householdPlanId($household), 'Suspended, the newest still covers the household.');
 
         $this->callOperation('PUT', $this->path($assigned), ['reason' => 'Ended while suspended.'], $as)->assertStatus(200);

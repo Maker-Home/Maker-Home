@@ -17,6 +17,7 @@ use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignIn\ClientService;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
@@ -158,7 +159,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
         $made = $this->marked($maker);
         $this->suspend($maker);
         $this->callFrom($this->address, $made)->assertStatus(200);
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($maker, $this->callers->admin()['person']));
+        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($maker, ActedBy::person($this->callers->admin()['person'])));
         $this->callFrom($this->address, $made)->assertStatus(200);
         $this->assertSame(0, $this->outlivedEvents($made), 'Mended, the spell is over.');
 
@@ -237,7 +238,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of a key outliving its maker', $this->callers->admin()['person']));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of a key outliving its maker', ActedBy::person($this->callers->admin()['person'])));
     }
 
     /**

@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Api\Roles;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Http\Resources\Roles\Role;
 use App\Models\Permissions\Role as RoleRecord;
-use App\Services\Permissions\ActingPerson;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -23,12 +25,12 @@ final readonly class ChangeRole
     /**
      * @param  RoleService  $roles  The roles.
      * @param  RoleHoldings  $holdings  The permissions apart it carries afterwards.
-     * @param  ActingPerson  $acting  The person changing it.
+     * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      */
     public function __construct(
         private RoleService $roles,
         private RoleHoldings $holdings,
-        private ActingPerson $acting,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -43,7 +45,11 @@ final readonly class ChangeRole
      */
     public function __invoke(RoleRecord $roleId, ChangeRoleRequest $request): Role|Refusal
     {
-        $changed = $this->roles->change($roleId, $request->name(), $request->levels(), $request->permissionsApart(), $this->acting->of($request));
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $changed = $this->roles->change($roleId, $request->name(), $request->levels(), $request->permissionsApart(), $by);
         if ($changed instanceof Refusal) {
             return $changed;
         }

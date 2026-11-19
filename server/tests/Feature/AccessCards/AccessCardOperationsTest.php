@@ -14,6 +14,7 @@ use App\Models\AccessCards\AccessCard;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
@@ -212,7 +213,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->assertContains(Permission::AccessAccessCardUnassign, $role->permissionsApart);
         $signedIn = $this->callers->admin();
         $made = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership '.$this->ids->next()->value, $role->levels, $role->permissionsApart));
-        $this->app->make(RoleGrantService::class)->give($signedIn['person'], $made, null, null);
+        $this->app->make(RoleGrantService::class)->give($signedIn['person'], $made, null, ActedBy::system());
         $person = $this->people->person();
 
         $assigned = $this->callOperation('POST', $this->cardsOf($person), ['number' => $this->newNumber()], $signedIn['headers'])->assertStatus(201);

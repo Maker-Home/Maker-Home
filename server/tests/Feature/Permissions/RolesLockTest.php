@@ -14,6 +14,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -49,12 +50,12 @@ final class RolesLockTest extends PermissionsTestCase
 
         try {
             $changes = [
-                'create' => fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Waiting '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), $admin),
-                'change' => fn (): Role|Refusal => $roles->change($role, 'Waiting', null, null, $admin),
-                'retire' => fn (): true|Refusal => $roles->retire($role, $admin),
-                'give' => fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, $admin),
-                'changeEnd' => fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), $admin),
-                'end' => fn (): true|Refusal => $grants->end($grant, $admin),
+                'create' => fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Waiting '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), ActedBy::person($admin)),
+                'change' => fn (): Role|Refusal => $roles->change($role, 'Waiting', null, null, ActedBy::person($admin)),
+                'retire' => fn (): true|Refusal => $roles->retire($role, ActedBy::person($admin)),
+                'give' => fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, ActedBy::person($admin)),
+                'changeEnd' => fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($admin)),
+                'end' => fn (): true|Refusal => $grants->end($grant, ActedBy::person($admin)),
                 'make' => fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($this->person()),
                 'merge' => fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($person, $merged),
             ];
@@ -86,10 +87,10 @@ final class RolesLockTest extends PermissionsTestCase
             $firstGrant = $this->lastingGrantOf($first);
             $secondGrant = $this->lastingGrantOf($second);
             $this->crossing(function () use ($firstGrant, $one): void {
-                $this->assertTrue($this->app->make(RoleGrantService::class)->end($firstGrant, $one));
+                $this->assertTrue($this->app->make(RoleGrantService::class)->end($firstGrant, ActedBy::person($one)));
             });
 
-            $answer = $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($secondGrant, $two));
+            $answer = $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($secondGrant, ActedBy::person($two)));
 
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame('lastSystemAdmin', $answer->code->value);
@@ -111,15 +112,15 @@ final class RolesLockTest extends PermissionsTestCase
             $firstGrant = $this->lastingGrantOf($first);
             $secondGrant = $this->lastingGrantOf($second);
             $this->crossing(function () use ($firstGrant, $actor): void {
-                $this->assertTrue($this->app->make(RoleGrantService::class)->end($firstGrant, $actor));
+                $this->assertTrue($this->app->make(RoleGrantService::class)->end($firstGrant, ActedBy::person($actor)));
             });
 
-            $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->changeEnd($secondGrant, CarbonImmutable::now()->addDay(), $actor));
+            $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->changeEnd($secondGrant, CarbonImmutable::now()->addDay(), ActedBy::person($actor)));
             $this->assertInstanceOf(Refusal::class, $changed);
             $this->assertSame('lastSystemAdmin', $changed->code->value);
 
             $this->crossing();
-            $retitled = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($own, null, null, [], $actor));
+            $retitled = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($own, null, null, [], ActedBy::person($actor)));
             $this->assertInstanceOf(Refusal::class, $retitled);
             $this->assertSame('lastSystemAdmin', $retitled->code->value);
             $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
@@ -132,10 +133,10 @@ final class RolesLockTest extends PermissionsTestCase
         $person = $this->person();
         $grant = $this->give($person, $this->role(['events' => 'view']), CarbonImmutable::now()->addDays(3));
         $this->crossing(function () use ($grant, $actor): void {
-            $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, $actor));
+            $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($actor)));
         });
 
-        $answer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->changeEnd($grant, null, $actor));
+        $answer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->changeEnd($grant, null, ActedBy::person($actor)));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('notFound', $answer->code->value);
@@ -151,10 +152,10 @@ final class RolesLockTest extends PermissionsTestCase
         $found = $this->app->make(RoleService::class)->find($role->public_id);
         $this->assertInstanceOf(Role::class, $found);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertTrue($this->app->make(RoleService::class)->retire($role, $actor));
+            $this->assertTrue($this->app->make(RoleService::class)->retire($role, ActedBy::person($actor)));
         });
 
-        $answer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $found, null, $actor));
+        $answer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $found, null, ActedBy::person($actor)));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('unknownReference', $answer->code->value);
@@ -166,10 +167,10 @@ final class RolesLockTest extends PermissionsTestCase
         $actor = $this->limitedAdmin();
         $role = $this->role(['events' => 'view']);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'edit']), null, $actor));
+            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'edit']), null, ActedBy::person($actor)));
         });
 
-        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'manage']), null, $actor));
+        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::person($actor)));
 
         $this->assertInstanceOf(Role::class, $changed);
         $this->assertSame('manage', $role->fresh()?->events_level);
@@ -188,7 +189,7 @@ final class RolesLockTest extends PermissionsTestCase
         $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
         try {
-            $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($merged, $role, null, $actor));
+            $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($merged, $role, null, ActedBy::person($actor)));
             $this->fail('A role was given to a person merged into another.');
         } catch (RecordGone) {
         }
@@ -205,19 +206,19 @@ final class RolesLockTest extends PermissionsTestCase
         $grant = $this->give($person, $this->role(['events' => 'edit']));
         $removedGrant = $this->stored(RoleGrant::class)->where('person_id', $removed->id)->firstOrFail();
         $this->crossing(function () use ($removedGrant, $remover): void {
-            $this->assertTrue($this->app->make(RoleGrantService::class)->end($removedGrant, $remover));
+            $this->assertTrue($this->app->make(RoleGrantService::class)->end($removedGrant, ActedBy::person($remover)));
         });
-        $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, $removed));
+        $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::person($removed)));
 
         $roles = $this->app->make(RoleService::class);
         $grants = $this->app->make(RoleGrantService::class);
         $answers = [
-            'give' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, $removed)),
-            'changeEnd' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), $removed)),
-            'end' => $this->asSomeone(fn (): true|Refusal => $grants->end($grant, $removed)),
-            'create' => $this->asSomeone(fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Late '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), $removed)),
-            'change' => $this->asSomeone(fn (): Role|Refusal => $roles->change($role, 'Late', null, null, $removed)),
-            'retire' => $this->asSomeone(fn (): true|Refusal => $roles->retire($role, $removed)),
+            'give' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, ActedBy::person($removed))),
+            'changeEnd' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($removed))),
+            'end' => $this->asSomeone(fn (): true|Refusal => $grants->end($grant, ActedBy::person($removed))),
+            'create' => $this->asSomeone(fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Late '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), ActedBy::person($removed))),
+            'change' => $this->asSomeone(fn (): Role|Refusal => $roles->change($role, 'Late', null, null, ActedBy::person($removed))),
+            'retire' => $this->asSomeone(fn (): true|Refusal => $roles->retire($role, ActedBy::person($removed))),
         ];
 
         foreach ($answers as $name => $answer) {

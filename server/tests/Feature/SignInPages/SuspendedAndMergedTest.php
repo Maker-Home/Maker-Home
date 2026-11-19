@@ -9,6 +9,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,6 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', $this->people->person(50)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
     }
 }

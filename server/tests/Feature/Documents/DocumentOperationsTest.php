@@ -19,6 +19,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
@@ -173,10 +174,10 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
         $another = $this->app->make(RoleService::class)->create(new RoleDefinition('Others '.$this->ids->next()->value, new AreaLevels($levels), []));
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         [$outsider, $other] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         // The outsider holds a role too, another one: holding a role is not holding this one.
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($outsider, $another, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($outsider, $another, null, ActedBy::system()));
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.recordId', $role->public_id);

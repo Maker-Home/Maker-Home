@@ -9,6 +9,9 @@ use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonOrientationPhoto;
 use App\Services\Files\StoredFiles;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
@@ -45,12 +48,16 @@ final readonly class PersonOrientationPhotos
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  TakenColumns  $takenColumns  Whether a photo keeps who took it and when yet.
      * @param  ClockInterface  $clock  When a picture is taken.
+     * @param  KeyColumns  $keyColumns  Writes who took it: a person, or an integration key.
+     * @param  IntegrationKeyService  $keys  The public id of the key that took one.
      */
     public function __construct(
         private \Closure $files,
         private ConnectionInterface $database,
         private TakenColumns $takenColumns,
         private ClockInterface $clock,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -74,31 +81,33 @@ final readonly class PersonOrientationPhotos
     /**
      * Keep a picture as a person's orientation photo, in place of the one they had, under a lock on the
      * person. Who took it and when are written in the same change, a replacement's in place of the one
-     * before, once the columns are there ({@see TakenColumns}). Only this writes when a photo was taken.
+     * before, once the columns are there ({@see TakenColumns}): a person or an integration key, at most
+     * one of the two. Only this writes when a photo was taken.
      *
      * @param  Person  $person  Whose photo it is.
      * @param  \SplFileObject  $picture  The picture, read once from its start.
-     * @param  ?Person  $takenBy  The person who took it; null where no person is calling.
+     * @param  ?ActedBy  $takenBy  Who took it: a person or an integration key; null where nobody calls.
      * @return StoredFile|FileRefused|Refusal As {@see PersonPhotos::put()}, and the not found refusal
      *                                        for a person merged away.
      */
-    public function put(Person $person, \SplFileObject $picture, ?Person $takenBy = null): StoredFile|FileRefused|Refusal
+    public function put(Person $person, \SplFileObject $picture, ?ActedBy $takenBy = null): StoredFile|FileRefused|Refusal
     {
         $withTaker = $this->takenColumns->areThere();
+        $takers = $withTaker ? $this->keyColumns->columns($takenBy ?? ActedBy::system(), 'person_orientation_photos', 'taken') : [];
         $takenAt = CarbonImmutable::instance($this->clock->now());
         $measured = new PictureMeasure(PersonPhotos::MAX_BYTES, PersonPhotos::MAX_WIDTH, PersonPhotos::MAX_HEIGHT)->of($picture);
         if ($measured instanceof FileRefused) {
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($person, $picture, $takenBy, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
+        return $this->database->transaction(function () use ($person, $picture, $takers, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }
             $photo = $this->recordOf($person);
             $made = $photo === null;
             if ($photo === null) {
-                $photo = new PersonOrientationPhoto(['person_id' => $person->id, ...($withTaker ? ['taken_by_person_id' => $takenBy?->id, 'taken_at' => $takenAt] : [])]);
+                $photo = new PersonOrientationPhoto(['person_id' => $person->id, ...($withTaker ? [...$takers, 'taken_at' => $takenAt] : [])]);
                 $photo->save();
             }
             $earlier = ($this->files)()->of(self::PURPOSE, $photo);
@@ -114,7 +123,7 @@ final readonly class PersonOrientationPhotos
                 ($this->files)()->remove(self::PURPOSE, $photo, $file->public_id);
             }
             if ($withTaker) {
-                $photo->taken_by_person_id = $takenBy?->id;
+                $photo->fill($takers);
                 $photo->taken_at = $takenAt;
             }
             // Touching saves a replacement's taker and moment with its own, as one change.
@@ -215,11 +224,13 @@ final readonly class PersonOrientationPhotos
         foreach ($takerKeys === [] ? [] : Person::query()->whereKey($takerKeys)->get() as $taker) {
             $takers[$taker->id] = $taker;
         }
+        $keyIds = $withTaken ? $this->keys->publicIdsOf(array_values(array_map(static fn (PersonOrientationPhoto $photo): ?int => $photo->taken_by_integration_key_id, $photos))) : [];
         $views = [];
         foreach ($photos as $photo) {
             $takerKey = $takerKeys === [] ? null : $photo->taken_by_person_id;
             $takenAt = $withTaken ? $photo->taken_at : $photo->updated_at;
-            $views[$photo->person_id] = new OrientationPhotoView($takenAt->toDateTimeImmutable(), $takerKey === null ? null : ($takers[$takerKey] ?? null));
+            $keyKey = $withTaken ? $photo->taken_by_integration_key_id : null;
+            $views[$photo->person_id] = new OrientationPhotoView($takenAt->toDateTimeImmutable(), $takerKey === null ? null : ($takers[$takerKey] ?? null), $keyKey === null ? null : ($keyIds[$keyKey] ?? null));
         }
 
         return $views;

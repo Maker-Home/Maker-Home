@@ -17,6 +17,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\SignIn\PersonalTokenScopes;
 use App\Services\SignIn\PersonalTokenScopesColumn;
 use App\Services\SignIn\PersonalTokenService;
+use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
@@ -123,10 +124,10 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(200);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->sole();
 
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, null));
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
 
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, (new Role)->newQuery()->whereKey($grant->role_id)->sole(), null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, (new Role)->newQuery()->whereKey($grant->role_id)->sole(), null, ActedBy::system()));
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(200);
     }
 

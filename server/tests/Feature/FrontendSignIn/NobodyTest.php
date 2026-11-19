@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Models\People\Person;
 use App\Services\SignInPages\SignInFlows;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -71,6 +72,6 @@ final class NobodyTest extends FrontendSignInTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', $this->people->person(50)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
     }
 }

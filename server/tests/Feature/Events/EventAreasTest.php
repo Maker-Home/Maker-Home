@@ -12,6 +12,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\ActedBy;
 use App\Support\EventGround\AreaFacts;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -163,7 +164,7 @@ final class EventAreasTest extends EventsTestCase
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $found = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($role))->whereNull('retired_at')->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $found, null, null));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $found, null, ActedBy::system()));
 
         return $made['headers'];
     }

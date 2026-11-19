@@ -32,7 +32,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -93,9 +92,8 @@ Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])
 
 Route::get('/reportSchedules', [ListReportSchedules::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
 Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     ...$admin(Permission::ReportsScheduleManage, Reauthentication::Recent),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ExportPermissionNeeded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ExportPermissionNeeded, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would schedule it twice.
     RequireIdempotencyKey::class,

@@ -11,6 +11,7 @@ use App\Models\SignIn\Reauthentication;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\PasswordChecks;
 use App\Services\SignInPages\Passwords;
+use App\Support\ActedBy;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\SecondFactorPagesFixture;
@@ -34,7 +35,7 @@ final class ShortPasswordTest extends SignInPagesTestCase
     public function test_after_a_reset_the_right_short_password_signs_nobody_in_and_a_link_and_a_new_password_do(): void
     {
         $this->setLengthsApart();
-        $person = $this->withSecondFactorThen(fn (Person $person): mixed => $this->app->make(SecondFactorService::class)->reset($person, $this->people->person()));
+        $person = $this->withSecondFactorThen(fn (Person $person): mixed => $this->app->make(SecondFactorService::class)->reset($person, ActedBy::person($this->people->person())));
         $address = $this->addressOf($person);
 
         $refused = $this->signInWithPassword($address, self::SHORT);
@@ -85,7 +86,7 @@ final class ShortPasswordTest extends SignInPagesTestCase
 
     public function test_with_the_lengths_as_they_start_the_same_password_still_signs_in_after_a_reset(): void
     {
-        $person = $this->withSecondFactorThen(fn (Person $person): mixed => $this->app->make(SecondFactorService::class)->reset($person, $this->people->person()));
+        $person = $this->withSecondFactorThen(fn (Person $person): mixed => $this->app->make(SecondFactorService::class)->reset($person, ActedBy::person($this->people->person())));
 
         $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($person), self::SHORT)));
     }
