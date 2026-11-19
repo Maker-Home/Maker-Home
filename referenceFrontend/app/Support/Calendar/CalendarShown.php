@@ -24,6 +24,13 @@ final readonly class CalendarShown
     public const string PARTS = self::MAIN.' '.self::MONTH;
 
     /**
+     * The whole calendar, which a link of its own redraws in place: a chip, a view, an arrow of a month,
+     * the month after the list and Show everything. Each leads back to the page with another query, and
+     * the view changes how the whole of it is laid out.
+     */
+    public const string WHOLE = 'calendarWhole';
+
+    /**
      * @param  list<CalendarEvent>  $events  The lines, in the order the server listed them.
      * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip.
      * @param  ?string  $unavailable  Null where the calendar was read; where it could not be, the server's

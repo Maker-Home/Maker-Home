@@ -5,7 +5,7 @@
     its fact changes. An item of the security events says what was refused, against what and how often,
     as far as the API gives it to the person. An item about a registration says its class, its first day
     and what it needs ($notEarned, by item: App\Http\Controllers\Admin\Queues\NotEarnedItems). Which items are shown is chosen with plain choices that are
-    links, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
+    links, which redraw the choices, #queueChips, and the items in place, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
     signed-in person's, to offer what they took. A payment's item whose refund for a canceled event was not
     made says why, with the amount owed (App\Support\Admin\QueueWords::refundNotMade()), and under it
     Refund (not for one paid outside this site) and Record a refund made outside, each opening the payment's
@@ -45,7 +45,7 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-chips label="Which items" :chips="$chips" class="mb-3" />
+    <x-chips id="queueChips" data-mh-part label="Which items" :chips="$chips" target="queueChips {{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" class="mb-3" />
 
     @include('admin.shared.done')
 

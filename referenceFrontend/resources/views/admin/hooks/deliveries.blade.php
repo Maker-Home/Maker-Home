@@ -9,6 +9,8 @@
     where the API refused, with $listRefusal then, shown above the deliveries. $filtered says whether a
     filter of the bar is set, and $kept is the address's filters, for the pager. A status and what happened
     are worded by App\Support\Admin\IntegrationWords, as the bar's choices are. On a phone the table stacks.
+    The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
+    that drops the filter redraws it in place with the list's bar and results.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -27,9 +29,11 @@
         <x-tabs label="Outgoing webhooks" nested :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
                 :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
 
-        @foreach ($bar->setElsewhere as $webhook)
-            <p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $webhook->value]) }}">one outgoing webhook</a>. <a href="{{ $webhook->clear }}">Show all deliveries</a>.</p>
-        @endforeach
+        <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
+            @foreach ($bar->setElsewhere as $webhook)
+                <p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $webhook->value]) }}">one outgoing webhook</a>. <a href="{{ $webhook->clear }}" data-mh-target="listElsewhere listBar listResults">Show all deliveries</a>.</p>
+            @endforeach
+        </div>
 
         <x-list-bar :bar="$bar" label="Webhook deliveries" class="mb-3" />
 

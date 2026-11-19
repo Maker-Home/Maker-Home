@@ -28,9 +28,24 @@ final class LimitsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Limits and blocks');
         $page->assertSeeInOrder(['203.0.113.0/64', 'Signing in', 'IP address', '15 Jan 2030, 09:30 UTC', '42 seconds']);
-        $page->assertSee('<a class="mh-chip" href="http://localhost/admin/limits?rateLimitClass=signIn"  aria-current="true" >Signing in</a>', false);
+        $page->assertSee('<a class="mh-chip" href="http://localhost/admin/limits?rateLimitClass=signIn" data-mh-target="limitChips hitsList"  aria-current="true" >Signing in</a>', false);
         $page->assertDontSee('<select', false)->assertDontSee('>signIn<', false)->assertSee('data-label="Per"', false);
         $this->assertSame('signIn', $this->api->callsTo('GET', '/api/v1/rateLimitHits')[0]['query']['rateLimitClass']);
+    }
+
+    public function test_a_chip_redraws_the_choices_and_the_list_in_place_with_the_chip_pressed_chosen(): void
+    {
+        $this->signInHolding(['system.rateLimit.view']);
+        $this->api->answer('GET', '/api/v1/rateLimitHits', 200, A::list([A::rateLimitHit('signIn', '203.0.113.0/64')]));
+        $all = (string) $this->get('/admin/limits')->assertOk()->getContent();
+        $this->assertStringContainsString('<a class="mh-chip" href="http://localhost/admin/limits?rateLimitClass=signIn" data-mh-target="limitChips hitsList">Signing in</a>', InPlace::part($all, 'limitChips'));
+
+        $parts = InPlace::parts((string) $this->get('/admin/limits?rateLimitClass=signIn', InPlace::read('limitChips hitsList'))->assertOk()->getContent(), 'limitChips hitsList');
+
+        $this->assertMatchesRegularExpression('#rateLimitClass=signIn" data-mh-target="limitChips hitsList" aria-current="true">Signing in</a>#', $parts['limitChips']);
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/limits" data-mh-target="limitChips hitsList">All</a>#', $parts['limitChips'], 'All is no longer the chosen one.');
+        $this->assertStringContainsString('203.0.113.0/64', $parts['hitsList']);
+        $this->assertSame('signIn', $this->api->callsTo('GET', '/api/v1/rateLimitHits')[1]['query']['rateLimitClass']);
     }
 
     public function test_a_person_who_may_not_view_limits_is_not_offered_them_and_is_shown_the_refusal(): void

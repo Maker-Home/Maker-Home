@@ -154,7 +154,7 @@ final class CalendarPagesTest extends PortalTestCase
         $query = $this->lastListed();
         $until = new \DateTimeImmutable($query['until']);
         $after = $until->modify('first day of next month');
-        $response->assertSee('<a href="http://localhost/?month='.$after->format('Y-m').'">Show '.$after->format('F').'</a>', false);
+        $response->assertSee('<a href="http://localhost/?month='.$after->format('Y-m').'" data-mh-target="calendarWhole">Show '.$after->format('F').'</a>', false);
         $this->assertSame($until->format('Y-m-t'), $until->format('Y-m-d'), 'The list ends on the last day of a month.');
         $this->get('/?month='.$after->format('Y-m'))->assertOk();
         $this->assertSame([$after->format('Y-m-01'), $after->format('Y-m-t')], [$this->lastListed()['from'], $this->lastListed()['until']]);
@@ -169,7 +169,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response = $this->get('/?show=noSignUp');
 
         $response->assertOk()->assertSee('Open night');
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/"\s+aria-current="true"\s*>No sign-up needed</a>#', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/" data-mh-target="calendarWhole"\s+aria-current="true"\s*>No sign-up needed</a>#', (string) $response->getContent());
         $this->assertSame('none', $this->lastListed()['registration']);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());

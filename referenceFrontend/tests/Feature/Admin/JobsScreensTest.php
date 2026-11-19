@@ -370,7 +370,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $html = (string) $this->get('/admin/jobs/runs?state=failed&scheduledJobId='.self::SCHEDULED_ID)->assertOk()->getContent();
 
         $this->assertSame(['scheduledJobId' => self::SCHEDULED_ID, 'state' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
-        $this->assertStringContainsString('<p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="http://localhost/admin/jobs/runs?state=failed">Show all runs</a></p>', $html, 'Show all runs clears that filter alone.');
+        $this->assertStringContainsString('<p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="http://localhost/admin/jobs/runs?state=failed" data-mh-target="listElsewhere listBar listResults">Show all runs</a></p>', $html, 'Show all runs clears that filter alone.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/jobs/runs"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="scheduledJobId" value="'.self::SCHEDULED_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-scheduledJobId', $html, 'It has no pill.');

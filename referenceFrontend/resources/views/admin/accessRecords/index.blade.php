@@ -45,16 +45,16 @@
                             <td><x-moment :at="$record->checkedAt" /></td>
                             <td data-testid="accessRecordPerson">
                                 @if ($record->person !== null)
-                                    <a href="{{ route('admin.accessRecords', ['personId' => $record->person->id]) }}">{{ $record->person->name }}</a>
+                                    <a href="{{ route('admin.accessRecords', ['personId' => $record->person->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->person->name }}</a>
                                 @else
                                     <span class="text-secondary">—</span>
                                 @endif
                             </td>
                             <td data-testid="accessRecordPlace">
                                 @if ($record->tool !== null)
-                                    <a href="{{ route('admin.accessRecords', ['toolId' => $record->tool->id]) }}">{{ $record->tool->name }}</a>
+                                    <a href="{{ route('admin.accessRecords', ['toolId' => $record->tool->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->tool->name }}</a>
                                 @elseif ($record->area !== null)
-                                    <a href="{{ route('admin.accessRecords', ['areaId' => $record->area->id]) }}">{{ $record->area->name }}</a>
+                                    <a href="{{ route('admin.accessRecords', ['areaId' => $record->area->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->area->name }}</a>
                                 @else
                                     <span class="text-secondary">—</span>
                                 @endif
@@ -70,7 +70,7 @@
                             <td>{{ $credential === '' ? '—' : $credential }}</td>
                             <td data-testid="accessRecordHardware">
                                 @if ($record->hardware !== null)
-                                    <a href="{{ route('admin.accessRecords', ['hardwareId' => $record->hardware->id]) }}">{{ $record->hardware->name }}</a>
+                                    <a href="{{ route('admin.accessRecords', ['hardwareId' => $record->hardware->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->hardware->name }}</a>
                                 @else
                                     <span class="text-secondary">—</span>
                                 @endif

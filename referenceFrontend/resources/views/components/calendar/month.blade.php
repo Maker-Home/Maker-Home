@@ -11,9 +11,10 @@
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
     `target`, given where the calendar is a part of its page, is what each line of the big month names,
-    as a line of the list does.
+    as a line of the list does. `stepTarget` names the parts the arrows redraw in place, the whole
+    calendar, which are plain links where the page draws none of them.
 --}}
-@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref', 'target' => null])
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref', 'target' => null, 'stepTarget' => null])
 @php
     $byDay = [];
     foreach ($events as $event) {
@@ -25,9 +26,9 @@
 @endphp
 <div {{ $attributes->class(['card', 'mh-month', 'mh-month--big' => $big]) }} role="group" aria-labelledby="{{ $id }}">
     <div class="mh-month__head">
-        <a class="mh-month__step" href="{{ $previousHref }}" aria-label="{{ $month->previousTitle() }}"><x-icon name="chevron-left" /></a>
+        <a class="mh-month__step" href="{{ $previousHref }}"@if ($stepTarget !== null) data-mh-target="{{ $stepTarget }}"@endif aria-label="{{ $month->previousTitle() }}"><x-icon name="chevron-left" /></a>
         <h3 class="mh-month__title" id="{{ $id }}">{{ $month->title() }}</h3>
-        <a class="mh-month__step" href="{{ $nextHref }}" aria-label="{{ $month->nextTitle() }}"><x-icon name="chevron-right" /></a>
+        <a class="mh-month__step" href="{{ $nextHref }}"@if ($stepTarget !== null) data-mh-target="{{ $stepTarget }}"@endif aria-label="{{ $month->nextTitle() }}"><x-icon name="chevron-right" /></a>
     </div>
     <table class="mh-month__days">
         <thead>

@@ -61,9 +61,9 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="keyState">Expired</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
         $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?outlivesMaker=no"\s+aria-current="true"\s*>Can see personal data</a>#', $html, 'A chosen filter is marked, and pressing it drops it.');
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes"\s+aria-current="true"\s*>Maker still backs it</a>#', $html, 'A filter no chip offers is shown while the address holds it.');
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes&amp;outlivesMaker=no&amp;quiet=yes"\s*>Stopped checking in</a>#', $html, 'A chip adds its word to the others.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?outlivesMaker=no" data-mh-target="keyChips keysList"\s+aria-current="true"\s*>Can see personal data</a>#', $html, 'A chosen filter is marked, and pressing it drops it.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes" data-mh-target="keyChips keysList"\s+aria-current="true"\s*>Maker still backs it</a>#', $html, 'A filter no chip offers is shown while the address holds it.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes&amp;outlivesMaker=no&amp;quiet=yes" data-mh-target="keyChips keysList"\s*>Stopped checking in</a>#', $html, 'A chip adds its word to the others.');
         $page->assertDontSee('<select', false);
     }
 

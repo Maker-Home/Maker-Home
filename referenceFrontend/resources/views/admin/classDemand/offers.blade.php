@@ -23,7 +23,7 @@
         <x-card title="Offers" id="offersTitle" part="offersList" flush testid="offers">
             @include('admin.classDemand.rowRefusal')
             @if ($courseId !== null)
-                <div class="card-body pb-0"><a href="{{ route('admin.classDemand.offers') }}" data-testid="everyCourse">Show every course</a></div>
+                <div class="card-body pb-0"><a href="{{ route('admin.classDemand.offers') }}" data-mh-target="offersList" data-testid="everyCourse">Show every course</a></div>
             @endif
             @if ($listed->items === [])
                 <x-empty icon="inbox" testid="noOffers">No open offers.</x-empty>

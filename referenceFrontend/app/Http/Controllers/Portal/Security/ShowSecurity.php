@@ -29,6 +29,18 @@ final readonly class ShowSecurity
     /** The page's title, which is its tab's. */
     public const string TITLE = 'Where you are signed in';
 
+    /** The browsers and devices, a part of the page that its own pager redraws in place. */
+    public const string SESSIONS = 'securitySessions';
+
+    /** The phones with the badge, a part of the page that its own pager redraws in place. */
+    public const string PHONES = 'securityPhones';
+
+    /** The list of personal tokens, without the form that makes one, a part of the page that its own pager redraws in place. */
+    public const string TOKENS = 'securityTokens';
+
+    /** The three lists, which the page's own tab redraws on their first pages. */
+    public const string LISTS = self::SESSIONS.' '.self::PHONES.' '.self::TOKENS;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions these are.

@@ -505,7 +505,7 @@ final class PersonPageTest extends AdminTestCase
         $all = $this->get(self::PAGE.'?memberships=all')->assertOk();
         $this->get(self::PAGE.'?membershipsCursor=moreMemberships&memberships=all')->assertOk();
 
-        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-testid="endedMemberships">Show ended memberships</a>', false);
+        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="membershipsList noShowHistory" data-testid="endedMemberships">Show ended memberships</a>', false);
         $all->assertDontSee('data-testid="endedMemberships"', false)->assertSee('membershipsCursor=moreMemberships', false)->assertSee('memberships=all', false);
         $this->assertSame([[], ['cursor' => 'moreMemberships']], array_column($this->api->callsTo('GET', self::PERSON.'/memberships'), 'query'));
     }

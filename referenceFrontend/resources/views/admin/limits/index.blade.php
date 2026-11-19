@@ -1,7 +1,8 @@
 {{--
     Who is over a rate limit now (App\Http\Controllers\Admin\Limits\ListRateLimitHits), filtered by the
     type of limit with plain choices that are links, a page at a time, each limit and what it counts by
-    in words. Public checkout, in the header, is drawn disabled, with the kit's sentence, for a person who
+    in words. The choices and Show all limits redraw the choices, #limitChips, and the list, #hitsList, in
+    place. Public checkout, in the header, is drawn disabled, with the kit's sentence, for a person who
     lacks the permission to manage it. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -22,7 +23,7 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-chips label="Show by limit type" :chips="$chips" class="mb-3" data-testid="limitFilters" />
+    <x-chips id="limitChips" data-mh-part label="Show by limit type" :chips="$chips" target="limitChips hitsList" class="mb-3" data-testid="limitFilters" />
     <section id="hitsList" data-mh-part class="card" aria-labelledby="hitsTitle" data-testid="rateLimitHits">
         <div class="card-header"><h2 class="card-title" id="hitsTitle">Over a limit now</h2></div>
         @if ($hits->items === [])
@@ -30,7 +31,7 @@
                 <x-empty testid="noHits">
                     Nobody is over a limit now.
                     @if ($rateLimitClass !== null)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Show all limits</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}" data-mh-target="limitChips hitsList">Show all limits</a></x-slot:action>
                     @endif
                 </x-empty>
             </div>

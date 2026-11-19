@@ -32,6 +32,11 @@
     parts a line names in their place, where the page has more to redraw (the event's own page, whose
     panel stands above it: App\Http\Controllers\Public\Events\ShowEvent::CALENDAR_YOURS).
 
+    Given a `feed`, the whole calendar is a part of its page too (CalendarShown::WHOLE), and its own links,
+    the chips, the views, the months' arrows, the month after the list and Show everything, redraw it in
+    place, with the address and the history following (public/assets/parts.js). Without one they are
+    plain links.
+
     `today` is now in the organization's time zone, and `query` and `page` what the address asks and the
     page's own address with no query; each is read from the request and the clock where not given. `id`
     makes the calendar's ids and labels its own, for a page that draws two.
@@ -74,7 +79,7 @@
     $hasFirst = $first !== null && trim((string) $first) !== '';
     $hasRest = trim((string) $slot) !== '';
 @endphp
-<section {{ $attributes->class(['mh-calendar', 'mh-calendar--'.$view->value]) }} aria-labelledby="{{ $id }}Title" data-testid="{{ $testid }}">
+<section {{ $attributes->class(['mh-calendar', 'mh-calendar--'.$view->value]) }} aria-labelledby="{{ $id }}Title" data-testid="{{ $testid }}"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::WHOLE }}" data-mh-part @endif>
     @if ($hasFirst)
         <div class="mh-calendar__first">{{ $first }}</div>
     @endif
@@ -84,12 +89,12 @@
             @if ($views)
                 <nav class="mh-views" aria-label="How {{ $title }} is shown">
                     @foreach (\App\Enums\CalendarView::cases() as $option)
-                        <a href="{{ $query->inView($option)->link($page) }}" @if ($option === $view) aria-current="true" @endif>{{ $option->label() }}</a>
+                        <a href="{{ $query->inView($option)->link($page) }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}" @if ($option === $view) aria-current="true" @endif>{{ $option->label() }}</a>
                     @endforeach
                 </nav>
             @endif
         </div>
-        <x-chips class="mh-calendar__chips" label="Show in {{ $title }}" :chips="$chips" />
+        <x-chips class="mh-calendar__chips" label="Show in {{ $title }}" :chips="$chips" :target="\App\Support\Calendar\CalendarShown::WHOLE" />
 
         @if ($unavailable !== null)
             <x-empty icon="calendar-event" testid="calendarUnavailable">
@@ -97,7 +102,7 @@
             </x-empty>
         @else
             @if ($view === \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" big :target="$target"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" big :target="$target" :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
 
@@ -105,7 +110,7 @@
                 @if ($query->isFiltered())
                     <x-empty icon="calendar-event" testid="calendarEmpty">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}">Show everything</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">Show everything</a></x-slot:action>
                     </x-empty>
                 @else
                     <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
@@ -116,14 +121,14 @@
                 <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :prefix="$id" :target="$target" />
             @endif
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
-                <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}">{{ $more['label'] }}</a></p>
+                <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>
             @endif
         @endif
     </div>
     @if ($view !== \App\Enums\CalendarView::Month || $part)
         <div class="mh-calendar__month"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::MONTH }}" data-mh-part @if ($view === \App\Enums\CalendarView::Month) hidden @endif @endif>
             @if ($view !== \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :linked="array_map(static fn (\App\Support\Calendar\CalendarEvent $event): string => $event->day(), $events)"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="array_map(static fn (\App\Support\Calendar\CalendarEvent $event): string => $event->day(), $events)"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
         </div>

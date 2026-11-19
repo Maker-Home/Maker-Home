@@ -40,7 +40,7 @@
                 @if ($filtered)
                     <x-empty icon="calendar-event" testid="noEventsMatch">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}">Show every event</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show every event</a></x-slot:action>
                     </x-empty>
                 @else
                     <x-empty icon="calendar-event" testid="noEvents">

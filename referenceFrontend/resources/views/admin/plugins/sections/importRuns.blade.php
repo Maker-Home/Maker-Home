@@ -1,7 +1,8 @@
 {{--
     An import source's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
     runs, each with what it did or would do and why it failed, filtered by status with plain choices that
-    are links, and the form that starts a dry run of this source, its submit drawn disabled, with the
+    are links, which redraw the choices, #runChips, and the lists of the page, the problems and the runs,
+    in place, as the runs' pager does, and the form that starts a dry run of this source, its submit drawn disabled, with the
     kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
     up to date from their own page. Start a dry run goes on to the run's page, so its form is a page of
     its own (data-mh-page). On a phone the table stacks.
@@ -29,7 +30,7 @@
 </section>
 
 <div class="d-flex flex-column gap-2 mb-3" data-testid="runFilters">
-    <x-chips label="Show runs by status" :chips="$stateChips" />
+    <x-chips id="runChips" data-mh-part label="Show runs by status" :chips="$stateChips" target="runChips faultsList runsList" />
 </div>
 
 <section id="runsList" data-mh-part class="card mb-3" aria-labelledby="runsTitle">
@@ -41,7 +42,7 @@
             <x-empty testid="noRuns">
                 {{ $runState !== null ? 'No results.' : 'No import has run yet.' }}
                 @if ($runState !== null)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">Show all</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}" data-mh-target="runChips faultsList runsList">Show all</a></x-slot:action>
                 @endif
             </x-empty>
         </div>

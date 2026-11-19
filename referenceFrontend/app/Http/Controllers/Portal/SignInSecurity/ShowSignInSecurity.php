@@ -25,6 +25,9 @@ final readonly class ShowSignInSecurity
     /** The page's title. */
     public const string TITLE = 'How you sign in';
 
+    /** The card of the person's sign-in, a part of the page that the page's own tab redraws in place. */
+    public const string SIGN_IN = 'signInSecurity';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sign-in it is.

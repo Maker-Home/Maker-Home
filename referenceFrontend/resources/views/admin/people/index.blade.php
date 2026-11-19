@@ -58,7 +58,7 @@
                 <x-empty icon="user" testid="noPeople">
                     {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}">Show everyone</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Show everyone</a></x-slot:action>
                     @else
                         <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
                     @endif

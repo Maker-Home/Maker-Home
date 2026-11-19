@@ -11,6 +11,8 @@
     by its reference, which leads to its page, its payer, the day it was received, how it was made, its
     amount, what its refunds gave back and what of it is credit, and says where it waits for the
     treasurer's decision. On a phone the table is a stack of blocks.
+    The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
+    that drops the filter redraws it in place with the list's bar and results.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -36,12 +38,14 @@
         @include('admin.shared.done')
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
-        @foreach ($bar->setElsewhere as $payer)
-            <p class="mb-3" data-testid="payerFilter">
-                {{ $payments->items !== [] ? 'Showing the payments of '.$payments->items[0]->payer->name.'.' : 'Showing the payments of one person.' }}
-                <a href="{{ $payer->clear }}">Show every payment</a>
-            </p>
-        @endforeach
+        <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
+            @foreach ($bar->setElsewhere as $payer)
+                <p class="mb-3" data-testid="payerFilter">
+                    {{ $payments->items !== [] ? 'Showing the payments of '.$payments->items[0]->payer->name.'.' : 'Showing the payments of one person.' }}
+                    <a href="{{ $payer->clear }}" data-mh-target="listElsewhere listBar listResults listExport">Show every payment</a>
+                </p>
+            @endforeach
+        </div>
 
         <x-list-bar :bar="$bar" label="Payments" class="mb-3" />
 

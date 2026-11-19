@@ -3,7 +3,8 @@
     status word (On, Winding down, Past records only, Off, or, where it is not used here, No dev mode for
     one held back on a development site and Not used for any other reason, the server's reason on hover;
     the plugin's page says it whole) and its problems in the last day, filtered by status
-    with plain choices that are links, a page at a time. The list holds the plugins the API shows the
+    with plain choices that are links, a page at a time. The choices and Show all redraw the choices,
+    #pluginChips, and the list, #pluginsList, in place. The list holds the plugins the API shows the
     person something of; a plugin whose settings the person may not see has no status or problems drawn,
     and the choices of status are $states, every status for a person who may see them and none for
     anyone else, who is drawn no choices. On a phone the table stacks.
@@ -22,7 +23,7 @@
     <x-page-header title="Plugins">Each plugin connects one outside system, such as a payment company, email or chat.</x-page-header>
 
     @if ($states !== [])
-        <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
+        <x-chips id="pluginChips" data-mh-part label="Show plugins by status" :chips="$chips" target="pluginChips pluginsList" class="mb-3" data-testid="pluginFilters" />
     @endif
 
     <section id="pluginsList" data-mh-part class="card" aria-labelledby="pluginsTitle">
@@ -32,7 +33,7 @@
                 <x-empty testid="noPlugins">
                     {{ $filtered ? 'No results.' : 'No plugins are installed.' }}
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins') }}">Show all</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins') }}" data-mh-target="pluginChips pluginsList">Show all</a></x-slot:action>
                     @endif
                 </x-empty>
             </div>

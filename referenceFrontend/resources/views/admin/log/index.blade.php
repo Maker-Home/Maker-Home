@@ -36,7 +36,7 @@
                     @foreach ($items as $entry)
                         @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
                         <tr data-testid="logEntry">
-                            <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
+                            <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
                             <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ Words::of($entry->level) }}</span></td>
                             <td>{{ $entry->message }}</td>
                             <td>
@@ -51,7 +51,7 @@
                             </td>
                             <td>
                                 @if ($entry->requestId !== null)
-                                    <a href="{{ route('admin.log', ['requestId' => $entry->requestId]) }}"><code>{{ $entry->requestId }}</code></a>
+                                    <a href="{{ route('admin.log', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->requestId }}</code></a>
                                     <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">In the audit trail</a></div>
                                 @else
                                     <span class="text-secondary">None</span>

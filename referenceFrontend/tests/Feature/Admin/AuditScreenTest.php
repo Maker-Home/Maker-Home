@@ -6,9 +6,11 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Audit\AuditList;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The audit trail's screen (docs/design.md AUD-7, AUD-2, ADM-1) through the whole frontend, the API
@@ -43,7 +45,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $record = A::id('record');
         $response->assertSee('>Change</span>', false)->assertSee('<code>'.$person.'</code>', false);
         $response->assertSee('<div class="small text-secondary" data-testid="auditCredential">Signed in</div>', false)->assertDontSee('everything');
-        $response->assertSee('href="http://localhost/admin/audit?operationId=changePersonName">Change person name</a>', false)->assertDontSee('>changePersonName<', false);
+        $response->assertSee('href="http://localhost/admin/audit?operationId=changePersonName" data-mh-target="listBar listResults listExport">Change person name</a>', false)->assertDontSee('>changePersonName<', false);
         $response->assertSeeInOrder(['Change person name', 'Person', '<code>'.$record.'</code>'], false);
         $this->assertSame([
             'Name Old Name → New Name',
@@ -54,7 +56,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertSame(['4 changes'], self::summaries((string) $response->getContent()), 'The changes are folded under the entry, and the fold says how many it holds.');
         $response->assertSee('<td data-label="IP address">198.51.100.7</td>', false);
         $response->assertDontSee('192.0.2.10')->assertDontSee('frontendKey');
-        $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId='.A::id('request').'">Everything done in the same step</a>', '</details>'], false);
+        $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId='.A::id('request').'" data-mh-target="listBar listResults listExport">Everything done in the same step</a>', '</details>'], false);
         $response->assertSee('href="http://localhost/admin/audit?actorPersonId='.$person.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.$record.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
@@ -280,7 +282,23 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show all entries');
         $this->get('/admin/audit?type=security')->assertOk()->assertSee('No entries found.')
-            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit">Show all entries</a>', false);
+            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit" data-mh-target="listBar listResults listExport">Show all entries</a>', false);
+    }
+
+    public function test_a_value_pressed_in_a_row_filters_the_list_in_place_with_its_pill_and_export(): void
+    {
+        $this->signInHolding([self::VIEW, PermissionKey::ReportsReportRun->value]);
+        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
+        $target = ListBar::FILTERED;
+        $address = 'http://localhost/admin/audit?requestId='.A::id('request');
+
+        $this->get('/admin/audit')->assertOk()->assertSee('<a href="'.$address.'" data-mh-target="'.$target.'">Everything done in the same step</a>', false);
+        $parts = InPlace::parts((string) $this->get($address, InPlace::read($target))->assertOk()->getContent(), $target);
+
+        $this->assertSame(['requestId' => A::id('request')], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertMatchesRegularExpression('#data-testid="pill-requestId".*?>Request id: '.A::id('request').'<#s', $parts['listBar']);
+        $this->assertStringContainsString('Change person name', $parts['listResults']);
+        $this->assertStringContainsString('name="parameters[requestId]" value="'.A::id('request').'"', $parts['listExport'], 'Export follows the filter.');
     }
 
     public function test_who_acted_why_and_through_what_are_said_in_words(): void
@@ -313,7 +331,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<span data-testid="auditPersonalToken">with the token <a href="http://localhost/admin/audit?personalTokenId='.A::id('token').'">Calendar script</a></span>', $html);
+        $this->assertStringContainsString('<span data-testid="auditPersonalToken">with the token <a href="http://localhost/admin/audit?personalTokenId='.A::id('token').'" data-mh-target="listBar listResults listExport">Calendar script</a></span>', $html);
         $this->assertStringNotContainsString('With a personal access token', $html, 'The token\'s name says it once.');
 
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));

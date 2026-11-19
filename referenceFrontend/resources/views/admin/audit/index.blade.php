@@ -13,7 +13,8 @@
     and each field's change as its audit class allows. What made a row tall is folded under it: its
     changes, with the link to everything done in the same request. A fold is a <details> element, so it
     opens on a press with script off. A person, a key, a record, an action and a request in an entry each
-    link to the list with that filter set, which the bar draws as a pill. An entry made with a personal
+    link to the list with that filter set, which the bar draws as a pill, redrawn in place with the bar and
+    Export (App\Support\Admin\Lists\ListBar::FILTERED). An entry made with a personal
     access token says so beside who acted, "with the token" and the token's name, which links to the list
     of that token's entries.
 
@@ -197,7 +198,7 @@
                 <x-empty testid="noEntries">
                     No entries found.
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show all entries</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Show all entries</a></x-slot:action>
                     @endif
                 </x-empty>
             @else
@@ -216,13 +217,13 @@
                             <td>
                                 <div>{{ $actor }}
                                     @if ($entry->actor->personId !== null)
-                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}"><code>{{ $entry->actor->personId }}</code></a>
+                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->actor->personId }}</code></a>
                                     @endif
                                     @if ($entry->actor->integrationKeyId !== null)
-                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
+                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
                                     @endif
                                     @if ($token !== null)
-                                        <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}">{{ $token->name }}</a></span>
+                                        <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">{{ $token->name }}</a></span>
                                     @endif
                                 </div>
                                 @if ($entry->actor->forPersonId !== null)
@@ -237,12 +238,12 @@
                             </td>
                             <td>
                                 @if ($entry->operationId !== null)
-                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}">{{ Words::of($entry->operationId) }}</a></div>
+                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">{{ Words::of($entry->operationId) }}</a></div>
                                 @endif
                                 <div @class(['small text-secondary' => $entry->operationId !== null])>
                                     {{ $recordWords($entry->record->type) }}
                                     @if ($entry->record->id !== null)
-                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
+                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->record->id }}</code></a>
                                     @elseif ($entry->record->name !== null)
                                         <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
                                     @endif
@@ -252,7 +253,7 @@
                                 @if ($entry->changes === [])
                                     <span class="text-secondary">None</span>
                                     @if ($entry->requestId !== null)
-                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
+                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Everything done in the same step</a></div>
                                     @endif
                                 @else
                                     <details data-testid="auditChanges">
@@ -275,7 +276,7 @@
                                             @endforeach
                                         </ul>
                                         @if ($entry->requestId !== null)
-                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
+                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Everything done in the same step</a></div>
                                         @endif
                                     </details>
                                 @endif

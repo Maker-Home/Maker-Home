@@ -304,7 +304,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'suggestion' => 'false'], $query);
         $page->assertSeeTextInOrder(['Sample course', 'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="close"'));
-        $page->assertSee('href="http://localhost/admin/classDemand/requests" data-testid="everyCourse"', false);
+        $page->assertSee('href="http://localhost/admin/classDemand/requests" data-mh-target="classRequests" data-testid="everyCourse"', false);
     }
 
     public function test_the_requests_and_suggestions_tabs_with_none_open_say_so(): void
@@ -400,7 +400,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/classDemand/applications?courseId='.self::COURSE)->assertOk();
 
         $this->assertSame(['courseId' => self::COURSE, 'status' => 'open'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
-        $page->assertSee('href="http://localhost/admin/classDemand/applications" data-testid="everyCourse">Show every course</a>', false);
+        $page->assertSee('href="http://localhost/admin/classDemand/applications" data-mh-target="applicationsList" data-testid="everyCourse">Show every course</a>', false);
     }
 
     public function test_accept_of_an_application_sends_nothing_but_its_key_and_the_tab_says_who_now_teaches(): void

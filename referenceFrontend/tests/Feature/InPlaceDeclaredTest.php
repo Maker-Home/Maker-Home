@@ -273,6 +273,93 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame(['resources/views/a/page.blade.php', 'resources/views/c/page.blade.php: <x-tabs label="Inner" nested :tabs="$tabs" />'], self::tabsWithoutPanel($views));
     }
 
+    /**
+     * A link back to its own page redraws in place. Each page is the view its route's controller makes,
+     * with each view it includes. A link in it leads back to that page where its address is the page's
+     * own route with no parameter of the path, or with a field of the query besides them (a filter, a
+     * cursor, the fields it spreads), or is the address of the request itself. Such a link names the
+     * parts it redraws (data-mh-target), or closes a modal or a box (data-mh-modal-close), or is a tab
+     * (data-mh-tab). The kit's filters that are links (<x-chips>) and its pager (<x-admin.pager>) always
+     * lead back to their page, so every use of either is given the parts it redraws, wherever it is
+     * drawn. A link to another record of the same route, by the parameters of its path alone, leads to
+     * another page, and so does a route given by an expression the check cannot read.
+     */
+    public function test_every_link_back_to_its_own_page_names_its_parts_or_closes_a_box_or_is_a_tab(): void
+    {
+        $views = $this->views();
+        $clean = static fn (string $source): string => (string) preg_replace(['/\{\{--.*?--\}\}/s', '/@php\b(?!\s*\().*?@endphp/s'], '', $source);
+        $pages = [];
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            $class = $route->getControllerClass();
+            if ($route->getName() === null || ! in_array('GET', $route->methods(), true) || ! is_string($class) || ! class_exists($class)) {
+                continue;
+            }
+            preg_match_all('/->make\(\s*\'([\w.]+)\'/', (string) file_get_contents((string) (new \ReflectionClass($class))->getFileName()), $made);
+            $queue = $made[1];
+            $seen = [];
+            while ($queue !== []) {
+                $path = 'resources/views/'.str_replace('.', '/', (string) array_shift($queue)).'.blade.php';
+                if (isset($seen[$path]) || ! isset($views[$path])) {
+                    continue;
+                }
+                $seen[$path] = true;
+                $pages[$path][$route->getName()] = $route->parameterNames();
+                preg_match_all('/@include\w*\((?:[^()\']|\([^()]*\))*?\'([\w.]+)\'/', $clean($views[$path]), $included);
+                $queue = [...$queue, ...$included[1]];
+            }
+        }
+        $own = static function (string $address, array $routes): bool {
+            if (preg_match('/\brequest\(\)->(?:url|fullUrl\w*)\(|\burl\(\)->(?:current|full)\(/', $address) === 1) {
+                return true;
+            }
+            if (preg_match('/^route\(\s*\'([\w.]+)\'\s*(?:,(.*))?\)\s*(?:\.\s*\'[^\']*\')?(?:#[\w-]*)?$/s', trim($address), $call) !== 1 || ! isset($routes[$call[1]])) {
+                return false;
+            }
+            preg_match_all('/\'(\w+)\'\s*=>/', $call[2] ?? '', $keys);
+
+            return $routes[$call[1]] === [] || str_contains($call[2] ?? '', '...') || array_diff($keys[1], $routes[$call[1]]) !== [];
+        };
+        $declared = static fn (string $tag, string $attribute): bool => preg_match('/\s:'.$attribute.'="[^"]*\S[^"]*"/', $tag) === 1
+            || (preg_match('/\s'.$attribute.'="([^"]*)"/', $tag, $named) === 1 && trim(str_replace(self::BLANK, 'x', $named[1])) !== '');
+        $found = [];
+        $looked = 0;
+        foreach ($views as $path => $source) {
+            $echoes = [];
+            $markup = (string) preg_replace_callback('/\{\{(.*?)\}\}/s', static function (array $echo) use (&$echoes): string {
+                $echoes[] = trim($echo[1]);
+
+                return "\u{2}".(count($echoes) - 1)."\u{3}";
+            }, $clean($source));
+            $markup = (string) preg_replace('/(@\w+)\s*(\((?:[^()]++|(?2))*\))/', '$1('.self::BLANK.')', $markup);
+            foreach (self::tags($markup, 'a') as $tag) {
+                if (! isset($pages[$path]) || preg_match('/\shref="([^"]*)"/', $tag, $href) !== 1) {
+                    continue;
+                }
+                $address = (string) preg_replace_callback('/\x{2}(\d+)\x{3}/u', static fn (array $at): string => $echoes[(int) $at[1]], $href[1]);
+                if (! $own($address, $pages[$path])) {
+                    continue;
+                }
+                $looked++;
+                if (! $declared($tag, 'data-mh-target') && preg_match('/\sdata-mh-(?:modal-close|tab)(?=[\s>])/', $tag) !== 1) {
+                    $found[] = $path.': '.self::shown($address);
+                }
+            }
+            foreach (['x-chips', 'x-admin.pager'] as $part) {
+                foreach (self::tags($markup, $part) as $tag) {
+                    $looked++;
+                    if (! $declared($tag, 'target')) {
+                        $found[] = $path.': '.self::shown((string) preg_replace('/\x{2}\d+\x{3}/u', self::BLANK, $tag));
+                    }
+                }
+            }
+        }
+
+        $this->assertSame(['admin.audit' => []], array_intersect_key($pages['resources/views/admin/audit/index.blade.php'] ?? [], ['admin.audit' => true]), 'The pages are read from their routes.');
+        $this->assertTrue($own("route('admin.audit', ['requestId' => \$entry->requestId])", ['admin.audit' => []]) && ! $own("route('admin.places.show', ['placeId' => \$one->id])", ['admin.places.show' => ['placeId']]), 'A filter leads back to its page, and another record of its route does not.');
+        $this->assertGreaterThan(50, $looked, 'The links back to their own page are read.');
+        $this->assertSame([], $found, 'Each of these leads back to its own page and loads it whole. Give it data-mh-target with the parts it redraws, the part that holds it among them, or data-mh-modal-close where it closes a modal or a box.');
+    }
+
     public function test_the_check_finds_a_press_and_a_link_that_name_nothing_and_passes_those_declared(): void
     {
         $undeclared = <<<'BLADE'

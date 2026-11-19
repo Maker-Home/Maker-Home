@@ -42,7 +42,9 @@
     (ShowTeachingCard::ROSTER); a scan, the scan's Check in and the walk-in's buttons the roster's with
     the scan panel (SCAN); Start class and End class the top (TIME); Withdraw and Ask to move and Ask to
     cancel the foot (FOOT), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
-    leads to the page drawn whole; Submit attendance all of them (WHOLE). End class, Submit attendance and
+    leads to the page drawn whole; Submit attendance all of them (WHOLE). A meeting chosen redraws them
+    all, with the header (#cardHead), whose line says when the meeting is, and the choice (#meetingChips),
+    at the meeting's own address. End class, Submit attendance and
     Withdraw are behind the kit's "are you sure", answered in the dialog. A code panel that a press opens
     is scrolled into view and focused (data-mh-reveal). While a walk-in's code, a person paying or a code
     or a link to sign is open ($live), the codes read themselves again and redraw the summary, the roster
@@ -123,7 +125,7 @@
     @elseif ($tour)
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
-    <x-page-header :title="$event->title" :back="$back" back-label="Teaching">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
+    <x-page-header :title="$event->title" :back="$back" back-label="Teaching" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
         @if ($practice === null && $tour)
             <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
         @endif
@@ -141,7 +143,7 @@
     <div class="mh-teach">
         <div class="mh-teach__top">
             @if ($meetings !== [])
-                <x-chips label="Meetings" :chips="$meetings" data-testid="meetingChoice" />
+                <x-chips id="meetingChips" data-mh-part label="Meetings" :chips="$meetings" target="cardHead meetingChips {{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::WHOLE }}" data-testid="meetingChoice" />
             @endif
 
             <div id="cardFacts" data-mh-part>

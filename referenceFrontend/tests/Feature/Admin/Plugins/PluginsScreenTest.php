@@ -620,10 +620,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $filtered = $this->get('/admin/plugins?state=historyOnly')->assertOk();
         $none = $this->get('/admin/plugins')->assertOk();
 
-        $filtered->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins?state=historyOnly"  aria-current="true" >Past records only</a>', false);
+        $filtered->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins?state=historyOnly" data-mh-target="pluginChips pluginsList"  aria-current="true" >Past records only</a>', false);
         $filtered->assertSee('No results.')->assertSee('>Show all</a>', false)->assertDontSee('<select', false);
         $none->assertSee('No plugins are installed.')->assertDontSee('No results.');
-        $none->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins"  aria-current="true" >All</a>', false);
+        $none->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins" data-mh-target="pluginChips pluginsList"  aria-current="true" >All</a>', false);
     }
 
     public function test_switching_off_sends_off_and_says_so_in_words(): void

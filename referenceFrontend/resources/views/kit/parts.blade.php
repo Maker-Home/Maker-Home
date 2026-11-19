@@ -379,7 +379,7 @@
 
 <section class="mh-kit-part" aria-labelledby="chipsTitle" data-testid="chips">
     <h2 class="mh-kit-part__title" id="chipsTitle">Filters that are links</h2>
-    <x-chips label="Sample filters" :chips="[
+    <x-chips id="kitChips" data-mh-part label="Sample filters" target="kitChips" :chips="[
         ['label' => 'Everything', 'href' => $here, 'current' => false],
         ['label' => 'Classes', 'href' => $here, 'current' => true],
         ['label' => 'Free', 'href' => $here, 'current' => false],

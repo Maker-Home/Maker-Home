@@ -73,7 +73,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
 
         $this->assertSame(['personId' => A::id('payer')], $this->api->callsTo('GET', '/api/v1/payments')[0]['query']);
-        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments">Show every payment</a>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments" data-mh-target="listElsewhere listBar listResults listExport">Show every payment</a>#', $html);
         $this->assertStringNotContainsString('data-testid="pill-', $html, 'The payer has no pill.');
         $this->assertStringContainsString('href="http://localhost/admin/payments?personId='.A::id('payer').'&amp;cursor=nextPayments"', $html);
         $export = self::between($html, '<form method="post" action="http://localhost/admin/reports/paymentList/export"', '</form>');

@@ -97,7 +97,7 @@ final class PeopleTest extends AdminTestCase
         $matching = $this->get('/admin/people?standing=lapsed')->assertOk();
         $none = $this->get('/admin/people')->assertOk();
 
-        $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
+        $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people" data-mh-target="listBar listResults listExport">Show everyone</a>', false);
         $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
     }
 

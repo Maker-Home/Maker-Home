@@ -4,7 +4,8 @@
     no total, since the server answers none for search. A refusal is drawn in the server's words, "not set
     up" and "not working" as a plain notice. $group is the App\ApiClient\SearchGroup, $lines its
     App\ApiClient\SearchResult of this page, $area the App\Enums\SearchArea, $words the words typed, and
-    $previous and $next the addresses of the pages beside, or null.
+    $previous and $next the addresses of the pages beside, or null. The lines are a part,
+    #searchGroupLines, which Previous and Next redraw in place.
 --}}
 @php
     $heading = \App\Support\Search\SearchGroupWords::heading($group);
@@ -19,7 +20,7 @@
         <x-refusal :refusal="$refusal" />
     @endif
 @else
-    <section class="card" aria-labelledby="searchGroupTitle" data-testid="searchGroup">
+    <section id="searchGroupLines" data-mh-part class="card" aria-labelledby="searchGroupTitle" data-testid="searchGroup">
         <div class="card-header"><h2 class="card-title" id="searchGroupTitle">{{ $heading }}</h2></div>
         @if ($lines === [])
             <div class="card-body">
@@ -37,12 +38,12 @@
                 <nav aria-label="Pages of the lines found" data-testid="searchPages">
                     <ul class="pagination m-0 justify-content-end">
                         @if ($previous !== null)
-                            <li class="page-item"><a class="page-link" href="{{ $previous }}" rel="prev" data-testid="previousPage">Previous</a></li>
+                            <li class="page-item"><a class="page-link" href="{{ $previous }}" rel="prev" data-mh-target="searchGroupLines" data-testid="previousPage">Previous</a></li>
                         @else
                             <li class="page-item disabled"><span class="page-link">Previous</span></li>
                         @endif
                         @if ($next !== null)
-                            <li class="page-item"><a class="page-link" href="{{ $next }}" rel="next" data-testid="nextPage">Next</a></li>
+                            <li class="page-item"><a class="page-link" href="{{ $next }}" rel="next" data-mh-target="searchGroupLines" data-testid="nextPage">Next</a></li>
                         @else
                             <li class="page-item disabled"><span class="page-link">Next</span></li>
                         @endif

@@ -266,7 +266,7 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk();
 
         $page->assertSeeTextInOrder([$this->now->modify('-7 days')->format('D j M'), $this->now->format('D j M'), $this->now->modify('+7 days')->format('D j M')]);
-        $this->assertMatchesRegularExpression('#href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m1').'"\s+aria-current="true"#', (string) $page->getContent(), 'Today\'s meeting is the one chosen.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m1').'"\s+data-mh-target="[^"]*"\s+aria-current="true"#', (string) $page->getContent(), 'Today\'s meeting is the one chosen.');
         $this->assertSame(A::id(self::CLASS_WORD.'m1'), $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['query']['meetingId']);
 
         $this->get('/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m2'))->assertOk()

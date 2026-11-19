@@ -4,7 +4,8 @@
     name by its id). The filters are links above the list (<x-chips>), each adding or dropping one word of
     the address, as the API filters: $quiet, $revoked, $readsPersonalData and $outlivesMaker, each null
     where it is not chosen. A filter the address holds that no chip offers is still shown, so it can be
-    dropped. The Key ID is on the key's own page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
+    dropped. The chips and Show all keys redraw the chips, #keyChips, and the list, #keysList, in place.
+    The Key ID is on the key's own page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
     It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
     its own, never redrawn into this one.
@@ -52,13 +53,13 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <x-chips label="Show the keys" :chips="$chips" class="mb-3" data-testid="keyFilters" />
+    <x-chips id="keyChips" data-mh-part label="Show the keys" :chips="$chips" target="keyChips keysList" class="mb-3" data-testid="keyFilters" />
     <x-card title="Keys" id="keysTitle" part="keysList" flush testid="integrationKeys">
         @if ($keys->items === [])
             @if ($chosen !== [])
                 <x-empty testid="noKeys">
                     No results.
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}">Show all keys</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}" data-mh-target="keyChips keysList">Show all keys</a></x-slot:action>
                 </x-empty>
             @else
                 <x-empty testid="noKeys">

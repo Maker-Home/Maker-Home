@@ -16,7 +16,7 @@
 // enrolling failed is enrolled again on the next page, with the same key. A key that belongs to someone
 // else is forgotten first. A revoked phone, or one refused at the cap, is never enrolled again here: the
 // badge page offers that. On the Sign-in and security page it marks this phone's row, and a Revoke of this
-// phone forgets the key before the form is sent.
+// phone forgets the key before the form is sent; it marks the row again when the list is redrawn in place.
 //
 // On the badge page (data-mh-badge="page"), which is generic and kept by the service worker, it draws the
 // code: every 8 seconds, and whenever the page is shown again, it signs `personId|enrollmentId|issuedAt`
@@ -346,14 +346,10 @@
     };
 
     /**
-     * On the Sign-in and security page: mark this phone's row, and forget this phone's key as its Revoke
-     * is sent. Any Revoke there also lets the next page try a key the cap refused again.
+     * Mark this phone's row among the phones the page draws now.
      */
-    const watchThePhonesList = () => {
+    const markThisPhone = () => {
         const rows = document.querySelectorAll('[data-mh-badge-enrollment]');
-        if (rows.length === 0) {
-            return;
-        }
         read().then((record) => {
             if (record === null || record.revoked === true || typeof record.enrollmentId !== 'string') {
                 return;
@@ -365,6 +361,19 @@
                 }
             }
         });
+    };
+
+    /**
+     * On the Sign-in and security page: mark this phone's row, again each time the list is redrawn in
+     * place (the event mh:parts, as its pager draws another page), and forget this phone's key as its
+     * Revoke is sent. Any Revoke there also lets the next page try a key the cap refused again.
+     */
+    const watchThePhonesList = () => {
+        if (document.querySelectorAll('[data-mh-badge-enrollment]').length === 0) {
+            return;
+        }
+        markThisPhone();
+        document.addEventListener('mh:parts', markThisPhone);
         const released = new WeakSet();
         // The capture phase runs before the script that sends every form once (assets/sendOnce.js), which
         // leaves alone a sending this one holds back.

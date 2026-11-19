@@ -1,7 +1,7 @@
 {{--
     The Disputes page (App\Http\Controllers\Admin\Money\Disputes\ListDisputes, PAY-11, W-16): $disputes is
     a page of the API's list, the newest first, $all whether every dispute is shown or only the open
-    ones, as two chips, and $cursor the page's cursor. Each row names the payer, which leads to the
+    ones, as two chips, which redraw themselves and the list, #disputesList, in place, and $cursor the page's cursor. Each row names the payer, which leads to the
     dispute's page, where it stands, when it was first recorded and the amount its newest report named.
     On a phone the table is a stack of blocks.
 --}}
@@ -18,7 +18,7 @@
         Payments a payer disputed with their bank. Nothing is done to the member while the bank decides.
     </x-page-header>
     @include('admin.shared.done')
-    <x-chips label="Which disputes" :chips="$chips" class="mb-3" data-testid="disputeChips" />
+    <x-chips id="disputeChips" data-mh-part label="Which disputes" :chips="$chips" target="disputeChips disputesList" class="mb-3" data-testid="disputeChips" />
     <x-card title="Disputes" id="disputesTitle" part="disputesList" flush testid="disputes">
         @if ($disputes->items === [])
             <x-empty testid="noDisputes">{{ $all ? 'No payment has been disputed.' : 'No dispute is open.' }}</x-empty>

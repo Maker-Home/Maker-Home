@@ -57,7 +57,10 @@
 // address it comes back to, together with the parts of the entry it leaves. The address added is the one the list itself writes: a GET form with an id
 // whose element in the answer says the address it stands at (data-mh-address, the list's bar) adds
 // that, read from the answer before its nodes are moved in, with no empty field and its fields in the
-// list's own order; a link adds the address it read. A
+// list's own order; a link adds the address it read. A link to another address of the frontend, as a
+// page reached at two addresses has (an event's roster at each of its meetings), is drawn in place only
+// where the answer is a page of the same shape, as a tab's page is checked below, and is loaded whole
+// otherwise. A
 // link inside the modal's dialog is the modal's, and is left to it. Each such read that is drawn, and each
 // that Back or Forward draws, gives the browser's title the title of the page it read.
 //
@@ -967,7 +970,7 @@
             try {
                 const read = await fetchPage(address, { headers: { Accept: 'text/html', [TARGET_HEADER]: ids.join(' ') } });
                 const drawable = read !== null && read.page !== null && read.answer.ok && read.page.querySelector('dialog[data-mh-confirm]') === null
-                    && (tab ? sameStrip(read, address, ids) : thisPage(read.answer.url || address));
+                    && (tab || !thisPage(address) ? sameStrip(read, address, ids) : thisPage(read.answer.url || address));
                 const declared = drawable ? declaredAddress(read.page, declaredBy) : null;
                 if (drawable) {
                     apply(read.page, ids, { spot, quiet: false });
@@ -1029,7 +1032,8 @@
     }));
 
     /**
-     * Whether a tab's page is a page of the same strip as this one, whose parts can be drawn here: it is
+     * Whether a tab's page is a page of the same strip as this one, whose parts can be drawn here (and so
+     * whether a link's page at another address is this page there, as a roster at another meeting): it is
      * the frontend's own and was not reached by a redirect, is drawn in the same layout (the mark
      * data-mh-layout on <body>, which the server draws and no script changes), holds the header (tabHead)
      * exactly where this page does, holds every part the tab redraws, and loads no script this page did not.

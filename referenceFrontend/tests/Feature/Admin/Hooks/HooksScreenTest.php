@@ -369,7 +369,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $html = (string) $this->get('/admin/webhookDeliveries?state=failed&webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertOk()->getContent();
 
         $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
-        $this->assertStringContainsString('<p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'">one outgoing webhook</a>. <a href="http://localhost/admin/webhookDeliveries?state=failed">Show all deliveries</a>.</p>', $html, 'Show all deliveries clears that filter alone.');
+        $this->assertStringContainsString('<p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'">one outgoing webhook</a>. <a href="http://localhost/admin/webhookDeliveries?state=failed" data-mh-target="listElsewhere listBar listResults">Show all deliveries</a>.</p>', $html, 'Show all deliveries clears that filter alone.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="webhookSubscriptionId" value="'.self::SUBSCRIPTION_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-webhookSubscriptionId', $html, 'It has no pill.');

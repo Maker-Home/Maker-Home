@@ -8,6 +8,8 @@
     API refused, with $listRefusal then, shown above the runs. $kept is the address's filters, for the
     pager. Each run is shown by its task's name in words, its status by App\Support\Admin\JobWords, as the
     bar's choices are, and when it started and ended.
+    The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
+    that drops the filter redraws it in place with the list's bar and results.
 --}}
 @use('App\Support\Admin\JobWords')
 @php
@@ -21,9 +23,11 @@
     @include('admin.jobs.tabs')
 
     <x-tab-panel>
-        @foreach ($bar->setElsewhere as $scheduled)
-            <p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ $scheduled->clear }}">Show all runs</a></p>
-        @endforeach
+        <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
+            @foreach ($bar->setElsewhere as $scheduled)
+                <p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ $scheduled->clear }}" data-mh-target="listElsewhere listBar listResults">Show all runs</a></p>
+            @endforeach
+        </div>
         <x-list-bar :bar="$bar" label="Task runs" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Runs" id="runsTitle" testid="runs" flush>

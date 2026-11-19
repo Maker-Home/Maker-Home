@@ -32,6 +32,12 @@ final readonly class ListBar
     /** The id of Export as a part of its page (<x-admin.list-export>), which carries the list's filters. */
     public const string EXPORT = 'listExport';
 
+    /** The parts a link in a list's rows or its empty state redraws, where it sets the list's filters and the list has Export: the bar, the results and Export. */
+    public const string FILTERED = self::TARGET.' '.self::EXPORT;
+
+    /** The id of the line over the bar that says a filter was set from another page, with its link that drops it, as a part of its page. */
+    public const string ELSEWHERE = 'listElsewhere';
+
     /**
      * @param  string  $action  The list's address with no query, where the form is sent.
      * @param  ?BarField  $search  The search field; null where the list has none or the person is not shown it.

@@ -291,12 +291,12 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('mh-table--scroll', $html);
     }
 
-    public function test_chips_are_links_with_the_chosen_ones_marked(): void
+    public function test_chips_are_links_that_name_the_parts_they_redraw_with_the_chosen_ones_marked(): void
     {
-        $html = (string) $this->blade('<x-chips label="Show" :chips="[[\'label\' => \'Everything\', \'href\' => \'/events\', \'current\' => false], [\'label\' => \'Free\', \'href\' => \'/events?show=free\', \'current\' => true]]" />');
+        $html = (string) $this->blade('<x-chips label="Show" target="showChips showList" :chips="[[\'label\' => \'Everything\', \'href\' => \'/events\', \'current\' => false], [\'label\' => \'Free\', \'href\' => \'/events?show=free\', \'current\' => true]]" />');
 
-        $this->assertStringContainsString('<a class="mh-chip" href="/events" >Everything</a>', $html);
-        $this->assertStringContainsString('<a class="mh-chip" href="/events?show=free"  aria-current="true" >Free</a>', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/events" data-mh-target="showChips showList" >Everything</a>', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/events?show=free" data-mh-target="showChips showList"  aria-current="true" >Free</a>', $html);
     }
 
     public function test_a_calendar_with_nothing_on_says_so_and_still_shows_its_chips_and_month(): void
@@ -305,7 +305,7 @@ final class KitTest extends TestCase
 
         $html = (string) $view;
         $view->assertSeeInOrder(['Upcoming', 'Everything', 'Classes', 'Free', 'Nothing is on the calendar yet.', self::today()->format('F Y')]);
-        $this->assertStringContainsString('<a class="mh-chip" href="/events"  aria-current="true" >Everything</a>', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/events" data-mh-target="calendarWhole"  aria-current="true" >Everything</a>', $html);
         $this->assertStringContainsString('href="/events?show=classes"', $html);
         $this->assertStringContainsString('href="/events?show=noSignUp"', $html);
         $this->assertStringNotContainsString('Mine', $html);
@@ -323,11 +323,11 @@ final class KitTest extends TestCase
 
         $html = (string) $view;
         $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'No results.', 'Show everything']);
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="/events">Show everything</a>', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="/events" data-mh-target="calendarWhole">Show everything</a>', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('Ones I can take', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events"\s+aria-current="true"\s*>Free</a>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events" data-mh-target="calendarWhole"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events" data-mh-target="calendarWhole"\s+aria-current="true"\s*>Free</a>#', $html);
         $this->assertStringContainsString('href="/events?show=classes%2Cfree"', $html);
         $this->assertStringContainsString('href="/events?show=noSignUp%2Cfree"', $html);
         $this->assertStringContainsString('href="/events?show=free&amp;category='.$category.'"', $html);
@@ -369,7 +369,7 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a class="mh-event" href="/events/1" data-mh-modal>', $html);
         $this->assertStringContainsString('mh-seats mh-seats--few', $html);
         $this->assertStringContainsString('<span class="btn btn-sm btn-outline-secondary">Details</span>', $html);
-        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/events?month=sample">Show the next month</a></p>', $html);
+        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/events?month=sample" data-mh-target="calendarWhole">Show the next month</a></p>', $html);
         if ($first->format('Y-m') === self::today()->format('Y-m')) {
             $this->assertStringContainsString('href="#cal-day-'.$first->format('Y-m-d').'"', $html);
         }
@@ -396,9 +396,9 @@ final class KitTest extends TestCase
         $view = $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" views />', ['events' => [self::event(0, 'A class today')], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
-        $this->assertStringContainsString('<a href="/events" >List</a>', $html);
-        $this->assertStringContainsString('<a href="/events?view=month"  aria-current="true" >Month</a>', $html);
-        $this->assertStringContainsString('<a href="/events?view=week" >Week</a>', $html);
+        $this->assertStringContainsString('<a href="/events" data-mh-target="calendarWhole" >List</a>', $html);
+        $this->assertStringContainsString('<a href="/events?view=month" data-mh-target="calendarWhole"  aria-current="true" >Month</a>', $html);
+        $this->assertStringContainsString('<a href="/events?view=week" data-mh-target="calendarWhole" >Week</a>', $html);
         $this->assertStringContainsString('mh-month--big', $html);
         $this->assertStringContainsString('<a class="mh-month__event" href="/events/0" data-mh-modal>A class today</a>', $html);
         $this->assertStringContainsString('mh-calendar__phone-only', $html);

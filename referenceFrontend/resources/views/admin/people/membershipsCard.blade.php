@@ -6,7 +6,8 @@
     the membership, its standing and its days; under a plan another person pays, who pays it. Assign
     membership opens the assigned membership's form in a modal, drawn disabled for a caller who may not
     assign one ($mayAssignMembership). The foot shows the ended ones, drawn disabled for a caller who may
-    not list a person's memberships ($mayViewMemberships), or pages through them. The card is the part
+    not list a person's memberships ($mayViewMemberships), or pages through them, each redrawing the
+    card in place with the page's other paged parts, as its pager does. The card is the part
     membershipsList, drawn empty and hidden where there is no card. Assign membership leads to the
     membership it makes, so its modal is a page's.
 --}}
@@ -54,7 +55,7 @@
         @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
             <x-admin.pager :target="$pagedParts ?? 'membershipsList'" footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
         @elseif (! $allMemberships)
-            <div class="card-footer"><x-permitted-action :when="$mayViewMemberships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
+            <div class="card-footer"><x-permitted-action :when="$mayViewMemberships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-mh-target="{{ $pagedParts ?? 'membershipsList' }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif
     </section>
 @else

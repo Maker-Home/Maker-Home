@@ -40,13 +40,13 @@ final class CalendarMineTest extends PortalTestCase
         $this->signInAsMember();
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/portal\\?show=mine"\\s*>Mine</a>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/portal\\?show=mine" data-mh-target="calendarWhole"\\s*>Mine</a>#', $html);
         $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
 
         $mine = (string) $this->get('/portal?show=mine')->assertOk()->getContent();
         $calls = $this->api->callsTo('GET', '/api/v1/events');
         $this->assertSame('true', $calls[count($calls) - 1]['query']['mine']);
-        $this->assertMatchesRegularExpression('#href="http://localhost/portal"\\s+aria-current="true"\\s*>Mine</a>#', $mine, 'The chip is on, and pressing it again shows everything.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal" data-mh-target="calendarWhole"\\s+aria-current="true"\\s*>Mine</a>#', $mine, 'The chip is on, and pressing it again shows everything.');
     }
 
     public function test_a_visitor_has_no_chip_mine_and_an_address_naming_it_is_read_without_it(): void

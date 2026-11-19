@@ -8,7 +8,9 @@
     scripts, with Revoke on each and the form that makes one, and above them, for a person who holds a
     role ($holdsRole, from the read of who is calling), that a token does their admin work too. The form's
     hint says what a token can and cannot do (API-18, PRM-14). The tab Personal tokens leads to that part.
-    Each list is a table that stacks on a phone, a page at a time. A form that signs this browser out is
+    Each list is a table that stacks on a phone, a page at a time, and a part of the page that its pager
+    redraws in place (ShowSecurity::SESSIONS, PHONES and TOKENS), the form that makes a token left out of
+    the tokens' part, so what is typed in it stays. A form that signs this browser out is
     marked for the portal's script, which forgets what it kept on the phone as the form is sent. Each
     phone's row and Revoke carry its id for the badge's script, which marks the phone in hand "This phone"
     and forgets its key as its Revoke is sent. Every form here ends a sign-in, a badge or a token, or makes
@@ -37,7 +39,7 @@
     @include('portal.security.tabs')
     @include('admin.shared.done')
 
-    <section class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
+    <section id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS }}" data-mh-part class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
         <div class="card-header"><h2 class="card-title" id="sessionsTitle">Browsers and devices</h2></div>
         @if ($faults->refusalFor($sessionsForm) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($sessionsForm)" /></div>
@@ -63,10 +65,10 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :cursor="$sessions->nextCursor" label="More places you are signed in" footer />
+        <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS" :cursor="$sessions->nextCursor" label="More places you are signed in" footer />
     </section>
 
-    <section class="card mb-3" aria-labelledby="badgePhonesTitle" data-testid="badgePhones">
+    <section id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::PHONES }}" data-mh-part class="card mb-3" aria-labelledby="badgePhonesTitle" data-testid="badgePhones">
         <div class="card-header"><h2 class="card-title" id="badgePhonesTitle">Phones with your badge</h2></div>
         @if ($faults->refusalFor($phonesForm) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($phonesForm)" /></div>
@@ -99,7 +101,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager :cursor="$phones->nextCursor" name="phonesCursor" label="More phones with your badge" footer />
+            <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::PHONES" :cursor="$phones->nextCursor" name="phonesCursor" label="More phones with your badge" footer />
         @endif
     </section>
 
@@ -111,30 +113,32 @@
         @if ($faults->refusalFor($tokensForm) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($tokensForm)" /></div>
         @endif
-        @if ($tokens->items === [])
-            <div class="card-body pb-0">
-                <x-empty icon="code" testid="noTokens">You have created no personal access tokens.</x-empty>
-            </div>
-        @else
-            <x-table label="Your personal access tokens" :headings="['Name', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
-                @foreach ($tokens->items as $personalToken)
-                    <tr>
-                        <td><span class="fw-bold">{{ $personalToken->name }}</span></td>
-                        <td>{{ $moments->show($personalToken->createdAt) }}</td>
-                        <td>{{ $moments->show($personalToken->lastUsedAt) }}</td>
-                        <td>{{ $moments->show($personalToken->expiresAt) }}</td>
-                        <td>
-                            <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}" data-mh-page>
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $personalToken->name }}</span></button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal access tokens" footer />
-        @endif
+        <div id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS }}" data-mh-part>
+            @if ($tokens->items === [])
+                <div class="card-body pb-0">
+                    <x-empty icon="code" testid="noTokens">You have created no personal access tokens.</x-empty>
+                </div>
+            @else
+                <x-table label="Your personal access tokens" :headings="['Name', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
+                    @foreach ($tokens->items as $personalToken)
+                        <tr>
+                            <td><span class="fw-bold">{{ $personalToken->name }}</span></td>
+                            <td>{{ $moments->show($personalToken->createdAt) }}</td>
+                            <td>{{ $moments->show($personalToken->lastUsedAt) }}</td>
+                            <td>{{ $moments->show($personalToken->expiresAt) }}</td>
+                            <td>
+                                <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}" data-mh-page>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $personalToken->name }}</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+                <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS" :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal access tokens" footer />
+            @endif
+        </div>
         <div class="card-body border-top">
             <h3 class="h4" id="makeTokenTitle">Create a personal access token</h3>
             @if ($faults->refusalFor($makeForm) !== null)
