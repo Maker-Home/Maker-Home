@@ -18,8 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  * purchase of a seat is not settled, nothing else registers or charges the same person at that event. A
  * second purchase, the saved card, a buyer typed with the same email and the other guardian of a child it
  * names are each refused that a payment is going through, and the event's read and the purchase's say
- * so. Once nothing is being paid, a member's earlier hold is let go before the seats are counted, so they
- * are not told the class is full by their own hold.
+ * so. A member who registers with the saved card and presses again with another key while that charge
+ * is not settled is refused, and the card is charged once. Once nothing is being paid, a member's earlier
+ * hold is let go before the seats are counted, so they are not told the class is full by their own hold.
  */
 final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
 {
@@ -42,6 +43,23 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
             ->assertJsonPath('yours.paymentUnderWay', true)->assertJsonPath('yours.mayRegister', false)
             ->assertJsonPath('yours.missing.code', 'paymentUnderWay')->assertJsonPath('yours.missing.words', self::WORDS);
         $this->callOperation('GET', '/api/v1/purchases/'.$id.'?secret='.rawurlencode($secret), headers: $as)->assertStatus(200)->assertJsonPath('paymentUnderWay', true);
+    }
+
+    public function test_a_second_registration_with_another_key_while_the_saved_card_s_charge_is_not_settled_is_refused_and_charges_nothing(): void
+    {
+        $event = $this->openClass(seats: 3);
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
+        $first = $this->callOperation('POST', $path, ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
+        $this->assertFalse($charge->state->isSettled(), 'The first charge is not settled yet.');
+
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'again-'.$this->unknownId()->value])
+            ->assertStatus(409)->assertJsonPath('error.code', 'alreadyRegistered')->assertJsonPath('error.message', 'You are registered for this event already.');
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'The card is charged once.');
+        $this->assertNotNull($first->json('charge'));
     }
 
     public function test_a_buyer_typed_with_the_same_email_in_another_browser_is_refused(): void

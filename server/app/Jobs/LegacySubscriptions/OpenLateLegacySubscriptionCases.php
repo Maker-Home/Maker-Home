@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs\LegacySubscriptions;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
+use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
@@ -64,8 +69,30 @@ final readonly class OpenLateLegacySubscriptionCases implements SchedulableJob
      *
      * @param  LegacySubscriptionsNotPaid  $notPaid  Finds the late ones and opens their cases.
      * @param  LoggerInterface  $log  The log.
+     * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job
+     *                                then acts as the system, with its key as the cause.
      */
-    public function handle(LegacySubscriptionsNotPaid $notPaid, LoggerInterface $log): void
+    public function handle(LegacySubscriptionsNotPaid $notPaid, LoggerInterface $log, ActorContext $actors): void
+    {
+        if ($actors->current() === null) {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($notPaid, $log): bool {
+                self::openAll($notPaid, $log);
+
+                return true;
+            });
+
+            return;
+        }
+        self::openAll($notPaid, $log);
+    }
+
+    /**
+     * Open them, as whoever is acting.
+     *
+     * @param  LegacySubscriptionsNotPaid  $notPaid  Finds the late ones and opens their cases.
+     * @param  LoggerInterface  $log  The log.
+     */
+    private static function openAll(LegacySubscriptionsNotPaid $notPaid, LoggerInterface $log): void
     {
         $log->info('Late subscription payments followed up', ['opened' => $notPaid->openLate()]);
     }

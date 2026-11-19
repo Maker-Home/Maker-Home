@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs\NoShows;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\NoShows\RegistrationBlockEndAnnouncements;
+use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
@@ -65,8 +70,30 @@ final readonly class AnnounceRegistrationBlocksEnded implements SchedulableJob
      *
      * @param  RegistrationBlockEndAnnouncements  $announcements  Finds and marks what ran out.
      * @param  LoggerInterface  $log  The log.
+     * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job
+     *                                then acts as the system, with its key as the cause.
      */
-    public function handle(RegistrationBlockEndAnnouncements $announcements, LoggerInterface $log): void
+    public function handle(RegistrationBlockEndAnnouncements $announcements, LoggerInterface $log, ActorContext $actors): void
+    {
+        if ($actors->current() === null) {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($announcements, $log): bool {
+                self::announceAll($announcements, $log);
+
+                return true;
+            });
+
+            return;
+        }
+        self::announceAll($announcements, $log);
+    }
+
+    /**
+     * Announce them, as whoever is acting.
+     *
+     * @param  RegistrationBlockEndAnnouncements  $announcements  Finds and marks what ran out.
+     * @param  LoggerInterface  $log  The log.
+     */
+    private static function announceAll(RegistrationBlockEndAnnouncements $announcements, LoggerInterface $log): void
     {
         $announced = $announcements->announce();
         if ($announced > 0) {

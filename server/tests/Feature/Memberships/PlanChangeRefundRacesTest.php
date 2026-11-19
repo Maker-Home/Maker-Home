@@ -7,6 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanChangeTimeframe;
+use App\Enums\Memberships\PlanTerm;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Credit;
@@ -39,7 +40,8 @@ use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
 /**
  * The refund of a move down made now, sent together with what could take the same money (docs/design.md
  * PAY-41, PAY-10, PAY-16, R645): each runs in a process of its own, released together from a gate, so they
- * truly meet. Two admins moving the same membership down at once make one change and one refund order. A
+ * truly meet. Two admins moving the same membership down at once make one change and one refund order, and
+ * two moving it up at once make one change and order one charge of the payer's saved method (PAY-16). A
  * change and an ordinary refund of the term's payment at once never order back more than the payment took.
  * The worker recording the refund and a billing run spending credit at once leave the credit held to the
  * refund, so the refund takes it whole and nothing of it is spent. A change and a void of the term's line, a
@@ -78,6 +80,24 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         sort($answers);
         sort($expected);
         $this->assertSame($expected, $answers, 'The second finds the plan changed already, and the refund it was shown gone.');
+        $this->assertSame(1, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count());
+    }
+
+    public function test_two_admins_moving_up_at_once_make_one_change_and_order_one_charge(): void
+    {
+        $term = $this->paidThroughPlugin();
+        $up = $this->planOf(PlanTerm::Monthly, 4000);
+        $charges = $this->stored(Charge::class)->where('person_id', $term['payer']->id)->count();
+        $values = [$term['membership']->public_id, $this->people->person()->public_id, $up->public_id];
+
+        $answers = $this->runTogether([['moveUpNow', $values], ['moveUpNow', [...$values]]]);
+
+        $newest = $this->stored(Charge::class)->where('person_id', $term['payer']->id)->orderByDesc('id')->first();
+        $this->assertSame($charges + 1, $this->stored(Charge::class)->where('person_id', $term['payer']->id)->count(), 'One charge is ordered: '.implode(', ', $answers));
+        $expected = [RefusalCode::PlanChangeWaiting->value, (string) $newest?->public_id];
+        sort($answers);
+        sort($expected);
+        $this->assertSame($expected, $answers, 'The second finds the first change waiting on its charge.');
         $this->assertSame(1, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count());
     }
 

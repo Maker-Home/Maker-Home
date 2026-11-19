@@ -18,6 +18,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
 use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Ledger\Ledger;
@@ -51,6 +52,8 @@ use Tests\Support\StaticSettings;
  * The work, each with what it is given and what it prints:
  * - `moveDownNow` (membership, admin, plan, refund amount): the admin moves the membership down to the plan
  *   now with that refund, and prints the refund order's public id, `none`, or the refusal's code.
+ * - `moveUpNow` (membership, admin, plan): the admin moves the membership up to the plan now, which orders
+ *   a charge of the payer's saved method, and prints the charge's public id, `none`, or the refusal's code.
  * - `orderRefund` (payment, admin, amount): the admin orders and confirms an ordinary refund of the payment
  *   in one transaction, and prints `ordered`, or the refusal's code.
  * - `carryOutRefund` (order): works the refund as the worker's job does, over a fake payment company of its
@@ -109,6 +112,7 @@ final class ConcurrentPlanChangeRefund
         $app->instance(FakePaymentCompany::class, $company);
         $act = match ($work) {
             'moveDownNow' => self::movingDown($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
+            'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
             'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency),
             'carryOutRefund' => self::carrying($app, $company, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
@@ -155,6 +159,37 @@ final class ConcurrentPlanChangeRefund
             $order = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('refund_order_id');
 
             return $order === null ? 'none' : (string) (new RefundOrder)->newQuery()->whereKey($order)->value('public_id');
+        };
+    }
+
+    /**
+     * Move a membership up now, as an admin, which charges the payer's saved method.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $membershipId  The membership's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @param  string  $planId  The plan's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When a record is not there.
+     */
+    private static function movingUp(Application $app, string $membershipId, string $adminId, string $planId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $membership = (new Membership)->newQuery()->where('public_id', $membershipId)->first() ?? throw new \RuntimeException('No such membership.');
+        $plan = (new Plan)->newQuery()->where('public_id', $planId)->first() ?? throw new \RuntimeException('No such plan.');
+        $admin = self::person($adminId);
+        $changes = $app->make(MembershipPlanChanges::class);
+        $today = $app->make(MembershipDays::class)->today();
+
+        return static function () use ($changes, $membership, $plan, $admin, $today): string {
+            $answer = $changes->change($membership, $plan, null, $today, null, $admin, true, true);
+            if ($answer instanceof Refusal) {
+                return $answer->code->value;
+            }
+            $charge = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('charge_id');
+
+            return $charge === null ? 'none' : (string) (new Charge)->newQuery()->whereKey($charge)->value('public_id');
         };
     }
 

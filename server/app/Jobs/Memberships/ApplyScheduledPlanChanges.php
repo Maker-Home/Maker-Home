@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs\Memberships;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Memberships\MembershipPlanChanges;
+use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
@@ -65,8 +70,30 @@ final readonly class ApplyScheduledPlanChanges implements SchedulableJob
      *
      * @param  MembershipPlanChanges  $changes  Finds and applies them.
      * @param  LoggerInterface  $log  The log.
+     * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job
+     *                                then acts as the system, with its key as the cause.
      */
-    public function handle(MembershipPlanChanges $changes, LoggerInterface $log): void
+    public function handle(MembershipPlanChanges $changes, LoggerInterface $log, ActorContext $actors): void
+    {
+        if ($actors->current() === null) {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($changes, $log): bool {
+                self::applyAll($changes, $log);
+
+                return true;
+            });
+
+            return;
+        }
+        self::applyAll($changes, $log);
+    }
+
+    /**
+     * Apply them, as whoever is acting.
+     *
+     * @param  MembershipPlanChanges  $changes  Finds and applies them.
+     * @param  LoggerInterface  $log  The log.
+     */
+    private static function applyAll(MembershipPlanChanges $changes, LoggerInterface $log): void
     {
         $applied = $changes->applyDue();
         $log->info('Scheduled changes of plan applied', ['applied' => $applied]);
