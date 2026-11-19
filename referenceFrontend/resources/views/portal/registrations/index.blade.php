@@ -7,7 +7,8 @@
     canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list. Under
     each past registration's state, where it answers them, "Checked in" with the time, "Completed" and
-    "No-show" (App\Support\Portal\AttendanceWords). Each registration says what it rests on and what
+    "No-show" (App\Support\Portal\AttendanceWords). Under "Canceled", where money paid for it is not
+    refunded yet, how much, and that the treasurer will refund it (RegistrationsReader::refundOwedWords()). Each registration says what it rests on and what
     depends on it (portal.registrations.onItsWay, from each row as the server lists it), and a cancel box whose registration
     others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
     $cancelKeys holds the idempotency key each cancel box carries, its own, by the registration's id. Between the two, where the person stands on a
@@ -96,7 +97,7 @@
                     <tr data-testid="earlierRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])</td>
                         <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
-                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
+                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@if (RegistrationsReader::refundOwedWords($registration) !== null)<span class="d-block text-secondary" data-testid="earlierRefundOwed">{{ RegistrationsReader::refundOwedWords($registration) }}</span>@endif @foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
                             @if ($appeals[$registration->id]['offered'] ?? false)
                                 <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER }}" data-testid="earlierAppeal">Appeal</a>
                             @elseif (($appeals[$registration->id]['status'] ?? null) !== null)

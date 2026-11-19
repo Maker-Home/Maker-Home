@@ -26,7 +26,8 @@ use App\Support\PublicId;
  * rests on and what rests on it, are left out. Who let the person in at the door with an event walk-in
  * code (EVT-40) is read from the code the registration names, never stored twice, and given to a caller
  * who sees who is registered for the event. Where the link to sign the waiver would go, in part, is given
- * to a caller who reads the event's roster (AGR-6).
+ * to a caller who reads the event's roster (AGR-6). Its money, what of a canceled registration is not
+ * refunded yet and the payment it is owed on (EVT-8), is given only to a caller who may see the person's money.
  */
 final readonly class Registrant implements ShownForRecord
 {
@@ -49,6 +50,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?PersonSummary  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  ?string  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
      * @param  ?bool  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
+     * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
      */
     public function __construct(
@@ -69,6 +71,7 @@ final readonly class Registrant implements ShownForRecord
         #[ShownWith(Permission::EventsRegistrationViewAll)] public ?PersonSummary $walkInBy = null,
         #[ShownWith(Permission::EventsRosterView)] public ?string $waiverAddressHint = null,
         #[ShownWith(Permission::EventsRosterView)] public ?bool $waiverGuardianOnRecord = null,
+        #[MayBeLeftOut] public ?RegistrantMoney $money = null,
         private ?Event $record = null,
     ) {}
 

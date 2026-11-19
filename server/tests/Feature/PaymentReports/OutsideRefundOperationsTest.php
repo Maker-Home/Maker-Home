@@ -10,6 +10,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
@@ -24,7 +26,9 @@ use Tests\Support\Api\HidingPermissionAnswer;
  * recordOutsideRefund (docs/design.md PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
  * outside the system and that no report brought, once for one key, naming the dispute it answers where there
  * is one. What the payment left as credit is given back first, then what it paid of its lines, so a payment
- * recorded by mistake is undone with no credit left to spend.
+ * recorded by mistake is undone with no credit left to spend. Where it names lines, it comes off those lines
+ * alone, each a line of the payment and no more than is left of it, as an ordered refund checks them.
+ * Payments, so each check has its test.
  */
 final class OutsideRefundOperationsTest extends PaymentReportsTestCase
 {
@@ -50,6 +54,30 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame([200, 400], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'), (int) $this->stored(RefundLine::class)->where('refund_id', $refund->id)->sum('amount')]);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount, 'No credit is left to spend.');
         $this->callOperation('POST', $this->path($second), [...$body, 'amount' => ['amount' => 1, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'refundTooLarge');
+    }
+
+    public function test_a_refund_naming_its_lines_comes_off_those_lines_alone_and_no_more_than_is_left_of_each(): void
+    {
+        $paid = $this->paid([1000, 800]);
+        $other = $this->paid([500]);
+        [$first, $second] = $this->linesOf($paid['invoice']);
+        [$elsewhere] = $this->linesOf($other['invoice']);
+        $this->confirmed($paid['payment'], 300);
+        [, $as] = $this->refunder();
+        $path = $this->path($paid['payment']->public_id);
+        $body = fn (InvoiceLine $line, int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => [['lineId' => $line->public_id, 'amount' => $amount]]];
+
+        $this->callOperation('POST', $path, $body($first, 800), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge')->assertJsonStructure(['error' => ['fields' => ['lines.0.amount']]]);
+        $this->callOperation('POST', $path, $body($elsewhere, 500), [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lines.0.lineId']]]);
+        $this->callOperation('POST', $path, [...$body($second, 800), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertStatus(400);
+        $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count(), 'Nothing refused is recorded.');
+
+        $made = $this->callOperation('POST', $path, $body($second, 800), [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('unappliedAmount.amount', 0);
+        $refund = $this->stored(Refund::class)->where('public_id', $made->json('id'))->sole();
+        $this->assertSame([$second->id => 800], $this->stored(RefundLine::class)->where('refund_id', $refund->id)->pluck('amount', 'invoice_line_id')->map(static fn (mixed $amount): int => (int) $amount)->all(), 'It comes off the line named alone.');
+        $this->assertSame(0, (int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'));
+        $this->assertSame([$first->id => 700, $second->id => 0], $this->orders()->leftOf($this->stored(Payment::class)->whereKey($paid['payment']->id)->sole()), 'The first line keeps what the order does not hold.');
+        $this->callOperation('POST', $path, $body($first, 700), [...$as, ...$this->key()])->assertStatus(201);
     }
 
     public function test_a_refund_names_the_dispute_of_its_own_payment_and_no_other(): void

@@ -17,6 +17,7 @@ use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\Registrant;
+use App\Http\Resources\Registrations\RegistrantMoney;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationNoShow;
@@ -277,7 +278,9 @@ final readonly class RegistrationAnswers
      * with an orientation photo or one they gave), whether they attended and when they were last checked
      * in, their no-show marks, and their mark of completion; and, to an admin who reads it whole, what each
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
-     * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6).
+     * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
+     * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
+     * is owed on (EVT-8), read for all of them at once.
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -306,8 +309,9 @@ final readonly class RegistrationAnswers
         $registered = array_values(array_filter(array_map(static fn (Registration $registration): ?Person => $people[$registration->person_id] ?? null, $registrations)));
         $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
         $guardianOnRecord = $this->hints->guardianOnRecord($registered);
+        $owed = $this->refundsNotMade->owedWithPaymentOfEach($registrations);
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -329,6 +333,11 @@ final readonly class RegistrationAnswers
                 $walkInBy[$registration->id] ?? null,
                 $hints[$registration->person_id] ?? null,
                 isset($guardianOnRecord[$registration->person_id]),
+                new RegistrantMoney(
+                    ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]['owed']),
+                    $owed[$registration->id]['paymentId'] ?? null,
+                    $person->publicId(),
+                ),
                 $event,
             );
         }, $registrations);

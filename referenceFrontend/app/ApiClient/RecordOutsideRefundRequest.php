@@ -12,16 +12,18 @@ final readonly class RecordOutsideRefundRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  RecordOutsideRefundRequestAmount  $amount  How much went back: at most the payment less what its refunds gave back, or it is refused with refundTooLarge. What the payment left as credit is taken first, then what it paid of its lines.
+     * @param  RecordOutsideRefundRequestAmount  $amount  How much went back: at most the payment less what its refunds gave back, or it is refused with refundTooLarge. Where lines are named it comes off those lines alone; left out, what the payment left as credit is taken first, then what it paid of its lines.
      * @param  string  $givenBackOn  The day the money went back, in the organization's time zone: today or earlier.
      * @param  string  $reason  Why it went back, as the admin writes it.
      * @param  string|Omitted  $disputeId  The dispute of this payment it answers, as when a chargeback was taken at the bank. Left out, it answers none. A dispute of another payment is refused with unknownReference.
+     * @param  list<RecordOutsideRefundRequestLines>|Omitted  $lines  What went back of each line the payment paid, adding up to the amount: it comes off these lines and no other, and none of the payment's credit. Left out, the credit is taken first, then the lines in the order the payment paid them. Each line is named once, and what goes back of them adds up to the amount.
      */
     public function __construct(
         public RecordOutsideRefundRequestAmount $amount,
         public string $givenBackOn,
         public string $reason,
         public string|Omitted $disputeId = Omitted::Field,
+        public array|Omitted $lines = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class RecordOutsideRefundRequest
             givenBackOn: Decode::asString(Decode::field($data, 'givenBackOn')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             disputeId: array_key_exists('disputeId', $data) ? (Decode::asString($data['disputeId'])) : Omitted::Field,
+            lines: array_key_exists('lines', $data) ? (array_map(static fn (mixed $item): RecordOutsideRefundRequestLines => RecordOutsideRefundRequestLines::fromArray(Decode::asObject($item)), Decode::asList($data['lines']))) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class RecordOutsideRefundRequest
         $fields['reason'] = $this->reason;
         if ($this->disputeId !== Omitted::Field) {
             $fields['disputeId'] = $this->disputeId;
+        }
+        if ($this->lines !== Omitted::Field) {
+            $fields['lines'] = array_map(static fn (RecordOutsideRefundRequestLines $item): array => $item->toArray(), $this->lines);
         }
 
         return $fields;

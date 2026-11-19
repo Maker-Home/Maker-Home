@@ -6,12 +6,15 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
+use App\ApiClient\QueueKey;
 use App\ApiClient\RecordOutsideRefundRequest;
 use App\ApiClient\RecordOutsideRefundRequestAmount;
+use App\ApiClient\RecordOutsideRefundRequestLines;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +25,12 @@ use Illuminate\Http\Request;
  * The dispute it answers is sent only where one was chosen. An amount or a day that cannot be read is
  * marked on its field and nothing is sent. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page.
+ *
+ * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * sends the amount as the item's lines alone ({@see RefundOfItem}), so it never comes off a live
+ * registration's line of the same payment. Saved there, the browser goes back to the queue, as the
+ * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the queue's items
+ * are drawn again in place (public/assets/parts.js); from anywhere else it goes back to the payment.
  */
 final readonly class RecordOutsideRefund
 {
@@ -42,20 +51,21 @@ final readonly class RecordOutsideRefund
      * Send it.
      *
      * @param  Request  $request  The form, with `amount`, `givenBackOn`, `reason`, `disputeId`, the
-     *                            currency and the idempotency key.
+     *                            currency, the idempotency key and, from an item, its lines.
      * @param  string  $paymentId  The payment's id, from the path.
      */
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.payments.outsideRefund', ['paymentId' => $paymentId]);
+        $backTo = RefundOfItem::backTo($request, $this->urls, 'admin.payments.outsideRefund', $paymentId);
         $currency = MoneyForms::currency($request);
         $amount = MoneyForms::amount($request, 'amount', $currency);
         $day = MoneyForms::day($request, 'givenBackOn');
+        $fromItem = $amount === null ? [] : RefundOfItem::spread($request, $amount, $currency);
         $faults = array_filter([
-            'amount' => $amount === null ? MoneyForms::amountFault($currency) : null,
+            'amount' => $amount === null ? MoneyForms::amountFault($currency) : (is_string($fromItem) ? $fromItem : null),
             'givenBackOn' => $day === null ? 'Enter the day the money was refunded.' : null,
         ]);
-        if ($amount === null || $day === null) {
+        if ($amount === null || $day === null || is_string($fromItem)) {
             return $this->forms->notSent($request, ShowOutsideRefundForm::FORM, $backTo, $faults);
         }
         $dispute = FormInput::filled($request, 'disputeId');
@@ -64,11 +74,14 @@ final readonly class RecordOutsideRefund
             $day,
             FormInput::text($request, 'reason'),
             $dispute ?? Omitted::Field,
+            $fromItem === [] ? Omitted::Field : array_map(static fn (array $line): RecordOutsideRefundRequestLines => new RecordOutsideRefundRequestLines($line['lineId'], $line['amount']), $fromItem),
         ), MoneyForms::key($request));
         if ($recorded instanceof Refusal) {
             return $this->outcome->refused($request, $recorded, 'recordOutsideRefund', ShowOutsideRefundForm::FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]), 'The refund made outside the system is recorded.');
+        $queue = $this->urls->route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $queue) ?? $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]), 'The refund made outside the system is recorded.');
     }
 }

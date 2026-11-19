@@ -19,9 +19,10 @@ use App\Support\Refusal;
  * Record by hand money of a payment that went back outside the system and that no report brought
  * (docs/design.md PAY-10, PAY-11, PAY-12): cash handed back, a refund made in the payment company's own
  * pages, or a chargeback taken at the bank, with the day it went back and the dispute it answers. An admin's
- * screen of a payment calls it. What the payment left as credit is given back first, then what it paid of its
- * lines, so a payment recorded twice by mistake is undone with no credit left to spend; what neither can
- * take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line.
+ * screen of a payment calls it. Where it names lines, as the treasurer's queue does for a refund not made of
+ * a canceled event, the amount comes off those lines and no other. Otherwise what the payment left as credit
+ * is given back first, then what it paid of its lines, so a payment recorded twice by mistake is undone with
+ * no credit left to spend; what neither can take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line.
  * It is refused without an `Idempotency-Key`, so a second press records no second refund (API-4).
  */
 final readonly class RecordOutsideRefund
@@ -42,12 +43,13 @@ final readonly class RecordOutsideRefund
     /**
      * Record it.
      *
-     * @param  RecordOutsideRefundRequest  $request  How much, the day, why and the dispute.
+     * @param  RecordOutsideRefundRequest  $request  How much, the day, why, the dispute and the lines.
      * @param  Payment  $paymentId  The payment the path named.
      * @return LedgerRefund|Refusal A refusal with code `currencyRefused` for an amount in another currency
      *                              than the payment's, `refundTooLarge` for more than the payment less what
-     *                              its refunds gave back, or `unknownReference` for a dispute that is not of
-     *                              this payment.
+     *                              its refunds gave back or more than is left of a line named, or
+     *                              `unknownReference` for a dispute that is not of this payment or a line
+     *                              it did not pay.
      *
      * @throws \LogicException When the refund just recorded is not among its payment's.
      */
@@ -64,7 +66,7 @@ final readonly class RecordOutsideRefund
             }
             $disputeKey = $dispute->id;
         }
-        $refund = $this->ledger->recordOutsideRefund($paymentId, $request->amount(), $request->givenBackOn(), $request->reason(), $disputeKey, $by);
+        $refund = $this->ledger->recordOutsideRefund($paymentId, $request->amount(), $request->givenBackOn(), $request->reason(), $disputeKey, $by, $request->lines());
         if ($refund instanceof Refusal) {
             return $refund;
         }

@@ -94,6 +94,21 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame(1, substr_count($html, '>No-show</span>'), 'An excused class does not read No-show.');
     }
 
+    public function test_a_registration_canceled_with_money_not_refunded_yet_says_so_under_canceled_and_one_with_none_says_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            [...self::registration('owed', 'A canceled class', 'canceled'), 'refundOwed' => C::money(2500)],
+            [...self::registration('refunded', 'A refunded class', 'canceled'), 'refundOwed' => null],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['A canceled class', 'Canceled', 'data-testid="earlierRefundOwed">$25.00 not refunded yet. The treasurer will refund it.</span>', 'A refunded class']);
+        $this->assertSame(1, substr_count($html, 'data-testid="earlierRefundOwed"'), 'Nothing is drawn where nothing is owed back.');
+    }
+
     public function test_the_cancel_box_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
     {
         $this->signInAsMember();

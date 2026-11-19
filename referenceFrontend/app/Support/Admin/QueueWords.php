@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\QueueItemRefundNotMade;
 use App\ApiClient\QueueKey;
+use App\ApiClient\RefundNotMadeCause;
 
 /**
  * What each queue is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
  * and a queue's own page both read, with the words for one item and for several. A queue with no words
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
  * words ({@see Words::of()}). An item about a course or a class is called by what its queue says of it.
+ * A payment's item whose refund for a canceled event was not made says why, with the amount owed back.
  */
 final class QueueWords
 {
@@ -70,5 +73,34 @@ final class QueueWords
         $value = $key instanceof QueueKey ? $key->value : $key;
 
         return self::RECORDS[$value][$type] ?? null;
+    }
+
+    /**
+     * What a payment's item whose refund for a canceled event was not made says (docs/design.md EVT-8,
+     * QUE-3): why, with what is owed back, and what the treasurer does about it.
+     *
+     * @param  QueueItemRefundNotMade  $owed  The item's refund not made.
+     */
+    public static function refundNotMade(QueueItemRefundNotMade $owed): string
+    {
+        $amount = MoneyWords::money($owed->owed);
+
+        return match ($owed->cause) {
+            RefundNotMadeCause::RefundFailed => "The refund of {$amount} for a canceled event failed at the payment company. Refund it again, or record a refund made outside.",
+            RefundNotMadeCause::PaidOutside => "{$amount} was paid outside this site for a canceled event. Give it back, then record a refund made outside.",
+            RefundNotMadeCause::RefundRefused => "{$amount} for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.",
+            default => "{$amount} for a canceled event is not refunded yet. Refund it, or record a refund made outside.",
+        };
+    }
+
+    /**
+     * Whether a payment's item whose refund was not made can be refunded through the payment company
+     * from here: not where it was paid outside this site.
+     *
+     * @param  QueueItemRefundNotMade  $owed  The item's refund not made.
+     */
+    public static function refundsHere(QueueItemRefundNotMade $owed): bool
+    {
+        return $owed->cause !== RefundNotMadeCause::PaidOutside;
     }
 }

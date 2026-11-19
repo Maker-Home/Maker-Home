@@ -479,16 +479,25 @@ final readonly class Ledger
      * @param  string  $reason  Why.
      * @param  ?int  $disputeKey  The row key of the dispute it answers; null for none.
      * @param  ?Person  $by  The admin who records it.
+     * @param  ?list<array{lineId: string, amount: int}>  $lines  What went back of each line named, by the
+     *                                                            line's public id, adding up to the amount:
+     *                                                            it comes off those lines and no other, and
+     *                                                            none of the credit; null for the credit
+     *                                                            first, then the lines.
      * @return Refund|Refusal A refusal with code `currencyRefused` for an amount in another currency than
      *                        the payment's, `refundTooLarge` for more than the payment less what its
-     *                        refunds gave back, or `notFound` for a payer merged into another person while
-     *                        it was on its way.
+     *                        refunds gave back or more than is left of a line named, `unknownReference`
+     *                        for a line named that the payment did not pay, or `notFound` for a payer
+     *                        merged into another person while it was on its way.
      *
-     * @throws \LogicException When an import run calls it, the amount is not above nothing, or the
-     *                         payment's payer is not on file.
+     * @throws \LogicException When an import run calls it, the amount is not above nothing, the lines named
+     *                         do not add up to it, or the payment's payer is not on file.
      */
-    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ?Person $by): Refund|Refusal
+    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ?Person $by, ?array $lines = null): Refund|Refusal
     {
+        if ($lines !== null && array_sum(array_map(static fn (array $line): int => $line['amount'], $lines)) !== $amount->amount) {
+            throw new \LogicException('The lines a refund names add up to its amount.');
+        }
         $this->refuseImport();
         if ($amount->amount <= 0) {
             throw new \LogicException('Money that went back is above nothing.');
@@ -502,16 +511,23 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $amount, $givenBackOn, $reason, $disputeKey, $by): Refund|Refusal {
-                $this->lock($payer);
+            return $this->database->transaction(function () use ($payment, $payer, $amount, $givenBackOn, $reason, $disputeKey, $by, $lines): Refund|Refusal {
+                $paid = array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid);
+                // With lines named, every payer of the payment's lines too, as the refund itself takes them,
+                // so what is left of each line is read where no void or refund of it can overlap.
+                $lines === null ? $this->lock($payer) : $this->lockPayersOf($paid, [$payer->id]);
                 $left = $payment->amount - $this->reader->paymentView($payment)->refunded();
                 if ($amount->amount > $left) {
                     $words = LedgerAmounts::words(new Money(max(0, $left), $payment->currency));
 
                     return new Refusal(RefusalCode::RefundTooLarge, "Only {$words} of this payment has not already been refunded.", "The payment less what its refunds gave back is {$left}.", ['amount' => 'At most '.max(0, $left).'.']);
                 }
+                $parts = $lines === null ? null : $this->namedRefundParts($payment, $paid, $lines);
+                if ($parts instanceof Refusal) {
+                    return $parts;
+                }
 
-                return $this->refundAsMade($payment, 'outside.'.$this->ids->next()->value, $reason, $amount->amount, null, $disputeKey, $by, creditFirst: true, givenBackOn: $givenBackOn);
+                return $this->refundAsMade($payment, 'outside.'.$this->ids->next()->value, $reason, $amount->amount, $parts, $disputeKey, $by, creditFirst: $lines === null, givenBackOn: $givenBackOn);
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -1681,6 +1697,41 @@ final readonly class Ledger
             ...array_map(static fn (mixed $key): int => (int) $key, Payment::query()->whereIn('id', $paidBy)->pluck('payer_person_id')->all()),
             ...array_map(static fn (mixed $key): int => (int) $key, Credit::query()->whereIn('id', $spentFrom)->pluck('payer_person_id')->all()),
         ]);
+    }
+
+    /**
+     * The parts of a refund recorded by hand that names its lines (PAY-10): each a line the payment paid,
+     * and no more than is left of it to give back, less what refunds on their way hold of it, of this
+     * payment and of the line, as an ordered refund checks them. So the whole amount is taken from these
+     * lines and none spills onto another.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  list<InvoiceLine>  $paid  The lines the payment paid.
+     * @param  list<array{lineId: string, amount: int}>  $lines  What went back of each, by the line's public id.
+     * @return list<RefundPart>|Refusal A refusal with code `unknownReference` for a line the payment did
+     *                                  not pay, or `refundTooLarge` for more than is left of one.
+     */
+    private function namedRefundParts(Payment $payment, array $paid, array $lines): array|Refusal
+    {
+        $byId = [];
+        foreach ($paid as $line) {
+            $byId[$line->public_id] = $line;
+        }
+        $parts = [];
+        foreach ($lines as $place => $named) {
+            $line = $byId[$named['lineId']] ?? null;
+            if ($line === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That line is not one this payment paid.', 'A refund gives back only of the lines its payment paid.', ["lines.{$place}.lineId" => 'Not a line this payment paid.']);
+            }
+            $standing = $this->reader->figures([$line->id])[$line->id]->standing();
+            $room = max(0, min($this->leftToRefund($payment, $line) - $this->underWay->heldOfPaymentLine($payment, $line), $standing - $this->underWay->heldOf($line)));
+            if ($named['amount'] > $room) {
+                return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', 'What may go back of a line is what the payment paid of it, less what refunds, voids and refunds under way gave back or hold.', ["lines.{$place}.amount" => 'At most '.$room.'.']);
+            }
+            $parts[] = new RefundPart($line, $named['amount']);
+        }
+
+        return $parts;
     }
 
     /**

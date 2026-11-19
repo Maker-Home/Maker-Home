@@ -20,6 +20,10 @@ use Illuminate\Http\Response;
  * The payment's credit is given back first, then what it paid of its lines. The API asks a recent
  * reauthentication. It makes one call, the payment, whose read names the disputes it may answer as the
  * payment's page finds them. A modal shows it; it is a page of its own with script off.
+ *
+ * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * holds the amount owed and the item's lines, which it sends as the refund's lines, so the amount comes
+ * off those lines alone ({@see RefundOfItem}).
  */
 final readonly class ShowOutsideRefundForm
 {
@@ -55,6 +59,7 @@ final readonly class ShowOutsideRefundForm
         return new Response($this->views->make('admin.money.payments.outsideRefund', [
             'payment' => $payment,
             'upTo' => ShowPayment::leftToGiveBack($payment),
+            'fromItem' => RefundOfItem::of($request, $payment),
             'disputes' => ShowPayment::disputesStoppingRefunds($payment),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());

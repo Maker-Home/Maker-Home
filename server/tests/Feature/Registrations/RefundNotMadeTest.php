@@ -20,6 +20,7 @@ use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Queues\QueueRecordType;
 use App\Enums\Registrations\RefundNotMadeCause;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -32,7 +33,9 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\RefundOrders;
@@ -40,6 +43,7 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Registrations\RefundsNotMade;
 use App\Services\Registrations\RefundsNotMadeQueue;
+use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
@@ -342,7 +346,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $item = $this->itemFor($treasurer[1], $payment);
         $this->assertNotNull($item);
         $this->assertSame([[$registration->public_id], ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'refundRefused'], [$item['refundNotMade']['registrationIds'] ?? null, $item['refundNotMade']['owed'] ?? null, $item['refundNotMade']['cause'] ?? null]);
-        $this->assertSame(array_map(static fn (InvoiceLine $line): string => $line->public_id, $this->app->make(RegistrationReader::class)->linesOf($registration)), $item['refundNotMade']['lineIds'] ?? null, 'The lines the money is owed on.');
+        $this->assertSame(array_map(static fn (InvoiceLine $line): array => ['lineId' => $line->public_id, 'owed' => ['amount' => self::PRICE, 'currency' => self::CURRENCY]], $this->app->make(RegistrationReader::class)->linesOf($registration)), $item['refundNotMade']['lines'] ?? null, 'The lines the money is owed on, each with what is owed on it.');
         $this->assertSame($person->public_id, $item['person']['id'] ?? null);
         $this->assertSame(['type' => 'payment', 'id' => $payment->public_id], $item['record'] ?? null);
         $this->assertNull($this->itemFor($noMoney[1], $payment), 'Not given without money.');
@@ -389,7 +393,59 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertNotNull($item);
         $this->assertSame(self::PRICE, $item->refundNotMade?->owed->amount, 'What was paid for the live registration is not owed back.');
         $this->assertSame([$first->public_id], array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->registrationIds));
-        $this->assertSame(array_map(static fn (InvoiceLine $line): string => $line->public_id, $reader->linesOf($first)), array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->lineIds), 'The canceled registration\'s lines alone.');
+        $this->assertSame(array_map(static fn (InvoiceLine $line): string => $line->public_id, $reader->linesOf($first)), array_map(static fn (array $line): string => $line['lineId']->value, $item->refundNotMade->lines), 'The canceled registration\'s lines alone.');
+    }
+
+    public function test_a_refund_recorded_outside_from_the_item_comes_off_its_lines_alone_and_a_part_leaves_the_rest_listed(): void
+    {
+        $live = $this->membersClass(price: 1500);
+        $canceled = $this->membersClass(price: self::PRICE);
+        $person = $this->member(null);
+        $kept = $this->owingRegistration($live, $person);
+        $gone = $this->owingRegistration($canceled, $person);
+        $reader = $this->app->make(RegistrationReader::class);
+        [$keptLine] = $reader->linesOf($kept);
+        $cash = $this->cashFor($person, self::PRICE + 1500, [...$reader->linesOf($kept), ...$reader->linesOf($gone)]);
+        $this->cancelEvent($canceled);
+        $lineIds = array_map(static fn (array $line): string => $line['lineId']->value, $this->unmade($cash)?->refundNotMade->lines ?? []);
+        $this->assertCount(1, $lineIds);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $record = fn (int $amount): mixed => $this->callOperation('POST', '/api/v1/payments/'.$cash->public_id.'/outsideRefunds', ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => [['lineId' => $lineIds[0], 'amount' => $amount]]], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value])->assertStatus(201);
+
+        $record(1000);
+
+        $this->assertSame(self::PRICE - 1000, $this->unmade($cash)?->refundNotMade?->owed->amount, 'The rest is still owed back.');
+        $record(self::PRICE - 1000);
+        $this->assertNull($this->unmade($cash), 'Nothing is owed back.');
+        $this->assertSame(1500, $this->app->make(RefundOrders::class)->leftOf($cash)[$keptLine->id] ?? null, 'The live registration\'s line is left whole, to refund in full.');
+        $this->assertNull($this->stored(Registration::class)->whereKey($kept->id)->sole()->canceled_at);
+    }
+
+    public function test_after_a_part_refund_across_two_lines_the_item_gives_each_lines_own_amount_and_a_refund_of_them_is_taken_whole(): void
+    {
+        $first = $this->membersClass(price: self::PRICE);
+        $second = $this->membersClass(price: self::PRICE);
+        $person = $this->member(null);
+        $one = $this->owingRegistration($first, $person);
+        $two = $this->owingRegistration($second, $person);
+        $reader = $this->app->make(RegistrationReader::class);
+        [$oneLine] = $reader->linesOf($one);
+        [$twoLine] = $reader->linesOf($two);
+        $cash = $this->cashFor($person, 2 * self::PRICE, [$oneLine, $twoLine]);
+        $this->cancelEvent($first);
+        $this->cancelEvent($second);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $record = fn (array $lines): mixed => $this->callOperation('POST', '/api/v1/payments/'.$cash->public_id.'/outsideRefunds', ['amount' => ['amount' => array_sum(array_column($lines, 'amount')), 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => $lines], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value]);
+        $record([['lineId' => $oneLine->public_id, 'amount' => 1000], ['lineId' => $twoLine->public_id, 'amount' => 500]])->assertStatus(201);
+
+        $facts = $this->unmade($cash)?->refundNotMade;
+
+        $this->assertNotNull($facts);
+        $this->assertSame(2 * self::PRICE - 1500, $facts->owed->amount);
+        $owedLines = array_map(static fn (array $line): array => ['lineId' => $line['lineId']->value, 'amount' => $line['owed']->amount], $facts->lines);
+        $this->assertSame([['lineId' => $oneLine->public_id, 'amount' => self::PRICE - 1000], ['lineId' => $twoLine->public_id, 'amount' => self::PRICE - 500]], $owedLines, 'Each line with what is owed on it, adding up to what is owed.');
+        $record($owedLines)->assertStatus(201);
+        $this->assertNull($this->unmade($cash), 'The refund of each line\'s own amount is taken whole and nothing is owed back.');
     }
 
     public function test_a_registration_paid_part_by_card_and_part_in_cash_is_refunded_to_the_card_and_listed_for_the_cash(): void
@@ -414,6 +470,59 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertSame([RefundNotMadeCause::PaidOutside, 1000], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
         $this->assertSame(1000, $this->owedRead($registration, $person));
         $this->assertSame('$15.00 of what was paid for it is being refunded to the card it was paid with. The rest, $10.00, could not be refunded yet. The treasurer has been told and will refund it.', $this->toldOfRefund($registration));
+    }
+
+    public function test_the_rosters_row_gives_what_is_owed_back_and_its_payment_to_a_reader_of_money_and_nothing_of_it_to_others(): void
+    {
+        $event = $this->membersClass(seats: 5, price: self::PRICE);
+        $owing = $this->owingRegistration($event);
+        $payer = $this->stored(Person::class)->whereKey($owing->person_id)->sole();
+        $cash = $this->cashFor($payer, self::PRICE, $this->app->make(RegistrationReader::class)->linesOf($owing));
+        $unpaid = $this->owingRegistration($event);
+        $teacher = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->whereKey($event->course_id)->sole(), $teacher));
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$teacher]));
+        [, $instructor] = $this->signedIn(person: $teacher);
+        $taught = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $instructor)->assertStatus(200)->json('items');
+        $this->assertNotSame([], $taught);
+        $this->assertSame([], array_filter($taught, static fn (mixed $row): bool => is_array($row) && array_key_exists('money', $row)), 'An instructor is given none of it.');
+        $this->cancelEvent($event);
+        [, $money] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $noMoney] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        $rows = fn (array $as): array => array_column((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'), null, 'id');
+
+        $read = $rows($money);
+
+        $this->assertSame(['refundOwed' => ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'paymentId' => $cash->public_id], $read[$owing->public_id]['money'] ?? null);
+        $this->assertSame(['refundOwed' => null, 'paymentId' => null], $read[$unpaid->public_id]['money'] ?? null, 'Nothing was paid, so nothing is owed back.');
+        $this->assertArrayNotHasKey('money', $rows($noMoney)[$owing->public_id] ?? [], 'Not given without money.');
+    }
+
+    #[Group('slow')]
+    public function test_a_page_of_the_roster_costs_as_many_statements_for_one_owed_back_and_for_four(): void
+    {
+        $answers = $this->app->make(RegistrationAnswers::class);
+        $pages = [];
+        foreach ([1, 4] as $paid) {
+            $event = $this->membersClass(seats: 5, price: self::PRICE);
+            $registrations = [];
+            for ($one = 0; $one < 5; $one++) {
+                $registration = $this->owingRegistration($event);
+                if ($one < $paid) {
+                    $this->cashFor($this->stored(Person::class)->whereKey($registration->person_id)->sole(), self::PRICE, $this->app->make(RegistrationReader::class)->linesOf($registration));
+                }
+                $registrations[] = $registration;
+            }
+            $this->cancelEvent($event);
+            $pages[] = [$event, array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all())];
+        }
+        $answers->registrants(...$pages[0]);
+
+        $this->assertSame(
+            count($this->queriesOf(static fn (): mixed => $answers->registrants(...$pages[0]))),
+            count($this->queriesOf(static fn (): mixed => $answers->registrants(...$pages[1]))),
+        );
+        $this->assertCount(4, array_filter($answers->registrants(...$pages[1]), static fn (mixed $row): bool => $row->money?->refundOwed !== null));
     }
 
     #[Group('slow')]

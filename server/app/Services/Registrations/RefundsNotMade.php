@@ -79,12 +79,25 @@ final readonly class RefundsNotMade
     }
 
     /**
+     * What is still owed back of each of some registrations, as {@see owedOfEach()} gives it, with the
+     * payment it is owed on, where the treasurer refunds it: the oldest of its payments with something left
+     * of its lines. Read in the same fixed number of statements however many there are.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, ?array{owed: Money, paymentId: PublicId}> By the registration's row key; null where nothing is owed.
+     */
+    public function owedWithPaymentOfEach(array $registrations): array
+    {
+        return array_map(static fn (?array $owing): ?array => $owing === null ? null : ['owed' => $owing['owed'], 'paymentId' => $owing['paymentId']], $this->owingEach($registrations));
+    }
+
+    /**
      * What is still owed back of a registration canceled with its event, as {@see owedOf()} gives it,
      * with whether a payment of it has a dispute open and whether every payment of it was made outside
      * this site; null where nothing is owed.
      *
      * @param  Registration  $registration  The registration.
-     * @return ?array{owed: Money, disputed: bool, paidOutside: bool}
+     * @return ?array{owed: Money, disputed: bool, paidOutside: bool, paymentId: PublicId}
      */
     public function owing(Registration $registration): ?array
     {
@@ -97,7 +110,7 @@ final readonly class RefundsNotMade
      * once for all of them.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, ?array{owed: Money, disputed: bool, paidOutside: bool}> By the registration's row key.
+     * @return array<int, ?array{owed: Money, disputed: bool, paidOutside: bool, paymentId: PublicId}> By the registration's row key.
      */
     private function owingEach(array $registrations): array
     {
@@ -133,16 +146,18 @@ final readonly class RefundsNotMade
             $currency = $registration->price_currency;
             $open = false;
             $outside = true;
+            $first = null;
             foreach ($payments as $payment) {
                 $of = array_sum(array_map(static fn (int $line): int => $left[$payment->id][$line] ?? 0, $lines));
                 if ($of > 0) {
+                    $first ??= $payment->publicId();
                     $owed += $of;
                     $currency = $payment->currency;
                     $open = $open || isset($disputed[$payment->id]);
                     $outside = $outside && $payment->plugin === null;
                 }
             }
-            $owing[$registration->id] = $owed > 0 ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidOutside' => $outside] : null;
+            $owing[$registration->id] = $owed > 0 && $first !== null ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidOutside' => $outside, 'paymentId' => $first] : null;
         }
 
         return $owing;
@@ -200,7 +215,7 @@ final readonly class RefundsNotMade
                     self::ids(array_column($owedLines, 'registrationId')),
                     new Money($owed, $payment->currency),
                     $cause,
-                    self::ids(array_column($owedLines, 'lineId')),
+                    self::lines($owedLines, $left[$payment->id] ?? [], $payment->currency),
                 ),
                 'since' => $since->toDateTimeImmutable(),
             ];
@@ -240,6 +255,27 @@ final readonly class RefundsNotMade
         }
 
         return $newest;
+    }
+
+    /**
+     * Each line money is owed on, with what is owed on it, in the order the payment paid them.
+     *
+     * @param  array<int, array{lineId: string, registrationId: string}>  $owedLines  The lines owed on, by the line's row key.
+     * @param  array<int, int>  $left  What is left of each line the payment paid, by the line's row key, in the order it paid them.
+     * @param  string  $currency  The payment's currency.
+     * @return list<array{lineId: PublicId, owed: Money}>
+     */
+    private static function lines(array $owedLines, array $left, string $currency): array
+    {
+        $lines = [];
+        foreach ($left as $line => $amount) {
+            $id = isset($owedLines[$line]) ? PublicId::fromText($owedLines[$line]['lineId']) : null;
+            if ($id instanceof PublicId && $amount > 0) {
+                $lines[] = ['lineId' => $id, 'owed' => new Money($amount, $currency)];
+            }
+        }
+
+        return $lines;
     }
 
     /**

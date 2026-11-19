@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Ledger;
 
 use App\Support\Memberships\Money;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Validator;
 
 /**
  * The shapes the ledger's inputs share (docs/design.md API-6): a public id, a day, a moment, and an amount
@@ -31,6 +33,9 @@ final class LedgerFields
     /** The most characters of a reason or a note. */
     public const int MOST_WORDS = 500;
 
+    /** The most lines one refund names. */
+    public const int MOST_REFUND_LINES = 50;
+
     /**
      * The rules of an amount of money above nothing under a field.
      *
@@ -54,5 +59,57 @@ final class LedgerFields
     public static function money(array $money): Money
     {
         return new Money((int) $money['amount'], (string) $money['currency']);
+    }
+
+    /**
+     * The rules of what a refund gives back of each line its payment paid, under `lines`, which may be left out.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function refundLineRules(): array
+    {
+        return [
+            'lines' => ['sometimes', 'list', 'min:1', 'max:'.self::MOST_REFUND_LINES],
+            'lines.*' => ['array'],
+            'lines.*.lineId' => ['required', 'string', self::ID_PATTERN],
+            'lines.*.amount' => ['required', 'integer:strict', 'min:1', 'max:'.self::MOST_MINOR_UNITS],
+        ];
+    }
+
+    /**
+     * The check the rules of `lines` cannot state: each line is named once, and what goes back of them
+     * adds up to the amount.
+     *
+     * @param  Request  $request  The request, whose `amount.amount` the lines add up to.
+     * @return \Closure(Validator): void
+     */
+    public static function refundLinesCheck(Request $request): \Closure
+    {
+        return static function (Validator $validator) use ($request): void {
+            $lines = $request->input('lines');
+            if (! $validator->errors()->isEmpty() || ! is_array($lines)) {
+                return;
+            }
+            $sum = array_sum(array_map(static fn (mixed $line): int => is_array($line) && is_int($line['amount'] ?? null) ? $line['amount'] : 0, $lines));
+            $ids = array_map(static fn (mixed $line): mixed => is_array($line) ? ($line['lineId'] ?? null) : null, $lines);
+            if ($sum !== $request->input('amount.amount') || count(array_unique($ids, SORT_REGULAR)) !== count($ids)) {
+                $validator->errors()->add('lines', 'Each line is named once, and what is refunded of them adds up to the amount.');
+            }
+        };
+    }
+
+    /**
+     * What goes back of each line named, as checked by {@see refundLineRules()}; null where none is named.
+     *
+     * @param  ?array<array-key, mixed>  $lines  The validated `lines`: a list of lines, each with `lineId` and `amount`; null where it was left out.
+     * @return ?list<array{lineId: string, amount: int}>
+     */
+    public static function refundLines(?array $lines): ?array
+    {
+        if ($lines === null) {
+            return null;
+        }
+
+        return array_values(array_map(static fn (array $line): array => ['lineId' => (string) $line['lineId'], 'amount' => (int) $line['amount']], $lines));
     }
 }

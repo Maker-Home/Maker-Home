@@ -25,6 +25,14 @@ interface RefundsUnderWay
     public function heldOf(InvoiceLine $line): int;
 
     /**
+     * What refunds of one payment, confirmed and not yet settled, hold of a line, in minor units.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  InvoiceLine  $line  The line.
+     */
+    public function heldOfPaymentLine(Payment $payment, InvoiceLine $line): int;
+
+    /**
      * What refunds confirmed and not yet settled hold of the credit a payment left, in minor units: of
      * orders of the payment that name no credit.
      *

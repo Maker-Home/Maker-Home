@@ -26,6 +26,10 @@ use Illuminate\Http\Response;
  *
  * Each line of the receipt names its type, so the form knows which are a membership's dues from the
  * payment alone: it makes one call. A modal shows it; it is a page of its own with script off.
+ *
+ * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * holds the amount owed and the item's lines, which it sends as the refund's lines, and asks neither
+ * what goes back of each line nor about a paid-through day ({@see RefundOfItem}).
  */
 final readonly class ShowRefundForm
 {
@@ -58,10 +62,13 @@ final readonly class ShowRefundForm
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
 
+        $fromItem = $payment->awaitingDecision ? null : RefundOfItem::of($request, $payment);
+
         return new Response($this->views->make('admin.money.payments.refund', [
             'payment' => $payment,
             'upTo' => self::upTo($payment),
-            'dues' => $payment->awaitingDecision ? [] : self::duesLines($payment),
+            'fromItem' => $fromItem,
+            'dues' => $payment->awaitingDecision || $fromItem !== null ? [] : self::duesLines($payment),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

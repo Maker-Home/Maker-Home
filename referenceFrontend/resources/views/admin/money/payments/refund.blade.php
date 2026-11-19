@@ -6,10 +6,14 @@
     lines in the order the payment paid them. Where it paid a membership's dues it asks whether the
     member's paid-through day moves back, with no chosen (D223). A payment waiting for a decision paid no
     line, so only the amount and why are asked. Nothing goes back on this step. It is a form's own page
-    (<x-modal-page>), carrying $idempotencyKey and the currency the amounts are typed in.
+    (<x-modal-page>), carrying $idempotencyKey and the currency the amounts are typed in. Opened from an
+    item of the treasurer's queue ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
+    holds the amount owed and carries the item's lines, and asks neither what goes back of each line nor
+    about the paid-through day.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Money\Payments\OrderRefund')
+@use('App\Http\Controllers\Admin\Money\Payments\RefundOfItem')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundForm')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
@@ -26,11 +30,20 @@
         <x-slot:line>Refunded to {{ $payment->payer->name }}, through the payment company that charged it. Nothing is refunded yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">
+        @if ($fromItem !== null)
+            @foreach ($fromItem['lines'] as $itemLineId => $itemLineOwed)
+                <input type="hidden" name="{{ RefundOfItem::FIELD }}[{{ $itemLineId }}]" value="{{ $itemLineOwed }}">
+            @endforeach
+        @endif
         @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount to refund, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off',
-            'value' => MoneyAmount::typed($upTo->amount, $upTo->currency),
-            'hint' => $payment->awaitingDecision ? 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.' : 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.'])
+            'value' => MoneyAmount::typed(($fromItem['owed'] ?? $upTo)->amount, $upTo->currency),
+            'hint' => match (true) {
+                $fromItem !== null => 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event. Tax included.',
+                $payment->awaitingDecision => 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.',
+                default => 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.',
+            }])
         @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'Kept with the refund. Admins read it.'])
-        @if (! $payment->awaitingDecision && $payment->paidLines !== [])
+        @if (! $payment->awaitingDecision && $fromItem === null && $payment->paidLines !== [])
             <fieldset class="mb-3" data-testid="refundLines">
                 <legend class="form-label">Amount to refund from each line</legend>
                 <div class="form-hint mb-2">Leave these empty to take the amount from the lines in the order the payment paid them. Filled in, they add up to the amount.</div>

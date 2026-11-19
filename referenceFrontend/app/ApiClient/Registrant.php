@@ -31,6 +31,7 @@ final readonly class Registrant
      * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  string|null  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
      * @param  bool|null  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
+     * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class Registrant
         public ?PersonSummary $walkInBy,
         public ?string $waiverAddressHint,
         public ?bool $waiverGuardianOnRecord,
+        public ?RegistrantMoney $money,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class Registrant
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
             waiverAddressHint: ($data['waiverAddressHint'] ?? null) === null ? null : Decode::asString($data['waiverAddressHint'] ?? null),
             waiverGuardianOnRecord: ($data['waiverGuardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['waiverGuardianOnRecord'] ?? null),
+            money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class Registrant
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
         $fields['waiverAddressHint'] = $this->waiverAddressHint;
         $fields['waiverGuardianOnRecord'] = $this->waiverGuardianOnRecord;
+        $fields['money'] = $this->money === null ? null : $this->money->toArray();
 
         return $fields;
     }

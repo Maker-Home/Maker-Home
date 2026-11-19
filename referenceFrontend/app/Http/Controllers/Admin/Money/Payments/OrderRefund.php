@@ -24,7 +24,8 @@ use Illuminate\Http\Request;
  * asks for the confirmation. Nothing moves here. What goes back of each line is sent only where the
  * admin typed it, and the paid-through day is sent as moving back only for a yes. An amount that cannot
  * be read is marked on its field and nothing is sent; a refusal goes back to the form in the API's
- * words, with what was typed put back.
+ * words, with what was typed put back. A form opened from an item of the treasurer's queue sends the
+ * amount as the item's lines alone ({@see RefundOfItem}), and goes back to the form from the item.
  */
 final readonly class OrderRefund
 {
@@ -56,7 +57,7 @@ final readonly class OrderRefund
      */
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.payments.refund', ['paymentId' => $paymentId]);
+        $backTo = RefundOfItem::backTo($request, $this->urls, 'admin.payments.refund', $paymentId);
         $currency = MoneyForms::currency($request);
         $faults = [];
         $amount = MoneyForms::amount($request, 'amount', $currency);
@@ -75,6 +76,12 @@ final readonly class OrderRefund
                 continue;
             }
             $lines[] = new OrderRefundRequestLines($lineId, $lineAmount);
+        }
+        $fromItem = $amount === null ? [] : RefundOfItem::spread($request, $amount, $currency);
+        if (is_string($fromItem)) {
+            $faults['amount'] = $fromItem;
+        } elseif ($fromItem !== []) {
+            $lines = array_map(static fn (array $line): OrderRefundRequestLines => new OrderRefundRequestLines($line['lineId'], $line['amount']), $fromItem);
         }
         if ($faults !== [] || $amount === null) {
             return $this->forms->notSent($request, ShowRefundForm::FORM, $backTo, $faults);

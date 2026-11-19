@@ -6,18 +6,25 @@
     as far as the API gives it to the person. An item about a registration says its class, its first day
     and what it needs ($notEarned, by item: App\Http\Controllers\Admin\Queues\NotEarnedItems). Which items are shown is chosen with plain choices that are
     links, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
-    signed-in person's, to offer what they took. List settings opens the queue's settings in a modal, and
+    signed-in person's, to offer what they took. A payment's item whose refund for a canceled event was not
+    made says why, with the amount owed (App\Support\Admin\QueueWords::refundNotMade()), and under it
+    Refund (not for one paid outside this site) and Record a refund made outside, each opening the payment's
+    own form in a modal holding the amount owed and the item's lines (App\Http\Controllers\Admin\Money\Payments\RefundOfItem),
+    each drawn disabled where the person may not refund ($mayRefund). List settings opens the queue's settings in a modal, and
     is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
     page is shown at the top of the items.
 
     Every form of an item acts in place (public/assets/parts.js) and redraws the items with their pager
     (ShowQueue::ITEMS), and so does a save of List settings, in its modal. What each did is said as the
-    notice; a refusal is drawn in its item, beside its form.
+    notice; a refusal is drawn in its item, beside its form. A refund recorded outside from an item
+    redraws the items with their pager once its modal closes; a refusal is drawn in the modal. A refund
+    ordered from an item leads on to the order's page, where it is confirmed.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Admin\QueueWords')
 @use('App\Http\Controllers\Admin\Queues\QueueItemForm')
+@use('App\Http\Controllers\Admin\Money\Payments\RefundOfItem')
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     $filterQuery = $takenFilter === null ? [] : ['taken' => $takenFilter];
@@ -65,6 +72,8 @@
                                         <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
                                     @elseif ($item->securityEvent !== null)
                                         {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
+                                    @elseif ($item->refundNotMade !== null)
+                                        A refund not made
                                     @else
                                         {{ QueueWords::record($queue, $type) ?? $word('record', $type) }}
                                     @endif
@@ -77,6 +86,19 @@
                                 @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('take', $item->id)])
                                 @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('release', $item->id)])
                                 @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('note', $item->id)])
+                                @if ($item->refundNotMade !== null)
+                                    <p data-testid="itemRefundNotMade">{{ QueueWords::refundNotMade($item->refundNotMade) }}</p>
+                                    <div class="btn-list mb-3">
+                                        @if (QueueWords::refundsHere($item->refundNotMade))
+                                            <x-permitted-action :when="$mayRefund" label="Refund" testid="itemRefund">
+                                                <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemRefund">Refund</a>
+                                            </x-permitted-action>
+                                        @endif
+                                        <x-permitted-action :when="$mayRefund" label="Record a refund made outside" testid="itemOutsideRefund">
+                                            <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemOutsideRefund">Record a refund made outside</a>
+                                        </x-permitted-action>
+                                    </div>
+                                @endif
                                 @if (($notEarned[$item->id]['line'] ?? null) !== null)
                                     <p data-testid="itemRegistration">{{ $notEarned[$item->id]['line'] }}</p>
                                 @endif

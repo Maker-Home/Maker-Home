@@ -11,6 +11,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\Refusal;
+use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -136,6 +138,18 @@ final readonly class RegistrationsReader
             RegistrationState::Canceled => 'Canceled',
             default => 'Not known',
         };
+    }
+
+    /**
+     * What a registration canceled with its event says of the money paid for it that is not refunded
+     * yet (docs/design.md EVT-8): "$25.00 not refunded yet. The treasurer will refund it."; null where
+     * nothing is owed back, or the server does not say.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public static function refundOwedWords(Registration $registration): ?string
+    {
+        return $registration->refundOwed === null ? null : MoneyWords::money($registration->refundOwed).' not refunded yet. The treasurer will refund it.';
     }
 
     /**

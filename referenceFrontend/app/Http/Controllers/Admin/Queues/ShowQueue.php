@@ -9,6 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
@@ -27,7 +28,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). An item
  * about an event whose attendance is due says the class, its first day and who teaches it, and leads to
  * its attendance page ({@see AttendanceDueItems}). An item of the queues of class demand names its course,
- * its class or what an offer to teach is for ({@see ClassDemandItems}).
+ * its class or what an offer to teach is for ({@see ClassDemandItems}). A payment's item whose refund for a
+ * canceled event was not made says why, with what is owed back, and offers the payment's own Refund (not for
+ * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed
+ * and the item's lines ({@see RefundOfItem}), drawn
+ * disabled for a person who may not refund. A refund made outside, saved, redraws the items in place;
+ * a refund ordered leads on to the order's page, where it is confirmed, as from the payment's page.
  *
  * Take it, Keep it, Let it go and Add the note act in place (public/assets/parts.js), and so does a save
  * of the queue's settings in their modal: each redraws the items ({@see ITEMS}), with its refusal beside
@@ -103,6 +109,7 @@ final readonly class ShowQueue
             'links' => $links,
             'notEarned' => $notEarned,
             'mayManage' => $this->access->holds(PermissionKey::SystemQueueManage),
+            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
         ])->render());
     }
 }

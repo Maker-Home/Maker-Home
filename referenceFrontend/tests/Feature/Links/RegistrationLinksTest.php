@@ -159,6 +159,18 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('It is too close to the start for anything to be refunded.', false);
     }
 
+    public function test_the_registrations_page_says_what_of_a_canceled_registration_is_not_refunded_yet_and_nothing_where_none_is(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('canceled'), 'refundOwed' => C::money(2500)])
+            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('canceled'), 'refundOwed' => null]);
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('<p data-testid="manageRefundOwed">$25.00 not refunded yet. The treasurer will refund it.</p>', false);
+        $this->scriptEvent();
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertDontSee('manageRefundOwed');
+    }
+
     public function test_the_registrations_page_says_how_many_people_the_person_brings(): void
     {
         $this->holdToken('manageRegistration');

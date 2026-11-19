@@ -8,10 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
+use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
 use App\ApiClient\RegistrationState;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -20,6 +22,8 @@ use App\Support\Api\ShownRefusal;
  * current in the waiver the event asks, the first registered first, canceled ones included, a page at a
  * time. It is read only for a person the API says may see every registration; Add a person and Cancel are
  * drawn disabled for one it says may not manage them. The server leaves out a person the admin may not be given.
+ * A canceled registration whose money is not refunded yet says how much, led to the payment it is owed on for an
+ * admin who may read payments ({@see refundOwed()}).
  */
 final readonly class EventRegistrants
 {
@@ -45,21 +49,43 @@ final readonly class EventRegistrants
      *
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
-     * @return array{shown: bool, mayManage: bool, list: ?RegistrantList, refused: ?ShownRefusal}
+     * @return array{shown: bool, mayManage: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
     public function of(string $eventId, ?string $cursor): array
     {
         if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
-            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'list' => null, 'refused' => null];
+            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
         $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
+        $paymentOf = [];
+        if (! $list instanceof Refusal && $this->person->holds(PermissionKey::MoneyPaymentView)) {
+            foreach ($list->items as $registrant) {
+                if (self::refundOwed($registrant) !== null && $registrant->money?->paymentId !== null) {
+                    $paymentOf[$registrant->id] = $registrant->money->paymentId;
+                }
+            }
+        }
 
         return [
             'shown' => true,
             'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
+            'paymentOf' => $paymentOf,
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,
         ];
+    }
+
+    /**
+     * What of a canceled registration is not refunded yet, as its row says it: "$25.00 not refunded yet";
+     * null where nothing is owed back, it is not canceled, or the server gives the admin none of its money.
+     *
+     * @param  Registrant  $registrant  The registration.
+     */
+    public static function refundOwed(Registrant $registrant): ?string
+    {
+        $owed = $registrant->money?->refundOwed;
+
+        return $registrant->state !== RegistrationState::Canceled || $owed === null ? null : MoneyWords::money($owed).' not refunded yet';
     }
 
     /**

@@ -27,9 +27,6 @@ use Illuminate\Validation\Validator;
 #[Example(['amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The class was cancelled.'])]
 final class OrderRefundRequest extends ApiRequest
 {
-    /** The most lines one refund names. */
-    private const int MOST_LINES = 50;
-
     /**
      * The fields.
      *
@@ -41,10 +38,7 @@ final class OrderRefundRequest extends ApiRequest
         return [
             ...LedgerFields::moneyRules('amount'),
             'reason' => ['required', 'string', 'min:1', 'max:'.LedgerFields::MOST_WORDS],
-            'lines' => ['sometimes', 'list', 'min:1', 'max:'.self::MOST_LINES],
-            'lines.*' => ['array'],
-            'lines.*.lineId' => ['required', 'string', LedgerFields::ID_PATTERN],
-            'lines.*.amount' => ['required', 'integer:strict', 'min:1', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            ...LedgerFields::refundLineRules(),
             'movesPaidThroughBack' => ['sometimes', 'boolean:strict'],
         ];
     }
@@ -56,19 +50,7 @@ final class OrderRefundRequest extends ApiRequest
      */
     public function after(): array
     {
-        return [
-            'lines' => function (Validator $validator): void {
-                $lines = $this->input('lines');
-                if (! $validator->errors()->isEmpty() || ! is_array($lines)) {
-                    return;
-                }
-                $sum = array_sum(array_map(static fn (mixed $line): int => is_array($line) && is_int($line['amount'] ?? null) ? $line['amount'] : 0, $lines));
-                $ids = array_map(static fn (mixed $line): mixed => is_array($line) ? ($line['lineId'] ?? null) : null, $lines);
-                if ($sum !== $this->input('amount.amount') || count(array_unique($ids, SORT_REGULAR)) !== count($ids)) {
-                    $validator->errors()->add('lines', 'Each line is named once, and what is refunded of them adds up to the amount.');
-                }
-            },
-        ];
+        return ['lines' => LedgerFields::refundLinesCheck($this)];
     }
 
     /**
@@ -103,10 +85,7 @@ final class OrderRefundRequest extends ApiRequest
     public function lines(): ?array
     {
         $lines = $this->validated('lines');
-        if (! is_array($lines)) {
-            return null;
-        }
 
-        return array_values(array_map(static fn (array $line): array => ['lineId' => (string) $line['lineId'], 'amount' => (int) $line['amount']], $lines));
+        return LedgerFields::refundLines(is_array($lines) ? $lines : null);
     }
 }

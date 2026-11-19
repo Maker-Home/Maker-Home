@@ -84,6 +84,28 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="registrantWalkIn"'), 'A registration made without a code says nothing of it.');
     }
 
+    public function test_a_canceled_registration_whose_money_is_not_refunded_yet_says_so_linked_to_its_payment_for_a_reader_of_payments(): void
+    {
+        $owed = ['state' => 'canceled', 'money' => ['refundOwed' => ['amount' => 2500, 'currency' => 'USD'], 'paymentId' => A::id('payment')]];
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::MoneyPaymentView);
+        $this->scriptPage($owed);
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="registrantRefundOwed"><a href="http://localhost/admin/payments/'.A::id('payment').'">$25.00 not refunded yet</a></span>', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="registrantRefundOwed"'), 'A canceled registration with nothing owed back says nothing of it.');
+    }
+
+    public function test_the_line_of_money_not_refunded_yet_leads_nowhere_for_an_admin_who_may_not_read_payments(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->scriptPage(['state' => 'canceled', 'money' => ['refundOwed' => ['amount' => 2500, 'currency' => 'USD'], 'paymentId' => A::id('payment')]]);
+
+        $plain = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="registrantRefundOwed">$25.00 not refunded yet</span>', $plain, 'Not linked for an admin who may not read payments.');
+    }
+
     public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);

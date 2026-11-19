@@ -7,7 +7,9 @@
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
     admin who may not manage registrations. A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
     each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
-    "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
+    "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for one canceled whose
+    money is not refunded yet, "$25.00 not refunded yet", leading to the payment it is owed on for an admin who may
+    read payments ($registrants['paymentOf'], EventRegistrants::refundOwed()). Where the server says
     the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance), drawn disabled where the server says they may not
     ($attendance['offered'] and no address), and left out where the server does not say; once it is submitted the card says so with the
@@ -72,7 +74,7 @@
                                 <span class="d-block text-secondary" data-testid="registrantHeldUp">{{ OnItsWayWords::heldUp(OnItsWayWords::named($registrant->heldUp ?? []), false) }}</span>
                             @endif
                         </td>
-                        <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
+                        <td>{{ EventRegistrants::state($registrant->state) }}@if (EventRegistrants::refundOwed($registrant) !== null)<span class="d-block text-secondary" data-testid="registrantRefundOwed">@if (isset($registrants['paymentOf'][$registrant->id]))<a href="{{ route('admin.payments.show', ['paymentId' => $registrants['paymentOf'][$registrant->id]]) }}">{{ EventRegistrants::refundOwed($registrant) }}</a>@else{{ EventRegistrants::refundOwed($registrant) }}@endif</span>@endif @foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>

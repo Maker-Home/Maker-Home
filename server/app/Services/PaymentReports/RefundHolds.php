@@ -33,6 +33,19 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
+     * What refunds of one payment, confirmed and not yet settled, hold of a line.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  InvoiceLine  $line  The line.
+     */
+    #[\Override]
+    public function heldOfPaymentLine(Payment $payment, InvoiceLine $line): int
+    {
+        return (int) RefundOrderLine::query()->where('invoice_line_id', $line->id)
+            ->whereIn('refund_order_id', RefundOrder::query()->select('id')->where('payment_id', $payment->id)->whereIn('state', self::underWay()))->sum('amount');
+    }
+
+    /**
      * What refunds confirmed and not yet settled hold of each of some lines, of any payment, in one
      * statement, as {@see heldOf()} answers for one.
      *

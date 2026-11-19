@@ -7,7 +7,8 @@
     it is too late once the event has started. A move or a canceling of the event is said in one sentence.
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
     link from the email again, or to sign in. Under how it stands, where the registration answers them,
-    "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Then what
+    "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for
+    one canceled whose money is not refunded yet, how much and that the treasurer will refund it. Then what
     it rests on and what depends on it (portal.registrations.onItsWay); the cancel box warns of the later
     registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
@@ -38,6 +39,9 @@
     @else
         <x-card :title="$registration->person === null ? 'A seat at '.$registration->eventTitle : $registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
+            @if (\App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) !== null)
+                <p data-testid="manageRefundOwed">{{ \App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) }}</p>
+            @endif
             @php($attendanceWords = AttendanceWords::of($registration, $moments->zone()))
             @if ($attendanceWords !== [])
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
