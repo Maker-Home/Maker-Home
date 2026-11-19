@@ -30,7 +30,7 @@ final class PersonHeadTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $day = (new \DateTimeImmutable($paidThrough))->format('j M Y');
-        $page->assertSeeInOrder(['People</a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
+        $page->assertSeeInOrder(['data-testid="back">', 'Back</a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"\s+aria-current="page"\s*>Overview</a>#', (string) $page->getContent());
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
         $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);
@@ -94,6 +94,19 @@ final class PersonHeadTest extends AdminTestCase
 
         foreach ([$overview, $messages] as $page) {
             $page->assertSeeInOrder(['mh-page-header__actions', 'Suspend', 'href="http://localhost'.self::PAGE.'/merges" data-testid="merge">Merge</a>', 'aria-label="Pages of'], false);
+        }
+    }
+
+    public function test_every_tab_has_back_to_the_list_of_people_as_its_one_way_back_and_no_back_link_in_its_header(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        foreach ([self::PAGE, self::PAGE.'/messages'] as $tab) {
+            $html = (string) $this->get($tab)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="http://localhost/admin/people" data-testid="back">#', $html, $tab);
+            $this->assertStringNotContainsString('mh-page-header__back', $html, $tab);
+            $this->assertStringNotContainsString('data-testid="previous"', $html, $tab);
         }
     }
 

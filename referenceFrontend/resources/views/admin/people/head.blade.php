@@ -1,23 +1,22 @@
 {{--
     The head of the admin's pages for one person, the same on every tab (docs/design.md ADM-2): the way
-    back to People, the name, and a line with the standing, "Suspended" while they are, and the plan with
+    back to People above it, the name, and a line with the standing, "Suspended" while they are, and the plan with
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where $maySuspend, and Reset second
     factor where $mayReset. Merge, where $mayMerge, leads to Merge records, the search for the record to merge
     into this one. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
-    more than one. Opened from the list of people, $steps (an App\Support\Admin\Lists\Steps) draws the way
-    to step through it above the head (<x-stepping>). It reads nothing but $person, the record the page
-    already read, and $steps where the page gave them.
+    more than one. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
+    the list of people, $steps (an App\Support\Admin\Lists\Steps) draws Back with the way to step
+    through it; otherwise Back alone leads to People with nothing set. It reads nothing but $person, the
+    record the page already read, and $steps where the page gave them.
 --}}
 @php
     $mayMerge ??= false;
-    $steps ??= null;
+    $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
 @endphp
-@if ($steps !== null)
-    <x-stepping :steps="$steps" class="mb-2" />
-@endif
-<x-page-header :title="$person->name" :back="route('admin.people.index')" back-label="People">
+<x-stepping :steps="$steps" class="mb-2" />
+<x-page-header :title="$person->name">
     @if ($person->standing !== null)
         @include('admin.people.standing', ['standing' => $person->standing])
     @endif

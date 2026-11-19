@@ -102,6 +102,17 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="billByInvoice"'), 'The service offers no act of a membership.');
     }
 
+    public function test_a_payers_billing_page_has_back_to_the_list_of_people_as_its_one_way_back(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPayer([B::billedThing()], []);
+
+        $html = (string) $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="http://localhost/admin/people" data-testid="back">#', $html);
+        $this->assertStringNotContainsString('mh-page-header__back', $html);
+    }
+
     public function test_a_payers_billing_page_offers_nothing_to_a_person_who_may_not_run_billing(): void
     {
         $this->signInHolding(['money.billing.view', 'money.account.view', 'members.person.view']);

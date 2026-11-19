@@ -242,6 +242,20 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'"  aria-current="page" >Claims</a>', $html);
     }
 
+    public function test_the_component_page_shows_stepping_opened_from_a_list_and_back_alone_opened_another_way(): void
+    {
+        $html = (string) $this->get('/components/admin')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#data-testid="sampleStepsFromList">(.*?)</nav>#s', $html, $found));
+        $fromList = $found[1] ?? '';
+        $this->assertSame(1, preg_match('#data-testid="sampleStepsBackAlone">(.*?)</nav>#s', $html, $found));
+        $alone = $found[1] ?? '';
+        $this->assertMatchesRegularExpression('#data-testid="back">.*?Back</a>.*?data-testid="previous">.*?<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">.*?data-testid="place">143 of 143</span>#s', $fromList);
+        $this->assertStringContainsString('data-testid="back">', $alone);
+        $this->assertStringNotContainsString('data-testid="previous"', $alone);
+        $this->assertStringNotContainsString('data-testid="place"', $alone);
+    }
+
     public function test_a_table_writes_each_cells_heading_so_a_phone_can_stack_it(): void
     {
         $view = $this->blade(<<<'BLADE'
@@ -475,7 +489,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');

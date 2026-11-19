@@ -4,8 +4,9 @@
 // order picked send nothing until the bar's one Apply, which sends both, with script in one request
 // with no redirect, a pick changing the pill's look with its words; a built-in view keeps its name after
 // a change and Apply; and a person opened
-// from a searched list steps forward and back with the place in the list, and returns to the list as it
-// stood. The page never scrolls sideways and passes the accessibility check. The same with script off,
+// from a searched list steps forward and back with the place in the list, Previous drawn disabled at the
+// start, and returns by Back, first in the group, to the list as it stood; a person opened another way
+// has Back alone, to the list with nothing set, and no other way back on the page. The page never scrolls sideways and passes the accessibility check. The same with script off,
 // since every field is in the bar's form and every view and step is a link the server drew.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -126,6 +127,9 @@ for (const javaScriptEnabled of [true, false]) {
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${word} Ada`);
             const stepping = page.getByTestId('stepping');
             await expect(stepping.getByTestId('place')).toHaveText('1 of 3');
+            await expect(stepping.locator('.btn').first()).toHaveText('Back');
+            await expect(stepping.getByTestId('previous')).toHaveAttribute('aria-disabled', 'true');
+            await expect(page.locator('.mh-page-header__back')).toHaveCount(0);
             await checkNoSidewaysScroll(page);
 
             await stepping.getByRole('link', { name: /^Next/ }).click();
@@ -135,9 +139,18 @@ for (const javaScriptEnabled of [true, false]) {
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${word} Ada`);
             await checkAccessibility(page);
 
-            await page.getByTestId('stepping').getByRole('link', { name: 'Back to the list' }).click();
+            const person = new URL(page.url()).pathname;
+            await page.getByTestId('stepping').getByRole('link', { name: 'Back' }).click();
             expect(new URL(page.url()).search).toBe(list.search);
             await expect(page.getByTestId('people').getByRole('link')).toHaveCount(3);
+
+            await openPage(page, person);
+            await expect(page.getByTestId('stepping').getByRole('link')).toHaveCount(1);
+            await expect(page.getByTestId('stepping').getByTestId('previous')).toHaveCount(0);
+            await expect(page.locator('.mh-page-header__back')).toHaveCount(0);
+            await checkNoSidewaysScroll(page);
+            await page.getByTestId('stepping').getByRole('link', { name: 'Back' }).click();
+            expect(new URL(page.url()).search).toBe('');
         });
     });
 }

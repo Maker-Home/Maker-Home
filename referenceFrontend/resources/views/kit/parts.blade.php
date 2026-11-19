@@ -302,6 +302,17 @@
     <x-tabs label="Sample record" :parameters="['discountCodeId' => 'sample']" :tabs="['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims']" :flags="['admin.discountCodes.claims' => 'Overdue']" current="admin.discountCodes.show" />
 </section>
 
+<section class="mh-kit-part" aria-labelledby="steppingTitle" data-testid="steppingParts">
+    <h2 class="mh-kit-part__title" id="steppingTitle">The way back from a record, and stepping through its list</h2>
+    <p class="mh-kit-part__line">Opened from a list, at its last record; and opened any other way, with Back alone.</p>
+    <div class="mb-3" data-testid="sampleStepsFromList">
+        <x-stepping :steps="new \App\Support\Admin\Lists\Steps($here, $here, 'Sample Person', null, null, '143 of 143', true)" />
+    </div>
+    <div data-testid="sampleStepsBackAlone">
+        <x-stepping :steps="\App\Support\Admin\Lists\Steps::backAlone($here)" />
+    </div>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="stackingTitle" data-testid="stackingTable">
     <h2 class="mh-kit-part__title" id="stackingTitle">A table that stacks on a phone</h2>
     <div class="card">

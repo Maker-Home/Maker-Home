@@ -19,7 +19,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * through the list it was opened from (docs/design.md ADM-1, API-5, SEC-10, R559): the filters shown from
  * the start and under Add filter, each a part of the bar's one form sent by its one Apply, Remove filter,
  * Clear all, Sort, the built-in views, an address the reader mends answered with a redirect, a row's link
- * carrying the list's address, the person's page asking the neighbors with the same filters and order, and a carried address that fails a check drawing no way to step.
+ * carrying the list's address, the person's page asking the neighbors with the same filters and order and
+ * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
+ * carried address that fails a check, drawing Back alone.
  */
 final class PeopleListBarTest extends AdminTestCase
 {
@@ -290,11 +292,11 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertSame(['standing' => 'lapsed', 'sort' => '-name'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and order and no page.');
         $steps = self::part((string) $page->getContent(), 'stepping');
-        $this->assertStringContainsString('<a class="mh-steps__back" href="'.e($from).'" data-testid="backToList">', $steps, 'The way back is the address as it stands, its page included.');
-        $this->assertStringContainsString('Back to the list</a>', $steps);
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from).'" rel="prev" data-testid="previous">Previous<span class="visually-hidden">: Before Sample</span>', $steps);
-        $this->assertStringContainsString('<span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true" data-testid="next">Next</span>', $steps, 'At the end Next is greyed words.');
-        $this->assertStringContainsString('<span class="mh-steps__place" data-testid="place">12 of 143</span>', $steps);
+        $this->assertMatchesRegularExpression('#^<nav class="mh-steps mb-2" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="'.preg_quote(e($from), '#').'" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*Back</a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
+        $this->assertMatchesRegularExpression('#<a class="btn btn-outline-secondary" href="'.preg_quote('http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from), '#').'" rel="prev" title="Previous result" data-testid="previous"><svg[^>]*icon-tabler-chevron-left.*?</svg>\s*<span class="visually-hidden">Previous result: Before Sample</span></a>#s', $steps);
+        $this->assertMatchesRegularExpression('#<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next"><svg[^>]*icon-tabler-chevron-right.*?</svg>\s*<span class="visually-hidden">Next result</span></span>\s*</span>\s*<span class="mh-steps__place" data-testid="place">12 of 143</span>#s', $steps, 'At the end Next is drawn disabled, and the place stands beside the group.');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'href="'.e($from).'"'), 'Back is the page\'s one way back to the list.');
+        $page->assertDontSee('mh-page-header__back', false);
         self::assertNothingInline($page);
     }
 
@@ -308,9 +310,10 @@ final class PeopleListBarTest extends AdminTestCase
         $gone = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fsuspended%3Dno')->getContent();
 
         $this->assertStringContainsString('>7 of more than 10,000</span>', $many);
-        $this->assertStringContainsString('<span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true" data-testid="previous">Previous</span>', $many);
-        $this->assertStringContainsString('>No longer in this list.</span>', $gone);
-        $this->assertStringContainsString('rel="next" data-testid="next">Next', $gone);
+        $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Previous result" data-testid="previous">', $many, 'At the start Previous is drawn disabled.');
+        $this->assertStringContainsString('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', $gone);
+        $this->assertStringNotContainsString('data-testid="place">3 of 9', $gone);
+        $this->assertStringContainsString('rel="next" title="Next result" data-testid="next">', $gone);
     }
 
     /**
@@ -331,22 +334,44 @@ final class PeopleListBarTest extends AdminTestCase
     }
 
     #[DataProvider('addressesNotChecked')]
-    public function test_a_carried_address_that_fails_a_check_draws_no_way_to_step_and_calls_nothing(string $address): void
+    public function test_a_carried_address_that_fails_a_check_draws_back_alone_and_calls_nothing(string $address): void
     {
         $this->openablePerson();
 
         $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($address))->assertOk();
 
-        $page->assertDontSee('data-testid="stepping"', false);
+        self::assertBackAlone((string) $page->getContent());
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors'));
     }
 
-    public function test_where_the_neighbors_are_refused_the_page_is_drawn_with_no_way_to_step(): void
+    public function test_a_person_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(): void
     {
         $this->openablePerson();
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 403, self::refusal('permissionMissing', 'You may not list people.'));
 
-        $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->assertOk()->assertDontSee('data-testid="stepping"', false);
+        $plain = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
+        $refused = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->assertOk()->getContent();
+
+        foreach ([$plain, $refused] as $html) {
+            self::assertBackAlone($html);
+            $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
+        }
+    }
+
+    /**
+     * The stepping part draws Back alone, to the list of people with nothing set, and no Previous, place or Next.
+     *
+     * @param  string  $html  The page.
+     */
+    private static function assertBackAlone(string $html): void
+    {
+        $steps = self::part($html, 'stepping');
+        self::assertStringContainsString('aria-label="Back to the list"', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::LIST.'" data-testid="back">', $steps);
+        self::assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
+        foreach (['previous', 'next', 'place'] as $part) {
+            self::assertStringNotContainsString('data-testid="'.$part.'"', $steps);
+        }
     }
 
     /**
