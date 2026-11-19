@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonRecords;
 use App\Http\Resources\Memberships\Membership;
 use App\Models\Memberships\Membership as MembershipRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Memberships\MembershipService;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -18,19 +19,20 @@ use Illuminate\Http\Request;
  * canceled membership until its last day has passed, and it renews again as it did. The payer is asked no
  * reauthentication; an admin is asked a recent one. No hook is announced, and every adult on the plan is
  * told. One not canceled is answered as it stands, so the same press made twice is one. The answer is the
- * membership as its read gives it.
+ * membership as its read gives it. An integration key given the permission keeps one as an admin does, and
+ * who canceled it is cleared (API-22).
  */
 final readonly class ReactivateMembership
 {
     /**
      * @param  Memberships  $memberships  Takes the cancellation back.
      * @param  MembershipService  $views  Reads it back for the answer.
-     * @param  PersonRecords  $people  Who keeps it.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private Memberships $memberships,
         private MembershipService $views,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -39,17 +41,14 @@ final readonly class ReactivateMembership
      * @param  Request  $request  The call, which takes no input.
      * @param  MembershipRecord  $membershipId  The membership the path named.
      * @return Membership|Refusal A refusal with code `inChargeElsewhere` while the import source is in charge
-     *                            of it, or `membershipEnded` for one that has ended.
-     *
-     * @throws \LogicException For a caller who is not a person on file, whom the scope and the reauthentication
-     *                         asked of anyone acting by a role already refused.
+     *                            of it, `membershipEnded` for one that has ended, or `noCredential` for a
+     *                            caller who is neither a person on file nor a key.
      */
     public function __invoke(Request $request, MembershipRecord $membershipId): Membership|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('A cancellation is taken back by a person on file.');
+            return StandardRefusals::noCredential();
         }
         $kept = $this->memberships->reactivate($membershipId, $by);
 

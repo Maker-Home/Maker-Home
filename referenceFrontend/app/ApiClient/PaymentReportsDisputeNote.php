@@ -17,13 +17,15 @@ final readonly class PaymentReportsDisputeNote
      * @param  string  $id  The note's id.
      * @param  string  $words  The note.
      * @param  \DateTimeImmutable  $writtenAt  When it was written.
-     * @param  string|null  $writtenByPersonId  The admin who wrote it.
+     * @param  string|null  $writtenByPersonId  The admin who wrote it; null where an integration key did.
+     * @param  string|null  $writtenByIntegrationKeyId  The integration key that wrote it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
         public string $words,
         public \DateTimeImmutable $writtenAt,
         public ?string $writtenByPersonId,
+        public ?string $writtenByIntegrationKeyId,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class PaymentReportsDisputeNote
             words: Decode::asString(Decode::field($data, 'words')),
             writtenAt: Decode::asMoment(Decode::field($data, 'writtenAt')),
             writtenByPersonId: (Decode::field($data, 'writtenByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'writtenByPersonId')),
+            writtenByIntegrationKeyId: ($data['writtenByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['writtenByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class PaymentReportsDisputeNote
         $fields['words'] = $this->words;
         $fields['writtenAt'] = Decode::moment($this->writtenAt);
         $fields['writtenByPersonId'] = $this->writtenByPersonId;
+        $fields['writtenByIntegrationKeyId'] = $this->writtenByIntegrationKeyId;
 
         return $fields;
     }

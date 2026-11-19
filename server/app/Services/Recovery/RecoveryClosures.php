@@ -6,9 +6,10 @@ namespace App\Services\Recovery;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryClosure;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
@@ -33,6 +34,7 @@ final readonly class RecoveryClosures
      * @param  RecoveryMoments  $moments  Announces it over.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who closed it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -41,20 +43,21 @@ final readonly class RecoveryClosures
         private RecoveryMoments $moments,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Close a case, inside the caller's transaction; a case closed already answers its closing.
      *
      * @param  RecoveryCase  $case  The case.
-     * @param  Person  $admin  Who closes it.
+     * @param  ActedBy  $by  Who closes it: an admin, or an integration key.
      * @param  string  $reason  Why, in the admin's words.
      * @return RecoveryClosure|Refusal A refusal with code `caseNotOpen` for a case recovered, or ended
      *                                 because what it was for ended.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function close(RecoveryCase $case, Person $admin, string $reason): RecoveryClosure|Refusal
+    public function close(RecoveryCase $case, ActedBy $by, string $reason): RecoveryClosure|Refusal
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A case is closed inside a transaction.');
@@ -69,7 +72,7 @@ final readonly class RecoveryClosures
         if (! $this->reader->standing($case)->isOpen()) {
             return new Refusal(RefusalCode::CaseNotOpen, 'This payment problem is no longer open, so it is not closed.', 'The case is recovered or ended.');
         }
-        $closure = new RecoveryClosure(['recovery_case_id' => $case->id, 'closed_by_person_id' => $admin->id, 'reason' => $reason, 'closed_at' => $this->clock->now()]);
+        $closure = new RecoveryClosure(['recovery_case_id' => $case->id, ...$this->keyColumns->columns($by, 'recovery_closures', 'closed'), 'reason' => $reason, 'closed_at' => $this->clock->now()]);
         $closure->save();
         $this->moments->announceOver($case);
         $this->log->info('Recovery case closed', ['recoveryCaseId' => $case->public_id]);

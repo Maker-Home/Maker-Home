@@ -14,6 +14,7 @@ use App\Models\SignIn\Client;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\ReauthenticationWords;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
@@ -83,7 +84,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     private function orderFor(Person $payer, Person $by): CreditPayoutOrder
     {
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, $by);
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;

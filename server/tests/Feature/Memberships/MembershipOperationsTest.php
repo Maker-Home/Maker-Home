@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
+use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\MembershipFilter;
@@ -161,7 +162,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $otherAdult = $this->people->person(45);
         $this->assertTrue($this->app->make(Households::class)->add($household, $otherAdult));
         [$admin] = $this->signedIn();
-        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), 'Sponsored for the family.', null, $admin);
+        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), 'Sponsored for the family.', null, ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $membership);
         $guardianAndMinor = $this->people->guardianAndMinor();
         $minorsOwn = $this->fixture->inGoodStanding(holder: $guardianAndMinor['minor']);

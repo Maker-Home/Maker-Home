@@ -92,7 +92,7 @@ final class ConcurrentPlanChange
         }
         $locks->releaseSession($gate);
         if ($act === self::CANCEL) {
-            $answer = $app->make(Memberships::class)->cancel($membership, $payer);
+            $answer = $app->make(Memberships::class)->cancel($membership, ActedBy::person($payer));
             fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'canceled');
 
             return;

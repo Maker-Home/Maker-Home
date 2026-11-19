@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\NewPayment;
@@ -180,7 +181,7 @@ final class ConcurrentLedgerWrite
         $order = $reader->payoutOrder($orderId) ?? throw new \RuntimeException('No such payout order.');
 
         return static function () use ($ledger, $order, $admin): string {
-            $payout = $ledger->confirmPayout($order, $admin);
+            $payout = $ledger->confirmPayout($order, ActedBy::person($admin));
 
             return $payout instanceof CreditPayout ? $payout->public_id : $payout->code->value;
         };

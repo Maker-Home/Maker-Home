@@ -23,51 +23,32 @@ final class KeyCensus
     /** @var list<array{string, string, string}> Each place: the operation, the file under server/, and `C2`, `D` or `fact`. */
     public const array ROWS = [
         ['acknowledgeNoShow', 'app/Http/Controllers/Api/Registrations/AcknowledgeNoShow.php', 'fact'],
-        ['addDisputeNote', 'app/Http/Controllers/Api/PaymentReports/AddDisputeNote.php', 'D'],
         ['addHardware', 'app/Http/Controllers/Api/Hardware/AddHardware.php', 'D'],
-        ['addMembershipPerson', 'app/Http/Controllers/Api/Memberships/AddMembershipPerson.php', 'D'],
         ['addQueueItemNote', 'app/Services/People/CallingPerson.php', 'fact'],
-        ['addRecoveryCaseNote', 'app/Http/Controllers/Api/Recovery/AddRecoveryCaseNote.php', 'D'],
         ['appealNoShow', 'app/Http/Controllers/Api/NoShows/AppealNoShow.php', 'fact'],
         ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'D'],
-        ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
-        ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
         ['blockAddress', 'app/Http/Controllers/Api/RateLimits/BlockAddress.php', 'D'],
-        ['cancelMembership', 'app/Http/Controllers/Api/Memberships/CancelMembership.php', 'D'],
-        ['cancelMembershipInvitation', 'app/Http/Controllers/Api/Memberships/CancelMembershipInvitation.php', 'D'],
         ['changeGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['changeRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['changeSignInAddressForPerson', 'app/Services/People/CallingPerson.php', 'D'],
-        ['closeRecoveryCase', 'app/Http/Controllers/Api/Recovery/CloseRecoveryCase.php', 'D'],
-        ['confirmCreditPayout', 'app/Http/Controllers/Api/Ledger/ConfirmCreditPayout.php', 'D'],
-        ['confirmRefundOrder', 'app/Http/Controllers/Api/PaymentReports/ConfirmRefundOrder.php', 'D'],
         ['correctInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/CorrectInstructorEarning.php', 'D'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
         ['createReportSchedule', 'app/Http/Controllers/Api/Reports/CreateReportSchedule.php', 'D'],
         ['createRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['endGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['endMembership', 'app/Http/Controllers/Api/Memberships/EndMembership.php', 'D'],
         ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['orderCreditPayout', 'app/Http/Controllers/Api/Ledger/OrderCreditPayout.php', 'D'],
-        ['orderRefund', 'app/Http/Controllers/Api/PaymentReports/OrderRefund.php', 'D'],
-        ['payInvoiceWithSavedMethod', 'app/Http/Controllers/Api/Payments/PayInvoiceWithSavedMethod.php', 'D'],
-        ['reactivateMembership', 'app/Http/Controllers/Api/Memberships/ReactivateMembership.php', 'D'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],
         ['recordIdentityCheck', 'app/Http/Controllers/Api/IdentityChecks/RecordIdentityCheck.php', 'D'],
         ['registerForEvent', 'app/Http/Controllers/Api/Registrations/RegisterForEvent.php', 'fact'],
         ['reinstatePerson', 'app/Services/People/CallingPerson.php', 'D'],
-        ['releasePaymentCredit', 'app/Http/Controllers/Api/Ledger/ReleasePaymentCredit.php', 'D'],
         ['releaseQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
-        ['removeMembershipPerson', 'app/Http/Controllers/Api/Memberships/RemoveMembershipPerson.php', 'D'],
         ['requestEventChange', 'app/Http/Controllers/Api/EventChangeRequests/RequestEventChange.php', 'fact'],
         ['requestReauthentication', 'app/Http/Controllers/Api/SignIn/RequestReauthentication.php', 'fact'],
         ['resetSecondFactor', 'app/Services/People/CallingPerson.php', 'D'],
-        ['resumeRenewal', 'app/Http/Controllers/Api/Billing/ResumeRenewal.php', 'D'],
         ['retireRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['revokeCurrentToken', 'app/Http/Controllers/Api/SignIn/RevokeCurrentToken.php', 'fact'],
         ['scheduleClass', 'app/Http/Controllers/Api/Events/ScheduleClass.php', 'fact'],
         ['scheduleJob', 'app/Http/Controllers/Api/Jobs/ScheduleJob.php', 'D'],
-        ['sendMembershipPersonSetUpLink', 'app/Http/Controllers/Api/Memberships/SendMembershipPersonSetUpLink.php', 'D'],
         ['setSignatureScan', 'app/Http/Controllers/Api/Agreements/SetSignatureScan.php', 'D'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
         ['startHardwareSetUp', 'app/Http/Controllers/Api/Hardware/StartHardwareSetUp.php', 'D'],
@@ -80,7 +61,7 @@ final class KeyCensus
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 0, 'D' => 38, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 19, 'fact' => 17];
 
     /**
      * The operations that do not yet serve a key alone, each once.

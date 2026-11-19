@@ -14,6 +14,7 @@ use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     {
         $child = $this->noAge();
         $household = $this->planOf($this->people->person(40));
-        $this->assertTrue($this->households()->addToPlan($household, $child, 0, $this->people->person(41)));
+        $this->assertTrue($this->households()->addToPlan($household, $child, 0, ActedBy::person($this->people->person(41))));
         $guardian = $this->tie($child);
         $this->assertReached($guardian, $child, true);
 
@@ -207,7 +208,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     private function onPlan(Person $person, int $ageBand): Person
     {
         $payer = $this->people->person(40);
-        $this->assertTrue($this->households()->addToPlan($this->planOf($payer), $person, $ageBand, $payer));
+        $this->assertTrue($this->households()->addToPlan($this->planOf($payer), $person, $ageBand, ActedBy::person($payer)));
 
         return $person;
     }

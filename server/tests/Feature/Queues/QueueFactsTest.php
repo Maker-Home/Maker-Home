@@ -35,6 +35,7 @@ use App\Services\Queues\Facts\SystemFaults;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\System\StoredLog;
+use App\Support\ActedBy;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
@@ -310,7 +311,7 @@ final class QueueFactsTest extends QueuesTestCase
         $memberships = $this->app->make(MembershipFixture::class);
         $nonmember = $this->people->person(12);
         $ended = $this->people->person(13);
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), 'Sample assignment.', $memberships->day(1), $this->people->person(50)));
+        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), 'Sample assignment.', $memberships->day(1), ActedBy::person($this->people->person(50))));
         $member = $this->minorWithoutGuardian(14);
         $family = $memberships->family();
         $this->assertTrue($this->app->make(Guardianships::class)->remove($family['payer'], $family['minor']));

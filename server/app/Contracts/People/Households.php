@@ -7,6 +7,7 @@ namespace App\Contracts\People;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
@@ -49,10 +50,10 @@ interface Households
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
      * @param  int  $ageBand  The age the band they were added as starts at.
-     * @param  Person  $by  Who added them: the payer, or an admin acting for them.
+     * @param  ActedBy  $by  Who added them: the payer, an admin acting for them, or an integration key.
      * @return true|Refusal A refusal with code `householdConflict` when the person is in a household already, this one included.
      */
-    public function addToPlan(Household $household, Person $person, int $ageBand, Person $by): true|Refusal;
+    public function addToPlan(Household $household, Person $person, int $ageBand, ActedBy $by): true|Refusal;
 
     /**
      * Note that a link to set up a person's own sign-in was asked for, the first time it is (D273); a

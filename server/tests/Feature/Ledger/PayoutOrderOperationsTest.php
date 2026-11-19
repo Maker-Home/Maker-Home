@@ -11,6 +11,7 @@ use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Refusal;
 use Tests\Support\Api\HidingPermissionAnswer;
@@ -29,7 +30,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         $payer = $this->people->person(name: 'Order Payer');
         $waiting = $this->order($payer, 300, $admin);
         $confirmed = $this->order($payer, 200, $admin);
-        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->confirmPayout($confirmed, $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->confirmPayout($confirmed, ActedBy::person($admin)));
         $entries = $this->auditEntries();
 
         $read = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$waiting->public_id, headers: $as)->assertStatus(200);
@@ -61,7 +62,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         $payer = $this->people->person();
         $first = $this->order($payer, 100, $admin);
         $second = $this->order($payer, 200, $admin);
-        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->confirmPayout($first, $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->confirmPayout($first, ActedBy::person($admin)));
         $this->order($this->people->person(), 300, $admin);
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', headers: $as)->assertStatus(200)->json('items');
@@ -122,7 +123,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
     private function order(Person $payer, int $amount, Person $by): CreditPayoutOrder
     {
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]), 100 + $amount);
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerOutsideMethod::Transfer, null, $by);
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerOutsideMethod::Transfer, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;

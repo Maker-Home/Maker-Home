@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Memberships\EndMembershipRequest;
 use App\Http\Resources\Memberships\Membership;
 use App\Models\Memberships\Membership as MembershipRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Memberships\MembershipService;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -19,19 +20,20 @@ use App\Support\Refusal;
  * reason that is for admins only. A wrong assignment is ended and assigned again. Ending moves no money:
  * a refund is an act of its own. The end is announced as `membership.ended`.
  *
- * The operation is for a person only, so the caller always names the admin who ends it.
+ * An integration key given the permission ends one as an admin does (API-22). The end records nobody but
+ * the audit trail's actor.
  */
 final readonly class EndMembership
 {
     /**
      * @param  Memberships  $memberships  Writes the end.
      * @param  MembershipService  $views  Reads it back for the answer.
-     * @param  PersonRecords  $people  The admin.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private Memberships $memberships,
         private MembershipService $views,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -43,17 +45,14 @@ final readonly class EndMembership
      *                            yesterday, `endOnlyEarlier` for a day after the end it has or for one
      *                            that has ended already, or `inChargeElsewhere` while the import source
      *                            is in charge of it. An end at once sent again once it has come is answered with the
-     *                            membership as it stands.
-     *
-     * @throws \LogicException When the caller names no person on file, which a call for a person only
-     *                         that passed the reauthentication never does.
+     *                            membership as it stands. `noCredential` for a caller who is neither a
+     *                            person on file nor a key.
      */
     public function __invoke(EndMembershipRequest $request, MembershipRecord $membershipId): Membership|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('endMembership is for a person only, and the caller is a person on file.');
+            return StandardRefusals::noCredential();
         }
         $ended = $this->memberships->end($membershipId, $request->endsOn(), $request->reason(), $by);
         if ($ended instanceof Refusal) {

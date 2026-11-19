@@ -7,10 +7,14 @@ namespace App\Services\Recovery;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseNote;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +38,8 @@ final readonly class RecoveryCaseNotes
      * @param  MembershipDays  $days  The day of a moment, in the organization's time zone.
      * @param  ClockInterface  $clock  When a note is written.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who wrote a note.
+     * @param  IntegrationKeyService  $integrationKeys  The integration key that wrote one, as the answer gives it.
      */
     public function __construct(
         private CursorPager $pager,
@@ -41,19 +47,21 @@ final readonly class RecoveryCaseNotes
         private MembershipDays $days,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $integrationKeys,
     ) {}
 
     /**
      * Write a note on a case, inside the caller's transaction.
      *
      * @param  RecoveryCase  $case  The case.
-     * @param  Person  $admin  Who writes it.
+     * @param  ActedBy  $by  Who writes it: an admin, or an integration key.
      * @param  string  $words  What they write.
      * @param  bool  $contact  Whether it records a personal contact with the payer.
      */
-    public function add(RecoveryCase $case, Person $admin, string $words, bool $contact): RecoveryCaseNote
+    public function add(RecoveryCase $case, ActedBy $by, string $words, bool $contact): RecoveryCaseNote
     {
-        $note = new RecoveryCaseNote(['recovery_case_id' => $case->id, 'written_by_person_id' => $admin->id, 'words' => $words, 'contact' => $contact, 'written_at' => $this->clock->now()]);
+        $note = new RecoveryCaseNote(['recovery_case_id' => $case->id, ...$this->keyColumns->columns($by, 'recovery_case_notes', 'written'), 'words' => $words, 'contact' => $contact, 'written_at' => $this->clock->now()]);
         $note->save();
         $this->log->info($contact ? 'A contact was logged on a recovery case' : 'A note was written on a recovery case', ['recoveryCaseId' => $case->public_id, 'recoveryCaseNoteId' => $note->public_id]);
 
@@ -77,16 +85,28 @@ final readonly class RecoveryCaseNotes
     }
 
     /**
-     * The writers of some notes, read in one statement.
+     * The people who wrote some notes, read in one statement; a note an integration key wrote has none.
      *
      * @param  list<RecoveryCaseNote>  $notes  The notes.
      * @return array<int, Person> By the writers' row keys.
      */
     public function writersOf(array $notes): array
     {
-        $keys = array_values(array_unique(array_map(static fn (RecoveryCaseNote $note): int => $note->written_by_person_id, $notes)));
+        $keys = array_values(array_unique(array_filter(array_map(static fn (RecoveryCaseNote $note): ?int => $note->written_by_person_id, $notes), static fn (?int $key): bool => $key !== null)));
 
         return $keys === [] ? [] : Person::query()->whereIn('id', $keys)->get()->keyBy('id')->all();
+    }
+
+    /**
+     * The integration keys that wrote some notes, as the answer gives them, read in one statement and only
+     * where a key wrote one.
+     *
+     * @param  list<RecoveryCaseNote>  $notes  The notes.
+     * @return array<int, PublicId> By the keys' row keys.
+     */
+    public function keysOf(array $notes): array
+    {
+        return $this->integrationKeys->publicIdsOf(array_map(static fn (RecoveryCaseNote $note): ?int => $note->written_by_integration_key_id, $notes));
     }
 
     /**

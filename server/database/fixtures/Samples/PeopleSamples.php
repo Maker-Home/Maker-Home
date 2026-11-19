@@ -31,6 +31,7 @@ use App\Services\Permissions\RoleService;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -356,8 +357,8 @@ final readonly class PeopleSamples implements SampleChapter
         $plan = $context->plans[$sample->planKey];
         $reasons = SampleSetWords::REASONS['assignment'];
         $membership = match ($sample->assignment) {
-            SamplePerson::SPONSORED => $this->memberships->assign($person, $plan, $reasons[$sample->number % count($reasons)], null, $context->admin()),
-            SamplePerson::TO_BE_PAID => $this->memberships->assignToPay($person, $plan, $context->admin()),
+            SamplePerson::SPONSORED => $this->memberships->assign($person, $plan, $reasons[$sample->number % count($reasons)], null, ActedBy::person($context->admin())),
+            SamplePerson::TO_BE_PAID => $this->memberships->assignToPay($person, $plan, ActedBy::person($context->admin())),
             default => $this->memberships->open(new NewMembership($person, $plan, household: $household)),
         };
         $context->memberships[$sample->number] = self::accepted($membership);

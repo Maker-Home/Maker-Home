@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\People\HouseholdService;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -31,12 +32,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $last_day The last day in it, `Y-m-d`; null while the person is in it.
  * @property ?int $added_as_age_band The age the band starts at that the payer added them as; null for a place given otherwise.
  * @property ?int $added_by_person_id Who added them to the plan: its payer, or an admin acting for them; null for a place given otherwise.
+ * @property ?int $added_by_integration_key_id The integration key that added them to the plan, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $link_asked_at When a link to set up their sign-in was first asked for; null while none was.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('household_members')]
-#[Fillable(['household_id', 'person_id', 'first_day', 'last_day', 'added_as_age_band', 'added_by_person_id', 'link_asked_at'])]
+#[Fillable(['household_id', 'person_id', 'first_day', 'last_day', 'added_as_age_band', 'added_by_person_id', 'added_by_integration_key_id', 'link_asked_at'])]
 final class HouseholdMember extends Model implements AuditedRecord
 {
     use Audited;
@@ -59,6 +61,7 @@ final class HouseholdMember extends Model implements AuditedRecord
             'last_day' => AuditClass::Ordinary,
             'added_as_age_band' => AuditClass::Ordinary,
             'added_by_person_id' => AuditClass::Ordinary,
+            'added_by_integration_key_id' => AuditClass::Ordinary,
             'link_asked_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -77,6 +80,7 @@ final class HouseholdMember extends Model implements AuditedRecord
             'household_id' => AuditReference::toShared(Household::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'added_by_person_id' => AuditReference::toRecord(Person::class),
+            'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -93,6 +97,7 @@ final class HouseholdMember extends Model implements AuditedRecord
             'person_id' => 'integer',
             'added_as_age_band' => 'integer',
             'added_by_person_id' => 'integer',
+            'added_by_integration_key_id' => 'integer',
             'link_asked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

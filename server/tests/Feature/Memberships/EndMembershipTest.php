@@ -17,6 +17,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipAnnouncements;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +75,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $holder = $this->holderOf($wrong);
 
         $this->callOperation('PUT', $this->path($wrong), ['reason' => 'The wrong plan.', 'endsOn' => null], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
-        $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), 'The right plan.', null, $admin);
+        $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), 'The right plan.', null, ActedBy::person($admin));
 
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $wrong->public_id), 'A membership that was pending the day before still announces its end.');
         $this->assertInstanceOf(Membership::class, $again);
@@ -190,8 +191,8 @@ final class EndMembershipTest extends MembershipsTestCase
     {
         [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipList]);
         $plan = $this->fixture->plan();
-        $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), $admin));
-        $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), $admin));
+        $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), ActedBy::person($admin)));
+        $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), ActedBy::person($admin)));
         $open = $this->assigned($admin, null);
 
         $this->callOperation('PUT', $this->path($endedEarly), ['reason' => 'Left early.', 'endsOn' => $this->fixture->day(3)], $as)->assertStatus(200);
@@ -268,7 +269,7 @@ final class EndMembershipTest extends MembershipsTestCase
     private function assignedFamily(Person $admin): array
     {
         $household = $this->people->household();
-        $membership = $this->accepted($this->app->make(Memberships::class)->assign($household['payer'], $this->fixture->plan(4), 'Sample family assignment.', null, $admin));
+        $membership = $this->accepted($this->app->make(Memberships::class)->assign($household['payer'], $this->fixture->plan(4), 'Sample family assignment.', null, ActedBy::person($admin)));
 
         return ['membership' => $membership, ...$household];
     }
@@ -301,7 +302,7 @@ final class EndMembershipTest extends MembershipsTestCase
      */
     private function assigned(Person $admin, ?string $endsOn): Membership
     {
-        return $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $endsOn, $admin));
+        return $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $endsOn, ActedBy::person($admin)));
     }
 
     /**

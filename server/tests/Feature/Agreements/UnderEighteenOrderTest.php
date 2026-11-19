@@ -11,6 +11,7 @@ use App\Models\Agreements\Agreement;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
 
@@ -102,7 +103,7 @@ final class UnderEighteenOrderTest extends AgreementsTestCase
     private function onPlan(Household $household, Person $person, int $ageBand): Person
     {
         $payer = $this->stored(Person::class)->whereKey($household->payer_person_id)->firstOrFail();
-        $this->assertTrue($this->app->make(Households::class)->addToPlan($household, $person, $ageBand, $payer));
+        $this->assertTrue($this->app->make(Households::class)->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
 
         return $person;
     }

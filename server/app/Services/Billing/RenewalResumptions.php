@@ -8,8 +8,9 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Models\Billing\RenewalResumption;
 use App\Models\Memberships\Membership;
-use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
@@ -33,21 +34,23 @@ final readonly class RenewalResumptions implements PersonReferenceHolder
      * @param  ConnectionInterface  $database  The transaction a resumption is written in.
      * @param  RenewalHolds  $holds  Whether a term given back holds the membership now.
      * @param  MembershipDays  $days  Today.
+     * @param  KeyColumns  $keyColumns  Writes who resumed it.
      */
     public function __construct(
         private ConnectionInterface $database,
         private RenewalHolds $holds,
         private MembershipDays $days,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Resume a membership's renewal that a term given back holds.
      *
      * @param  Membership  $membership  The membership.
-     * @param  Person  $by  The admin who resumes it.
+     * @param  ActedBy  $by  The admin or the integration key who resumes it.
      * @return bool Whether a resumption was written: false for a membership no term given back holds.
      */
-    public function resume(Membership $membership, Person $by): bool
+    public function resume(Membership $membership, ActedBy $by): bool
     {
         return $this->database->transaction(function () use ($membership, $by): bool {
             Membership::query()->whereKey($membership->id)->lockForUpdate()->first();
@@ -55,7 +58,7 @@ final readonly class RenewalResumptions implements PersonReferenceHolder
             if ($held === []) {
                 return false;
             }
-            (new RenewalResumption(['membership_id' => $membership->id, 'resumed_by_person_id' => $by->id]))->save();
+            (new RenewalResumption(['membership_id' => $membership->id, ...$this->keyColumns->columns($by, 'renewal_resumptions', 'resumed')]))->save();
 
             return true;
         });

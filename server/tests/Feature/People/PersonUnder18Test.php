@@ -9,6 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -122,7 +123,7 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
             $households = $this->app->make(Households::class);
             $household = $households->create($payer);
             $this->assertInstanceOf(Household::class, $household);
-            $this->assertTrue($households->addToPlan($household, $person, $ageBand, $payer));
+            $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
         });
 
         return $person;

@@ -16,6 +16,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryNotices;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
@@ -106,8 +107,8 @@ final class RecoveryMembershipTest extends RecoveryTestCase
         $this->runSteps();
         $closures = $this->app->make(RecoveryClosures::class);
 
-        $closed = DB::transaction(static fn (): mixed => $closures->close($case, $admin, 'Settled in person.'));
-        $again = DB::transaction(static fn (): mixed => $closures->close($case, $admin, 'Again.'));
+        $closed = DB::transaction(static fn (): mixed => $closures->close($case, ActedBy::person($admin), 'Settled in person.'));
+        $again = DB::transaction(static fn (): mixed => $closures->close($case, ActedBy::person($admin), 'Again.'));
         $this->travel(3)->days();
         $this->runRetries();
         $this->runSteps();

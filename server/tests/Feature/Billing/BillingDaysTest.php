@@ -23,6 +23,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Billing\BillingDays;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingAccount;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
@@ -392,9 +393,9 @@ final class BillingDaysTest extends MembershipsTestCase
         $payer = $this->people->person();
         $lapsed = $this->paid($payer, -60, -30);
         $this->begin($lapsed, $this->fixture->day(-60));
-        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), 'Gives time on the weekend.', null, $this->people->person());
+        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), 'Gives time on the weekend.', null, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Membership::class, $assigned);
-        $this->assertInstanceOf(Membership::class, $this->memberships->end($assigned, null, 'Stopped coming.', $this->people->person()));
+        $this->assertInstanceOf(Membership::class, $this->memberships->end($assigned, null, 'Stopped coming.', ActedBy::person($this->people->person())));
         $this->billedElsewhere(-20, 300, $payer);
 
         $back = $this->begin($lapsed, $this->fixture->day(0));
@@ -720,7 +721,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $payer = $this->people->person();
         $ended = $this->paid($payer, -100, -70);
         $this->begin($ended, $this->fixture->day(-100));
-        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), 'A scholarship.', null, $this->people->person());
+        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), 'A scholarship.', null, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Membership::class, $assigned);
         $merged = $this->people->person();
         $this->begin($this->paid($merged, -10, 20), $this->fixture->day(-99));
@@ -730,7 +731,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $other = $this->people->person();
         $otherEnded = $this->paid($other, -100, -70);
         $this->begin($otherEnded, $this->fixture->day(-100));
-        $otherAssigned = $this->memberships->assign($other, $this->fixture->plan(), 'A scholarship.', null, $this->people->person());
+        $otherAssigned = $this->memberships->assign($other, $this->fixture->plan(), 'A scholarship.', null, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Membership::class, $otherAssigned);
         $begun = $this->begin($this->paid($other, 0, 29), $this->fixture->day(0));
 

@@ -16,8 +16,11 @@ use App\Models\PaymentReports\DisputeEvent;
 use App\Models\PaymentReports\DisputeNote;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -36,7 +39,8 @@ use Psr\Log\LoggerInterface;
  * company's own time is where it stands, so a late report never undoes a newer one. A dispute lost is money
  * the payment company took back, so it is on the ledger as a refund of the payment that names it, written
  * the first time a report leaves it lost and never again ({@see Ledger::refundAsMade()}). Nothing else is
- * done to the member: no standing and no membership changes. Admins note what they did.
+ * done to the member: no standing and no membership changes. Admins note what they did, and so does an
+ * integration key given the permission, which its note names (API-22).
  */
 final readonly class Disputes
 {
@@ -49,6 +53,8 @@ final readonly class Disputes
      * @param  Ledger  $ledger  Records a dispute lost as a refund.
      * @param  LoggerInterface  $log  The log.
      * @param  MembershipDays  $days  The organization's days, which a dispute lost counts on.
+     * @param  KeyColumns  $keyColumns  Writes who noted a dispute.
+     * @param  IntegrationKeyService  $integrationKeys  The integration key that noted one, as the answer gives it.
      */
     public function __construct(
         private HookAnnouncer $hooks,
@@ -56,6 +62,8 @@ final readonly class Disputes
         private Ledger $ledger,
         private LoggerInterface $log,
         private MembershipDays $days,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $integrationKeys,
     ) {}
 
     /**
@@ -144,9 +152,12 @@ final readonly class Disputes
     {
         $events = array_map(static fn (DisputeEvent $event): PaymentReportsDisputeEvent => new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency)), $this->eventsOf($dispute));
         $notes = [];
-        foreach ($this->notesOf($dispute) as $note) {
-            $by = Person::query()->whereKey($note->written_by_person_id)->first()?->publicId();
-            $notes[] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by);
+        $written = $this->notesOf($dispute);
+        $keys = $this->integrationKeys->publicIdsOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
+        foreach ($written as $note) {
+            $by = $note->written_by_person_id === null ? null : Person::query()->whereKey($note->written_by_person_id)->first()?->publicId();
+            $key = $note->written_by_integration_key_id === null ? null : ($keys[$note->written_by_integration_key_id] ?? null);
+            $notes[] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by, $key);
         }
 
         return new DisputeView($dispute, $this->payerOf($dispute), $this->chargeOf($dispute)->publicId(), $this->paymentOf($dispute)?->publicId(), $this->statusOf($dispute), $events, $notes);
@@ -157,11 +168,11 @@ final readonly class Disputes
      *
      * @param  Dispute  $dispute  The dispute.
      * @param  string  $words  The note.
-     * @param  Person  $by  The admin who writes it.
+     * @param  ActedBy  $by  The admin who writes it, or the integration key.
      */
-    public function note(Dispute $dispute, string $words, Person $by): DisputeNote
+    public function note(Dispute $dispute, string $words, ActedBy $by): DisputeNote
     {
-        $note = new DisputeNote(['dispute_id' => $dispute->id, 'written_by_person_id' => $by->id, 'words' => $words]);
+        $note = new DisputeNote(['dispute_id' => $dispute->id, ...$this->keyColumns->columns($by, 'dispute_notes', 'written'), 'words' => $words]);
         $note->save();
 
         return $note;

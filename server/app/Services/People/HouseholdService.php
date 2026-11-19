@@ -11,7 +11,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -46,6 +48,7 @@ final readonly class HouseholdService implements Households
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  ClockInterface  $clock  When a link was asked for.
      * @param  NamedLock  $locks  Each payer's ledger lock, which a change of payer takes.
+     * @param  KeyColumns  $keyColumns  Writes who added a person to a plan.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -53,6 +56,7 @@ final readonly class HouseholdService implements Households
         private PersonAges $ages,
         private ClockInterface $clock,
         private NamedLock $locks,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -109,12 +113,12 @@ final readonly class HouseholdService implements Households
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
      * @param  int  $ageBand  The age the band they were added as starts at.
-     * @param  Person  $by  Who added them.
+     * @param  ActedBy  $by  Who added them: a person, or an integration key.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function addToPlan(Household $household, Person $person, int $ageBand, Person $by): true|Refusal
+    public function addToPlan(Household $household, Person $person, int $ageBand, ActedBy $by): true|Refusal
     {
         return $this->database->transaction(function () use ($household, $person, $ageBand, $by): true|Refusal {
             $this->standing->hold($person);
@@ -448,9 +452,9 @@ final readonly class HouseholdService implements Households
      * @param  Person  $person  The person.
      * @param  ?string  $firstDay  The first day, `Y-m-d`; null for today.
      * @param  ?int  $ageBand  The age the band starts at that a payer added them as; null for a place given otherwise.
-     * @param  ?Person  $by  Who added them to a plan; null for a place given otherwise.
+     * @param  ?ActedBy  $by  Who added them to a plan, a person or an integration key; the system for a place given otherwise.
      */
-    private function place(Household $household, Person $person, ?string $firstDay = null, ?int $ageBand = null, ?Person $by = null): void
+    private function place(Household $household, Person $person, ?string $firstDay = null, ?int $ageBand = null, ?ActedBy $by = null): void
     {
         $today = $this->today();
         $day = $firstDay === null ? $today : min($firstDay, $today);
@@ -458,7 +462,7 @@ final readonly class HouseholdService implements Households
         if (is_string($lastLeft) && $lastLeft > $day) {
             $day = $lastLeft;
         }
-        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $day, 'last_day' => null, 'added_as_age_band' => $ageBand, 'added_by_person_id' => $by?->id]))->save();
+        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $day, 'last_day' => null, 'added_as_age_band' => $ageBand, ...$this->keyColumns->columns($by ?? ActedBy::system(), 'household_members', 'added')]))->save();
     }
 
     /**

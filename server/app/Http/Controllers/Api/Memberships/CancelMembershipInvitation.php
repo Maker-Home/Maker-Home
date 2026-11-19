@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\People\PersonRecords;
 use App\Models\Memberships\MembershipInvitation;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Memberships\MembershipInvitations;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -15,17 +16,18 @@ use Illuminate\Http\Request;
  * Cancel an invitation to take a place on a plan (docs/design.md MEM-2, D271): a client calls it when the
  * payer, or an admin acting for them, presses Remove beside an invited adult on Manage membership. Its link
  * stops working and its place is free again. One answered or canceled already is left as it is, so the same
- * press made twice is one. Nothing is left to show, so the answer has no body.
+ * press made twice is one. Nothing is left to show, so the answer has no body. An integration key given the
+ * permission cancels one as an admin does (API-22).
  */
 final readonly class CancelMembershipInvitation
 {
     /**
      * @param  MembershipInvitations  $invitations  Cancels it.
-     * @param  PersonRecords  $people  Who cancels it.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private MembershipInvitations $invitations,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -33,16 +35,14 @@ final readonly class CancelMembershipInvitation
      *
      * @param  Request  $request  The call, which takes no input.
      * @param  MembershipInvitation  $membershipInvitationId  The invitation the path named.
-     * @return ?Refusal Nothing, or a refusal with code `inChargeElsewhere`.
-     *
-     * @throws \LogicException For a caller who is not a person on file, whom the scope already refused.
+     * @return ?Refusal Nothing, or a refusal with code `inChargeElsewhere`, or `noCredential` for a caller who
+     *                  is neither a person on file nor a key.
      */
     public function __invoke(Request $request, MembershipInvitation $membershipInvitationId): ?Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('An invitation is canceled by a person on file.');
+            return StandardRefusals::noCredential();
         }
         $canceled = $this->invitations->cancel($membershipInvitationId, $by);
 

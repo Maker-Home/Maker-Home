@@ -103,11 +103,11 @@ final class MoneyReportsTest extends LedgerTestCase
         // Two months later the 1000 left as credit is ordered paid out by check, and confirmed the next day.
         $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(2)->setDay(20));
         $ordered = $this->days()->today();
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerOutsideMethod::Check, null, $admin);
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->travel(1)->days();
         $confirmed = $this->days()->today();
-        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, $admin));
+        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
 
         $month = substr($first, 0, 7);
         $later = substr($confirmed, 0, 7);

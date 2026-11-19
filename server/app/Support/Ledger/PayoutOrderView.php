@@ -19,17 +19,21 @@ final readonly class PayoutOrderView
     /**
      * @param  CreditPayoutOrder  $order  The order.
      * @param  Person  $payer  Whose credit it pays out.
-     * @param  PublicId  $orderedBy  The admin who ordered it.
+     * @param  ?PublicId  $orderedBy  The admin who ordered it; null where an integration key did.
+     * @param  ?PublicId  $orderedByIntegrationKey  The integration key that ordered it; null where a person did.
      * @param  ?CreditPayout  $payout  Its confirmation; null while it is not confirmed.
-     * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it is not confirmed.
+     * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it is not confirmed, and where an integration key did.
+     * @param  ?PublicId  $confirmedByIntegrationKey  The integration key that confirmed it; null otherwise.
      * @param  LedgerPayoutOrderState  $state  Where it stands now.
      */
     public function __construct(
         public CreditPayoutOrder $order,
         public Person $payer,
-        public PublicId $orderedBy,
+        public ?PublicId $orderedBy,
+        public ?PublicId $orderedByIntegrationKey,
         public ?CreditPayout $payout,
         public ?PublicId $confirmedBy,
+        public ?PublicId $confirmedByIntegrationKey,
         public LedgerPayoutOrderState $state,
     ) {}
 }

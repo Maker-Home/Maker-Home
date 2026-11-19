@@ -11,6 +11,7 @@ use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -33,12 +34,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property LedgerOutsideMethod $method
  * @property ?string $note
- * @property int $ordered_by_person_id The admin who ordered it.
+ * @property ?int $ordered_by_person_id The admin who ordered it; null where an integration key ordered it.
+ * @property ?int $ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('credit_payout_orders')]
-#[Fillable(['payer_person_id', 'amount', 'currency', 'method', 'note', 'ordered_by_person_id'])]
+#[Fillable(['payer_person_id', 'amount', 'currency', 'method', 'note', 'ordered_by_person_id', 'ordered_by_integration_key_id'])]
 final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -65,6 +67,7 @@ final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPe
             'method' => AuditClass::Ordinary,
             'note' => AuditClass::Ordinary,
             'ordered_by_person_id' => AuditClass::Ordinary,
+            'ordered_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -81,6 +84,7 @@ final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPe
         return [
             'payer_person_id' => AuditReference::toRecord(Person::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
+            'ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -117,6 +121,7 @@ final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPe
             'amount' => 'integer',
             'method' => LedgerOutsideMethod::class,
             'ordered_by_person_id' => 'integer',
+            'ordered_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

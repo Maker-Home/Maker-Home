@@ -6,6 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Enums\Ledger\LedgerPayoutOrderState;
 use App\Models\Ledger\CreditPayoutOrder;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Ledger\PayoutOrderView;
 
 /**
@@ -18,15 +19,17 @@ final readonly class PayoutOrders
     /**
      * @param  LedgerReader  $reader  The order's confirmation and its people.
      * @param  Ledger  $ledger  Whether an order has lapsed.
+     * @param  IntegrationKeyService  $integrationKeys  The integration key that ordered or confirmed one.
      */
     public function __construct(
         private LedgerReader $reader,
         private Ledger $ledger,
+        private IntegrationKeyService $integrationKeys,
     ) {}
 
     /**
-     * An order as read, with where it stands now; null where its payer or the admin who ordered it is not
-     * on file.
+     * An order as read, with where it stands now; null where its payer, or the admin or the integration key
+     * that ordered it, is not on file.
      *
      * @param  CreditPayoutOrder  $order  The order.
      */
@@ -34,7 +37,8 @@ final readonly class PayoutOrders
     {
         $payer = $this->reader->payerOf($order);
         $orderedBy = $this->reader->personId($order->ordered_by_person_id);
-        if ($payer === null || $orderedBy === null) {
+        $orderedByKey = $this->integrationKeys->publicIdOf($order->ordered_by_integration_key_id);
+        if ($payer === null || ($orderedBy === null && $orderedByKey === null)) {
             return null;
         }
         $payout = $this->reader->payoutOf($order);
@@ -44,6 +48,6 @@ final readonly class PayoutOrders
             default => LedgerPayoutOrderState::Waiting,
         };
 
-        return new PayoutOrderView($order, $payer, $orderedBy, $payout, $this->reader->personId($payout?->confirmed_by_person_id), $state);
+        return new PayoutOrderView($order, $payer, $orderedBy, $orderedByKey, $payout, $this->reader->personId($payout?->confirmed_by_person_id), $this->integrationKeys->publicIdOf($payout?->confirmed_by_integration_key_id), $state);
     }
 }

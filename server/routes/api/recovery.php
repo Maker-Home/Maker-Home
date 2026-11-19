@@ -30,7 +30,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -44,12 +43,11 @@ Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invok
 ]);
 // Closing names the admin who closes it, and moves no money; a case closed already answers as it stands.
 Route::put('/recoveryCases/{recoveryCaseId}/closure', [CloseRecoveryCase::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyRecoveryWork),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
 ]);
 // Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (R129).
 Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware([
@@ -66,11 +64,11 @@ Route::get('/recoveryCases/{recoveryCaseId}/notes', [ListRecoveryCaseNotes::clas
 ]);
 // A note names the admin who writes it; a second press under the same key writes one note.
 Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyRecoveryWork),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

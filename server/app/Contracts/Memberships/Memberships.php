@@ -11,6 +11,7 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
@@ -57,7 +58,7 @@ interface Memberships
      * @param  Plan  $plan  The plan.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ?string  $endsOn  The last day it runs, `Y-m-d`, today or later; null for no end.
-     * @param  Person  $by  The admin who assigns it.
+     * @param  ActedBy  $by  The admin or the integration key who assigns it.
      * @return Membership|Refusal A refusal: `malformed` naming `endsOn` when it is before today;
      *                            `alreadyMember` where a membership that covers the holder is pending,
      *                            good or in grace (MEM-4); or `stillDependedOn` on a family plan that
@@ -66,7 +67,7 @@ interface Memberships
      *
      * @throws RecordGone When either person was merged into another.
      */
-    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
+    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, ActedBy $by): Membership|Refusal;
 
     /**
      * Assign a membership to be paid (MEM-11, D309): opened with no paid span, so pending, and its first
@@ -79,7 +80,7 @@ interface Memberships
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  Person  $by  The admin who assigns it.
+     * @param  ActedBy  $by  The admin or the integration key who assigns it.
      * @return Membership|Refusal A refusal with code `alreadyMember` or `stillDependedOn`, as for
      *                            {@see assign()}, or what the price quote and the ledger refuse:
      *                            `priceUnavailable` where the term cannot be priced now, or
@@ -88,7 +89,7 @@ interface Memberships
      *
      * @throws RecordGone When either person was merged into another.
      */
-    public function assignToPay(Person $holder, Plan $plan, Person $by): Membership|Refusal;
+    public function assignToPay(Person $holder, Plan $plan, ActedBy $by): Membership|Refusal;
 
     /**
      * End a membership before the end it has (MEM-9, MEM-11, R197), one an admin assigned or one paid
@@ -105,7 +106,7 @@ interface Memberships
      * @param  ?string  $endsOn  Its new last day, `Y-m-d`, from yesterday on and no later than the end
      *                           it has; null for yesterday.
      * @param  string  $reason  Why, as the admin wrote it.
-     * @param  Person  $by  The admin who ends it.
+     * @param  ActedBy  $by  The admin or the integration key who ends it.
      * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday,
      *                            `endOnlyEarlier` for a day after the end it has or any day for one that
      *                            has ended already, or `inChargeElsewhere` from the biller guard.
@@ -113,7 +114,7 @@ interface Memberships
      * @throws RecordGone When the holder or the admin was merged into another, or the membership was
      *                    moved to another person meanwhile.
      */
-    public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal;
+    public function end(Membership $membership, ?string $endsOn, string $reason, ActedBy $by): Membership|Refusal;
 
     /**
      * Cancel a membership (MEM-9): it runs to the later of its last paid day and today, and then ends. Nothing
@@ -124,7 +125,7 @@ interface Memberships
      * it stands, and nothing is written or told again.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  Person  $by  Who cancels it: its payer, or an admin acting for them.
+     * @param  ActedBy  $by  Who cancels it: its payer, an admin acting for them, or an integration key.
      * @return Membership|Refusal A refusal: `inChargeElsewhere` from the biller guard, `membershipEnded` for
      *                            one that has ended, or `notRenewing` for one an admin assigned, which
      *                            renews by itself never and is ended instead.
@@ -132,7 +133,7 @@ interface Memberships
      * @throws RecordGone When the holder or the person canceling was merged into another, or the membership
      *                    was moved to another person meanwhile.
      */
-    public function cancel(Membership $membership, Person $by): Membership|Refusal;
+    public function cancel(Membership $membership, ActedBy $by): Membership|Refusal;
 
     /**
      * Take a cancellation back (MEM-9), until the membership's last day has passed: it renews again as it
@@ -140,14 +141,14 @@ interface Memberships
      * adult on the plan is told. One not canceled is answered as it stands.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  Person  $by  Who takes it back: its payer, or an admin acting for them.
+     * @param  ActedBy  $by  Who takes it back: its payer, an admin acting for them, or an integration key.
      * @return Membership|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `membershipEnded`
      *                            for one that has ended.
      *
      * @throws RecordGone When the holder or the person was merged into another, or the membership was moved
      *                    to another person meanwhile.
      */
-    public function reactivate(Membership $membership, Person $by): Membership|Refusal;
+    public function reactivate(Membership $membership, ActedBy $by): Membership|Refusal;
 
     /**
      * End a membership the import source bills, for the import alone (MIG-3, MIG-25): the source has

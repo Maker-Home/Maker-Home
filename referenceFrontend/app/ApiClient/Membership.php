@@ -24,7 +24,7 @@ final readonly class Membership
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing|string  $standing  Where it stands now.
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
-     * @param  MembershipAssignment|null  $assignment  Why an admin sponsored it and who did. Null for a membership that is paid for.
+     * @param  MembershipAssignment|null  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
      * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.

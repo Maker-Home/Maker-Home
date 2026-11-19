@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Recovery\RecoveryCaseNotes;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $recovery_case_id
- * @property int $written_by_person_id The admin who wrote it.
+ * @property ?int $written_by_person_id The admin who wrote it; null where an integration key wrote it.
+ * @property ?int $written_by_integration_key_id The integration key that wrote it, where a key called alone; null otherwise.
  * @property string $words What the admin wrote.
  * @property bool $contact Whether it records a personal contact with the payer.
  * @property CarbonImmutable $written_at
@@ -34,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('recovery_case_notes')]
-#[Fillable(['recovery_case_id', 'written_by_person_id', 'words', 'contact', 'written_at'])]
+#[Fillable(['recovery_case_id', 'written_by_person_id', 'written_by_integration_key_id', 'words', 'contact', 'written_at'])]
 final class RecoveryCaseNote extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -56,6 +58,7 @@ final class RecoveryCaseNote extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'recovery_case_id' => AuditClass::Ordinary,
             'written_by_person_id' => AuditClass::Ordinary,
+            'written_by_integration_key_id' => AuditClass::Ordinary,
             'words' => AuditClass::Ordinary,
             'contact' => AuditClass::Ordinary,
             'written_at' => AuditClass::Ordinary,
@@ -75,6 +78,7 @@ final class RecoveryCaseNote extends Model implements AuditedRecord
         return [
             'recovery_case_id' => AuditReference::toRecord(RecoveryCase::class),
             'written_by_person_id' => AuditReference::toRecord(Person::class),
+            'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -100,6 +104,7 @@ final class RecoveryCaseNote extends Model implements AuditedRecord
         return [
             'recovery_case_id' => 'integer',
             'written_by_person_id' => 'integer',
+            'written_by_integration_key_id' => 'integer',
             'contact' => 'boolean',
             'written_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

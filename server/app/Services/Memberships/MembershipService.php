@@ -27,7 +27,10 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\FirstTermInvoices;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -107,6 +110,8 @@ final readonly class MembershipService implements Memberships
      * @param  SignInSessions  $sessions  Whether a person given a membership has ever signed in.
      * @param  SignInAddresses  $signIns  Whether they have an address to sign in with.
      * @param  SetUpLinks  $setUpLinks  Sends one who has never signed in the link that sets up their sign-in.
+     * @param  KeyColumns  $keyColumns  Writes who assigned or canceled a membership.
+     * @param  IntegrationKeyService  $integrationKeys  The integration key that assigned one, as the answer gives it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -129,6 +134,8 @@ final readonly class MembershipService implements Memberships
         private SignInSessions $sessions,
         private SignInAddresses $signIns,
         private SetUpLinks $setUpLinks,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $integrationKeys,
     ) {}
 
     /**
@@ -163,10 +170,10 @@ final readonly class MembershipService implements Memberships
      * @param  Plan  $plan  The plan.
      * @param  string  $reason  Why.
      * @param  ?string  $endsOn  Its last day, or null.
-     * @param  Person  $by  The admin.
+     * @param  ActedBy  $by  The admin, or the integration key.
      */
     #[\Override]
-    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, Person $by): Membership|Refusal
+    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
         if ($endsOn !== null && $endsOn < $today) {
@@ -175,7 +182,7 @@ final readonly class MembershipService implements Memberships
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
 
         return $this->database->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
-            $this->people->hold($holder, $by);
+            $this->people->hold($holder, ...self::acting($by));
             $this->holdHousehold($household);
             $refusal = $this->assigningRefusal($holder, $plan, $household);
             if ($refusal !== null) {
@@ -183,7 +190,7 @@ final readonly class MembershipService implements Memberships
             }
             $membership = $this->save($holder, $plan, $holder, $household, MembershipBiller::Here, $endsOn, [
                 'assignment_reason' => $reason,
-                'assigned_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'memberships', 'assigned'),
             ]);
             $period = new MembershipPeriod([
                 'membership_id' => $membership->id,
@@ -205,10 +212,10 @@ final readonly class MembershipService implements Memberships
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  Person  $by  The admin.
+     * @param  ActedBy  $by  The admin, or the integration key; recorded nowhere but the audit trail.
      */
     #[\Override]
-    public function assignToPay(Person $holder, Plan $plan, Person $by): Membership|Refusal
+    public function assignToPay(Person $holder, Plan $plan, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
@@ -217,7 +224,7 @@ final readonly class MembershipService implements Memberships
             return $this->database->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
                 // People, then the household, then the payer's ledger lock in the raise: the order a change
                 // of a household's payer keeps too (HouseholdService::changePayer()).
-                $this->people->hold($holder, $payer, $by);
+                $this->people->hold($holder, $payer, ...self::acting($by));
                 $this->holdHousehold($household);
                 $refusal = $this->assigningRefusal($holder, $plan, $household);
                 if ($refusal !== null) {
@@ -304,10 +311,10 @@ final readonly class MembershipService implements Memberships
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  ?string  $endsOn  Its new last day, or null for yesterday.
      * @param  string  $reason  Why.
-     * @param  Person  $by  The admin.
+     * @param  ActedBy  $by  The admin, or the integration key; recorded nowhere but the audit trail.
      */
     #[\Override]
-    public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal
+    public function end(Membership $membership, ?string $endsOn, string $reason, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
         $yesterday = MembershipFacts::addDays($today, -1);
@@ -321,7 +328,7 @@ final readonly class MembershipService implements Memberships
             // The people first, then the membership, the order a merge takes them in.
             $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
             $holder = Person::query()->whereKey($holderId)->firstOrFail();
-            $this->people->hold($holder, $by);
+            $this->people->hold($holder, ...self::acting($by));
             $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
             if ($stored->person_id !== $holder->id) {
                 throw new RecordGone('The membership was moved to another person while it was being ended.');
@@ -362,10 +369,10 @@ final readonly class MembershipService implements Memberships
      * Cancel a membership.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  Person  $by  Who cancels it.
+     * @param  ActedBy  $by  Who cancels it: a person, or an integration key.
      */
     #[\Override]
-    public function cancel(Membership $membership, Person $by): Membership|Refusal
+    public function cancel(Membership $membership, ActedBy $by): Membership|Refusal
     {
         return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
             [$stored, $holder] = $this->heldForCancellation($membership, $by);
@@ -376,10 +383,10 @@ final readonly class MembershipService implements Memberships
 
                 return $refusal ?? $stored;
             }
-            $stored->canceled_at = CarbonImmutable::instance($this->days->now());
-            $stored->canceled_by_person_id = $by->id;
+            $now = CarbonImmutable::instance($this->days->now());
+            $stored->fill(['canceled_at' => $now, ...$this->keyColumns->columns($by, 'memberships', 'canceled')]);
             $stored->save();
-            $canceledAt = $stored->canceled_at->format(MembershipNotices::MOMENT_FORMAT);
+            $canceledAt = $now->format(MembershipNotices::MOMENT_FORMAT);
             $this->scheduled->remove($stored);
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
@@ -397,10 +404,10 @@ final readonly class MembershipService implements Memberships
      * Take a cancellation back.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  Person  $by  Who takes it back.
+     * @param  ActedBy  $by  Who takes it back: a person, or an integration key.
      */
     #[\Override]
-    public function reactivate(Membership $membership, Person $by): Membership|Refusal
+    public function reactivate(Membership $membership, ActedBy $by): Membership|Refusal
     {
         return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
             [$stored] = $this->heldForCancellation($membership, $by);
@@ -413,7 +420,7 @@ final readonly class MembershipService implements Memberships
             }
             $canceledAt = $stored->canceled_at->format(MembershipNotices::MOMENT_FORMAT);
             $stored->canceled_at = null;
-            $stored->canceled_by_person_id = null;
+            $stored->fill($this->keyColumns->columns(ActedBy::system(), 'memberships', 'canceled'));
             $stored->save();
             $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::REACTIVATED, $stored->public_id, $canceledAt));
             $membership->setRawAttributes($stored->getAttributes(), true);
@@ -427,16 +434,16 @@ final readonly class MembershipService implements Memberships
      * people first, then the membership, the order a merge takes them in.
      *
      * @param  Membership  $membership  The membership as the caller holds it.
-     * @param  Person  $by  Who acts.
+     * @param  ActedBy  $by  Who acts.
      * @return array{0: Membership, 1: Person}
      *
      * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
      */
-    private function heldForCancellation(Membership $membership, Person $by): array
+    private function heldForCancellation(Membership $membership, ActedBy $by): array
     {
         $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
         $holder = Person::query()->whereKey($holderId)->firstOrFail();
-        $this->people->hold($holder, $by);
+        $this->people->hold($holder, ...self::acting($by));
         $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
         if ($stored->person_id !== $holder->id) {
             throw new RecordGone('The membership was moved to another person while its cancellation was being written.');
@@ -695,6 +702,7 @@ final readonly class MembershipService implements Memberships
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personIds)))->get()->keyBy('id');
+        $assigningKeys = $this->integrationKeys->publicIdsOf(array_map(static fn (Membership $membership): ?int => $membership->assigned_by_integration_key_id, $memberships));
         $plans = $this->plans->plansOn($memberships, $today);
         $waiting = $this->plans->waiting($memberships, $today);
         $waitingViews = [];
@@ -719,6 +727,7 @@ final readonly class MembershipService implements Memberships
             $plan = $plans[$membership->id];
             /** @var ?Person $assigner */
             $assigner = $membership->assigned_by_person_id === null ? null : $people[$membership->assigned_by_person_id];
+            $assigningKey = $membership->assigned_by_integration_key_id === null ? null : ($assigningKeys[$membership->assigned_by_integration_key_id] ?? null);
             $views[] = new MembershipView(
                 $membership,
                 $holder,
@@ -732,6 +741,7 @@ final readonly class MembershipService implements Memberships
                 $waitingViews[$membership->id] ?? null,
                 $onPlans[$membership->id]['people'],
                 $onPlans[$membership->id]['invitations'],
+                $assigningKey,
             );
         }
 
@@ -969,6 +979,18 @@ final readonly class MembershipService implements Memberships
         return Membership::query()->select('memberships.*')
             ->selectRaw('coalesce(case when exists (select 1 from membership_periods spans where spans.membership_id = memberships.id) then least((select case when bool_or('.$end.' is null) then null else max('.$end.') end from membership_periods spans where spans.membership_id = memberships.id), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
             ->selectRaw('coalesce((select min(spans.starts_on) from membership_periods spans where spans.membership_id = memberships.id), ?::date) as started_on_order', [self::LAST_DAY]);
+    }
+
+    /**
+     * The people who stand behind an act, beside the person it is about, for {@see StandingPeople::hold()}:
+     * the person who acts, and nobody for an integration key or the system.
+     *
+     * @param  ActedBy  $by  Who acts.
+     * @return list<Person>
+     */
+    private static function acting(ActedBy $by): array
+    {
+        return $by->person === null ? [] : [$by->person];
     }
 
     /**

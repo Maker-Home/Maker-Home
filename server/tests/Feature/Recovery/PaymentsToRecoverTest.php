@@ -52,9 +52,9 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
         $this->assertSame($payer->id, $item->person?->id);
         $this->assertSame($this->app->make(MembershipDays::class)->momentOf($contactDay)->getTimestamp(), $item->since->getTimestamp(), 'Since the start of its day.');
         $this->assertContains($case->public_id, $this->itemIds(), 'The whole queue holds it as find does.');
-        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'A note, no contact.', false));
+        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'A note, no contact.', false));
         $this->assertNotNull($this->itemOf($case), 'A note that records no contact leaves it there.');
-        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'Called them.', true));
+        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Called them.', true));
         $this->assertNull($this->itemOf($case), 'A contact logged takes it off.');
         $this->assertNotContains($case->public_id, $this->itemIds());
     }
@@ -63,7 +63,7 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
     {
         $admin = $this->people->person();
         $case = $this->openCase($this->ledgerRows->invoice($this->people->person(), [900], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
-        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'Called them early.', true));
+        DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Called them early.', true));
 
         $this->travel(7)->days();
 

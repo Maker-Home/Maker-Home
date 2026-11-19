@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -28,12 +29,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $membership_id The membership.
- * @property int $resumed_by_person_id The admin who resumed it.
+ * @property ?int $resumed_by_person_id The admin who resumed it; null where an integration key resumed it.
+ * @property ?int $resumed_by_integration_key_id The integration key that resumed it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at When it was resumed.
  * @property CarbonImmutable $updated_at
  */
 #[Table('renewal_resumptions')]
-#[Fillable(['membership_id', 'resumed_by_person_id'])]
+#[Fillable(['membership_id', 'resumed_by_person_id', 'resumed_by_integration_key_id'])]
 final class RenewalResumption extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -55,6 +57,7 @@ final class RenewalResumption extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
             'resumed_by_person_id' => AuditClass::Ordinary,
+            'resumed_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -71,6 +74,7 @@ final class RenewalResumption extends Model implements AuditedRecord
         return [
             'membership_id' => AuditReference::toRecord(Membership::class),
             'resumed_by_person_id' => AuditReference::toRecord(Person::class),
+            'resumed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -96,6 +100,7 @@ final class RenewalResumption extends Model implements AuditedRecord
         return [
             'membership_id' => 'integer',
             'resumed_by_person_id' => 'integer',
+            'resumed_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

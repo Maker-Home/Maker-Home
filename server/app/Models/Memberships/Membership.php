@@ -12,6 +12,7 @@ use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Http\Resources\Memberships\MembershipAssignment;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -47,14 +48,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
  * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.
+ * @property ?int $canceled_by_integration_key_id The integration key that canceled it, where a key called alone; null otherwise.
  * @property ?string $assignment_reason Why an admin sponsored it, as they wrote it; null for one that is paid for.
  * @property ?int $assigned_by_person_id The admin who sponsored it; null for one that is paid for.
+ * @property ?int $assigned_by_integration_key_id The integration key that sponsored it, where a key called alone; null otherwise.
  * @property ?string $end_reason Why an admin ended it early, where one did.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'assignment_reason', 'assigned_by_person_id', 'assigned_by_integration_key_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -81,8 +84,10 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
             'canceled_by_person_id' => AuditClass::Ordinary,
+            'canceled_by_integration_key_id' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Sensitive,
             'assigned_by_person_id' => AuditClass::Ordinary,
+            'assigned_by_integration_key_id' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -103,7 +108,9 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'payer_person_id' => AuditReference::toOwner(Person::class),
             'household_id' => AuditReference::toRecord(Household::class),
             'assigned_by_person_id' => AuditReference::toRecord(Person::class),
+            'assigned_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'canceled_by_person_id' => AuditReference::toRecord(Person::class),
+            'canceled_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -158,7 +165,9 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'billed_by' => MembershipBiller::class,
             'canceled_at' => 'immutable_datetime',
             'assigned_by_person_id' => 'integer',
+            'assigned_by_integration_key_id' => 'integer',
             'canceled_by_person_id' => 'integer',
+            'canceled_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

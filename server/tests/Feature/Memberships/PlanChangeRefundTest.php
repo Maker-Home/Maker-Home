@@ -106,7 +106,7 @@ final class PlanChangeRefundTest extends BillingTestCase
 
         $this->assertSame($before, $reader->balance($term['payer'])->inCredit->amount, 'The credit held is not counted as the payer\'s.');
         $this->assertNotContains($credit->id, array_map(static fn (array $left): int => $left['credit']->id, $reader->creditsToSpend($term['payer'])));
-        $payout = $this->ledger()->orderPayout($term['payer'], new Money(1, self::CURRENCY), LedgerOutsideMethod::Check, null, $admin);
+        $payout = $this->ledger()->orderPayout($term['payer'], new Money(1, self::CURRENCY), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $payout);
         $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code, 'The credit held is not paid out.');
         $renewalDay = MembershipTermDays::after($term['last'], 1);
@@ -152,7 +152,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $term['payment']->id)->count());
         $this->assertSame($term['to']->id, $this->app->make(MembershipPlans::class)->now($term['membership'])->id, 'A refund that fails does not put the plan back.');
         $this->assertSame($difference, $reader->balance($term['payer'])->inCredit->amount - $before, 'The difference is credit.');
-        $payout = $this->ledger()->orderPayout($term['payer'], new Money($difference, self::CURRENCY), LedgerOutsideMethod::Check, null, $admin);
+        $payout = $this->ledger()->orderPayout($term['payer'], new Money($difference, self::CURRENCY), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertNotInstanceOf(Refusal::class, $payout, 'It can be paid out.');
 
         $renewalDay = MembershipTermDays::after($term['last'], 1);

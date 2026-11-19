@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Payments;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -13,11 +12,12 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentsReader;
-use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerReferences;
@@ -36,12 +36,15 @@ use Illuminate\Http\Request;
  * charges only for the matters their roles manage (PAY-19): each line that still owes asks the permission of
  * its matter, a membership's or a service's the permission that assigns a membership, a class's the
  * permission that registers a person for an event, and a donation or a general fee, which belong to no
- * matter, the permission that bills an account now, which also stands for every matter. A line already paid is not asked. One the admin may not charge for
- * refuses the whole invoice with `permissionMissing`, naming the permission, and nothing is charged, so an
- * invoice with lines of more than one matter is charged only by one who may do each. Charging is for a person only:
- * no integration key is given the permission (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
- * settled is already paying is answered with that charge, so a second press charges nothing more (API-4,
- * PAY-16).
+ * matter, the permission that bills an account now, which also stands for every matter. A line already
+ * paid is not asked. One the admin may not charge for refuses the whole invoice with `permissionMissing`,
+ * naming the permission, and nothing is charged, so an invoice with lines of more than one matter is
+ * charged only by one who may do each. An integration key given the permission is never the payer present:
+ * it charges any payer's saved method, its maker's included, as an admin charges another's, asked the same
+ * permissions, and the charge is recorded under the key (API-22); until the migration that keeps the key
+ * has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, and an invoice
+ * whose lines a charge not yet settled is already paying is answered with that charge, so a second press
+ * charges nothing more (API-4, PAY-16).
  */
 final readonly class PayInvoiceWithSavedMethod
 {
@@ -49,7 +52,8 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  Charger  $charger  Orders the charge.
      * @param  LedgerReader  $ledger  The invoice's lines and its payer.
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
-     * @param  PersonRecords  $people  The caller.
+     * @param  ActedByCaller  $actors  Who pays: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
      * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer holds the permission for every record.
      * @param  ChargeMatters  $matters  Whether that caller may charge for the matters of the lines that still owe.
      */
@@ -57,7 +61,8 @@ final readonly class PayInvoiceWithSavedMethod
         private Charger $charger,
         private LedgerReader $ledger,
         private PaymentsReader $reader,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private PermissionAnswer $permissions,
         private ChargeMatters $matters,
     ) {}
@@ -77,18 +82,26 @@ final readonly class PayInvoiceWithSavedMethod
      *                                is owed on;
      *                                `noSavedMethod` for a payer with no saved method;
      *                                `pluginNotOffered` where the method's plugin charges nothing now;
-     *                                `inChargeElsewhere` for a line of something another system bills.
+     *                                `inChargeElsewhere` for a line of something another system bills;
+     *                                `noCredential` for a caller who is neither a person on file nor a
+     *                                key; `unavailable` for a key while the update that keeps it has not
+     *                                run.
      */
     public function __invoke(Request $request, Invoice $invoiceId): PaymentsCharge|Refusal
     {
         $caller = Caller::of($request);
-        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $by = $this->actors->of($caller);
         $view = $this->ledger->view($invoiceId);
         $payer = $view->payer;
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $forPayer = $by->id !== $payer->id;
+        $pending = $this->keyColumns->refusal($by, 'pay invoices', ['charges.ordered_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        // A key is never the payer present: it pays for the payer, its maker's invoice included.
+        $forPayer = ! $by->isPerson($payer);
         if ($forPayer) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
@@ -115,7 +128,7 @@ final readonly class PayInvoiceWithSavedMethod
             PaymentsChargeOrigin::InvoicePayment,
             'Invoice '.LedgerReferences::of($invoiceId->public_id),
             payerPresent: ! $forPayer,
-            orderedBy: $forPayer ? ActedBy::person($by) : null,
+            orderedBy: $forPayer ? $by : null,
         ));
         if ($charge instanceof Refusal) {
             return $charge;

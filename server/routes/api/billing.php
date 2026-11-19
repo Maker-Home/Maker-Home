@@ -31,7 +31,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -79,9 +78,9 @@ Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInv
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

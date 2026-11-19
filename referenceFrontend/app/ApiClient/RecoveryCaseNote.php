@@ -18,7 +18,8 @@ final readonly class RecoveryCaseNote
      * @param  string  $words  What the admin wrote.
      * @param  bool  $contact  Whether it records a personal contact with the payer.
      * @param  \DateTimeImmutable  $writtenAt  When it was written.
-     * @param  PersonSummary|null  $writtenBy  Who wrote it; null where the caller may not see their name.
+     * @param  PersonSummary|null  $writtenBy  Who wrote it; null where the caller may not see their name, and where an integration key wrote it.
+     * @param  string|null  $writtenByIntegrationKeyId  The integration key that wrote it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -26,6 +27,7 @@ final readonly class RecoveryCaseNote
         public bool $contact,
         public \DateTimeImmutable $writtenAt,
         public ?PersonSummary $writtenBy,
+        public ?string $writtenByIntegrationKeyId,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class RecoveryCaseNote
             contact: Decode::asBool(Decode::field($data, 'contact')),
             writtenAt: Decode::asMoment(Decode::field($data, 'writtenAt')),
             writtenBy: (Decode::field($data, 'writtenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'writtenBy'))),
+            writtenByIntegrationKeyId: ($data['writtenByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['writtenByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -59,6 +62,7 @@ final readonly class RecoveryCaseNote
         $fields['contact'] = $this->contact;
         $fields['writtenAt'] = Decode::moment($this->writtenAt);
         $fields['writtenBy'] = $this->writtenBy === null ? null : $this->writtenBy->toArray();
+        $fields['writtenByIntegrationKeyId'] = $this->writtenByIntegrationKeyId;
 
         return $fields;
     }

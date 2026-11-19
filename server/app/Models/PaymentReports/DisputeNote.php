@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\PaymentReports\Disputes;
@@ -25,13 +26,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $dispute_id
- * @property int $written_by_person_id The admin who wrote it.
+ * @property ?int $written_by_person_id The admin who wrote it; null where an integration key wrote it.
+ * @property ?int $written_by_integration_key_id The integration key that wrote it, where a key called alone; null otherwise.
  * @property string $words
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('dispute_notes')]
-#[Fillable(['dispute_id', 'written_by_person_id', 'words'])]
+#[Fillable(['dispute_id', 'written_by_person_id', 'written_by_integration_key_id', 'words'])]
 final class DisputeNote extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -53,6 +55,7 @@ final class DisputeNote extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'dispute_id' => AuditClass::Ordinary,
             'written_by_person_id' => AuditClass::Ordinary,
+            'written_by_integration_key_id' => AuditClass::Ordinary,
             'words' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -70,6 +73,7 @@ final class DisputeNote extends Model implements AuditedRecord
         return [
             'dispute_id' => AuditReference::toRecord(Dispute::class),
             'written_by_person_id' => AuditReference::toRecord(Person::class),
+            'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -95,6 +99,7 @@ final class DisputeNote extends Model implements AuditedRecord
         return [
             'dispute_id' => 'integer',
             'written_by_person_id' => 'integer',
+            'written_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

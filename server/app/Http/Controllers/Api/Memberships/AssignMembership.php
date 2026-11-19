@@ -12,9 +12,12 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Http\Resources\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
 
@@ -32,8 +35,10 @@ use App\Support\Refusal;
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is
  * a person of whom the caller may not see what a membership needs, exactly as one that does not exist,
  * before anything is written (R129, SEC-10): the answer would hold that person whole, and what it needs
- * of them is what the step for records asks of a membership ({@see FieldPresence::classesToGive()}). The operation is for a
- * person only, so the caller always names the admin who assigns. On a family plan the person's household
+ * of them is what the step for records asks of a membership ({@see FieldPresence::classesToGive()}). An
+ * integration key given the permission assigns one as an admin does: a sponsored membership names the key
+ * as who assigned it (API-22), and until the migration that keeps the key has run, a key's sponsored
+ * membership is refused as unavailable. On a family plan the person's household
  * must fit: it is covered only by a plan that covers at least as many people as it holds, and is refused
  * with `stillDependedOn` otherwise. An end before today is refused.
  */
@@ -42,9 +47,11 @@ final readonly class AssignMembership
     /**
      * @param  Memberships  $memberships  Writes the membership.
      * @param  MembershipService  $views  Reads it back for the answer.
-     * @param  PersonRecords  $people  The person given it, and the admin.
+     * @param  PersonRecords  $people  The person given it.
      * @param  PlanService  $plans  The plan.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the person given it.
+     * @param  ActedByCaller  $actors  Who assigns it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a membership keeps the key yet.
      */
     public function __construct(
         private Memberships $memberships,
@@ -52,6 +59,8 @@ final readonly class AssignMembership
         private PersonRecords $people,
         private PlanService $plans,
         private PermissionAnswer $permissions,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -63,20 +72,26 @@ final readonly class AssignMembership
      *                            where a membership already covers the person, `stillDependedOn` on a
      *                            family plan that covers fewer people than the person's household holds,
      *                            or, for one to be paid, `priceUnavailable` or `currencyRefused` where
-     *                            its first term cannot be priced.
+     *                            its first term cannot be priced; `noCredential` for a caller who is
+     *                            neither a person on file nor a key; `unavailable` for a key's sponsored
+     *                            membership while the update that keeps the key has not run.
      *
-     * @throws \LogicException When the caller names no person on file, which a call for a person only
-     *                         that passed the reauthentication never does, or a sponsored membership's
-     *                         input holds no reason, which its checks never let through.
+     * @throws \LogicException When a sponsored membership's input holds no reason, which its checks never
+     *                         let through.
      */
     public function __invoke(AssignMembershipRequest $request): Membership|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
-        if ($by === null) {
-            throw new \LogicException('assignMembership is for a person only, and the caller is a person on file.');
-        }
         $caller = Caller::of($request);
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        if ($request->withoutCharge()) {
+            $pending = $this->keyColumns->refusal($by, 'assign sponsored memberships', ['memberships.assigned_by_integration_key_id']);
+            if ($pending !== null) {
+                return $pending;
+            }
+        }
         $holder = $this->people->find($request->personId());
         if ($holder !== null && ! $this->shown($holder, $caller)) {
             $holder = null;

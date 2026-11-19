@@ -23,7 +23,7 @@ final readonly class MembershipView
      * @param  Person  $holder  Who holds it.
      * @param  Plan  $plan  Its plan today.
      * @param  ?PublicId  $householdId  The household it covers, if any.
-     * @param  ?PublicId  $assignedById  The admin who assigned it, if it was assigned.
+     * @param  ?PublicId  $assignedById  The admin who assigned it, if a person assigned it.
      * @param  MembershipFacts  $facts  Its spans and end.
      * @param  Standing  $standing  Its standing at the moment read.
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When the import source last brought it; null when never, or billed here.
@@ -31,6 +31,7 @@ final readonly class MembershipView
      * @param  ?PlanChangeView  $pendingPlanChange  The change of plan pending its charge or scheduled for the next billing day; null for none.
      * @param  list<PlanPersonView>  $people  Each other person on its plan now, beside its payer.
      * @param  list<InvitationView>  $invitations  Its invitations pending, declined or run out, the latest of each address.
+     * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, if a key assigned it.
      */
     public function __construct(
         public Membership $membership,
@@ -45,5 +46,6 @@ final readonly class MembershipView
         public ?PlanChangeView $pendingPlanChange = null,
         public array $people = [],
         public array $invitations = [],
+        public ?PublicId $assignedByIntegrationKeyId = null,
     ) {}
 }

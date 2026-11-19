@@ -16,11 +16,14 @@ use App\Enums\Memberships\MembershipInvitationResponse;
 use App\Enums\Memberships\MembershipInvitationState;
 use App\Enums\Memberships\Standing;
 use App\Jobs\Memberships\SendPlanPeopleNotice;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\PeopleAnnouncements;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Memberships\InvitationView;
@@ -79,6 +82,7 @@ final readonly class MembershipInvitations
      * @param  MembershipDays  $days  The moment now.
      * @param  NamedLock  $locks  Holds the address while an accept reads who signs in with it.
      * @param  StandingPeople  $standing  Holds a person who came to sign in with the address meanwhile.
+     * @param  KeyColumns  $keyColumns  Writes who invited a person.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -98,6 +102,7 @@ final readonly class MembershipInvitations
         private MembershipDays $days,
         private NamedLock $locks,
         private StandingPeople $standing,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -148,12 +153,12 @@ final readonly class MembershipInvitations
      *
      * @param  Membership  $stored  The membership, under its lock.
      * @param  PlanPersonAsk  $ask  What the payer gave, with an email.
-     * @param  Person  $by  Who invites.
+     * @param  ActedBy  $by  Who invites: a person, or an integration key.
      * @param  ?MembershipInvitation  $before  The invitation the address has that was not answered, under its lock.
      *
      * @throws \LogicException When no email was given.
      */
-    public function invite(Membership $stored, PlanPersonAsk $ask, Person $by, ?MembershipInvitation $before): MembershipInvitation
+    public function invite(Membership $stored, PlanPersonAsk $ask, ActedBy $by, ?MembershipInvitation $before): MembershipInvitation
     {
         if ($ask->email === null) {
             throw new \LogicException('An invitation goes to an email address.');
@@ -162,7 +167,7 @@ final readonly class MembershipInvitations
         $invitation = $before ?? new MembershipInvitation([
             'membership_id' => $stored->id,
             'email' => trim($ask->email),
-            'invited_by_person_id' => $by->id,
+            ...$this->keyColumns->columns($by, 'membership_invitations', 'invited'),
             'accepted_at' => null,
             'declined_at' => null,
             'canceled_at' => null,
@@ -183,16 +188,16 @@ final readonly class MembershipInvitations
      * Cancel an invitation that has not been answered. One answered or canceled already is left as it is.
      *
      * @param  MembershipInvitation  $invitation  The invitation the path named.
-     * @param  Person  $by  Who cancels it.
+     * @param  ActedBy  $by  Who cancels it: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `inChargeElsewhere` while the import source bills the membership.
      *
      * @throws RecordGone When the payer or the caller was merged into another person.
      */
-    public function cancel(MembershipInvitation $invitation, Person $by): true|Refusal
+    public function cancel(MembershipInvitation $invitation, ActedBy $by): true|Refusal
     {
         return $this->database->transaction(function () use ($invitation, $by): true|Refusal {
             $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
-            $held = $this->memberships->heldForPeople($membership, $by, false);
+            $held = $this->memberships->heldForPeople($membership, $by->person, false);
             if ($held instanceof Refusal) {
                 return $held;
             }
@@ -327,7 +332,10 @@ final readonly class MembershipInvitations
         if ($this->places->left($stored, $household, false) < 1) {
             return $this->places->full();
         }
-        $inviter = Person::query()->whereKey($invitation->invited_by_person_id)->firstOrFail();
+        // The place names whoever sent the invitation, a person or an integration key.
+        $inviter = $invitation->invited_by_integration_key_id === null
+            ? ActedBy::person(Person::query()->whereKey($invitation->invited_by_person_id)->firstOrFail())
+            : ActedBy::key(IntegrationKey::query()->whereKey($invitation->invited_by_integration_key_id)->firstOrFail());
         $person = $accepting ?? $this->newPerson($invitation, $given);
         $placed = $this->households->addToPlan($household, $person, $invitation->age_band, $inviter);
         if ($placed instanceof Refusal) {

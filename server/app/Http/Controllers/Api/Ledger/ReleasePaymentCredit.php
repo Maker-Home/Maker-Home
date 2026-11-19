@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Ledger;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Ledger\ReleasePaymentCreditRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\PaymentAnswers;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -20,17 +22,21 @@ use App\Support\Refusal;
  * to where it came from. The payment leaves the queue, and the next invoice the payer owes spends the
  * credit. A payment with nothing awaiting is answered as it stands, and nothing is written. It takes an
  * `Idempotency-Key`, so a second press is answered with the first answer (API-4).
+ * An integration key given the permission releases it too, and the release names the key (API-22); until
+ * the migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class ReleasePaymentCredit
 {
     /**
      * @param  Ledger  $ledger  Writes the release.
-     * @param  PersonRecords  $people  The admin.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private PaymentAnswers $answers,
     ) {}
 
@@ -40,17 +46,19 @@ final readonly class ReleasePaymentCredit
      * @param  ReleasePaymentCreditRequest  $request  Why.
      * @param  Payment  $paymentId  The payment the path named.
      * @return LedgerPayment|Refusal A refusal with code `refundUnderWay` while a refund of the payment's
-     *                               credit is on its way at the payment company.
-     *
-     * @throws \LogicException When the caller names no person on file, which a permission for a person only
-     *                         never lets through.
+     *                               credit is on its way at the payment company; `noCredential` for a
+     *                               caller who is neither a person on file nor a key; `unavailable` for a
+     *                               key while the update that keeps it has not run.
      */
     public function __invoke(ReleasePaymentCreditRequest $request, Payment $paymentId): LedgerPayment|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('money.credit.payOut is for a person only, and the caller is a person on file.');
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'release payment credit', ['credit_releases.released_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $released = $this->ledger->releaseCredit($paymentId, $request->reason(), $by);
         if ($released instanceof Refusal) {

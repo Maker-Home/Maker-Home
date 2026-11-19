@@ -126,7 +126,7 @@ final class MembershipActivityTest extends MembershipsTestCase
     {
         $person = $this->people->person();
         $membership = $this->paid($person, $this->fixture->plan(), -10, 2);
-        $this->accepted($this->app->make(Memberships::class)->cancel($membership, $person));
+        $this->accepted($this->app->make(Memberships::class)->cancel($membership, ActedBy::person($person)));
         $canceledAt = $this->stored(Membership::class)->whereKey($membership->id)->sole()->canceled_at;
 
         $lines = $this->lines($person);
@@ -145,7 +145,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $person = $this->people->person();
         $admin = $this->people->person();
         $membership = $this->paid($person, $this->fixture->plan(), -10, 20);
-        $this->accepted($this->app->make(Memberships::class)->end($membership, $this->fixture->day(0), 'Ended for the activity.', $admin));
+        $this->accepted($this->app->make(Memberships::class)->end($membership, $this->fixture->day(0), 'Ended for the activity.', ActedBy::person($admin)));
 
         $this->assertSame([MembershipActivity::Started], $this->whats($this->lines($person)), 'Its last day is today.');
         $this->travelTo(CarbonImmutable::now()->addDay());

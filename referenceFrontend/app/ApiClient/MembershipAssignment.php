@@ -15,11 +15,13 @@ final readonly class MembershipAssignment
      * The fields, as the contract names them.
      *
      * @param  string|null  $reason  The reason, as the admin wrote it.
-     * @param  string|null  $assignedByPersonId  The admin who assigned it.
+     * @param  string|null  $assignedByPersonId  The admin who assigned it; null where an integration key did.
+     * @param  string|null  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public ?string $reason,
         public ?string $assignedByPersonId,
+        public ?string $assignedByIntegrationKeyId,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class MembershipAssignment
         return new self(
             reason: ($data['reason'] ?? null) === null ? null : Decode::asString($data['reason'] ?? null),
             assignedByPersonId: ($data['assignedByPersonId'] ?? null) === null ? null : Decode::asString($data['assignedByPersonId'] ?? null),
+            assignedByIntegrationKeyId: ($data['assignedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['assignedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class MembershipAssignment
         $fields = [];
         $fields['reason'] = $this->reason;
         $fields['assignedByPersonId'] = $this->assignedByPersonId;
+        $fields['assignedByIntegrationKeyId'] = $this->assignedByIntegrationKeyId;
 
         return $fields;
     }

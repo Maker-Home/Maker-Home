@@ -18,6 +18,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\PlanService;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\PlanChange;
@@ -222,7 +223,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
     public function test_a_membership_that_reaches_its_end_announces_it_once(): void
     {
         $admin = $this->people->person();
-        $membership = $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'For a season.', $this->fixture->day(2), $admin);
+        $membership = $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'For a season.', $this->fixture->day(2), ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->travelTo(CarbonImmutable::now()->addDays(5));
@@ -238,7 +239,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $holder = $this->people->person();
         $alone = $this->paidFromToday(1, 0);
         // Sponsored first, since a person whom a membership already covers is assigned no other.
-        $this->assertInstanceOf(Membership::class, $this->memberships->assign($holder, $this->fixture->plan(), 'Helps every week.', null, $this->people->person()));
+        $this->assertInstanceOf(Membership::class, $this->memberships->assign($holder, $this->fixture->plan(), 'Helps every week.', null, ActedBy::person($this->people->person())));
         $lapsing = $this->memberships->open(new NewMembership($holder, $this->fixture->plan(1, 0)));
         $this->assertInstanceOf(Membership::class, $lapsing);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($lapsing, $this->fixture->day(0), $this->fixture->day(1), MembershipWriter::Payment));

@@ -19,6 +19,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\SignInPages\ReauthenticationWords;
+use App\Support\ActedBy;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use Illuminate\Support\Facades\DB;
@@ -172,8 +173,8 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->give($made['person'], [Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
-        $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, $made['person']);
-        $second = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, $made['person']);
+        $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($made['person']));
+        $second = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, ActedBy::person($made['person']));
         $this->assertInstanceOf(CreditPayoutOrder::class, $first);
         $this->assertInstanceOf(CreditPayoutOrder::class, $second);
 

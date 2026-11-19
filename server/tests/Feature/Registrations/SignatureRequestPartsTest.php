@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
@@ -101,7 +102,7 @@ final class SignatureRequestPartsTest extends PersonSignatureRequestsTestCase
         $households = $this->app->make(Households::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
-        $this->assertTrue($households->addToPlan($household, $person, $ageBand, $payer));
+        $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
 
         return $person;
     }

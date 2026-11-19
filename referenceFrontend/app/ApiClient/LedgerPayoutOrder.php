@@ -22,8 +22,10 @@ final readonly class LedgerPayoutOrder
      * @param  LedgerPayoutOrderState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
      * @param  \DateTimeImmutable|null  $confirmedAt  When it was confirmed as made; null while it waits.
-     * @param  string|null  $orderedByPersonId  The admin who ordered it.
-     * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     * @param  string|null  $orderedByPersonId  The admin who ordered it; null where an integration key did.
+     * @param  string|null  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits, and where an integration key did.
+     * @param  string|null  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person did, and while it waits. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -35,7 +37,9 @@ final readonly class LedgerPayoutOrder
         public \DateTimeImmutable $orderedAt,
         public ?\DateTimeImmutable $confirmedAt,
         public ?string $orderedByPersonId,
+        public ?string $orderedByIntegrationKeyId,
         public ?string $confirmedByPersonId,
+        public ?string $confirmedByIntegrationKeyId,
     ) {}
 
     /**
@@ -57,7 +61,9 @@ final readonly class LedgerPayoutOrder
             orderedAt: Decode::asMoment(Decode::field($data, 'orderedAt')),
             confirmedAt: (Decode::field($data, 'confirmedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'confirmedAt')),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
+            orderedByIntegrationKeyId: ($data['orderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['orderedByIntegrationKeyId'] ?? null),
             confirmedByPersonId: ($data['confirmedByPersonId'] ?? null) === null ? null : Decode::asString($data['confirmedByPersonId'] ?? null),
+            confirmedByIntegrationKeyId: ($data['confirmedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['confirmedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -78,7 +84,9 @@ final readonly class LedgerPayoutOrder
         $fields['orderedAt'] = Decode::moment($this->orderedAt);
         $fields['confirmedAt'] = $this->confirmedAt === null ? null : Decode::moment($this->confirmedAt);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
+        $fields['orderedByIntegrationKeyId'] = $this->orderedByIntegrationKeyId;
         $fields['confirmedByPersonId'] = $this->confirmedByPersonId;
+        $fields['confirmedByIntegrationKeyId'] = $this->confirmedByIntegrationKeyId;
 
         return $fields;
     }

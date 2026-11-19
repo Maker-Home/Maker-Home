@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\PaymentReports;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\PaymentReports\OrderRefundRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\Ledger\Payment;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\PaymentReports\RefundOrders;
-use App\Support\ActedBy;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -21,18 +22,22 @@ use App\Support\Refusal;
  * `paymentReportsRefundOrderDays`. A payment that the import brought is given back through its payment
  * company's plugin where it carries the company's id for its charge (D217). The admin answers whether the
  * member's paid-through day moves back, no where it is left out (D223): a yes is taken only for the whole
- * of a term's dues. Ending the membership too is a second act. A refund names the admin who ordered it, so `money.payment.refund` is for a person only
- * (PRM-14). It is refused without an `Idempotency-Key`, so a second press orders no second refund (API-4).
+ * of a term's dues. Ending the membership too is a second act. A refund names the admin who ordered it, or
+ * the integration key given the permission that ordered it (API-22); until the migration that keeps the key
+ * has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, so a second press
+ * orders no second refund (API-4).
  */
 final readonly class OrderRefund
 {
     /**
      * @param  RefundOrders  $orders  Writes the order and reads it back.
-     * @param  PersonRecords  $people  The admin.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether an order keeps the key yet.
      */
     public function __construct(
         private RefundOrders $orders,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -47,19 +52,22 @@ final readonly class OrderRefund
      *                                           did not pay, `refundTooLarge` for more than is left of it, or
      *                                           `partRefundNotOffered` where its company gives back only the whole,
      *                                           or `paidThroughStays` for a yes to moving the paid-through
-     *                                           day back on anything but the whole of a term's dues.
-     *
-     * @throws \LogicException When the caller names no person on file, which a permission for a person only
-     *                         never lets through.
+     *                                           day back on anything but the whole of a term's dues;
+     *                                           `noCredential` for a caller who is neither a person on file
+     *                                           nor a key; `unavailable` for a key while the update that
+     *                                           keeps it has not run.
      */
     public function __invoke(OrderRefundRequest $request, Payment $paymentId): PaymentReportsRefundOrder|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('money.payment.refund is for a person only, and the caller is a person on file.');
+            return StandardRefusals::noCredential();
         }
-        $order = $this->orders->order($paymentId, $request->amount(), $request->lines(), $request->reason(), ActedBy::person($by), $request->movesPaidThroughBack());
+        $pending = $this->keyColumns->refusal($by, 'order refunds', ['refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        $order = $this->orders->order($paymentId, $request->amount(), $request->lines(), $request->reason(), $by, $request->movesPaidThroughBack());
 
         return $order instanceof Refusal ? $order : PaymentReportsRefundOrder::of($this->orders->view($order));
     }

@@ -28,6 +28,7 @@ use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipService;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingRun;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
@@ -214,8 +215,8 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $canceled = $this->membership((string) $this->assign($canceledHolder, $this->fixture->plan(), $as)->assertStatus(201)->json('id'));
         $memberships = $this->app->make(Memberships::class);
 
-        $this->assertInstanceOf(Membership::class, $memberships->end($ended, null, 'Assigned by mistake.', $admin));
-        $this->assertInstanceOf(Membership::class, $memberships->cancel($canceled, $canceledHolder));
+        $this->assertInstanceOf(Membership::class, $memberships->end($ended, null, 'Assigned by mistake.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, $memberships->cancel($canceled, ActedBy::person($canceledHolder)));
         [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
         foreach ([$ended, $canceled] as $membership) {
             $this->callOperation('POST', '/api/v1/invoices/'.$this->firstInvoice($membership)->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)

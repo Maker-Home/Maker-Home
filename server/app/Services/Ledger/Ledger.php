@@ -551,7 +551,7 @@ final readonly class Ledger
      *
      * @param  Payment  $payment  The payment whose credit awaits a decision.
      * @param  string  $reason  Why.
-     * @param  Person  $by  The admin who releases it.
+     * @param  ActedBy  $by  The admin or the integration key who releases it.
      * @return CreditRelease|Refusal|null The release; null where nothing of the payment awaits a decision,
      *                                    which writes nothing. A refusal with code `refundUnderWay` while a
      *                                    refund of its credit is on its way at a payment company, or
@@ -560,7 +560,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or the payment's payer is not on file.
      */
-    public function releaseCredit(Payment $payment, string $reason, Person $by): CreditRelease|Refusal|null
+    public function releaseCredit(Payment $payment, string $reason, ActedBy $by): CreditRelease|Refusal|null
     {
         $this->refuseImport();
         $payer = Person::query()->whereKey($payment->payer_person_id)->first();
@@ -578,7 +578,7 @@ final readonly class Ledger
                 if ($this->underWay->creditHeldOf($payment) > 0) {
                     return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this payment is on its way at the payment company, so its credit is not released now. Decide once the refund is settled.', 'A refund confirmed and not yet settled holds part of the credit awaiting a decision.');
                 }
-                $release = $this->create(new CreditRelease, ['credit_id' => $awaiting[0]['credit']->id, 'reason' => $reason, 'released_by_person_id' => $by->id]);
+                $release = $this->create(new CreditRelease, ['credit_id' => $awaiting[0]['credit']->id, 'reason' => $reason, ...$this->keyColumns->columns($by, 'credit_releases', 'released')]);
                 $this->log->info('A credit awaiting a decision was released for its payer to spend', ['paymentId' => $payment->public_id, 'releaseId' => $release->public_id]);
 
                 return $release;
@@ -885,14 +885,14 @@ final readonly class Ledger
      * @param  Money  $amount  How much, above nothing.
      * @param  LedgerOutsideMethod  $method  How it is paid.
      * @param  ?string  $note  A note.
-     * @param  Person  $orderedBy  The admin who orders it.
+     * @param  ActedBy  $orderedBy  The admin or the integration key who orders it.
      * @return CreditPayoutOrder|Refusal A refusal with code `notEnoughCredit` for more than the payer has
      *                                   in credit, `currencyRefused` for another currency, or `notFound` for
      *                                   a payer merged into another person while it was on its way.
      *
      * @throws \LogicException When an import run calls it, or the amount is not above nothing.
      */
-    public function orderPayout(Person $payer, Money $amount, LedgerOutsideMethod $method, ?string $note, Person $orderedBy): CreditPayoutOrder|Refusal
+    public function orderPayout(Person $payer, Money $amount, LedgerOutsideMethod $method, ?string $note, ActedBy $orderedBy): CreditPayoutOrder|Refusal
     {
         $this->refuseImport();
         if ($amount->amount <= 0) {
@@ -911,7 +911,7 @@ final readonly class Ledger
                     return $refusal;
                 }
 
-                return $this->create(new CreditPayoutOrder, ['payer_person_id' => $payer->id, 'amount' => $amount->amount, 'currency' => $amount->currency, 'method' => $method, 'note' => $note, 'ordered_by_person_id' => $orderedBy->id]);
+                return $this->create(new CreditPayoutOrder, ['payer_person_id' => $payer->id, 'amount' => $amount->amount, 'currency' => $amount->currency, 'method' => $method, 'note' => $note, ...$this->keyColumns->columns($orderedBy, 'credit_payout_orders', 'ordered')]);
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -925,7 +925,7 @@ final readonly class Ledger
      * lapsed and is never confirmed: its age is worked out from when it was ordered, and nothing is stored.
      *
      * @param  CreditPayoutOrder  $order  The order.
-     * @param  Person  $confirmedBy  The admin who confirms it.
+     * @param  ActedBy  $confirmedBy  The admin or the integration key who confirms it.
      * @return CreditPayout|Refusal A refusal with code `payoutOrderLapsed` for an order that has lapsed,
      *                              `notEnoughCredit` where the payer no longer has the order's amount in
      *                              credit, or `notFound` for a payer merged into another person while it
@@ -933,7 +933,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or the order's payer is not on file.
      */
-    public function confirmPayout(CreditPayoutOrder $order, Person $confirmedBy): CreditPayout|Refusal
+    public function confirmPayout(CreditPayoutOrder $order, ActedBy $confirmedBy): CreditPayout|Refusal
     {
         $this->refuseImport();
         $payer = Person::query()->whereKey($order->payer_person_id)->first();
@@ -958,7 +958,7 @@ final readonly class Ledger
                     return $refusal;
                 }
 
-                return $this->create(new CreditPayout, ['credit_payout_order_id' => $order->id, 'confirmed_by_person_id' => $confirmedBy->id]);
+                return $this->create(new CreditPayout, ['credit_payout_order_id' => $order->id, ...$this->keyColumns->columns($confirmedBy, 'credit_payouts', 'confirmed')]);
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();

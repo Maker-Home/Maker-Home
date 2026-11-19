@@ -22,6 +22,7 @@ use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryNotices;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
@@ -113,7 +114,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->runJob();
         $case = $this->casesOf($membership)[0];
 
-        $closed = DB::transaction(fn (): mixed => $this->app->make(RecoveryClosures::class)->close($case, $this->people->person(), 'Paid in person, to be recorded.'));
+        $closed = DB::transaction(fn (): mixed => $this->app->make(RecoveryClosures::class)->close($case, ActedBy::person($this->people->person()), 'Paid in person, to be recorded.'));
         $this->travel(1)->days();
         $this->runJob();
 

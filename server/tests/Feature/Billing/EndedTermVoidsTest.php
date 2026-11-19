@@ -21,6 +21,7 @@ use App\Models\People\Person;
 use App\Services\Billing\EndedTerms;
 use App\Services\Billing\EndedTermVoids;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
@@ -90,7 +91,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
     public function test_a_term_that_starts_after_its_membership_s_last_day_has_ended_for_good(): void
     {
         $admin = $this->people->person();
-        $membership = $this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $this->ledgerRows->day(10), $admin);
+        $membership = $this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $this->ledgerRows->day(10), ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $membership);
         $holder = $this->holderOf($membership);
         $terms = $this->app->make(EndedTerms::class);

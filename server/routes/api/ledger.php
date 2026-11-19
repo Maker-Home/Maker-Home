@@ -37,7 +37,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -118,12 +117,11 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyCreditPayOut),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RefundUnderWay),
+    DeclareRefusals::using(RefusalCode::RefundUnderWay, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);
 Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class, '__invoke'])->middleware([
@@ -145,12 +143,11 @@ Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyCreditPayOut),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -170,12 +167,11 @@ Route::get('/creditPayoutOrders/{creditPayoutOrderId}', [ReadCreditPayoutOrder::
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyCreditPayOut),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

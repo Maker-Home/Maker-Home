@@ -327,7 +327,7 @@ final class RouteWalkTest extends TestCase
     {
         $walk = new RouteWalk($this->app);
         $routes = $walk->load(base_path('routes/api'));
-        $rows = array_values(array_filter(KeyCensus::ROWS, static fn (array $row): bool => $row[0] !== 'orderRefund'));
+        $rows = array_values(array_filter(KeyCensus::ROWS, static fn (array $row): bool => $row[0] !== 'approveInstructorEarning'));
         $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
         $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
         $rows[] = ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'fact'];
@@ -335,7 +335,7 @@ final class RouteWalkTest extends TestCase
 
         $findings = $walk->keyCensusFindings($routes, $rows);
 
-        $this->assertContains('orderRefund: declares NoKeyYet and is not in the census, which only shrinks', $findings);
+        $this->assertContains('approveInstructorEarning: declares NoKeyYet and is not in the census, which only shrinks', $findings);
         $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
         $this->assertContains('giveRole: its census row is a fact, and a role gives system.globalAdmin, so a key may hold it', $findings);
         $this->assertContains('giveRole: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);

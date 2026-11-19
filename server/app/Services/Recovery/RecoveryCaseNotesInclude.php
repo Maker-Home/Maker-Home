@@ -58,12 +58,14 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
         }
         $payerId = $this->reader->payerOf($case)->publicId();
         $writers = $this->notes->writersOf($notes->items);
+        $keys = $this->notes->keysOf($notes->items);
         $nameShown = $this->names->shownTo($caller, array_values($writers));
 
-        return new Page(array_map(static function (Note $note) use ($payerId, $writers, $nameShown): RecoveryCaseNote {
-            $writer = $writers[$note->written_by_person_id] ?? null;
+        return new Page(array_map(static function (Note $note) use ($payerId, $writers, $keys, $nameShown): RecoveryCaseNote {
+            $writer = $note->written_by_person_id === null ? null : ($writers[$note->written_by_person_id] ?? null);
+            $key = $note->written_by_integration_key_id === null ? null : ($keys[$note->written_by_integration_key_id] ?? null);
 
-            return RecoveryCaseNote::of($note, $payerId, $writer !== null && $nameShown($writer) ? $writer : null);
+            return RecoveryCaseNote::of($note, $payerId, $writer !== null && $nameShown($writer) ? $writer : null, $key);
         }, $notes->items), $notes->nextCursor);
     }
 
@@ -106,8 +108,8 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     }
 
     /**
-     * The statements that read the page: the notes, the case's payer, the writers, and what the caller
-     * sees of the writers, asked of them all at once.
+     * The statements that read the page: the notes, the case's payer, the writers, the keys among them,
+     * and what the caller sees of the writers, asked of them all at once.
      */
     #[\Override]
     public function statements(): int

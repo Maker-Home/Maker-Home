@@ -210,7 +210,7 @@ final readonly class RecoverySamples implements SampleChapter
 
             return 1;
         }
-        $this->notes->add($case, $context->admin(), $step === 'contact' ? self::CONTACT : SampleSetWords::REASONS['caseNote'], $step === 'contact');
+        $this->notes->add($case, ActedBy::person($context->admin()), $step === 'contact' ? self::CONTACT : SampleSetWords::REASONS['caseNote'], $step === 'contact');
 
         return 1;
     }

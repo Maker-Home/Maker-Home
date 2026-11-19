@@ -14,6 +14,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
+use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
@@ -121,7 +122,7 @@ final readonly class MembershipFixture
      */
     public function assigned(Person $by): Membership
     {
-        return $this->accepted($this->memberships->assign($this->people->person(), $this->plan(), 'Sample assignment.', null, $by));
+        return $this->accepted($this->memberships->assign($this->people->person(), $this->plan(), 'Sample assignment.', null, ActedBy::person($by)));
     }
 
     /**

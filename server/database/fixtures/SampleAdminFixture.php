@@ -22,6 +22,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\People\NewPerson;
@@ -156,7 +157,7 @@ final readonly class SampleAdminFixture
             }
             $now = $this->clock->now();
             if (! $this->standings->coveredInForceAt($person, $now)) {
-                $membership = $this->memberships->assign($person, $plan, 'The second sample sign-in.', null, $assigner);
+                $membership = $this->memberships->assign($person, $plan, 'The second sample sign-in.', null, ActedBy::person($assigner));
                 if ($membership instanceof Refusal) {
                     throw new \LogicException("The second sample sign-in's membership was refused: {$membership->devMessage}");
                 }

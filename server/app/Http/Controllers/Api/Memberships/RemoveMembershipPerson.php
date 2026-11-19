@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Resources\Memberships\Membership;
 use App\Models\Memberships\Membership as MembershipRecord;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\PlanPeople;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -20,19 +21,19 @@ use Illuminate\Http\Request;
  * person's place, which is kept, so who was on the plan on any day is still answered, and the person is told.
  * No money moves. The payer stays on their own plan. A person not on it is answered as one not on file. The
  * payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read
- * gives it.
+ * gives it. An integration key given the permission takes a person off as an admin does (API-22).
  */
 final readonly class RemoveMembershipPerson
 {
     /**
      * @param  PlanPeople  $planPeople  Takes the person off.
      * @param  MembershipService  $views  Reads the membership back for the answer.
-     * @param  PersonRecords  $people  Who takes them off.
+     * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private PlanPeople $planPeople,
         private MembershipService $views,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -42,16 +43,14 @@ final readonly class RemoveMembershipPerson
      * @param  MembershipRecord  $membershipId  The membership the path named.
      * @param  Person  $personId  The person the path named.
      * @return Membership|Refusal A refusal with code `notFound` for a person not on the plan, `stillDependedOn`
-     *                            for its payer, or `inChargeElsewhere`.
-     *
-     * @throws \LogicException For a caller who is not a person on file, whom the scope already refused.
+     *                            for its payer, `inChargeElsewhere`, or `noCredential` for a caller who is
+     *                            neither a person on file nor a key.
      */
     public function __invoke(Request $request, MembershipRecord $membershipId, Person $personId): Membership|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            throw new \LogicException('A person is taken off a plan by a person on file.');
+            return StandardRefusals::noCredential();
         }
         $removed = $this->planPeople->remove($membershipId, $personId, $by);
         if ($removed instanceof Refusal) {

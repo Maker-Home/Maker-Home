@@ -27,6 +27,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Contract\FieldPresence;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -302,7 +303,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $credited = $ledger->invoice($payer, [400]);
         $ledger->pay($credited, 900);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerOutsideMethod::Check, null, $admin);
+        $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->hiding()->hide($payer->publicId(), VisibilityClass::Money);
         $money = $ledger->money(100);

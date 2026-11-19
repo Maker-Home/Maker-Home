@@ -10,6 +10,7 @@ use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\PaymentAllocation;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Ledger\ConcurrentLedgerWrite;
@@ -65,7 +66,7 @@ final class LedgerRacesTest extends LedgerTestCase
         $payer = $this->people->person();
         $admin = $this->people->person();
         $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.');
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(600), LedgerOutsideMethod::Check, null, $admin);
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(600), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         $answers = $this->runTogether([

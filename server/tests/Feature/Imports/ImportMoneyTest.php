@@ -35,6 +35,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\UnplacedEntry;
@@ -355,7 +356,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame(700, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->sole()->amount);
         $this->assertSame([], $this->app->make(LedgerReader::class)->creditsToSpend($payer), 'Credit an import brought is spent on nothing.');
         $admin = $this->stored(Person::class)->whereKeyNot($payer->id)->orderBy('id')->firstOrFail();
-        $payout = $this->actors->actingAs(FakeActorContext::person(), fn (): CreditPayoutOrder|Refusal => DB::transaction(fn (): CreditPayoutOrder|Refusal => $this->app->make(Ledger::class)->orderPayout($payer, new Money(700, $this->app->make(LedgerReader::class)->currency()), LedgerOutsideMethod::Cash, null, $admin)));
+        $payout = $this->actors->actingAs(FakeActorContext::person(), fn (): CreditPayoutOrder|Refusal => DB::transaction(fn (): CreditPayoutOrder|Refusal => $this->app->make(Ledger::class)->orderPayout($payer, new Money(700, $this->app->make(LedgerReader::class)->currency()), LedgerOutsideMethod::Cash, null, ActedBy::person($admin))));
         $this->assertInstanceOf(Refusal::class, $payout, 'Nor is it paid out.');
         $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code);
     }

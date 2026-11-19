@@ -9,6 +9,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -195,9 +196,9 @@ final class PlanOperationsTest extends MembershipsTestCase
         [$admin] = $this->signedIn();
         ['payer' => $payer] = $this->people->household();
         $plan = $this->fixture->plan(4);
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, 'Sponsored.', null, $admin);
+        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, 'Sponsored.', null, ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $assigned);
-        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', $admin)));
+        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', ActedBy::person($admin))));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
         [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
 

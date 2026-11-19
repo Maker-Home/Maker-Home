@@ -18,7 +18,9 @@ use App\Jobs\Memberships\SendPlanPeopleNotice;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\PeopleAnnouncements;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Memberships\PlanPersonAsk;
@@ -65,6 +67,7 @@ final readonly class PlanPeople
      * @param  SignInSessions  $sessions  Whether a person has signed in.
      * @param  Dispatcher  $jobs  Pushes the notice of a taking off.
      * @param  MembershipDays  $days  Today, and the moment now.
+     * @param  IntegrationKeyService  $integrationKeys  The maker of an integration key that acts, whose own address a key may not give.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -82,6 +85,7 @@ final readonly class PlanPeople
         private SignInSessions $sessions,
         private Dispatcher $jobs,
         private MembershipDays $days,
+        private IntegrationKeyService $integrationKeys,
     ) {}
 
     /**
@@ -89,16 +93,16 @@ final readonly class PlanPeople
      *
      * @param  Membership  $membership  The membership the path named.
      * @param  PlanPersonAsk  $ask  The legal name, the address and the age band given.
-     * @param  Person  $by  Who adds them: the payer, or an admin acting for them.
+     * @param  ActedBy  $by  Who adds them: the payer, an admin acting for them, or an integration key.
      * @return true|Refusal A refusal with code `ageBandUnknown` for a band that starts no band as set now;
      *                      `malformed` for an adult with no email or an address of the caller's or the payer's
-     *                      own; `householdFull` where the plan holds no more people; `inChargeElsewhere`,
+     *                      own, a key's maker's standing for the caller's; `householdFull` where the plan holds no more people; `inChargeElsewhere`,
      *                      `membershipEnded` or `householdConflict` as the membership and the household refuse;
      *                      `guardianNotAdult` for a child where the payer is not 18 or more by a recorded date of birth.
      *
      * @throws RecordGone When the payer or the caller was merged into another person.
      */
-    public function add(Membership $membership, PlanPersonAsk $ask, Person $by): true|Refusal
+    public function add(Membership $membership, PlanPersonAsk $ask, ActedBy $by): true|Refusal
     {
         $bands = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands());
         if (! in_array($ask->ageBand, $bands, true)) {
@@ -112,12 +116,12 @@ final readonly class PlanPeople
         }
 
         return $this->database->transaction(function () use ($membership, $ask, $by, $child): true|Refusal {
-            $held = $this->memberships->heldForPeople($membership, $by, true);
+            $held = $this->memberships->heldForPeople($membership, $by->person, true);
             if ($held instanceof Refusal) {
                 return $held;
             }
             [$stored, $payer] = $held;
-            if ($ask->email !== null && $this->isOwnAddress($ask->email, $by, $payer)) {
+            if ($ask->email !== null && $this->isOwnAddress($ask->email, $payer, ...$this->owners($by))) {
                 return StandardRefusals::malformed(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
             }
             $household = $this->householdFor($stored, $payer);
@@ -145,16 +149,16 @@ final readonly class PlanPeople
      *
      * @param  Membership  $membership  The membership the path named.
      * @param  Person  $person  The person the path named.
-     * @param  Person  $by  Who takes them off.
+     * @param  ActedBy  $by  Who takes them off: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan, exactly as one not on
      *                      file; `stillDependedOn` for the payer; or `inChargeElsewhere`.
      *
      * @throws RecordGone When the payer, the caller or the person was merged into another.
      */
-    public function remove(Membership $membership, Person $person, Person $by): true|Refusal
+    public function remove(Membership $membership, Person $person, ActedBy $by): true|Refusal
     {
         return $this->database->transaction(function () use ($membership, $person, $by): true|Refusal {
-            $held = $this->memberships->heldForPeople($membership, $by, false);
+            $held = $this->memberships->heldForPeople($membership, $by->person, false);
             if ($held instanceof Refusal) {
                 return $held;
             }
@@ -185,18 +189,18 @@ final readonly class PlanPeople
      * @param  Membership  $membership  The membership the path named.
      * @param  Person  $person  The person the path named.
      * @param  ?string  $email  The address to give; null to send to the one they have.
-     * @param  Person  $by  Who asks.
+     * @param  ActedBy  $by  Who asks: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan or its payer;
      *                      `malformed` for an address given to a person not added as a child, or once a link
-     *                      was asked for them, for an address of the caller's or the payer's own, for an address given where theirs is confirmed,
+     *                      was asked for them, for an address of the caller's (a key's maker's) or the payer's own, for an address given where theirs is confirmed,
      *                      or for none where none was ever given; `inChargeElsewhere` or `membershipEnded`.
      *
      * @throws RecordGone When the payer, the caller or the person was merged into another.
      */
-    public function sendSetUpLink(Membership $membership, Person $person, ?string $email, Person $by): true|Refusal
+    public function sendSetUpLink(Membership $membership, Person $person, ?string $email, ActedBy $by): true|Refusal
     {
         return $this->database->transaction(function () use ($membership, $person, $email, $by): true|Refusal {
-            $held = $this->memberships->heldForPeople($membership, $by, true);
+            $held = $this->memberships->heldForPeople($membership, $by->person, true);
             if ($held instanceof Refusal) {
                 return $held;
             }
@@ -221,7 +225,7 @@ final readonly class PlanPeople
             }
             $address = $this->signIns->of($person);
             if ($email !== null) {
-                if ($this->isOwnAddress($email, $by, $payer)) {
+                if ($this->isOwnAddress($email, $payer, ...$this->owners($by))) {
                     return StandardRefusals::malformed(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
                 }
                 if ($address?->confirmed_at !== null) {
@@ -248,9 +252,9 @@ final readonly class PlanPeople
      * @param  Household  $household  Its household.
      * @param  Person  $payer  The payer.
      * @param  PlanPersonAsk  $ask  What was given.
-     * @param  Person  $by  Who adds them.
+     * @param  ActedBy  $by  Who adds them: a person, or an integration key.
      */
-    private function addChild(Membership $stored, Household $household, Person $payer, PlanPersonAsk $ask, Person $by): true|Refusal
+    private function addChild(Membership $stored, Household $household, Person $payer, PlanPersonAsk $ask, ActedBy $by): true|Refusal
     {
         $child = $this->people->create(new NewPerson($ask->legalName));
         $guardian = $this->guardians->addPlanChild($payer, $child);
@@ -306,6 +310,27 @@ final readonly class PlanPeople
     private function isOn(Household $household, Person $person): bool
     {
         return $this->households->placeOf($person)?->household_id === $household->id;
+    }
+
+    /**
+     * The person whose own address the one who acts may not give as another's: the person who acts, or the
+     * maker of an integration key, which acts within its maker's authority; nobody where a key's maker is not
+     * on file.
+     *
+     * @param  ActedBy  $by  Who acts.
+     * @return list<Person>
+     */
+    private function owners(ActedBy $by): array
+    {
+        if ($by->person !== null) {
+            return [$by->person];
+        }
+        if ($by->key === null) {
+            return [];
+        }
+        $maker = $this->integrationKeys->makersOf([$by->key])[$by->key->id] ?? null;
+
+        return $maker === null ? [] : [$maker];
     }
 
     /**

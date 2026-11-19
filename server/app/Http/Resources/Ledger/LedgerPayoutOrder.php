@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Ledger;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPayoutOrderState;
@@ -12,6 +13,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ShownWith;
 use App\Support\Ledger\PayoutOrderView;
 use App\Support\PublicId;
 
@@ -34,8 +36,10 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
      * @param  LedgerPayoutOrderState  $state  Where it stands now.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      * @param  ?\DateTimeInterface  $confirmedAt  When it was confirmed as made; null while it waits.
-     * @param  ?PublicId  $orderedByPersonId  The admin who ordered it.
-     * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     * @param  ?PublicId  $orderedByPersonId  The admin who ordered it; null where an integration key did.
+     * @param  ?PublicId  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits, and where an integration key did.
+     * @param  ?PublicId  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person did, and while it waits. Given only to a caller who may see integration keys.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -47,7 +51,9 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $orderedByIntegrationKeyId,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $confirmedByIntegrationKeyId,
     ) {}
 
     /**
@@ -59,7 +65,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
     {
         $order = $view->order;
 
-        return new self($order->publicId(), PersonSummary::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->confirmedBy);
+        return new self($order->publicId(), PersonSummary::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->orderedByIntegrationKey, $view->confirmedBy, $view->confirmedByIntegrationKey);
     }
 
     /**

@@ -22,6 +22,7 @@ use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\EndedTerms;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemReader;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
@@ -77,8 +78,8 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         $membership = $this->stored(Membership::class)->where('person_id', $member->id)->sole();
         $this->assertInstanceOf(Membership::class, $membership);
         $memberships = $this->app->make(Memberships::class);
-        $this->assertNotInstanceOf(Refusal::class, $memberships->cancel($membership, $member));
-        $this->assertNotInstanceOf(Refusal::class, $memberships->end($membership, $this->fixture->day(0), 'Moved away.', $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $memberships->cancel($membership, ActedBy::person($member)));
+        $this->assertNotInstanceOf(Refusal::class, $memberships->end($membership, $this->fixture->day(0), 'Moved away.', ActedBy::person($this->people->person())));
         $next = $this->nextDue($tote);
 
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));

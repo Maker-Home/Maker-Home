@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\Ledger\Ledger;
+use App\Support\ActedBy;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Testing\TestResponse;
@@ -46,7 +47,7 @@ final class PayoutReauthenticationPageTest extends SignInPagesTestCase
     {
         $rows = $this->app->make(LedgerFixture::class);
         $rows->pay($rows->invoice($payer, [1000]), 1500);
-        $order = $this->app->make(Ledger::class)->orderPayout($payer, $rows->money(200), LedgerOutsideMethod::Check, null, $by);
+        $order = $this->app->make(Ledger::class)->orderPayout($payer, $rows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;

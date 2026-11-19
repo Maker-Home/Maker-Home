@@ -128,7 +128,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $cases = [];
         foreach (range(1, 6) as $made) {
             $case = $this->donationCase(100 + $made);
-            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'Called.', $made % 2 === 0));
+            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Called.', $made % 2 === 0));
             if ($made % 3 === 0) {
                 DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, ActedBy::person($admin), 'A hardship.', $this->ledgerRows->day(5)));
             }
@@ -402,7 +402,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $case = $this->donationCase(600, $payer);
         foreach (range(1, 3) as $made) {
             $this->recordMessage($case, $payer, $made === 1 ? Channel::Email : Channel::ChatDirectMessage, (string) $made);
-            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'Note '.$made, false));
+            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Note '.$made, false));
         }
         $caller = new Caller(CredentialType::Token, $admin->publicId(), $this->unknownId(), [TokenScope::Everything]);
 
