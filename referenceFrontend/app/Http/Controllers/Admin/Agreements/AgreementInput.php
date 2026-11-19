@@ -15,6 +15,10 @@ use Illuminate\Http\Request;
  * is the API's `signatureLifetimeDays`. A form that says yes with no number, or with one that is not a
  * whole number, cannot be sent at all, so it is answered here as the API answers a malformed field, on
  * that field; the API judges the number itself.
+ *
+ * The question the form that publishes a version asks as well (AGR-3): whether everyone must sign again,
+ * one tick, and where it is ticked, the day by which they must. Its answer is the API's `signAgainBy`. A
+ * tick with no day cannot be sent, so it is answered here on the day's field; the API judges the day.
  */
 final readonly class AgreementInput
 {
@@ -23,6 +27,12 @@ final readonly class AgreementInput
 
     /** The field of the days, as the operations name it. */
     public const string DAYS = 'signatureLifetimeDays';
+
+    /** The tick that asks everyone to sign again, `yes` where it is ticked. */
+    public const string SIGN_AGAIN = 'signAgain';
+
+    /** The field of the day by which everyone must sign again, as the operation names it. */
+    public const string SIGN_AGAIN_BY = 'signAgainBy';
 
     /**
      * Whole days a signature counts, as the form answers the question.
@@ -39,5 +49,23 @@ final readonly class AgreementInput
         $days = FormInput::wholeNumber($request, self::DAYS, 'Give the days a signature counts as a whole number.');
 
         return $days ?? new ShownRefusal(RefusalCode::Malformed->value, 'Say how many days a signature counts, or choose that signatures do not expire.', [self::DAYS => 'Give a whole number of days.']);
+    }
+
+    /**
+     * The day by which everyone must sign again, as the form answers the question.
+     *
+     * @param  Request  $request  The form.
+     * @return string|ShownRefusal|null Null where the tick is not ticked, whatever the day's field holds;
+     *                                  the day as typed (`Y-m-d`) where it is; `malformed`, on the day, for
+     *                                  a tick with no day.
+     */
+    public static function signAgainBy(Request $request): string|ShownRefusal|null
+    {
+        if (FormInput::text($request, self::SIGN_AGAIN) !== 'yes') {
+            return null;
+        }
+        $sentence = 'Choose the day by which everyone must sign again.';
+
+        return FormInput::filled($request, self::SIGN_AGAIN_BY) ?? new ShownRefusal(RefusalCode::Malformed->value, $sentence, [self::SIGN_AGAIN_BY => $sentence]);
     }
 }

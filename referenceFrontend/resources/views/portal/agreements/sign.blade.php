@@ -4,7 +4,9 @@
     it was opened from, one line that says it is signed once and kept on the profile, the whole text as
     plain text, one paragraph a line ($paragraphs), and at its foot the form: the required tick box "I have
     read this and I agree.", the full name typed as it is signed, and one button (docs/design.md D282). It is a plain form, so it works with script off. Where the person has signed it
-    already ($signedOn), it says so with the day and draws no form. A refusal of the form is drawn above
+    already ($signedOn), it says so with the day and draws no form. Where they signed an earlier version
+    and must sign this one by a day ($signAhead), it says both days in place of the line that it is signed
+    once, and draws the form. A refusal of the form is drawn above
     the name, in the server's words, with the name typed put back. The page is one element marked
     data-mh-modal-body, so that, opened from an event's panel over the calendar, public/assets/modal.js
     shows it in the panel's modal, and signing, or the way back, draws the panel there again.
@@ -20,6 +22,8 @@
         <x-page-header :title="$title" :back="$back" :back-label="$backLabel" title-id="agreementTitle" />
         @if ($signedOn !== null)
             <div class="alert alert-success" role="status" data-testid="agreementSigned">You signed it on {{ $signedOn }}. It is kept on your profile.</div>
+        @elseif ($signAhead !== null)
+            <p data-testid="agreementSignAhead">{{ $signAhead['signedOn'] === null ? 'You signed an earlier version.' : 'You signed an earlier version on '.$signAhead['signedOn'].'.' }} Sign this one by {{ $signAhead['by'] }}.</p>
         @else
             <p data-testid="agreementOnce">You sign it once. It is kept on your profile and counts for every class and event.</p>
         @endif

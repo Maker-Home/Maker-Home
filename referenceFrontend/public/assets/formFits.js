@@ -3,7 +3,10 @@
 // its type takes. An element marked data-mh-shown-when="name:value other" is hidden while a radio button
 // of that name in its form is chosen with a value not listed, and shown while none is chosen or the one
 // chosen is listed. A select of that name is read as a radio button is, its chosen option's value being
-// the one chosen: no price or seat typed for a class, whose course states them. It is only an enhancement: with script off every field shows, and the frontend's
+// the one chosen: no price or seat typed for a class, whose course states them. A check box of that name
+// is read as a radio button is too: ticked, it is chosen with its value; unticked, it is chosen with no
+// value, so an element shown for its value is hidden: no day to sign again by while nobody is asked to
+// sign again. It is only an enhancement: with script off every field shows, and the frontend's
 // server sends nothing that does not fit. It works on a form drawn in the page and on one a modal shows,
 // stores nothing and talks to no address.
 'use strict';
@@ -26,8 +29,10 @@
             const values = rule.slice(split + 1).split(' ');
             const chosen = Array.from(form.elements).find((field) =>
                 (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
+                || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
                 || (field instanceof HTMLSelectElement && field.name === name));
-            element.hidden = chosen !== undefined && !values.includes(chosen.value);
+            const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
+            element.hidden = chosen !== undefined && !values.includes(value);
         }
     };
 

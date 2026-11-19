@@ -13,6 +13,7 @@ use App\Services\Admin\Agreements;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\MembershipWords;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +22,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /admin/agreements/{agreementKey}/versions`: publish a new version of an agreement from its form
- * (docs/design.md AGR-1, AGR-3, W-18), and go back to the list. Its text takes effect at once and
- * everyone who signed an earlier version stays current. The form also answers whether signatures expire:
+ * (docs/design.md AGR-1, AGR-3, W-18), and go back to the list. Its text takes effect at once. Where the
+ * form's tick asks everyone to sign again, the day it gives is sent as `signAgainBy`, and everyone who
+ * signed an earlier version must sign this one by then; unticked, nothing is sent and they stay current.
+ * The form also answers whether signatures expire:
  * where that answer is not what the agreement says now, the agreement is changed to it once the version
  * is published. A refusal of the version goes back to the form in the API's words; a refusal of the
  * change after it is said on the list, beside the sentence that the version is published.
@@ -52,8 +55,8 @@ final readonly class PublishAgreementVersion
     /**
      * Publish it.
      *
-     * @param  Request  $request  The form, with `text` and the question whether signatures expire
-     *                            ({@see AgreementInput}).
+     * @param  Request  $request  The form, with `text`, the question whether everyone signs again and the
+     *                            question whether signatures expire ({@see AgreementInput}).
      * @param  string  $agreementKey  The agreement, from the path.
      *
      * @throws NotFoundHttpException For a key no agreement has.
@@ -62,8 +65,9 @@ final readonly class PublishAgreementVersion
     {
         $backTo = $this->urls->route('admin.agreements.newVersion', ['agreementKey' => $agreementKey]);
         $lifetime = AgreementInput::lifetime($request);
-        if ($lifetime instanceof ShownRefusal) {
-            $this->feedback->refused($lifetime, self::FORM);
+        $signAgainBy = AgreementInput::signAgainBy($request);
+        if ($lifetime instanceof ShownRefusal || $signAgainBy instanceof ShownRefusal) {
+            $this->feedback->refused($lifetime instanceof ShownRefusal ? $lifetime : $signAgainBy, self::FORM);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($backTo, 303);
@@ -75,12 +79,14 @@ final readonly class PublishAgreementVersion
         if ($agreement === null) {
             throw new NotFoundHttpException;
         }
-        $published = $this->api->publishAgreementVersion($agreementKey, new PublishAgreementVersionRequest(FormInput::text($request, 'text')));
+        $published = $this->api->publishAgreementVersion($agreementKey, new PublishAgreementVersionRequest(FormInput::text($request, 'text'), ...($signAgainBy === null ? [] : ['signAgainBy' => $signAgainBy])));
         if ($published instanceof Refusal) {
             return $this->outcome->refused($request, $published, 'publishAgreementVersion', self::FORM, $backTo);
         }
         $list = $this->urls->route('admin.agreements.index');
-        $done = 'Version '.$published->number.' of '.$agreement->name.' is published. Everyone who signed an earlier version stays current.';
+        $by = $published->signAgainBy ?? $signAgainBy;
+        $done = 'Version '.$published->number.' of '.$agreement->name.' is published. Everyone who signed an earlier version '
+            .($by === null ? 'stays current.' : 'must sign it by '.MembershipWords::day($by).'.');
         if ($lifetime === $agreement->signatureLifetimeDays) {
             return $this->outcome->done($request, $list, $done);
         }

@@ -15,7 +15,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * the profile, and the box ticked and the full name typed to sign it, the box required by the page and by
  * the form's handling; signing comes back to the event's panel it was opened from,
  * or to the profile; a refusal comes back to the page in the server's words with the name typed; a person
- * who has signed is told so with the day and offered no form; a newer version opens in its place; and a
+ * who has signed is told so with the day and offered no form, unless a newer version asks them to sign
+ * again by a day, when the form is drawn with both days; a newer version opens in its place; and a
  * visitor is sent to sign in.
  */
 final class SignAgreementPageTest extends PortalTestCase
@@ -129,6 +130,19 @@ final class SignAgreementPageTest extends PortalTestCase
 
         $this->assertStringContainsString('You signed it on 15 Jan 2030. It is kept on your profile.', $html);
         $this->assertStringNotContainsString('agreementSignForm', $html);
+    }
+
+    public function test_a_person_current_by_an_earlier_version_who_must_sign_again_by_a_day_is_drawn_the_form_with_both_days(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[...self::standing(true), 'signAgainBy' => '2030-02-01']]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['You signed an earlier version on 15 Jan 2030. Sign this one by 1 Feb 2030.', 'You take part at your own', 'data-testid="agreementSignForm"', '>Sign</button>']);
+        $this->assertStringNotContainsString('You sign it once.', $html);
+        $this->assertStringNotContainsString('You signed it on', $html);
     }
 
     public function test_a_version_no_longer_current_opens_the_current_one_and_one_not_on_file_is_not_found(): void

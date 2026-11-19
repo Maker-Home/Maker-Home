@@ -313,6 +313,26 @@ final class ProfileTest extends PortalTestCase
             ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2">Sign it</a>'], false);
     }
 
+    public function test_an_agreement_to_sign_again_by_a_day_says_the_day_while_current_and_sign_again_once_not_with_the_link_to_the_new_version(): void
+    {
+        $this->signInReadEveryTime(self::agreementsIncluded([
+            [...$this->agreementLine('liabilityWaiver', 'Liability waiver', true), 'signAgainBy' => '2030-02-01'],
+            [...$this->agreementLine('toolRules', 'Tool rules', false), 'signAgainBy' => '2030-01-10'],
+            $this->agreementLine('memberAgreement', 'Member agreement', true),
+        ]));
+
+        $page = $this->get('/portal/profile')->assertOk();
+        $html = (string) $page->getContent();
+
+        $page->assertSeeInOrder([
+            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiver/versions/2">Sign the new version</a>',
+            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRules/versions/2">Sign the new version</a>',
+            'Member agreement:', 'signed on 15 Jan 2030',
+        ], false);
+        $this->assertStringNotContainsString('memberAgreement/versions/2"', $html, 'A person current with no day to sign again by is offered no link.');
+        $this->assertStringNotContainsString('not signed.', $html);
+    }
+
     public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
     {
         $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');

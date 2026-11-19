@@ -15,6 +15,7 @@ use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -30,7 +31,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `listPersonAgreements`): the whole text, as long as it is, drawn as plain text, one paragraph a line,
  * and at its foot the name the person types as they sign it and one button. It says that it is signed once
  * and kept on their profile. Where the person is current in it already it says so, with the day, and
- * draws no form; where a newer version has taken effect it opens that one. It comes back to where it was
+ * draws no form; where a newer version has taken effect it opens that one. A person current by an earlier
+ * version, whom the current one asks to sign again by a day (AGR-3), is drawn the current version's text
+ * and form, with the day they signed and the day they must sign by, so that they can sign ahead of it. It comes back to where it was
  * opened from ({@see AgreementReturn}).
  *
  * A version or an agreement that is not there is the not-found page; any other refusal of the text is
@@ -90,11 +93,15 @@ final readonly class ShowSignAgreement
             return new RedirectResponse($this->urls->route('portal.agreements.sign', ['agreementKey' => $agreementKey, 'versionNumber' => $standing->currentVersionNumber, ...$back->carried()]), 303);
         }
         $lines = preg_split('/\R/u', $version->text) ?: [];
+        $current = $standing !== null && $standing->current;
+        $ahead = $current && $version->current && $standing->signAgainBy !== null;
+        $signedOn = $current ? AgreementDays::signedOn($standing, $this->time->zone()) : null;
 
         return new Response($this->views->make('portal.agreements.sign', [
             'title' => $standing->name ?? self::PLAIN_TITLE,
             'paragraphs' => array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== '')),
-            'signedOn' => $standing !== null && $standing->current ? AgreementDays::signedOn($standing, $this->time->zone()) : null,
+            'signedOn' => $ahead ? null : $signedOn,
+            'signAhead' => $ahead ? ['signedOn' => $signedOn, 'by' => MembershipWords::day($standing->signAgainBy)] : null,
             'back' => $back->address($this->urls),
             'backLabel' => $back->label(),
             'carried' => $back->carried(),

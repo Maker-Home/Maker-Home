@@ -2,7 +2,8 @@
     The person's profile (App\Http\Controllers\Portal\Profile\ShowProfile), a page to read: their contact
     details and emergency contact, their guardians when the record names any, and their children when they
     are a guardian, and their agreements, the liability waiver among them, each on one line: signed, with
-    the day, or not signed, with a link to the page that signs it, and under it a link for each signature
+    the day, or not signed, with a link to the page that signs it, and where a newer version must be signed
+    by a day, that day while they are current or "sign again" once it has come, with a link to sign it; under it a link for each signature
     to the page that shows the text it signed ($agreements), as cards that stand side by side on a wide
     screen. The page's action, Edit your details, opens the form's own page
     (portal.profile.edit) in a modal over this one, and is that page with script off; it is not offered
@@ -40,6 +41,10 @@
                                 <span class="fw-bold">{{ $agreement['name'] }}:</span>
                                 @if ($agreement['sign'] === null)
                                     {{ $agreement['signedOn'] === null ? 'signed' : 'signed on '.$agreement['signedOn'] }}
+                                @elseif ($agreement['signAgainBy'] !== null && $agreement['signedOn'] !== null)
+                                    signed on {{ $agreement['signedOn'] }}. Sign again by {{ $agreement['signAgainBy'] }}. <a href="{{ $agreement['sign'] }}">Sign the new version</a>
+                                @elseif ($agreement['signAgainBy'] !== null)
+                                    sign again. <a href="{{ $agreement['sign'] }}">Sign the new version</a>
                                 @else
                                     not signed. <a href="{{ $agreement['sign'] }}">Sign it</a>
                                 @endif

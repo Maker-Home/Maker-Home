@@ -10,8 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The agreement pages (docs/design.md AGR-1 to AGR-3, W-18), with the client faked: the Agreements page
  * with each agreement's version, how long a signature counts and whether it holds memberships; the form
  * that makes one with its first text, asking whether signatures expire with "no" chosen; the form that
- * changes one; publishing a new version, which asks the same question and changes the agreement only
- * where the answer changed; a version shown whole; and the menu entry and each change, which a role
+ * changes one; publishing a new version, which asks whether everyone must sign again and by which day,
+ * and the same question, and changes the agreement only where the answer changed; a version shown whole,
+ * with the day by which everyone must sign it where it has one; and the menu entry and each change, which a role
  * without the permission is shown disabled.
  */
 final class AgreementsScreensTest extends AdminScreenTestCase
@@ -127,14 +128,70 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/agreements/liabilityWaiver/versions/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Publish a new version of Liability waiver', 'Everyone who signed an earlier version stays current', 'Text', 'The text people sign now.', 'Do signatures expire?', 'Publish version 3']);
+        $form->assertSeeInOrder(['Publish a new version of Liability waiver', 'It takes effect immediately, and people sign it from then on.', 'Text', 'The text people sign now.', 'Do signatures expire?', 'Publish version 3']);
         $form->assertSee('name="signaturesExpire" value="no" checked', false);
         $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 201, self::version('liabilityWaiver', 3, 'New words.', true));
-        $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signaturesExpire' => 'no'])->assertRedirect('/admin/agreements');
+        $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signAgainBy' => '2030-02-01', 'signaturesExpire' => 'no'])->assertRedirect('/admin/agreements');
 
         $this->assertSame(['text' => 'New words.'], $this->api->callsTo('POST', '/api/v1/agreements/liabilityWaiver/versions')[0]['body']);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/agreements/liabilityWaiver'), 'The answer stands, so the agreement is not changed.');
         $this->assertSame('Version 3 of Liability waiver is published. Everyone who signed an earlier version stays current.', session('admin.done'));
+    }
+
+    public function test_the_publish_form_asks_whether_everyone_signs_again_unticked_with_a_day_from_tomorrow_in_the_organizations_time(): void
+    {
+        $this->travelTo(new \DateTimeImmutable('2030-01-15T03:00:00Z'));
+        $this->signInHolding(['members.agreement.manage'], 'America/New_York');
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 200, self::version('liabilityWaiver', 2, 'Now.', true));
+
+        $form = $this->get('/admin/agreements/liabilityWaiver/versions/new');
+
+        $form->assertSeeInOrder(['Text', 'Require everyone to sign again', 'Leave it unticked for a correction that only matters from now on.', 'By', 'From this day a signature of an earlier version no longer counts.', 'Do signatures expire?']);
+        $this->assertMatchesRegularExpression('/name="signAgain" value="yes"\s+aria-describedby/', (string) $form->getContent(), 'The tick starts unticked.');
+        $form->assertSee('data-mh-shown-when="signAgain:yes"', false);
+        $form->assertSee('name="signAgainBy" value="" min="2030-01-15"', false);
+    }
+
+    public function test_publishing_ticked_with_a_day_sends_it_and_says_by_when_everyone_must_sign(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 201, [...self::version('liabilityWaiver', 3, 'New words.', true), 'signAgainBy' => '2030-02-01']);
+
+        $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-02-01', 'signaturesExpire' => 'no'])->assertRedirect('/admin/agreements');
+
+        $this->assertSame(['text' => 'New words.', 'signAgainBy' => '2030-02-01'], $this->api->callsTo('POST', '/api/v1/agreements/liabilityWaiver/versions')[0]['body']);
+        $this->assertSame('Version 3 of Liability waiver is published. Everyone who signed an earlier version must sign it by 1 Feb 2030.', session('admin.done'));
+    }
+
+    public function test_publishing_ticked_with_no_day_sends_nothing_and_asks_for_the_day(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 200, self::version('liabilityWaiver', 2, 'Now.', true));
+
+        $this->assertBackWithRefusal($this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '', 'signaturesExpire' => 'no']),
+            '/admin/agreements/liabilityWaiver/versions/new', 'Choose the day by which everyone must sign again.', 'agreementVersion-signAgainBy');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/agreements/liabilityWaiver/versions'));
+    }
+
+    public function test_a_refused_day_is_drawn_at_its_field_with_the_tick_and_the_day_put_back(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 200, self::version('liabilityWaiver', 2, 'Now.', true));
+        $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 400, A::refusal('malformed', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
+
+        $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-01-15', 'signaturesExpire' => 'no'])
+            ->assertRedirect('/admin/agreements/liabilityWaiver/versions/new');
+
+        $form = $this->get('/admin/agreements/liabilityWaiver/versions/new');
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="agreementVersion-signAgainBy"/', (string) $form->getContent());
+        $form->assertSee('Check the day to sign again by.')
+            ->assertSee('name="signAgain" value="yes" checked', false)
+            ->assertSee('name="signAgainBy" value="2030-01-15"', false)
+            ->assertSee('Choose a day after today, so that people have time to sign.');
     }
 
     public function test_publishing_with_a_new_answer_changes_how_long_a_signature_counts_after_the_version(): void
@@ -188,6 +245,18 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $page->assertSee('First paragraph.</p>', false)->assertSee('Second &lt;b&gt;paragraph&lt;/b&gt;.', false);
         $page->assertSee('href="http://localhost/admin/agreements/liabilityWaiver/versions/1"', false)->assertSee('href="http://localhost/admin/agreements/liabilityWaiver/versions/3"', false);
         $this->get('/admin/agreements/nothingHere/versions/1')->assertNotFound();
+    }
+
+    public function test_a_version_that_asks_everyone_to_sign_again_says_by_when_above_its_text(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 3)]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [...self::version('liabilityWaiver', 3, 'New words.', true), 'signAgainBy' => '2030-02-01']);
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 200, self::version('liabilityWaiver', 2, 'Old words.', false));
+
+        $this->get('/admin/agreements/liabilityWaiver/versions/3')->assertOk()
+            ->assertSeeInOrder(['Everyone who signed an earlier version must sign this one by 1 Feb 2030.', 'New words.']);
+        $this->get('/admin/agreements/liabilityWaiver/versions/2')->assertOk()->assertDontSee('must sign this one by');
     }
 
     public function test_an_agreement_on_a_later_page_of_the_list_is_found(): void

@@ -8,16 +8,19 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Agreements;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/agreements/{agreementKey}/versions/new`: the form that publishes a new version of an
  * agreement (docs/design.md AGR-1, AGR-3, W-18): its text, which starts as the text people sign now, to
- * be changed, and whether signatures expire with time, which starts as the agreement says now, and so
- * with "no" chosen for one whose signatures never expire. The list opens it in a modal, and it is a page
- * of its own with script off.
+ * be changed; whether everyone must sign again, unticked to start, and by which day, tomorrow or later
+ * in the organization's time zone; and whether signatures expire with time, which starts as the
+ * agreement says now, and so with "no" chosen for one whose signatures never expire. The list opens it
+ * in a modal, and it is a page of its own with script off.
  */
 final readonly class ShowPublishAgreementVersion
 {
@@ -26,12 +29,16 @@ final readonly class ShowPublishAgreementVersion
      * @param  ApiClient  $api  The version people sign now.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  ClockInterface  $clock  Now, for the first day the day to sign again by may be.
+     * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
      */
     public function __construct(
         private Agreements $agreements,
         private ApiClient $api,
         private AdminAnswers $pages,
         private Factory $views,
+        private ClockInterface $clock,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -58,6 +65,7 @@ final readonly class ShowPublishAgreementVersion
         return new Response($this->views->make('admin.agreements.publish', [
             'agreement' => $agreement,
             'currentText' => $current->text,
+            'tomorrow' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('+1 day')->format('Y-m-d'),
         ])->render());
     }
 }
