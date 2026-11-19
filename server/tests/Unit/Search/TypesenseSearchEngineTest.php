@@ -91,6 +91,20 @@ final class TypesenseSearchEngineTest extends TestCase
     }
 
     /**
+     * The collections under this system's prefix that are not kept are removed, and nothing else is.
+     */
+    public function test_the_collections_of_this_system_not_kept_are_removed_and_no_other(): void
+    {
+        $this->engine->answer(HttpMethod::Get, '/collections', RecordedTypesense::json(200, [['name' => 'mh_people'], ['name' => 'mh_pages'], ['name' => 'another_pages']]));
+        $this->engine->answer(HttpMethod::Delete, '/collections/mh_pages', RecordedTypesense::json(200, ['name' => 'mh_pages']));
+
+        $this->assertSame(1, $this->engine()->removeOthers(['people', 'documents']));
+
+        $this->assertCount(1, $this->engine->callsTo(HttpMethod::Delete, '/collections/mh_pages'));
+        $this->assertCount(2, $this->engine->calls, 'One list and one removal: a kept collection and another system\'s are not touched.');
+    }
+
+    /**
      * A search is held to the search's own time limit from the settings, and any other call to the ordinary one.
      */
     public function test_a_search_is_held_to_the_searchs_own_time_limit_from_the_settings(): void

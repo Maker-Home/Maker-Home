@@ -234,6 +234,19 @@ final class GuardedSearchEngineTest extends TestCase
             }
 
             /**
+             * Throws.
+             *
+             * @param  list<string>  $kept  The names kept.
+             *
+             * @throws \RuntimeException Always.
+             */
+            #[\Override]
+            public function removeOthers(array $kept): int
+            {
+                throw new \RuntimeException("Failed with {$this->key}.");
+            }
+
+            /**
              * Throws, with the words typed.
              *
              * @param  list<SearchAsk>  $asks  The asks.
@@ -330,6 +343,17 @@ final class GuardedSearchEngineTest extends TestCase
              */
             #[\Override]
             public function size(SearchCollection $collection): int
+            {
+                return -1;
+            }
+
+            /**
+             * Removes fewer than nothing.
+             *
+             * @param  list<string>  $kept  The names kept.
+             */
+            #[\Override]
+            public function removeOthers(array $kept): int
             {
                 return -1;
             }

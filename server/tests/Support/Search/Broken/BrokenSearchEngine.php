@@ -147,6 +147,17 @@ final class BrokenSearchEngine implements SearchEngine
     }
 
     /**
+     * Remove the collections no source declares, as the fake does.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     */
+    #[\Override]
+    public function removeOthers(array $kept): int
+    {
+        return $this->inner->removeOthers($kept);
+    }
+
+    /**
      * List what is held, as its flaw says.
      *
      * @param  SearchCollection  $collection  The collection.

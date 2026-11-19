@@ -165,4 +165,20 @@ final class FakeSearchEngineState
     {
         return isset($this->collections[$collection->name]) && $this->collections[$collection->name]['collection']->fieldsDigest() === $collection->fieldsDigest();
     }
+
+    /**
+     * Remove every collection but those named.
+     *
+     * @param  list<string>  $kept  The names to keep.
+     * @return int How many were removed.
+     */
+    public function removeOthers(array $kept): int
+    {
+        $others = array_diff(array_keys($this->collections), $kept);
+        foreach ($others as $name) {
+            unset($this->collections[$name]);
+        }
+
+        return count($others);
+    }
 }

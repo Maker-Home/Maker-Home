@@ -11,14 +11,14 @@
 
 declare(strict_types=1);
 
-use App\ApiClient\SearchGroup;
 use App\Enums\SearchArea;
 use App\Http\Controllers\Search\ShowSearchGroup;
 use App\Http\Controllers\Search\ShowSearchResults;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Search\SearchGroupAddress;
 use Illuminate\Support\Facades\Route;
 
-$groups = array_map(static fn (SearchGroup $group): string => $group->value, SearchGroup::cases());
+$groups = SearchGroupAddress::all();
 
 foreach ([SearchArea::Admin, SearchArea::Member] as $area) {
     $prefix = $area === SearchArea::Admin ? 'admin' : 'portal';

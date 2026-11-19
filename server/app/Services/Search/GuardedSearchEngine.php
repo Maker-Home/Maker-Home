@@ -136,6 +136,17 @@ final readonly class GuardedSearchEngine implements SearchEngine
     }
 
     /**
+     * Remove the collections no source declares, guarded: a count below nothing is nonsense.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     */
+    #[\Override]
+    public function removeOthers(array $kept): int|Refusal
+    {
+        return $this->call('removeOthers', fn (): int|Refusal => $this->inner->removeOthers($kept), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
+    }
+
+    /**
      * Answer asks, guarded: one answer for each ask, each found ask no
      * longer than its limit.
      *

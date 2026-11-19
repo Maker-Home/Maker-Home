@@ -121,6 +121,17 @@ final readonly class NoSearchEngine implements SearchEngine
     }
 
     /**
+     * Refused: there is no engine that keeps a collection.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     */
+    #[\Override]
+    public function removeOthers(array $kept): Refusal
+    {
+        return self::refusal();
+    }
+
+    /**
      * The refusal of every call: search is not set up.
      */
     public static function refusal(): Refusal

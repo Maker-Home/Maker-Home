@@ -7,6 +7,7 @@ namespace App\Services\Audit;
 use App\Contracts\ActorContext;
 use App\Contracts\AuditedRecord;
 use App\Contracts\NamedLock;
+use App\Enums\ActorType;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\AuditEntryType;
@@ -71,6 +72,7 @@ final readonly class AuditPath
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
+     * @param  MigrationWindow  $migrations  Whether a database migration runs now, which alone records a rename.
      */
     public function __construct(
         private ActorContext $actors,
@@ -78,6 +80,7 @@ final readonly class AuditPath
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private DeleteGuards $deleteGuards,
+        private MigrationWindow $migrations,
     ) {}
 
     /**
@@ -542,13 +545,15 @@ final readonly class AuditPath
      * each old name as the value before and its new name as the value after. Entries written before keep
      * the names they were written with, so this one entry is what ties the two names. It is written at
      * commit like any other entry, and only once: where the trail already holds the migration's entry,
-     * nothing is held.
+     * nothing is held. Only a database migration renames, so it is refused unless one runs now and the
+     * system is acting.
      *
      * @param  string  $databaseMigration  The migration's name, its file name without `.php`.
      * @param  array<string, array{0: string, 1: string}>  $renamed  Each rename, by a field naming what it is (`table.pages`), as its old name and its new.
      * @return bool Whether an entry was held: false where the migration's entry was written before.
      *
-     * @throws AuditPathViolation Outside a transaction, or with nobody acting.
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, while no database migration
+     *                            runs, or with anyone but the system acting.
      */
     public function recordRename(string $databaseMigration, array $renamed): bool
     {
@@ -557,6 +562,9 @@ final readonly class AuditPath
             throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
         }
         $actor = $this->requireContext($connection);
+        if (! $this->migrations->isOpen() || $actor->type !== ActorType::System) {
+            throw new AuditPathViolation('A rename is recorded only by a database migration, as the system\'s doing (OPS-11).');
+        }
         if ($connection->table(WriteGuard::AUDIT_ENTRIES)->where('record_type', self::DATABASE_MIGRATION)->where('record_public_id', $databaseMigration)->exists()) {
             return false;
         }

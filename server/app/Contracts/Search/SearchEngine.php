@@ -103,4 +103,15 @@ interface SearchEngine
      *                                           be reached.
      */
     public function find(array $asks): array|Refusal;
+
+    /**
+     * Remove every collection the engine keeps for this system but those named: what a group renamed or
+     * taken away left, which would otherwise keep its copy of records no one reads. A collection the engine
+     * keeps for anything else is never touched.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     * @return int|Refusal How many collections were removed; a refusal with code `unavailable` when the
+     *                     engine cannot list or remove them now.
+     */
+    public function removeOthers(array $kept): int|Refusal;
 }

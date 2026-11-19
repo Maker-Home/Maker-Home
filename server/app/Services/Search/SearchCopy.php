@@ -123,6 +123,24 @@ final readonly class SearchCopy
     }
 
     /**
+     * Remove the engine's collections of this system that no source declares now: what a group renamed or
+     * taken away left, which still holds its copy of records though nothing reads it. A rebuild of every
+     * group does this after it has written them.
+     *
+     * @return int|Refusal How many were removed; a refusal with code `unavailable` when search is not set up
+     *                     or the engine cannot answer.
+     */
+    public function removeUndeclared(): int|Refusal
+    {
+        $engine = $this->engine();
+        if ($engine instanceof Refusal) {
+            return $engine;
+        }
+
+        return $engine->removeOthers(array_map(static fn (SearchSource $source): string => $source->collection()->name, $this->sources->all()));
+    }
+
+    /**
      * Compare each group's copy with its records, writing nothing. A collection not yet fitted holds nothing.
      *
      * @return list<SearchCopyOutcome>|Refusal A refusal with code `unavailable` when search is not set up or

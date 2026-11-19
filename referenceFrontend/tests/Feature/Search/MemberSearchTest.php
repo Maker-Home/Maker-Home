@@ -77,6 +77,18 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertDontSee('href="http://localhost/admin', false);
     }
 
+    public function test_see_all_of_the_documents_is_at_the_pages_address(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', self::GROUPS.'/documents/results', 200, A::list([AdminSearchTest::line('rules', 'Shop rules')]));
+
+        $this->get('/portal/search/pages?search=rules')->assertOk()->assertSee('Shop rules');
+        $this->assertCount(1, $this->api->callsTo('GET', self::GROUPS.'/documents/results'));
+        $this->get('/portal/search/documents?search=rules')->assertNotFound();
+        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
+        $this->get('/portal/search?search=rules')->assertSee('href="http://localhost/portal/search/pages?search=rules" data-mh-search-result data-testid="searchSeeAll"', false);
+    }
+
     public function test_see_all_is_offered_for_the_members_groups_alone(): void
     {
         $this->signInAsMember();

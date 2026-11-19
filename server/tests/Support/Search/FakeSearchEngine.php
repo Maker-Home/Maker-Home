@@ -159,6 +159,19 @@ final readonly class FakeSearchEngine implements SearchEngine
     }
 
     /**
+     * Remove every collection but those named.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     */
+    #[\Override]
+    public function removeOthers(array $kept): int
+    {
+        $this->engine->call();
+
+        return $this->engine->removeOthers($kept);
+    }
+
+    /**
      * Answer each ask, alone.
      *
      * @param  list<SearchAsk>  $asks  The asks.

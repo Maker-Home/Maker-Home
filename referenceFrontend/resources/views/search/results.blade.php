@@ -33,7 +33,7 @@
                     <x-search.line :line="$line" :group="$shown->group" :area="$area" />
                 @endforeach
                 @if ($shown->more)
-                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => $shown->group->value, \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-result data-testid="searchSeeAll">
+                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-result data-testid="searchSeeAll">
                         <span class="mh-search__title">{{ $shown->seeAll() }}</span>
                     </a>
                 @endif

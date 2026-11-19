@@ -12,8 +12,10 @@ use App\Enums\Search\SearchFitOutcome;
 use App\Jobs\Search\CatchUpSearch;
 use App\Models\People\Person;
 use App\Services\Search\SearchCopy;
+use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCopyOutcome;
 use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchField;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Search\FakeSearchEngine;
@@ -153,13 +155,30 @@ final class SearchKeptCurrentTest extends SearchTestCase
         }
         [$caughtUp, $nothingToDo] = $this->runCommand('mh:search:catch-up');
 
-        $this->assertSame([0, "people: 1 written, 0 removed, 0 failed.\nevents: 1 written, 0 removed, 0 failed."], [$rebuilt, trim($said)]);
+        $this->assertSame([0, "people: 1 written, 0 removed, 0 failed.\nevents: 1 written, 0 removed, 0 failed.\n0 collection(s) that no group declares removed."], [$rebuilt, trim($said)]);
         $this->assertSame([0, 'people: 1 written, 0 removed, 0 failed.'], [$one, trim($people)]);
         $this->assertSame(1, $unknown);
         $this->assertStringContainsString('There is no search group nothing.', $refused);
         $this->assertSame(1, $claimed);
         $this->assertStringContainsString('Another run is bringing the search copy in step now.', $waits);
         $this->assertSame([0, "people: 0 written, 0 removed, 0 failed.\nevents: 0 written, 0 removed, 0 failed."], [$caughtUp, trim($nothingToDo)]);
+    }
+
+    public function test_a_rebuild_of_every_group_removes_a_collection_no_group_declares_and_says_so(): void
+    {
+        $this->engine->fit(new SearchCollection('pages', [SearchField::searchedText('title')]));
+        $this->eventsSource->write('evtLeft1', 'Left evening');
+
+        [$one] = $this->runCommand('mh:search:rebuild', ['group' => 'events']);
+        $this->assertSame(0, $one);
+        $this->assertNotNull($this->engine->collection('pages'), 'A rebuild of one group leaves the others.');
+
+        [$rebuilt, $said] = $this->runCommand('mh:search:rebuild');
+
+        $this->assertSame(0, $rebuilt);
+        $this->assertStringContainsString('1 collection(s) that no group declares removed.', $said);
+        $this->assertNull($this->engine->collection('pages'));
+        $this->assertNotNull($this->engine->collection('testEvents'), 'A collection a group declares stays.');
     }
 
     public function test_the_catch_up_is_scheduled_hourly_and_does_nothing_where_search_is_not_set_up_and_the_status_names_the_variable(): void

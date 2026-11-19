@@ -357,6 +357,44 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     }
 
     /**
+     * Remove each collection whose name begins with this system's prefix and is none of those named. The
+     * engine lists its collections in one call; one removed meanwhile is no failure.
+     *
+     * @param  list<string>  $kept  The names of the collections declared now.
+     * @return int|Refusal A refusal with code `unavailable`.
+     */
+    #[\Override]
+    public function removeOthers(array $kept): int|Refusal
+    {
+        $listed = $this->call(HttpMethod::Get, '/collections', null, self::CALL_SECONDS);
+        if ($listed instanceof Refusal) {
+            return $listed;
+        }
+        if (! $listed->succeeded()) {
+            return self::unavailable($listed, 'list the collections');
+        }
+        $keptNames = array_flip(array_map(static fn (string $name): string => self::PREFIX.$name, $kept));
+        $removed = 0;
+        foreach (self::decoded($listed->body) as $held) {
+            $name = is_array($held) ? ($held['name'] ?? null) : null;
+            if (! is_string($name) || ! str_starts_with($name, self::PREFIX) || isset($keptNames[$name])) {
+                continue;
+            }
+            $dropped = $this->call(HttpMethod::Delete, '/collections/'.rawurlencode($name), null, self::CALL_SECONDS);
+            if ($dropped instanceof Refusal) {
+                return $dropped;
+            }
+            if ($dropped->succeeded()) {
+                $removed++;
+            } elseif ($dropped->status !== 404) {
+                return self::unavailable($dropped, 'drop a collection');
+            }
+        }
+
+        return $removed;
+    }
+
+    /**
      * The collection's name at the engine.
      *
      * @param  SearchCollection  $collection  The collection.
