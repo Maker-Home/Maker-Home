@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\PeopleSets;
+
+use App\Contracts\PeopleSets\PeopleSet;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\People\Person;
+use App\Services\Courses\CourseInstructorCheck;
+
+/**
+ * The instructors (docs/design.md MSG-3, CERT-11): the people on the list of instructors of any course not
+ * retired, as the courses part says who is on a course's list, which is whoever holds the course's
+ * certification for its teachers, current or due for renewal. A course's instructors are the people
+ * certified to teach it, so a person whose holding lapsed, or whose only course is retired, is not in it.
+ * It is chosen with no record.
+ */
+final readonly class Instructors implements PeopleSet
+{
+    /**
+     * @param  CourseInstructorCheck  $instructors  Who is on a course's list, now or at a moment.
+     */
+    public function __construct(private CourseInstructorCheck $instructors) {}
+
+    /**
+     * The set of instructors.
+     */
+    #[\Override]
+    public function key(): PeopleSetKey
+    {
+        return PeopleSetKey::Instructors;
+    }
+
+    /**
+     * Whether the person was on the list of a course not retired at the moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?string  $recordId  Always null: the set names no record.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
+    {
+        return $this->instructors->onAnyListAt($person, $at);
+    }
+
+    /**
+     * The set names no record, so it is chosen with none.
+     *
+     * @param  ?string  $recordId  The record id sent; none is taken.
+     */
+    #[\Override]
+    public function choosable(?string $recordId): bool
+    {
+        return $recordId === null;
+    }
+
+    /**
+     * Everyone on the list of a course not retired now, in one statement.
+     *
+     * @param  ?string  $recordId  Always null: the set names no record.
+     * @return list<Person>
+     */
+    #[\Override]
+    public function people(?string $recordId): array
+    {
+        return array_values(Person::query()->whereIn('id', $this->instructors->onAnyListNow())->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The set names no record, so it names none.
+     *
+     * @param  list<string>  $recordIds  The ids asked about.
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function recordNames(array $recordIds): array
+    {
+        return [];
+    }
+}

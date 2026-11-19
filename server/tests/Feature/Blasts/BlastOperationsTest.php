@@ -37,7 +37,7 @@ final class BlastOperationsTest extends BlastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('blasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts'], array_keys((array) $first->json()));
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
@@ -82,6 +82,29 @@ final class BlastOperationsTest extends BlastsTestCase
         $this->assertNotContains($older->public_id, $scheduled);
         $this->callOperation('GET', '/api/v1/blasts?status=lost', headers: $as)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/blasts/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_blast_counts_who_it_would_reach_until_its_send_starts(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesBlastView]);
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $this->lists->subscribedTo($list);
+        $draft = $this->blasts->draft([$list], [BlastChannel::Email, BlastChannel::ChatChannel], [$this->place()]);
+        $scheduled = $this->blasts->ordered($this->blasts->draft([$list]), now()->addDay()->toImmutable());
+        $started = $this->blasts->ordered($this->blasts->draft([$list]), now()->toImmutable());
+        $this->tick();
+        $read = fn (string $id): array => (array) $this->callOperation('GET', '/api/v1/blasts/'.$id, headers: $as)->assertStatus(200)->json();
+
+        $this->assertSame([['channel' => 'email', 'recipients' => 2], ['channel' => 'chatChannel', 'recipients' => 1]], $read($draft->public_id)['recipientCounts']);
+        $this->assertSame([['channel' => 'email', 'recipients' => 2]], $read($scheduled->public_id)['recipientCounts']);
+        $afterStart = $read($started->public_id);
+        $this->assertSame('sending', $afterStart['status']);
+        $this->assertNull($afterStart['recipientCounts'], 'Once the send started, its results carry the figures.');
+        $this->assertSame(2, $afterStart['results'][0]['recipients']);
+        foreach ((array) $this->callOperation('GET', '/api/v1/blasts?limit=200', headers: $as)->assertStatus(200)->json('items') as $row) {
+            $this->assertArrayNotHasKey('recipientCounts', $row, 'A row leaves out the counts.');
+        }
     }
 
     public function test_each_operation_needs_its_permission_a_token_of_every_scope_and_a_credential(): void

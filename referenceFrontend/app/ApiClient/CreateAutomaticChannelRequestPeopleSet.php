@@ -15,7 +15,7 @@ final readonly class CreateAutomaticChannelRequestPeopleSet
      * The fields, as the contract names them.
      *
      * @param  PeopleSetKey  $set  The set of people.
-     * @param  string|Omitted  $recordId  The id of the plan or the role in use the set names, sent exactly for a set that names one.
+     * @param  string|Omitted  $recordId  The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set's recordType.
      */
     public function __construct(
         public PeopleSetKey $set,

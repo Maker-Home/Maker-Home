@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MailingLists;
 
+use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\MailingLists\MailingListMember;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Models\MailingLists\MailingList;
+use App\Models\People\Person;
 use App\Services\MailingLists\MailingListRecipients;
-use App\Services\Permissions\HoldingNames;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -22,19 +25,20 @@ use Illuminate\Pagination\Cursor;
  * addresses, worked out when asked, with no address unsubscribed from it or on the do-not-send list. An
  * address a subscription gave names no person, since a subscription is kept by its address alone. An
  * address a computed list's set gave is the address of a person on record, and is listed only to a caller
- * who may be given that person, with the person's id; for any other caller it is left out, as though it
- * were not there. Paged by the address it stopped at, sealed as every cursor is.
+ * who may see that person's name, with the person; for any other caller it is left out, as though it
+ * were not there. Whose names the caller may see is asked once for every person the list gives, so a page
+ * costs a fixed number of statements. Paged by the address it stopped at, sealed as every cursor is.
  */
 final readonly class ListMailingListMembers
 {
     /**
      * @param  MailingListRecipients  $recipients  Who the list is sent to.
-     * @param  HoldingNames  $names  Whether the caller may be given a person.
+     * @param  VisibleClassesOfMany  $visible  Whose names the caller may see, asked for every person at once.
      * @param  CursorPager  $pager  Seals and opens the cursor.
      */
     public function __construct(
         private MailingListRecipients $recipients,
-        private HoldingNames $names,
+        private VisibleClassesOfMany $visible,
         private CursorPager $pager,
     ) {}
 
@@ -55,9 +59,12 @@ final readonly class ListMailingListMembers
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
             }
         }
-        $shown = $this->names->shownTo(Caller::of($request));
+        $recipients = $this->recipients->of([$mailingListId]);
+        $people = array_values(array_filter(array_map(static fn (ListRecipient $recipient): ?Person => $recipient->person, $recipients)));
+        $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany(Caller::of($request), $people);
+        $shown = static fn (Person $person): bool => in_array(VisibilityClass::Name, $seen[$person->public_id] ?? [], true);
         $members = array_values(array_filter(
-            $this->recipients->of([$mailingListId]),
+            $recipients,
             static fn (ListRecipient $recipient): bool => ($recipient->person === null || $shown($recipient->person)) && ($after === null || strcmp($recipient->address, $after) > 0),
         ));
         usort($members, static fn (ListRecipient $one, ListRecipient $other): int => strcmp($one->address, $other->address));
@@ -65,6 +72,6 @@ final readonly class ListMailingListMembers
         $last = end($items);
         $nextCursor = count($members) > $page->limit && $last instanceof ListRecipient ? $this->pager->seal(new Cursor(['address' => $last->address])) : null;
 
-        return new Page(array_map(static fn (ListRecipient $recipient): MailingListMember => new MailingListMember($recipient->address, $recipient->person?->publicId()), $items), $nextCursor);
+        return new Page(array_map(static fn (ListRecipient $recipient): MailingListMember => new MailingListMember($recipient->address, $recipient->person === null ? null : PersonSummary::of($recipient->person)), $items), $nextCursor);
     }
 }

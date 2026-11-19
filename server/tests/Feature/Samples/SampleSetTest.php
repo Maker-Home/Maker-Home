@@ -142,6 +142,28 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
     }
 
+    public function test_the_mailing_lists_of_both_types_are_there_and_every_blast_is_a_draft_whose_send_nobody_ordered(): void
+    {
+        $lists = DB::table('mailing_lists')->whereIn('name', ['Members', 'Laser cutter holders', 'Instructors', 'Front desk', 'Newsletter', 'Class announcements', 'Old announcements', 'Imported announcements'])
+            ->get(['id', 'name', 'type', 'people_set', 'open_to_public', 'in_charge', 'retired_at'])->keyBy('name')->all();
+        $sets = array_map(static fn (object $list): ?string => $list->people_set, $lists);
+        ksort($sets);
+
+        $this->assertSame(['Class announcements' => null, 'Front desk' => 'roleHolders', 'Imported announcements' => null, 'Instructors' => 'instructors', 'Laser cutter holders' => 'certificationHolders', 'Members' => 'goodStandingOrGrace', 'Newsletter' => null, 'Old announcements' => null], $sets);
+        foreach (['Newsletter', 'Class announcements'] as $name) {
+            $this->assertTrue((bool) $lists[$name]->open_to_public, "{$name} is open to the public.");
+            $this->assertSame(12, DB::table('list_subscriptions')->where('mailing_list_id', $lists[$name]->id)->where('way', 'confirmed')->count(), "{$name} has a dozen confirmed addresses.");
+        }
+        $this->assertNotNull($lists['Old announcements']->retired_at);
+        $this->assertSame('source', $lists['Imported announcements']->in_charge);
+        $blasts = DB::table('blasts')->whereIn('name', ['Monthly newsletter', 'Workshop closed Saturday', 'New classes on the calendar'])->get(['id', 'send_at', 'started_at', 'by_text', 'short_body'])->all();
+        $this->assertCount(3, $blasts);
+        $this->assertSame([], array_filter($blasts, static fn (object $blast): bool => $blast->send_at !== null || $blast->started_at !== null), 'No send is ordered.');
+        $this->assertSame(0, DB::table('messages')->whereIn('blast_id', array_column($blasts, 'id'))->count(), 'Nothing is sent, a test included.');
+        $this->assertSame(1, count(array_filter($blasts, static fn (object $blast): bool => (bool) $blast->by_text)), 'One goes by text as well.');
+        $this->assertSame(1, count(array_filter($blasts, static fn (object $blast): bool => $blast->short_body === null)), 'One has only its long version.');
+    }
+
     public function test_shadow_billing_beside_the_import_source_shows_each_difference_a_development_site_can_show(): void
     {
         $people = array_map(fn (string $name): int => $this->person($name)->id, array_keys(ShadowBillingSamples::PROFILES));

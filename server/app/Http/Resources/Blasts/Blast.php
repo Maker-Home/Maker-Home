@@ -34,6 +34,7 @@ final readonly class Blast
      * @param  ?\DateTimeInterface  $finishedAt  When the send finished.
      * @param  ?\DateTimeInterface  $canceledAt  When the send was canceled once it had started.
      * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by.
+     * @param  ?list<BlastRecipientCount>  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      */
     public function __construct(
@@ -54,5 +55,7 @@ final readonly class Blast
         public ?\DateTimeInterface $canceledAt,
         public array $results,
         public \DateTimeInterface $createdAt,
+        /** @var list<BlastRecipientCount>|null How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures. */
+        #[ReadAlone] public ?array $recipientCounts,
     ) {}
 }

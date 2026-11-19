@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\MailingLists\MailingListView;
-use App\Models\MailingLists\MailingList;
 use App\Services\MailingLists\MailingListAnswers;
 use App\Services\MailingLists\MailingListBook;
 use App\Support\Api\Page;
@@ -40,6 +39,6 @@ final readonly class ListMailingLists
             return $page;
         }
 
-        return new Page(array_map(fn (MailingList $list): MailingListView => $this->answers->view($list), $page->items), $page->nextCursor);
+        return new Page($this->answers->views($page->items), $page->nextCursor);
     }
 }

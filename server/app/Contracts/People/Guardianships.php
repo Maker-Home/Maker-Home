@@ -61,6 +61,15 @@ interface Guardianships
     public function guardiansOf(Person $person): array;
 
     /**
+     * The guardians on record of each of some people, as {@see guardiansOf()} answers it for one, read in
+     * a fixed number of statements for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<Person>> By the person's row key, their guardians by name; a person with none, or not under 18, is left out.
+     */
+    public function guardiansOfEach(array $people): array;
+
+    /**
      * The children a person is a guardian of who are under 18 as {@see Minors} decides it, by name.
      *
      * @param  Person  $guardian  The guardian.

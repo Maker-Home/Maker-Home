@@ -29,6 +29,7 @@ final readonly class Blast
      * @param  \DateTimeImmutable|null  $canceledAt  When the send was canceled once it had started.
      * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
+     * @param  list<BlastRecipientCount>|null  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures.
      */
     public function __construct(
         public string $id,
@@ -46,6 +47,7 @@ final readonly class Blast
         public ?\DateTimeImmutable $canceledAt,
         public array $results,
         public \DateTimeImmutable $createdAt,
+        public ?array $recipientCounts,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class Blast
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
             results: array_map(static fn (mixed $item): BlastChannelResults => BlastChannelResults::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'results'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
+            recipientCounts: ($data['recipientCounts'] ?? null) === null ? null : array_map(static fn (mixed $item): BlastRecipientCount => BlastRecipientCount::fromArray(Decode::asObject($item)), Decode::asList($data['recipientCounts'] ?? null)),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class Blast
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
         $fields['results'] = array_map(static fn (BlastChannelResults $item): array => $item->toArray(), $this->results);
         $fields['createdAt'] = Decode::moment($this->createdAt);
+        $fields['recipientCounts'] = $this->recipientCounts === null ? null : array_map(static fn (BlastRecipientCount $item): array => $item->toArray(), $this->recipientCounts);
 
         return $fields;
     }

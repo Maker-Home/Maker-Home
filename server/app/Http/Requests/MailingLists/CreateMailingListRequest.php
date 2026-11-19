@@ -25,7 +25,7 @@ use Illuminate\Validation\Validator;
 #[Describes('A computed list follows the roll by itself; a subscribed list is joined and left.', field: 'type')]
 #[Describes('The set of people a computed list is, sent exactly for a computed list. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
-#[Describes('The id of the plan or the role in use the set names, sent exactly for a set that names one.', field: 'peopleSet.recordId')]
+#[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Describes('Whether the public may ask to join it: a subscribed list only.', field: 'openToPublic', checkedBeyondRules: true)]
 #[InputDefault('openToPublic', false)]
 #[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'openToPublic' => true])]
@@ -74,7 +74,7 @@ final class CreateMailingListRequest extends ApiRequest
                 }
                 $key = is_array($set) && is_string($set['set'] ?? null) ? PeopleSetKey::tryFrom($set['set']) : null;
                 if ($key !== null && $key->namesRecord() !== array_key_exists('recordId', $set)) {
-                    $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a plan or a role: send its id as recordId.' : 'This set names no plan or role: send no recordId.');
+                    $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a record: send its id as recordId.' : 'This set names no record: send no recordId.');
                 }
             },
             'openToPublic' => static function (Validator $validator) use ($type, $open): void {

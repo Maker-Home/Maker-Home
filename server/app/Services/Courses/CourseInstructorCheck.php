@@ -10,6 +10,7 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationStandings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -28,6 +29,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class CourseInstructorCheck implements CourseInstructorList
 {
+    /** How a moment is written to compare with a course's, to the microsecond and with its zone. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
     /**
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that count, and today.
      * @param  CertificationStandings  $standings  The rule of a holding that counts, as a condition of a query.
@@ -165,6 +169,42 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     public function teachesAny(int $personKey): bool
     {
         return $this->taught($personKey)->exists();
+    }
+
+    /**
+     * Everyone on the list of instructors of any course not retired, by the rule {@see instructorsAmong()}
+     * asks of one course, written as one query of the people's row keys, for a query of people to keep to.
+     */
+    public function onAnyListNow(): QueryBuilder
+    {
+        $today = $this->holdings->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+
+        return $this->database->table('courses')
+            ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereNull('courses.retired_at')
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
+            ->select('certification_holdings.person_id');
+    }
+
+    /**
+     * Whether a person was on the list of instructors of a course not retired at a moment: a holding of its
+     * certification for teachers that counted then, as the certifications part says a holding counted at a
+     * moment, of a course not retired by then.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function onAnyListAt(Person $person, \DateTimeImmutable $at): bool
+    {
+        $certificationKeys = array_values(array_unique(array_map(intval(...), Course::query()->whereNotNull('instructor_certification_id')
+            ->where(static function (Builder $courses) use ($at): void {
+                $courses->whereNull('retired_at')->orWhere('retired_at', '>', CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT));
+            })->pluck('instructor_certification_id')->all())));
+
+        return $this->holdings->countingAt($this->holdings->recordsOf([$person->id], $certificationKeys)[$person->id] ?? [], $at) !== [];
     }
 
     /**

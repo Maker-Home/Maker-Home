@@ -113,6 +113,18 @@ final readonly class MembersOnPlan implements PeopleSet
     }
 
     /**
+     * The names of the plans some ids name, in one statement.
+     *
+     * @param  list<string>  $recordIds  The plans' public ids.
+     * @return array<string, string> The name, by the public id.
+     */
+    #[\Override]
+    public function recordNames(array $recordIds): array
+    {
+        return $recordIds === [] ? [] : array_map(strval(...), Plan::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
+    }
+
+    /**
      * The plan a set names, by its public id; null for one not on record.
      *
      * @param  ?string  $recordId  The plan's public id.

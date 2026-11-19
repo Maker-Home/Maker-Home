@@ -87,4 +87,16 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSet
     {
         return $standing?->isMember() ?? false;
     }
+
+    /**
+     * The set names no record, so it names none.
+     *
+     * @param  list<string>  $recordIds  The ids asked about.
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function recordNames(array $recordIds): array
+    {
+        return [];
+    }
 }

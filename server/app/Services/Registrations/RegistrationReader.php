@@ -13,6 +13,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +24,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class RegistrationReader
 {
+    /** How a moment is written to compare with a registration's, to the microsecond and with its zone. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
     /** The types of line a registration is billed by. */
     public const array LINE_TYPES = [InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee];
 
@@ -128,6 +132,33 @@ final readonly class RegistrationReader
     public function liveEventKeysOf(int $personKey): array
     {
         return array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, Registration::query()->where('person_id', $personKey)->whereNull('canceled_at')->pluck('event_id')->all())));
+    }
+
+    /**
+     * The people registered for one event at a moment: those whose registration was confirmed by then and
+     * not canceled by then, as {@see Registration::state()} reads its moments, a seat canceled for a refund
+     * among the canceled. Read in one statement.
+     *
+     * @param  int  $eventKey  The event's row key.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?list<int>  $personKeys  Only these people; null for everyone.
+     * @return list<int> The people's row keys, each once, the first registered first.
+     */
+    public function registeredAt(int $eventKey, \DateTimeImmutable $at, ?array $personKeys = null): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
+        $query = Registration::query()->where('event_id', $eventKey)->where('confirmed_at', '<=', $when)
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('canceled_at')->orWhere('canceled_at', '>', $when);
+            });
+        if ($personKeys !== null) {
+            $query->whereIn('person_id', $personKeys);
+        }
+
+        return array_values(array_unique(array_map(intval(...), $query->orderBy('id')->pluck('person_id')->all())));
     }
 
     /**

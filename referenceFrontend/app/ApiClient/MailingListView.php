@@ -18,7 +18,7 @@ final readonly class MailingListView
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
      * @param  MailingListType|string  $type  Its type.
-     * @param  DocumentAudience|null  $peopleSet  The set of people a computed list is; null for a subscribed list.
+     * @param  MailingListSet|null  $peopleSet  The set of people a computed list is, with the record it names; null for a subscribed list.
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      * @param  MailingListCharge|string  $inCharge  Which system is in charge of it; while it is the import source, the list is read-only here and nothing is sent to it.
      * @param  int  $size  How many addresses a message to it goes to now: unsubscribed addresses, and those on the do-not-send list, are not counted. Worked out when asked.
@@ -30,7 +30,7 @@ final readonly class MailingListView
         public string $name,
         public string $description,
         public MailingListType|string $type,
-        public ?DocumentAudience $peopleSet,
+        public ?MailingListSet $peopleSet,
         public bool $openToPublic,
         public MailingListCharge|string $inCharge,
         public int $size,
@@ -52,7 +52,7 @@ final readonly class MailingListView
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
             type: Decode::caseOrValue(MailingListType::class, Decode::asString(Decode::field($data, 'type'))),
-            peopleSet: (Decode::field($data, 'peopleSet')) === null ? null : DocumentAudience::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
+            peopleSet: (Decode::field($data, 'peopleSet')) === null ? null : MailingListSet::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
             openToPublic: Decode::asBool(Decode::field($data, 'openToPublic')),
             inCharge: Decode::caseOrValue(MailingListCharge::class, Decode::asString(Decode::field($data, 'inCharge'))),
             size: Decode::asInt(Decode::field($data, 'size')),

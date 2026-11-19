@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  * whose set names one plan or role, each if wanted, and the page.
  */
 #[Describes('Only the channels that follow this set of people.', field: 'set')]
-#[Describes('Only the channels whose set names this plan or role, by its id: a course\'s page lists the channels of its set this way.', field: 'recordId')]
+#[Describes('Only the channels whose set names this record, by its id: a course\'s page lists the channels of its set this way.', field: 'recordId')]
 #[Filter('set', reads: 'peopleSet')]
 #[Filter('recordId', reads: 'peopleSet')]
 final class ListAutomaticChannelsRequest extends ApiRequest

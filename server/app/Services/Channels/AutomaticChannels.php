@@ -13,8 +13,6 @@ use App\Enums\Integrations\PlaceNotCreated;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Channels\AutomaticChannel;
-use App\Models\Memberships\Plan;
-use App\Models\Permissions\Role;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
@@ -154,66 +152,20 @@ final readonly class AutomaticChannels
     }
 
     /**
-     * The name of the plan or role a set names; null for a set that names none, or one not on record.
-     *
-     * @param  PeopleSetChoice  $set  The set.
-     */
-    public function recordName(PeopleSetChoice $set): ?string
-    {
-        return $this->recordNames([$set])[self::recordKey($set)] ?? null;
-    }
-
-    /**
-     * The names of the plans and roles some sets name, in one statement for each type of record.
-     *
-     * @param  list<PeopleSetChoice>  $sets  The sets.
-     * @return array<string, string> The name, by {@see recordKey()}; a set that names nothing on record is left out.
-     */
-    public function recordNames(array $sets): array
-    {
-        $ids = [PeopleSetKey::OnPlan->value => [], PeopleSetKey::RoleHolders->value => []];
-        foreach ($sets as $set) {
-            if ($set->recordId !== null && isset($ids[$set->key->value])) {
-                $ids[$set->key->value][$set->recordId] = true;
-            }
-        }
-        $names = [];
-        foreach ($ids as $key => $wanted) {
-            if ($wanted === []) {
-                continue;
-            }
-            $query = $key === PeopleSetKey::OnPlan->value ? Plan::query() : Role::query();
-            foreach ($query->whereIn('public_id', array_map(strval(...), array_keys($wanted)))->get(['public_id', 'name']) as $record) {
-                $names[$key.':'.$record->public_id] = (string) $record->name;
-            }
-        }
-
-        return $names;
-    }
-
-    /**
-     * How {@see recordNames()} names the record of a set.
-     *
-     * @param  PeopleSetChoice  $set  The set.
-     */
-    public static function recordKey(PeopleSetChoice $set): string
-    {
-        return $set->key->value.':'.($set->recordId ?? '');
-    }
-
-    /**
      * Who a set is, in words a person reads: "members", "members on the plan Monthly".
      *
      * @param  PeopleSetChoice  $set  The set.
      */
     public function peopleWords(PeopleSetChoice $set): string
     {
-        $name = $this->recordName($set);
+        $name = $this->sets->recordName($set);
 
         return match ($set->key) {
             PeopleSetKey::OnPlan => $name === null ? $set->key->words() : 'members on the plan '.$name,
             PeopleSetKey::RoleHolders => $name === null ? $set->key->words() : 'the holders of the role '.$name,
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace => $set->key->words(),
+            PeopleSetKey::CertificationHolders => $name === null ? $set->key->words() : 'the holders of the certification '.$name,
+            PeopleSetKey::EventRegistrants => $name === null ? $set->key->words() : 'the people registered for '.$name,
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::Instructors => $set->key->words(),
         };
     }
 

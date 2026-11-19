@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 /**
  * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7): a title and a body, which a
  * version holds; an audience, which is an object naming a set of people and, for a set that names one, the
- * plan or role, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
+ * plan, role or certification, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
  * the fields whose whole value is the caller's own ({@see OWN_VALUES}).
  */
 final class DocumentFields
@@ -24,7 +24,14 @@ final class DocumentFields
     /** The fields that take a blank string as any other value: the body. */
     public const array OWN_VALUES = ['body'];
 
-    /** What a plan's or a role's id is. */
+    /**
+     * The sets a document is never for, refused as a set not known is: CNT-1's audience of a course's
+     * registrants is another set, and a document has no audience of one event's registrants or of every
+     * instructor.
+     */
+    private const array SETS_NOT_FOR_DOCUMENTS = [PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors];
+
+    /** What the id of the record a set names is. */
     private const string RECORD_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
     /** What a pending migration's refusal of a property says. */
@@ -54,7 +61,7 @@ final class DocumentFields
     {
         return [
             'audience' => [$audienceRequired ? 'present' : 'sometimes', 'nullable', 'array', 'min:1'],
-            'audience.set' => ['required_with:audience', Rule::enum(PeopleSetKey::class)],
+            'audience.set' => ['required_with:audience', Rule::enum(PeopleSetKey::class)->except(self::SETS_NOT_FOR_DOCUMENTS)],
             'audience.recordId' => ['sometimes', 'string', self::RECORD_ID_PATTERN],
             'inMenu' => ['sometimes', 'boolean:strict'],
         ];
@@ -90,7 +97,7 @@ final class DocumentFields
     }
 
     /**
-     * The checks of the properties the rules cannot state: an audience names a plan or a role exactly where
+     * The checks of the properties the rules cannot state: an audience names a record exactly where
      * its set is one that names a record; and, while the migration that keeps the properties on the document is
      * pending, a property is refused where it would be lost: each sent, for a change, and a document not
      * listed, for a new one.
@@ -119,7 +126,7 @@ final class DocumentFields
                 }
                 $set = PeopleSetKey::tryFrom($audience['set']);
                 if ($set !== null && $set->namesRecord() !== array_key_exists('recordId', $audience)) {
-                    $validator->errors()->add('audience', $set->namesRecord() ? 'This set names a plan or a role: send its id as recordId.' : 'This set names no plan or role: send no recordId.');
+                    $validator->errors()->add('audience', $set->namesRecord() ? 'This set names a record: send its id as recordId.' : 'This set names no record: send no recordId.');
                 }
             },
             'inMenu' => static function (Validator $validator) use ($inMenuGuarded, $column): void {

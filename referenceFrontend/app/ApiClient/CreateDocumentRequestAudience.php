@@ -14,11 +14,11 @@ final readonly class CreateDocumentRequestAudience
     /**
      * The fields, as the contract names them.
      *
-     * @param  PeopleSetKey  $set  The set of people. A set that is no part's is refused with unknownReference.
-     * @param  string|Omitted  $recordId  The id of the plan or the role in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.
+     * @param  ChangeDocumentRequestAudienceSet  $set  The set of people. A set that is no part's is refused with unknownReference.
+     * @param  string|Omitted  $recordId  The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.
      */
     public function __construct(
-        public PeopleSetKey $set,
+        public ChangeDocumentRequestAudienceSet $set,
         public string|Omitted $recordId = Omitted::Field,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class CreateDocumentRequestAudience
     public static function fromArray(array $data): self
     {
         return new self(
-            set: Decode::case(PeopleSetKey::class, Decode::asString(Decode::field($data, 'set'))),
+            set: Decode::case(ChangeDocumentRequestAudienceSet::class, Decode::asString(Decode::field($data, 'set'))),
             recordId: array_key_exists('recordId', $data) ? (Decode::asString($data['recordId'])) : Omitted::Field,
         );
     }

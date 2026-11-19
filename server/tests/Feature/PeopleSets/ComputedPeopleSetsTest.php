@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PeopleSets;
+
+use App\Contracts\Certifications\CertificationGrants;
+use App\Enums\Certifications\RenewalMethod;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\PeopleSets\PeopleSets;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\CourseFixture;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\Registrations\RegistrationsTestCase;
+
+/**
+ * The three sets of people a computed list, a page and an automatic channel follow beside the four of
+ * membership and roles (docs/design.md MSG-3, CNT-1, CERT-6, CERT-11, AGE-8): the holders of one
+ * certification, the people registered for one event, and the instructors. Each is asked who is in it now
+ * and at a moment, whether it can be chosen with a record, and the name of the record it names.
+ */
+final class ComputedPeopleSetsTest extends RegistrationsTestCase
+{
+    private PeopleSets $sets;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->sets = $this->app->make(PeopleSets::class);
+    }
+
+    public function test_the_seven_sets_are_registered(): void
+    {
+        $this->assertSame(PeopleSetKey::cases(), $this->sets->keys());
+    }
+
+    public function test_the_holders_of_a_certification_are_those_whose_holding_counts(): void
+    {
+        $certification = $this->certification(10);
+        $lapsed = $this->people->person();
+        $this->travelTo($this->today->subDays(40)->setTime(12, 0));
+        $this->grant($lapsed, $certification);
+        $this->travelBack();
+        $current = $this->people->person();
+        $this->grant($current, $certification);
+        $revoked = $this->people->person();
+        $this->grant($revoked, $certification);
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole();
+        DB::transaction(fn (): CertificationHolding => $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.'));
+        $set = new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id);
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+
+        $this->assertSame([$current->id], self::keys($this->sets->people($set)));
+        $this->assertSame([true, false, false], [$this->sets->contains($set, $current, $now), $this->sets->contains($set, $lapsed, $now), $this->sets->contains($set, $revoked, $now)]);
+        $this->assertTrue($this->sets->contains($set, $lapsed, $now->modify('-35 days')), 'The lapsed holding counted when it was new.');
+        $this->assertSame($certification->name, $this->sets->recordName($set));
+    }
+
+    public function test_a_certification_is_chosen_while_it_is_on_record_and_not_deleted(): void
+    {
+        $certification = $this->certification(null);
+        $deleted = $this->certification(null);
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->delete($deleted));
+
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CertificationHolders, $deleted->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CertificationHolders, $this->unknownId()->value)));
+    }
+
+    public function test_the_people_registered_for_an_event_are_those_confirmed_with_the_guardians_of_a_minor(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(10));
+        $registered = $this->member();
+        $this->registrations->registered($event, $registered);
+        $admin = $this->people->withSignIn();
+        $byAdmin = $this->member();
+        $this->registrations->byAdmin($event, $byAdmin, $admin);
+        $canceled = $this->member();
+        $seat = $this->registrations->registered($event, $canceled)->registrations[0];
+        $registeredAt = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->travelTo($this->today->setTime(12, 5));
+        $this->registrations->canceled($seat, $canceled);
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(12);
+        $this->registrations->registered($event, $child, [], $guardian);
+        $set = new PeopleSetChoice(PeopleSetKey::EventRegistrants, $event->public_id);
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+
+        $people = self::keys($this->sets->people($set));
+        sort($people);
+        $expected = [$registered->id, $byAdmin->id, $child->id, $guardian->id];
+        sort($expected);
+        $this->assertSame($expected, $people, 'The admin who registered a person and the person canceled are not in it.');
+        $this->assertSame([true, true, false, false], [$this->sets->contains($set, $child, $now), $this->sets->contains($set, $guardian, $now), $this->sets->contains($set, $canceled, $now), $this->sets->contains($set, $admin, $now)]);
+        $this->assertTrue($this->sets->contains($set, $canceled, $registeredAt), 'The person canceled was registered before the cancel.');
+        $this->assertSame('Sample class for ages', $this->sets->recordName($set));
+    }
+
+    public function test_a_registrant_who_has_turned_18_is_reached_alone_and_their_former_guardian_is_not(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(10));
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(17);
+        $this->registrations->registered($event, $child, [], $guardian);
+        $set = new PeopleSetChoice(PeopleSetKey::EventRegistrants, $event->public_id);
+        $this->assertContains($guardian->id, self::keys($this->sets->people($set)), 'While the registrant is under 18 their guardian is reached too.');
+
+        $this->travelTo($this->today->addDays(370)->setTime(12, 0));
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+
+        $this->assertSame([$child->id], self::keys($this->sets->people($set)));
+        $this->assertSame([true, false], [$this->sets->contains($set, $child, $now), $this->sets->contains($set, $guardian, $now)]);
+    }
+
+    public function test_an_event_is_chosen_while_it_is_on_record_and_not_canceled(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(10));
+        $canceled = $this->eventWithAgeLines([], $this->at(12));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room is closed.'));
+
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::EventRegistrants, $event->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::EventRegistrants, $canceled->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::EventRegistrants, $this->unknownId()->value)));
+    }
+
+    public function test_the_instructors_are_those_on_the_list_of_a_course_not_retired(): void
+    {
+        $courses = $this->app->make(CourseFixture::class);
+        $instructors = $this->app->make(CourseInstructors::class);
+        $teaching = $courses->forMembers();
+        $retired = $courses->forMembers();
+        $teacher = $this->people->person();
+        $ofRetired = $this->people->person();
+        $notOnAList = $this->people->person();
+        $this->assertTrue($instructors->add(null, $teaching, $teacher));
+        $this->assertTrue($instructors->add(null, $retired, $ofRetired));
+        $before = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->travelTo($this->today->setTime(12, 5));
+        DB::transaction(fn (): Course => $this->app->make(Courses::class)->retire($this->stored(Course::class)->whereKey($retired->id)->firstOrFail()));
+        $set = new PeopleSetChoice(PeopleSetKey::Instructors);
+        $now = CarbonImmutable::now()->addMinute()->toDateTimeImmutable();
+
+        $people = self::keys($this->sets->people($set));
+        $this->assertContains($teacher->id, $people);
+        $this->assertNotContains($ofRetired->id, $people, 'The instructor of a retired course alone is not in it.');
+        $this->assertNotContains($notOnAList->id, $people);
+        $this->assertSame([true, false, false], [$this->sets->contains($set, $teacher, $now), $this->sets->contains($set, $ofRetired, $now), $this->sets->contains($set, $notOnAList, $now)]);
+        $this->assertTrue($this->sets->contains($set, $ofRetired, $before), 'Before the course was retired its instructor was in it.');
+        $this->assertTrue($this->sets->choosable($set));
+        $this->assertNull($this->sets->recordName($set));
+    }
+
+    /**
+     * A certification granted by hand, made through the part.
+     *
+     * @param  ?int  $validityDays  How many days a period lasts; null for one that never expires.
+     */
+    private function certification(?int $validityDays): Certification
+    {
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, $validityDays, 0, 0, [RenewalMethod::Grant], null, null, true)));
+    }
+
+    /**
+     * Grant a person a certification by hand, as the certifications part grants it to another part.
+     *
+     * @param  Person  $person  The person.
+     * @param  Certification  $certification  The certification.
+     */
+    private function grant(Person $person, Certification $certification): void
+    {
+        $grants = $this->app->make(CertificationGrants::class);
+        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+    }
+
+    /**
+     * The row keys of some people.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return list<int>
+     */
+    private static function keys(array $people): array
+    {
+        return array_map(static fn (Person $person): int => $person->id, $people);
+    }
+}

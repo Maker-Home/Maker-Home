@@ -7,10 +7,7 @@ namespace App\Services\MailingLists;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\MailingLists\MailingList;
-use App\Models\Memberships\Plan;
-use App\Models\Permissions\Role;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -225,8 +222,8 @@ final readonly class MailingListBook
     }
 
     /**
-     * Why a set cannot be chosen: a set nobody answers, or a plan or role that is not on record; null when
-     * it can.
+     * Why a set cannot be chosen: a set nobody answers, or a record the set says cannot be chosen with it;
+     * null when it can.
      *
      * @param  PeopleSetChoice  $set  The set.
      */
@@ -235,13 +232,8 @@ final readonly class MailingListBook
         if (! in_array($set->key, $this->sets->keys(), true)) {
             return self::unknownSet('No part answers that set of people.');
         }
-        $known = match ($set->key) {
-            PeopleSetKey::OnPlan => Plan::query()->where('public_id', $set->recordId)->exists(),
-            PeopleSetKey::RoleHolders => Role::query()->where('public_id', $set->recordId)->whereNull('retired_at')->exists(),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace => true,
-        };
 
-        return $known ? null : self::unknownSet('No '.($set->key === PeopleSetKey::OnPlan ? 'plan' : 'role in use').' has that id.');
+        return $this->sets->choosable($set) ? null : self::unknownSet('No '.($set->key->recordType()->value ?? 'record').' in use has that id.');
     }
 
     /**

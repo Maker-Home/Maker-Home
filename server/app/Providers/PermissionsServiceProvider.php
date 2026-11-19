@@ -25,6 +25,9 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Listeners\Permissions\MakeStartingRoles;
+use App\Services\PeopleSets\CertificationHolders;
+use App\Services\PeopleSets\EventRegistrants;
+use App\Services\PeopleSets\Instructors;
 use App\Services\PeopleSets\MembersInGoodStanding;
 use App\Services\PeopleSets\MembersInGoodStandingOrGrace;
 use App\Services\PeopleSets\MembersOnPlan;
@@ -164,6 +167,9 @@ final class PermissionsServiceProvider extends ServiceProvider
         $sets->add(PeopleSetKey::GoodStandingOrGrace, fn (): PeopleSet => $this->app->make(MembersInGoodStandingOrGrace::class));
         $sets->add(PeopleSetKey::OnPlan, fn (): PeopleSet => $this->app->make(MembersOnPlan::class));
         $sets->add(PeopleSetKey::RoleHolders, fn (): PeopleSet => $this->app->make(RoleHolders::class));
+        $sets->add(PeopleSetKey::CertificationHolders, fn (): PeopleSet => $this->app->make(CertificationHolders::class));
+        $sets->add(PeopleSetKey::EventRegistrants, fn (): PeopleSet => $this->app->make(EventRegistrants::class));
+        $sets->add(PeopleSetKey::Instructors, fn (): PeopleSet => $this->app->make(Instructors::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ShellAccessReferenceHolder::class));
 
         foreach (ShellAccessSettings::declarations() as $declaration) {

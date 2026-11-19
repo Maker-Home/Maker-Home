@@ -6,24 +6,24 @@ namespace App\Services\Channels;
 
 use App\Http\Resources\Channels\AutomaticChannel;
 use App\Http\Resources\Channels\AutomaticChannelPeopleSet;
-use App\Http\Resources\Channels\ChannelPeopleSetRecord;
+use App\Http\Resources\PeopleSets\PeopleSetRecord;
 use App\Models\Channels\AutomaticChannel as AutomaticChannelRecord;
 use App\Models\Integrations\PluginRecord;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\PublicId;
+use App\Support\PeopleSets\PeopleSets;
 
 /**
  * The answers of automatic channels (docs/design.md SLK-4): each channel with the set it follows, its
- * plan or role named, and how its last run went, read for a whole page in a fixed number of statements.
+ * record named, and how its last run went, read for a whole page in a fixed number of statements.
  */
 final readonly class ChannelAnswers
 {
     /**
-     * @param  AutomaticChannels  $channels  The plan or role a set names.
+     * @param  PeopleSets  $sets  The record each set names.
      * @param  ChannelSyncMarks  $syncs  How each last run went.
      */
     public function __construct(
-        private AutomaticChannels $channels,
+        private PeopleSets $sets,
         private ChannelSyncMarks $syncs,
     ) {}
 
@@ -57,11 +57,10 @@ final readonly class ChannelAnswers
             }
         }
 
-        $names = $this->channels->recordNames(array_map(static fn (AutomaticChannelRecord $channel): PeopleSetChoice => $channel->peopleSet(), $channels));
+        $names = $this->sets->recordNames(array_map(static fn (AutomaticChannelRecord $channel): PeopleSetChoice => $channel->peopleSet(), $channels));
 
         return array_map(static function (AutomaticChannelRecord $channel) use ($syncs, $pluginIds, $names): AutomaticChannel {
             $set = $channel->peopleSet();
-            $name = $names[AutomaticChannels::recordKey($set)] ?? null;
             $sync = $syncs[$channel->id] ?? null;
 
             return new AutomaticChannel(
@@ -72,7 +71,7 @@ final readonly class ChannelAnswers
                 $channel->private,
                 new AutomaticChannelPeopleSet(
                     $set->key,
-                    $name === null || $set->recordId === null ? null : new ChannelPeopleSetRecord(self::id($set->recordId), $name),
+                    PeopleSetRecord::of($set, $names),
                 ),
                 ! $set->key->onlyGrows(),
                 $sync?->syncedAt,
@@ -80,19 +79,5 @@ final readonly class ChannelAnswers
                 $channel->created_at,
             );
         }, $channels);
-    }
-
-    /**
-     * A plan's or role's public id as kept on the channel.
-     *
-     * @param  string  $recordId  The id.
-     *
-     * @throws \LogicException When it is not one, which choosing the set forbids.
-     */
-    private static function id(string $recordId): PublicId
-    {
-        $id = PublicId::fromText($recordId);
-
-        return $id instanceof PublicId ? $id : throw new \LogicException('A set names a plan or role by its public id.');
     }
 }

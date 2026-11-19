@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Admin;
 
 use App\ApiClient\ChangeDocumentRequest;
+use App\ApiClient\ChangeDocumentRequestAudienceSet;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentAudience;
@@ -58,7 +59,7 @@ final class PageInputTest extends TestCase
 
         $this->assertInstanceOf(CreateDocumentRequest::class, $page);
         $this->assertSame("One\nTwo", $page->body);
-        $this->assertSame(PeopleSetKey::OnPlan, $page->audience?->set);
+        $this->assertSame(ChangeDocumentRequestAudienceSet::OnPlan, $page->audience?->set);
         $this->assertSame(self::PLAN, $page->audience->recordId);
 
         $open = self::sent(['title' => 'Hours', 'body' => '', 'audience' => 'everyone'])->toCreate();
@@ -126,6 +127,11 @@ final class PageInputTest extends TestCase
         $this->assertSame('Everyone', PageWords::audience(null));
         $this->assertSame('Members on the plan Sample basic', PageWords::audience(new DocumentAudience(PeopleSetKey::OnPlan, self::PLAN), [self::PLAN => 'Sample basic']));
         $this->assertSame('People who hold a role', PageWords::audience(new DocumentAudience(PeopleSetKey::RoleHolders, 'Unknown')));
+        $this->assertSame(['Holders of a certification', 'People registered for an event', 'Instructors'], [
+            PageWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, self::PLAN)),
+            PageWords::audience(new DocumentAudience(PeopleSetKey::EventRegistrants, self::PLAN)),
+            PageWords::audience(new DocumentAudience(PeopleSetKey::Instructors, null)),
+        ]);
         $this->assertSame('Members nearby', PageWords::audience(new DocumentAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');
         $this->assertSame(['999 bytes', '1 byte', '1.5 KB', '2.5 MB'], [PageWords::size(999), PageWords::size(1), PageWords::size(1500), PageWords::size(2500000)]);
         $this->assertSame('PDF document', PageWords::type(StoredFileType::Pdf));

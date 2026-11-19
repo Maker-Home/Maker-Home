@@ -381,6 +381,26 @@ final readonly class CertificationHoldings
     }
 
     /**
+     * The people who hold a certification today in a state that counts, current or due for renewal, as
+     * {@see CertificationStandings} works it out: one query of their row keys, for a query of people to
+     * keep to.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     */
+    public function holdersNow(int $certificationKey): QueryBuilder
+    {
+        $today = $this->days->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+
+        return CertificationHolding::query()->toBase()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.certification_id', $certificationKey)
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
+            ->select('certification_holdings.person_id');
+    }
+
+    /**
      * The people who hold every certification required to enter ({@see Certifications::requiredToEnter()}),
      * each in a state that counts today as the access decision counts a holding (CERT-6, ACC-2 step 7): not
      * revoked, with a grant, current or due for renewal by its last grant, as {@see CertificationStandings}

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\ChangeDocumentRequestAudience;
+use App\ApiClient\ChangeDocumentRequestAudienceSet;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\CreateDocumentRequestAudience;
 use App\ApiClient\Document;
@@ -128,7 +129,7 @@ final readonly class PageInput
             return $audience;
         }
 
-        return new CreateDocumentRequest($this->title, $this->body, $audience === null ? null : new CreateDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field));
+        return new CreateDocumentRequest($this->title, $this->body, $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
     }
 
     /**
@@ -169,7 +170,7 @@ final readonly class PageInput
             return null;
         }
 
-        return new ChangeDocumentRequest($audience === null ? null : new ChangeDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field));
+        return new ChangeDocumentRequest($audience === null ? null : new ChangeDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
     }
 
     /**
@@ -196,7 +197,7 @@ final readonly class PageInput
             return null;
         }
         $set = PeopleSetKey::tryFrom($this->audience);
-        if ($set === null) {
+        if ($set === null || ChangeDocumentRequestAudienceSet::tryFrom($set->value) === null) {
             return new ShownRefusal(RefusalCode::Malformed->value, 'Choose who can see the page.', [self::AUDIENCE => 'Choose one of the audiences.']);
         }
 

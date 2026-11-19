@@ -60,7 +60,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->assertSame($before, DB::table('mailing_lists')->count());
 
         $made(['name' => 'On the plan', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
-            ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'recordId' => $plan->public_id])->assertJsonPath('type', 'computed');
+            ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'record' => ['id' => $plan->public_id, 'name' => $plan->name]])->assertJsonPath('type', 'computed');
     }
 
     #[Group('slow')]
@@ -120,6 +120,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $all = $this->members($list->public_id, $seesPeople);
         $this->assertSame($member->public_id, $all[$address] ?? null);
+        $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], $this->items($list->public_id, $seesPeople), 'A member names their person by id and name.');
         $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
         [, $viewer] = $this->signedIn([Permission::MessagesListView]);
@@ -151,7 +152,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
 
         $this->assertSame(array_map(static fn (PeopleSetKey $key): string => $key->value, PeopleSetKey::cases()), array_column((array) $sets, 'set'));
-        $this->assertSame(['set' => 'onPlan', 'namesRecord' => true, 'words' => 'members on one plan'], ((array) $sets)[2]);
+        $this->assertSame(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'], ((array) $sets)[2]);
     }
 
     public function test_a_holding_can_be_limited_to_a_list_that_is_there(): void
@@ -166,6 +167,18 @@ final class MailingListOperationsTest extends MailingListsTestCase
     }
 
     /**
+     * The members of a list a caller is given, as answered.
+     *
+     * @param  string  $listId  The list's public id.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return list<array<string, mixed>>
+     */
+    private function items(string $listId, array $as): array
+    {
+        return array_values((array) $this->callOperation('GET', "/api/v1/mailingLists/{$listId}/members?limit=200", headers: $as)->assertStatus(200)->json('items'));
+    }
+
+    /**
      * The members of a list a caller is given, by address, each with the person's id or null.
      *
      * @param  string  $listId  The list's public id.
@@ -175,8 +188,9 @@ final class MailingListOperationsTest extends MailingListsTestCase
     private function members(string $listId, array $as): array
     {
         $members = [];
-        foreach ((array) $this->callOperation('GET', "/api/v1/mailingLists/{$listId}/members?limit=200", headers: $as)->assertStatus(200)->json('items') as $item) {
-            $members[(string) $item['address']] = $item['personId'];
+        foreach ($this->items($listId, $as) as $item) {
+            $person = $item['person'];
+            $members[(string) $item['address']] = is_array($person) ? (string) $person['id'] : null;
         }
 
         return $members;

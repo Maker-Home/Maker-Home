@@ -8646,7 +8646,7 @@ final readonly class ApiClient
      * `GET /api/v1/automaticChannels`, permission messages.channel.view.
      *
      * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
-     * @param  string|null  $recordId  Only the channels whose set names this plan or role, by its id: a course's page lists the channels of its set this way.
+     * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *

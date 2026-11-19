@@ -47,6 +47,9 @@ final class PageWords
             PeopleSetKey::GoodStandingOrGrace => self::AUDIENCES['goodStandingOrGrace'],
             PeopleSetKey::OnPlan => $name !== null ? 'Members on the plan '.$name : 'Members on a plan',
             PeopleSetKey::RoleHolders => $name !== null ? 'People who hold the role '.$name : 'People who hold a role',
+            PeopleSetKey::CertificationHolders => 'Holders of a certification',
+            PeopleSetKey::EventRegistrants => 'People registered for an event',
+            PeopleSetKey::Instructors => 'Instructors',
             default => Words::of($audience->set),
         };
     }

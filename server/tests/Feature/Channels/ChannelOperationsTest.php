@@ -45,6 +45,17 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelAlreadyAutomatic');
     }
 
+    public function test_a_channel_follows_the_instructors_a_set_chosen_with_no_record(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesChannelManage]);
+        $chat = $this->keeper();
+
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'instructors'], 'place' => $this->place([])])->assertStatus(201)
+            ->assertJsonPath('peopleSet', ['set' => 'instructors', 'record' => null])->assertJsonPath('removesPeople', true);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'place' => $this->place([])])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+    }
+
     public function test_a_channel_the_app_makes_is_made_private_and_a_name_taken_is_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChannelManage]);

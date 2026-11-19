@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The chat plugin the channel is at, by its id.', field: 'pluginId')]
 #[Describes('The set of people the channel follows. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
-#[Describes('The id of the plan or the role in use the set names, sent exactly for a set that names one.', field: 'peopleSet.recordId')]
+#[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Describes('A channel that exists at the chat plugin, by the chat service\'s own id for it, as the list of chat channels gives it. Sent for an existing channel, and then name and private are not.', field: 'place', checkedBeyondRules: true)]
 #[Describes('The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then place is not.', field: 'name', checkedBeyondRules: true)]
 #[Describes('Whether a channel made is private: only its members see it. Sent only with name.', field: 'private', checkedBeyondRules: true)]
@@ -49,7 +49,7 @@ final class CreateAutomaticChannelRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a set names a plan or a role exactly where it is a set that names
+     * The checks the rules cannot state: a set names a record exactly where it is a set that names
      * one, a channel is named by its id or made by a name that is not blank, one and not both, and only a
      * channel made is made private.
      *
@@ -67,7 +67,7 @@ final class CreateAutomaticChannelRequest extends ApiRequest
             'peopleSet' => static function (Validator $validator) use ($set): void {
                 $key = is_array($set) && is_string($set['set'] ?? null) ? PeopleSetKey::tryFrom($set['set']) : null;
                 if ($key !== null && $key->namesRecord() !== array_key_exists('recordId', $set)) {
-                    $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a plan or a role: send its id as recordId.' : 'This set names no plan or role: send no recordId.');
+                    $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a record: send its id as recordId.' : 'This set names no record: send no recordId.');
                 }
             },
             'place' => static function (Validator $validator) use ($hasPlace, $hasName): void {

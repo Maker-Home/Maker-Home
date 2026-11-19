@@ -23,15 +23,35 @@ enum PeopleSetKey: string
     /** The people who hold one role (PRM-4). */
     case RoleHolders = 'roleHolders';
 
+    /** The people whose holding of one certification is current or due for renewal (CERT-6). */
+    case CertificationHolders = 'certificationHolders';
+
+    /** The people with a confirmed registration for one event, not canceled (EVT-3). */
+    case EventRegistrants = 'eventRegistrants';
+
+    /** The people on the list of instructors of any course in use (CERT-11). */
+    case Instructors = 'instructors';
+
     /**
-     * Whether the set names a record, and so is chosen with that record's id: a plan or a role.
+     * The type of record the set is chosen with, by that record's id; null for a set chosen with none.
+     */
+    public function recordType(): ?PeopleSetRecordType
+    {
+        return match ($this) {
+            self::GoodStanding, self::GoodStandingOrGrace, self::Instructors => null,
+            self::OnPlan => PeopleSetRecordType::Plan,
+            self::RoleHolders => PeopleSetRecordType::Role,
+            self::CertificationHolders => PeopleSetRecordType::Certification,
+            self::EventRegistrants => PeopleSetRecordType::Event,
+        };
+    }
+
+    /**
+     * Whether the set names a record, and so is chosen with that record's id.
      */
     public function namesRecord(): bool
     {
-        return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace => false,
-            self::OnPlan, self::RoleHolders => true,
-        };
+        return $this->recordType() !== null;
     }
 
     /**
@@ -41,7 +61,7 @@ enum PeopleSetKey: string
     public function onlyGrows(): bool
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders => false,
+            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors => false,
         };
     }
 
@@ -55,6 +75,9 @@ enum PeopleSetKey: string
             self::GoodStandingOrGrace => 'members',
             self::OnPlan => 'members on one plan',
             self::RoleHolders => 'the holders of one role',
+            self::CertificationHolders => 'the holders of one certification',
+            self::EventRegistrants => 'the people registered for one event',
+            self::Instructors => 'instructors',
         };
     }
 }

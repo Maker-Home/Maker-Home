@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Blasts;
 
+use App\Enums\Blasts\BlastChannel;
+use App\Enums\Blasts\BlastStatus;
 use App\Http\Resources\Blasts\Blast as BlastAnswer;
 use App\Http\Resources\Blasts\BlastLongVersion;
+use App\Http\Resources\Blasts\BlastRecipientCount;
 use App\Http\Resources\Blasts\BlastShortVersion;
 use App\Http\Resources\MailingLists\MailingListSummary;
 use App\Http\Resources\Messages\SharedPlace;
@@ -16,9 +19,11 @@ use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 
 /**
- * The answer for a blast (docs/design.md MSG-4, MSG-8): its record, its results counted now, and who ordered
- * its send where the caller may see their name. A row of the list is answered without its lists and its
- * shared places, and a page's results and orderers are read in a fixed number of statements.
+ * The answer for a blast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
+ * its send where the caller may see their name, and, before its send starts, how many each channel would
+ * reach now, counted as its preview counts them. A row of the list is answered without its lists, its
+ * shared places and those counts, and a page's results and orderers are read in a fixed number of
+ * statements.
  */
 final readonly class BlastAnswers
 {
@@ -26,11 +31,13 @@ final readonly class BlastAnswers
      * @param  BlastBook  $blasts  The lists and places of a blast.
      * @param  BlastResults  $results  What came of each send.
      * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  BlastAudience  $audience  How many each channel would reach now.
      */
     public function __construct(
         private BlastBook $blasts,
         private BlastResults $results,
         private NamesShown $names,
+        private BlastAudience $audience,
     ) {}
 
     /**
@@ -61,7 +68,7 @@ final readonly class BlastAnswers
      *
      * @param  list<Blast>  $blasts  The blasts.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists and no places.
+     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists, no places and no counts.
      * @return list<BlastAnswer>
      */
     private function of(array $blasts, Caller $caller, bool $asRows): array
@@ -89,9 +96,26 @@ final readonly class BlastAnswers
                 $blast->canceled_at,
                 $results[$blast->id] ?? [],
                 $blast->created_at,
+                $asRows ? null : $this->recipientCounts($blast),
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * How many each channel of a blast would reach now, before its send started; null once it has.
+     *
+     * @param  Blast  $blast  The blast.
+     * @return ?list<BlastRecipientCount>
+     */
+    private function recipientCounts(Blast $blast): ?array
+    {
+        if (! in_array($blast->status(), [BlastStatus::Draft, BlastStatus::Scheduled], true)) {
+            return null;
+        }
+        $counts = $this->audience->counts($blast, $blast->channels());
+
+        return array_map(static fn (BlastChannel $channel): BlastRecipientCount => new BlastRecipientCount($channel, $counts[$channel->value] ?? 0), $blast->channels());
     }
 }

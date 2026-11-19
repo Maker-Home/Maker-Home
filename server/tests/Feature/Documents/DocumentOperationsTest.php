@@ -8,18 +8,23 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Certifications\Certifications;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Certifications\CertificationFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Documents\CountingPermissionAnswer;
 
 /**
@@ -80,6 +85,22 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('GET', $path.'/versions', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items')
             ->assertJsonPath('items.0.number', 1)->assertJsonPath('items.1.number', 2);
         $this->assertSame(2, $this->rowsOf('document_versions', $document->id));
+    }
+
+    public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_or_the_instructors(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null, true)));
+        $body = ['title' => 'For holders', 'body' => 'Text.'];
+        $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
+        $unknown = $made(['set' => 'nobodyAtAll'])->assertStatus(400);
+
+        foreach (['eventRegistrants' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors']] as $set => $audience) {
+            $refused = $made($audience)->assertStatus(400);
+            $this->assertSame([$unknown->json('error.code'), ['audience.set']], [$refused->json('error.code'), array_keys((array) $refused->json('error.fields'))], "A document is refused {$set} as a set not known.");
+        }
+        $made(['set' => 'certificationHolders', 'recordId' => $certification->public_id])->assertStatus(201)
+            ->assertJsonPath('audience', ['set' => 'certificationHolders', 'recordId' => $certification->public_id]);
     }
 
     public function test_an_input_the_document_does_not_take_is_refused_and_changes_nothing(): void

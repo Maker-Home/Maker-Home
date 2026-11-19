@@ -16,7 +16,7 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers,
- * in the catalogue's order, with whether it is chosen with a plan or a role and what it is in words. Paged
+ * in the catalogue's order, with the type of record it is chosen with and what it is in words. Paged
  * by the set it stopped at, sealed as every cursor is.
  */
 final readonly class ListPeopleSets
@@ -53,6 +53,6 @@ final readonly class ListPeopleSets
         $last = end($items);
         $nextCursor = $from + $page->limit < count($keys) && $last instanceof PeopleSetKey ? $this->pager->seal(new Cursor(['set' => $last->value])) : null;
 
-        return new Page(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->namesRecord(), $set->words()), $items), $nextCursor);
+        return new Page(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->recordType(), $set->words()), $items), $nextCursor);
     }
 }

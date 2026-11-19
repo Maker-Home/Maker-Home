@@ -84,6 +84,53 @@ final class PeopleSets
     }
 
     /**
+     * The name of the record a set names, as its part names it; null for a set that names none, a record
+     * not on record, or a set nobody registered.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     */
+    public function recordName(PeopleSetChoice $choice): ?string
+    {
+        return $this->recordNames([$choice])[self::recordKey($choice)] ?? null;
+    }
+
+    /**
+     * The names of the records some sets name, each set's part asked once for all the ids of its own, so
+     * the cost is a fixed number of statements however many sets are asked.
+     *
+     * @param  list<PeopleSetChoice>  $choices  The sets.
+     * @return array<string, string> The name, by {@see recordKey()}; a set that names nothing on record is left out.
+     */
+    public function recordNames(array $choices): array
+    {
+        $ids = [];
+        foreach ($choices as $choice) {
+            if ($choice->recordId !== null) {
+                $ids[$choice->key->value][$choice->recordId] = true;
+            }
+        }
+        $names = [];
+        foreach ($ids as $key => $wanted) {
+            $set = $this->set(PeopleSetKey::from($key));
+            foreach ($set?->recordNames(array_map(strval(...), array_keys($wanted))) ?? [] as $recordId => $name) {
+                $names[$key.':'.$recordId] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * How {@see recordNames()} names the record of a set.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     */
+    public static function recordKey(PeopleSetChoice $choice): string
+    {
+        return $choice->key->value.':'.($choice->recordId ?? '');
+    }
+
+    /**
      * The set registered under a key, made once.
      *
      * @param  PeopleSetKey  $key  The set.

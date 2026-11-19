@@ -64,4 +64,16 @@ final readonly class MembersInGoodStanding implements PeopleSet
     {
         return $this->standing->everyoneNow(static fn (?Standing $standing): bool => $standing === Standing::Good);
     }
+
+    /**
+     * The set names no record, so it names none.
+     *
+     * @param  list<string>  $recordIds  The ids asked about.
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function recordNames(array $recordIds): array
+    {
+        return [];
+    }
 }

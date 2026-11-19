@@ -91,6 +91,18 @@ final readonly class RoleHolders implements PeopleSet
     }
 
     /**
+     * The names of the roles some ids name, in one statement.
+     *
+     * @param  list<string>  $recordIds  The roles' public ids.
+     * @return array<string, string> The name, by the public id.
+     */
+    #[\Override]
+    public function recordNames(array $recordIds): array
+    {
+        return $recordIds === [] ? [] : array_map(strval(...), Role::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
+    }
+
+    /**
      * The role a set names, by its public id; null for one not on record.
      *
      * @param  ?string  $recordId  The role's public id.
