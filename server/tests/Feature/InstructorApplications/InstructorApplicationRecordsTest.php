@@ -7,6 +7,7 @@ namespace Tests\Feature\InstructorApplications;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
+use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
@@ -77,20 +78,26 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         [$person, $as] = $this->member();
         $courses = [];
         for ($made = 0; $made < 3; $made++) {
-            $courses[] = $this->neededCourse();
+            // Named to sort before every course earlier tests of the run left, so all three are on the page
+            // both times: a page that shows none of the caller's applications is read in fewer statements.
+            $course = $this->neededCourse();
+            $course->name = '0 Course to teach '.$made;
+            DB::transaction(static fn (): bool => $course->save());
+            $courses[] = $course;
         }
         $path = '/api/v1/courses?limit=20';
-        $count = function () use ($path, $as): array {
+        $count = function () use ($path, $as, $courses): array {
             $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
             DB::flushQueryLog();
             DB::enableQueryLog();
             try {
-                $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
+                $page = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
                 $log = DB::getQueryLog();
             } finally {
                 DB::disableQueryLog();
                 DB::flushQueryLog();
             }
+            $this->assertSame(array_map(static fn (Course $course): string => $course->public_id, $courses), array_slice((array) $page->json('items.*.id'), 0, 3), 'The three courses lead the page.');
 
             return [count($log), count(array_filter($log, static fn (array $query): bool => str_contains((string) $query['query'], 'instructor_applications')))];
         };

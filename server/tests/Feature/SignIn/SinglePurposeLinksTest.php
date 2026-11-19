@@ -450,9 +450,13 @@ final class SinglePurposeLinksTest extends SignInTestCase
 
         $response = $this->exchange($this->issue(SinglePurposeLinkType::PayOverdue, $person))->assertStatus(201);
 
+        // The token library gives the signed token's life in whole seconds, as its end on the machine's clock
+        // less the machine's clock read again a moment later, which the stopped clock cannot reach: when a
+        // second turns between the two reads, the life it gives is one second short.
         $end = now()->addSeconds(3_600)->getTimestamp();
-        $this->assertSame($end, CarbonImmutable::parse((string) $response->json('expiresAt'))->getTimestamp(), 'The signed token\'s own end is the earliest.');
-        $this->assertSame($end, $this->stored($this->linkSession())->expires_at?->getTimestamp(), 'The session keeps the end it answered.');
+        $answered = CarbonImmutable::parse((string) $response->json('expiresAt'))->getTimestamp();
+        $this->assertContains($answered, [$end - 1, $end], 'The signed token\'s own end is the earliest.');
+        $this->assertSame($answered, $this->stored($this->linkSession())->expires_at?->getTimestamp(), 'The session keeps the end it answered.');
     }
 
     public function test_every_session_exchanged_from_one_link_is_counted_as_one_source(): void

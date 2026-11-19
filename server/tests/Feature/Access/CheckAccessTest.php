@@ -163,6 +163,9 @@ final class CheckAccessTest extends AccessTestCase
 
     public function test_one_check_makes_a_fixed_number_of_statements_with_one_person_on_record_and_with_many(): void
     {
+        // The clock stands still: a key's last call is stamped at most once in ten seconds, so a slow run
+        // that took that long to make the people between the two counts would save the second its stamp.
+        $this->freezeTime();
         $reader = $this->reader();
         $code = $this->codeOf($this->states->inGoodStanding());
         $this->check($code, $reader)->assertStatus(200);
