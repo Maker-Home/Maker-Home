@@ -4,94 +4,85 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\EventCategoryHeadingList;
-use App\ApiClient\EventState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/events`: every event, drafts and private ones among them, by its first meeting, a page at
- * a time (listManagedEvents, docs/design.md ADM-1, W-39, W-54), filtered by plain choices that are links:
- * where an event stands, and one category. A list kept to some days, as the admin's home opens it for
- * today's classes, takes them from its address as `from` and `until`, each a day, and keeps to them; a
- * day that is not one is let go. Each event shows its state as the API answers it, when it
- * first meets, where, who it is for, how a person comes and, for an event of a run, the day its run ends.
- * The categories offered as filters are those listEventCategories answers now. New event and Book an area
- * are offered where the API says the person may manage events; Book an area is the same form opened with
- * private chosen.
+ * a time (listManagedEvents, docs/design.md ADM-1, W-39, W-54), drawn from what the list declares
+ * ({@see EventList}): its address is read by the list's reader, which keeps what the operation allows and
+ * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
+ * ({@see ListBars}): Views, with the built-in views alone, since the list has no report; then the bar's
+ * one form, with Status, Category and Meets, Add filter and Apply; then Clear all. The admin's home opens
+ * it for today's classes with Meets set to today. An address the reader had to mend is answered with a
+ * redirect to the address as mended before anything is read for the bar. Each row's link carries the
+ * list's address, so the event's page steps through it. Each event shows its state as the API answers it,
+ * when it first meets, where, who it is for, how a person comes and, for an event of a run, the day its
+ * run ends. New event and Book an area are offered where the API says the person may manage events; Book
+ * an area is the same form opened with private chosen. A refusal of the list is the refused page.
  */
 final readonly class ListEvents
 {
-    /** The categories offered as filters at most: the largest page the API gives. */
-    private const int CATEGORIES = 200;
-
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  EventList  $events  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the person may do.
-     * @param  RefusalsForPeople  $refusals  Makes the categories' refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private EventList $events,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private AdminAnswers $answers,
         private CurrentPerson $person,
-        private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the filters and the cursor in its query.
+     * @param  Request  $request  The request, with the filters and the page's cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        $state = EventState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $categoryId = FormInput::query($request, 'categoryId');
-        if ($categoryId !== null && preg_match('/^[A-Za-z0-9]{22,64}$/', $categoryId) !== 1) {
-            $categoryId = null;
+        $list = $this->lists->named(EventList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
         }
-        $from = self::day(FormInput::query($request, 'from'));
-        $until = self::day(FormInput::query($request, 'until'));
-        $events = $this->api->listManagedEvents(state: $state, from: $from, until: $until, categoryId: $categoryId, cursor: FormInput::query($request, 'cursor'));
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $events = $this->events->page($query);
         if ($events instanceof Refusal) {
             return $this->answers->refusedPage($events, 'listManagedEvents', 'Events');
         }
-        $categories = $this->api->listEventCategories(limit: self::CATEGORIES);
+        $filters = $query->withoutPage();
 
         return new Response($this->views->make('admin.events.index', [
             'events' => $events,
-            'state' => $state,
-            'categoryId' => $categoryId,
-            'from' => $from,
-            'until' => $until,
-            'categories' => $categories instanceof EventCategoryHeadingList ? $categories->items : [],
-            'categoriesRefusal' => $categories instanceof Refusal ? $this->refusals->forPerson($categories, 'listEventCategories') : null,
+            'bar' => $bar,
+            'filtered' => $filters !== [],
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $filters,
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
         ])->render());
-    }
-
-    /**
-     * A day from the address, or null where it is not one.
-     *
-     * @param  ?string  $value  The value sent.
-     */
-    private static function day(?string $value): ?string
-    {
-        if ($value === null || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $day !== false && $day->format('Y-m-d') === $value ? $value : null;
     }
 }

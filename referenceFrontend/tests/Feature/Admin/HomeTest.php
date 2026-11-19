@@ -91,26 +91,6 @@ final class HomeTest extends AdminTestCase
         $response->assertSee('data-testid="homeLine">'.CarbonImmutable::now(self::ZONE)->format('l').'. Nothing needs attention.', false);
     }
 
-    public function test_the_list_of_events_passes_its_days_to_the_api_and_keeps_them_in_its_links(): void
-    {
-        $this->holding(PermissionKey::EventsEventViewAll);
-        $day = self::on('+1 day');
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::page([]));
-
-        $response = $this->get('/admin/events?from='.$day.'&until='.$day)->assertOk();
-
-        $query = $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'];
-        $this->assertSame([$day, $day], [$query['from'] ?? null, $query['until'] ?? null]);
-        $response->assertSee('data-testid="days"', false)->assertSee('Show every day');
-        $response->assertSee('from='.$day.'&amp;until='.$day, false);
-
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::page([]));
-        $this->get('/admin/events?from=notADay')->assertOk()->assertDontSee('data-testid="days"', false);
-        $this->assertArrayNotHasKey('from', $this->api->callsTo('GET', '/api/v1/managedEvents')[1]['query'], 'A day that is not one is let go.');
-    }
-
     public function test_a_queue_with_nothing_draws_no_card_and_with_no_card_there_is_no_heading(): void
     {
         $this->holding();

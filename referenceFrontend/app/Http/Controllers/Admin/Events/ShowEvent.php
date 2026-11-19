@@ -13,6 +13,9 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,7 +32,10 @@ use Illuminate\Http\Response;
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
  * one it says may manage them, and, where the server says the admin may, the way to take its attendance
  * with when it was submitted ({@see EventAttendance}); where it has a waiting list, who is waiting, in
- * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go.
+ * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go. Above its head
+ * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
+ * same filters, with its place and the total (readManagedEventNeighbors, {@see Stepping}); opened any
+ * other way, Back alone, to the list with nothing set.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -54,6 +60,8 @@ final readonly class ShowEvent
      * @param  EventAttendance  $attendance  The way to take its attendance, and when it was submitted.
      * @param  EventWaitlist  $waitlist  Who is waiting.
      * @param  InstructorPayCard  $pay  How its instructors are paid.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list's address, for Back alone.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,12 +75,14 @@ final readonly class ShowEvent
         private EventAttendance $attendance,
         private EventWaitlist $waitlist,
         private InstructorPayCard $pay,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with the list's address in `from`.
      * @param  string  $eventId  The event's id, from the path.
      */
     public function __invoke(Request $request, string $eventId): Response
@@ -82,11 +92,13 @@ final readonly class ShowEvent
             return $this->answers->refusedPage($event, 'readManagedEvent', 'Event');
         }
 
+        $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE));
         $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR));
 
         return new Response($this->views->make('admin.events.show', [
             'managed' => $event,
             'event' => $event->event,
+            'steps' => $steps,
             'actions' => new EventActions($event, $this->person->holds(PermissionKey::EventsEventManage)),
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),

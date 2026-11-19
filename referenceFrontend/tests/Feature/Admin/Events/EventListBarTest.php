@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\EventList;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Admin\PlaceScreensTest;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The list of events on the list's bar (docs/design.md ADM-1, R559, W-39, W-54), with the client faked:
+ * the list's declaration; Status, Category and Meets on the bar from the start, the rest under Add
+ * filter, sent by one Apply; a record's choices, and one refused offering only Any; Meets reading "Until"
+ * and sent as the operation takes it; the built-in views alone in Views, with no saved views and no
+ * Export; a mended address; the home's shortcut; and an event's page stepping through the list it was
+ * opened from, or drawing Back alone.
+ */
+final class EventListBarTest extends EventsScreenTestCase
+{
+    /** The list's address. */
+    private const string LIST = 'http://localhost/admin/events';
+
+    /** Every permission the list's record choices ask. */
+    private const array SEES_ALL = [PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView, PermissionKey::AccessAreaView];
+
+    public function test_the_events_screen_registers_its_lists_declaration_with_no_report_search_or_order(): void
+    {
+        $list = app(ListRegistry::class)->named(EventList::ROUTE);
+
+        $this->assertEquals(EventList::declaration(), $list);
+        $this->assertSame(['listManagedEvents', EventList::class, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
+        $this->assertSame(
+            [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false]],
+            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
+        );
+        $this->assertSame(['from', 'until', 'audience', 'courseId', 'areaId', 'needsTeacher'], array_slice($list->filterFields(), 2));
+        foreach ($list->filters as $filter) {
+            $this->assertSame([], $filter->shownWith, 'The contract names no permission on any filter.');
+        }
+    }
+
+    public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs(): void
+    {
+        $this->scriptBar();
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+
+        $html = (string) $this->get('/admin/events')->assertOk()->getContent();
+
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/managedEvents'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/eventCategories'), 'query'));
+        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
+        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/areas'), 'query'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'The list has no report, so no saved views are read.');
+        $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
+        foreach (['state' => 'Status', 'categoryId' => 'Category', 'from' => 'Meets'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+        }
+        $this->assertLessThan(strpos($form, 'pill-categoryId'), strpos($form, 'pill-state'));
+        $this->assertLessThan(strpos($form, 'pill-from'), strpos($form, 'pill-categoryId'));
+        $this->assertMatchesRegularExpression('#name="state" value="draft"\s*>\s*<span>Draft</span>#', $form, 'Status in the words of events.');
+        $this->assertMatchesRegularExpression('#name="categoryId" value="'.self::CATEGORY.'"\s*>\s*<span>Sample category</span>#', $form);
+        foreach (['audience', 'courseId', 'areaId', 'needsTeacher'] as $field) {
+            $this->assertStringContainsString('data-testid="more-'.$field.'"', self::between($form, 'data-testid="addFilter"', 'data-testid="apply"'), $field.' is under Add filter.');
+        }
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="clearAll"', 'data-testid="stateChips"', 'data-testid="categoryChips"', 'data-testid="days"', 'Show every day', 'The next page'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No search, no order, nothing to clear, and none of the old chips or lines.');
+        }
+        $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'?from='.urlencode('/admin/events').'" data-testid="eventLink"', $html, 'A row carries the list\'s address.');
+    }
+
+    public function test_a_record_filter_offers_the_apis_records_and_one_whose_read_is_refused_offers_only_any(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView);
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/events?categoryId='.self::CATEGORY)->assertOk()->getContent();
+
+        $this->assertStringContainsString('>Category: Sample category', self::between($html, 'data-testid="pill-categoryId"', '</details>'), 'A record reads by its name.');
+        $course = self::between($html, 'data-testid="more-courseId"', 'data-mh-bar-remove');
+        $this->assertMatchesRegularExpression('#name="courseId" value=""\s*checked>\s*<span>Any</span>#', $course);
+        $this->assertSame(1, substr_count($course, 'name="courseId"'), 'A read refused offers Any alone.');
+        $this->assertSame(1, substr_count(self::between($html, 'data-testid="more-areaId"', 'data-mh-bar-remove'), 'name="areaId"'), 'Without the permission to see areas, Any alone.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'Areas are not asked of a person who may not see them.');
+    }
+
+    public function test_meets_reads_until_and_is_sent_as_the_operation_takes_it(): void
+    {
+        $this->scriptBar();
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/events?from=2030-01-03&until=2030-01-09')->assertOk()->getContent();
+
+        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09'], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], 'Each a day, the last included.');
+        $meets = self::between($html, 'data-testid="pill-from"', '</details>');
+        $this->assertStringContainsString('>Meets: from 3 Jan 2030, until 9 Jan 2030<', $meets);
+        $this->assertMatchesRegularExpression('#<label class="form-label" for="bar-until">Until</label>#', $meets);
+    }
+
+    public function test_a_filter_under_add_filter_is_sent_by_apply_and_drawn_as_a_pill(): void
+    {
+        $this->scriptBar();
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/events?audience=members&courseId='.self::COURSE.'&areaId='.A::id('areaOne').'&needsTeacher=yes')->assertOk()->getContent();
+
+        $this->assertSame(['audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
+        $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
+        $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
+        $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
+        $this->assertStringContainsString('4 on', $html);
+        $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
+    }
+
+    public function test_views_holds_the_built_in_views_alone_and_the_button_names_the_view_open(): void
+    {
+        $this->scriptBar();
+        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        $plain = (string) $this->get('/admin/events')->assertOk()->getContent();
+        $drafts = (string) $this->get('/admin/events?state=draft')->assertOk()->getContent();
+        $teacher = (string) $this->get('/admin/events?needsTeacher=yes&view=built-in-needs-a-teacher')->assertOk()->getContent();
+
+        $views = self::between($plain, 'data-testid="views"', '</details>');
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $at = 0;
+        foreach (['?state=draft&amp;view=built-in-drafts">Drafts', '?state=private&amp;view=built-in-private">Private', '?state=canceled&amp;view=built-in-canceled">Canceled', '?needsTeacher=yes&amp;view=built-in-needs-a-teacher">Needs a teacher'] as $view) {
+            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" >', $view).'</a>');
+            $this->assertNotFalse($found, $view);
+            $this->assertGreaterThan($at, $found, 'In the order declared.');
+            $at = $found;
+        }
+        foreach (['mh-bar__divider', 'noSavedViews', 'saveView', 'saveAsNewView', 'Save view', 'Save as new view', 'Export'] as $none) {
+            $this->assertStringNotContainsString($none, $plain, 'This list has no saved views and no Export, drawn or disabled.');
+        }
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Drafts<', $drafts);
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Needs a teacher<', $teacher);
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->holding(...self::SEES_ALL);
+
+        $this->get('/admin/events?state=lost&needsTeacher=maybe&from=notADay&categoryId=&cursor=&bogus=1')->assertStatus(303)->assertRedirect(self::LIST);
+        $this->get('/admin/events?state=draft&savedViewId='.A::id('mine'))->assertStatus(303)->assertRedirect(self::LIST.'?state=draft');
+
+        foreach (['/api/v1/managedEvents', '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/areas'] as $path) {
+            $this->assertSame([], $this->api->callsTo('GET', $path), 'Nothing is read before the address is mended: '.$path);
+        }
+    }
+
+    public function test_the_homes_shortcut_opens_the_list_with_meets_set_to_today(): void
+    {
+        $this->scriptBar();
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->format('Y-m-d');
+
+        $home = (string) $this->get('/admin')->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.self::LIST.'?from='.$today.'&amp;until='.$today.'"', $home);
+
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $html = (string) $this->get('/admin/events?from='.$today.'&until='.$today)->assertOk()->getContent();
+
+        $this->assertSame(['from' => $today, 'until' => $today], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
+        $shown = (new \DateTimeImmutable($today))->format('j M Y');
+        $this->assertStringContainsString('>Meets: from '.$shown.', until '.$shown.'<', self::between($html, 'data-testid="pill-from"', '</details>'));
+    }
+
+    public function test_an_events_page_opened_from_the_list_steps_through_it_with_the_same_filters_above_its_head(): void
+    {
+        $this->scriptBar();
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, [
+            'previous' => ['id' => A::id('before'), 'name' => 'Open night'], 'next' => null,
+            'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
+        ]);
+        $from = '/admin/events?state=draft&from=2030-01-03&until=2030-01-09&needsTeacher=yes&view=built-in-drafts&cursor=pageTwo';
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from))->assertOk()->getContent();
+
+        $this->assertSame(['state' => 'draft', 'from' => '2030-01-03', 'until' => '2030-01-09', 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and no page.');
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('before').'?from='.rawurlencode($from).'" rel="prev"', $steps);
+        $this->assertStringContainsString('Previous result: Open night', $steps);
+        $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
+        $this->assertStringContainsString('data-testid="place">3 of 12</span>', $steps);
+        $this->assertLessThan(strpos($html, 'Safety class one</h'), strpos($html, 'data-testid="stepping"'), 'The stepping stands above the event\'s head.');
+        $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
+    }
+
+    public function test_an_event_no_longer_in_its_list_says_so(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, ['previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+
+        $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode('/admin/events?state=draft'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function addressesNotTheList(): array
+    {
+        return [
+            'none' => [''],
+            'another site' => ['?from='.urlencode('https://elsewhere.example/admin/events?state=draft')],
+            'another list' => ['?from='.urlencode('/admin/people?standing=lapsed')],
+        ];
+    }
+
+    #[DataProvider('addressesNotTheList')]
+    public function test_an_events_page_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(string $query): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.$query)->assertOk()->getContent();
+
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('aria-label="Back to the list"', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::LIST.'" data-testid="back">', $steps);
+        $this->assertStringNotContainsString('data-testid="previous"', $steps);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors'), 'An address that is not this list\'s is not read.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::EVENT.'/neighbors'));
+    }
+
+    public function test_the_tour_of_the_bar_is_drawn_and_leaves_out_what_this_bar_does_not_draw(): void
+    {
+        $this->scriptBar();
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/events')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-tour="listBar"', $html);
+        foreach (['barViews', 'barFilters', 'barFilter', 'barAddFilter', 'barApply'] as $drawn) {
+            $this->assertStringContainsString('data-mh-tour-target="'.$drawn.'"', $html, $drawn.' is lit on this bar.');
+        }
+        foreach (['barSearch', 'barSort', 'barClearAll'] as $notDrawn) {
+            $this->assertStringNotContainsString('data-mh-tour-target="'.$notDrawn.'"', $html, 'This bar draws no '.$notDrawn.', so its step is left out where the tour runs.');
+        }
+        $this->assertSame(8, substr_count($html, '<li data-mh-tour-step data-mh-tour-for="bar'), 'No step for Save view, which this list has not.');
+        $this->assertStringContainsString('<span data-mh-tour-title>Views</span> <span data-mh-tour-text>A view is a set of filters. Pick one to open it.</span>', $html);
+    }
+
+    /**
+     * Sign in a person who sees every field of the list, and script the three reads of its record choices:
+     * one category, one course and one area.
+     */
+    private function scriptBar(): void
+    {
+        $this->holding(...self::SEES_ALL);
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('areaOne', 'Area one')]));
+    }
+
+    /**
+     * The part of a page from one string to the next after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part starts.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
+    }
+}

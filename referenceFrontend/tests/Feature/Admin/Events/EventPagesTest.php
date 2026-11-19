@@ -35,22 +35,6 @@ final class EventPagesTest extends EventsScreenTestCase
         self::assertMenuOffers($page, 'Events');
     }
 
-    public function test_the_filters_are_links_sent_to_the_api_as_they_are(): void
-    {
-        $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
-
-        $page = $this->get('/admin/events?state=published&categoryId='.self::CATEGORY.'&state2=x')->assertOk();
-
-        $this->assertSame(['state' => 'published', 'categoryId' => self::CATEGORY], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
-        $page->assertSee('No results.')->assertSee('Show every event');
-        $page->assertSee('href="http://localhost/admin/events?categoryId='.self::CATEGORY.'"', false);
-        $page->assertSee('href="http://localhost/admin/events?state=published&amp;categoryId='.self::CATEGORY.'"  aria-current="true" >Published', false);
-        $page->assertSee('href="http://localhost/admin/events?state=published" >All categories', false);
-        $page->assertDontSee('New event');
-    }
-
     public function test_an_empty_list_says_what_to_do(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
@@ -183,6 +167,8 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_the_menu_offers_events_only_to_who_may_see_every_event(): void
     {
         $this->holding(PermissionKey::EventsCourseView);
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/managedEvents', 403, A::refusal('permissionMissing', 'You may not see every event.', [], 'events.event.viewAll'));
 
         $page = $this->get('/admin/events')->assertForbidden()->assertSee('You may not see every event.');

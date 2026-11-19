@@ -1,27 +1,22 @@
 {{--
     The list of events (App\Http\Controllers\Admin\Events\ListEvents, ADM-1, W-39, W-54): $events is a page
-    of listManagedEvents, drafts and private ones among them, by first meeting; $state and $categoryId the
-    filters in force, and $from and $until the days it is kept to (null for none), each a row of chips that are links; $categories the categories offered, with
-    $categoriesRefusal where the API refused them. New event and Book an area open their form in a modal,
-    offered where $mayManage says the API lets the person manage events. A table that stacks on a phone.
+    of listManagedEvents, drafts and private ones among them, by first meeting. Over it stands the list's
+    bar (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Events\EventList):
+    Views, with the built-in views alone, since the list has no report; then one form with Status, Category
+    and Meets, the rest under Add filter, sent by its one Apply; then Clear all. $filtered says whether a
+    filter is set, and $kept and $cursor are the address's filters and page, for the pager. New event and
+    Book an area open their form in a modal, offered where $mayManage says the API lets the person manage
+    events. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
+    that page steps through this list. A table that stacks on a phone.
 --}}
-@use('App\ApiClient\EventState')
 @use('App\Support\Admin\Events\EventWords')
 @php
-    $link = static fn (?EventState $chosenState, ?string $chosenCategory): string => route('admin.events.index', array_filter(['state' => $chosenState?->value, 'categoryId' => $chosenCategory, 'from' => $from, 'until' => $until], static fn (?string $value): bool => $value !== null));
-    $stateChips = [['label' => 'All statuses', 'href' => $link(null, $categoryId), 'current' => $state === null]];
-    foreach ([[EventState::Draft, 'Drafts'], [EventState::Published, 'Published'], [EventState::Private, 'Private'], [EventState::Canceled, 'Canceled']] as [$case, $label]) {
-        $stateChips[] = ['label' => $label, 'href' => $link($case, $categoryId), 'current' => $state === $case];
-    }
-    $categoryChips = [['label' => 'All categories', 'href' => $link($state, null), 'current' => $categoryId === null]];
-    foreach ($categories as $category) {
-        $categoryChips[] = ['label' => $category->name, 'href' => $link($state, $category->id), 'current' => $categoryId === $category->id];
-    }
-    $filtered = $state !== null || $categoryId !== null || $from !== null || $until !== null;
+    $firstPage = $cursor !== null ? route('admin.events.index', $kept) : null;
 @endphp
 <x-layouts.admin title="Events">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
@@ -34,23 +29,8 @@
     </x-page-header>
 
     @include('admin.shared.done')
-    @if ($from !== null || $until !== null)
-        <p class="mb-2" data-testid="days">
-            @if ($from !== null && $from === $until)
-                Only the events that meet on {{ \DateTimeImmutable::createFromFormat('!Y-m-d', $from)->format('l j F') }}.
-            @else
-                Only the events that meet {{ $from === null ? '' : 'from '.\DateTimeImmutable::createFromFormat('!Y-m-d', $from)->format('j F Y') }} {{ $until === null ? '' : 'until '.\DateTimeImmutable::createFromFormat('!Y-m-d', $until)->format('j F Y') }}.
-            @endif
-            <a href="{{ route('admin.events.index') }}">Show every day</a>
-        </p>
-    @endif
-    <x-chips label="Status" :chips="$stateChips" class="mb-2" data-testid="stateChips" />
-    @if (count($categoryChips) > 1)
-        <x-chips label="Category" :chips="$categoryChips" class="mb-3" data-testid="categoryChips" />
-    @endif
-    @if ($categoriesRefusal !== null)
-        <x-refusal :refusal="$categoriesRefusal" />
-    @endif
+
+    <x-list-bar :bar="$bar" label="Events" class="mb-3" />
 
     @if ($events->items === [])
         <div class="card">
@@ -67,6 +47,7 @@
                     @endif
                 </x-empty>
             @endif
+            <x-admin.pager footer :first="$firstPage" label="Pages of the events" />
         </div>
     @else
         <div class="card">
@@ -75,7 +56,7 @@
                     @php($event = $managed->event)
                     <tr data-testid="eventRow">
                         <td>
-                            <a href="{{ route('admin.events.show', ['eventId' => $event->id]) }}">{{ $event->title }}</a>
+                            <a href="{{ route('admin.events.show', ['eventId' => $event->id, ...$bar->from]) }}" data-testid="eventLink">{{ $event->title }}</a>
                             <div class="text-secondary small">{{ EventWords::type($event) }}</div>
                             @if ($managed->runEndsOn !== null)
                                 <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($managed->runEndsOn) }}</div>
@@ -95,11 +76,8 @@
                     </tr>
                 @endforeach
             </x-table>
+            <x-admin.pager footer :first="$firstPage"
+                           :next="$events->nextCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->nextCursor]) : null" label="Pages of the events" />
         </div>
-        @if ($events->nextCursor !== null)
-            <div class="mt-3">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.index', array_filter(['state' => $state?->value, 'categoryId' => $categoryId, 'from' => $from, 'until' => $until, 'cursor' => $events->nextCursor], static fn (?string $value): bool => $value !== null)) }}">The next page</a>
-            </div>
-        @endif
     @endif
 </x-layouts.admin>

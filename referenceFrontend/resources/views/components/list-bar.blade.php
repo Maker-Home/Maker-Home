@@ -33,7 +33,8 @@
     Last in the row stands Take the tour (<x-tour.start>), and under the row the bar's guided tour
     (<x-tour auto>, App\Support\Admin\Lists\ListBarTour), the same for every list with the bar, so it
     starts by itself the first time a person opens any of them. Each control the tour lights says so with
-    `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out.
+    `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out, and a list with no
+    saved views draws the tour without its step for Save view.
 --}}
 @props(['bar', 'label'])
 @php
@@ -150,5 +151,5 @@
         @endif
         <x-tour.start />
     </div>
-    <x-tour :tour="\App\Support\Admin\Lists\ListBarTour::tour()" auto />
+    <x-tour :tour="\App\Support\Admin\Lists\ListBarTour::tour($bar->saveAsNew !== null)" auto />
 </div>

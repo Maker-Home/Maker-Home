@@ -4,9 +4,9 @@
 // from its course, its location changed from Edit, published and seen by a visitor on the public
 // calendar; then moved, with its reason, and canceled, with its own. An open night
 // repeated weekly is on the public calendar each week, and its run's end is on its page. An area held for
-// a private use is on the admins' list and on no public page. At 360 pixels, an instructor of an open
-// night is found by their address, named on its page and taken off. The forms each pass the checks every
-// page owes, by their own address, with script on.
+// a private use is on the admins' list, one press from Views, steps from its page and is on no public
+// page. At 360 pixels, an instructor of an open night is found by their address, named on its page and
+// taken off. The forms each pass the checks every page owes, by their own address, with script on.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
@@ -129,8 +129,25 @@ test('an area held for a private use is on the admins\' list and on no public pa
     await expect(page.getByTestId('publishBox')).toHaveCount(0);
     const eventId = new URL(page.url()).pathname.split('/').pop();
 
-    await openAdminPage(page, '/admin/events?state=private');
+    // The list's bar: the built-in view Private is one press from Views, and the event's page steps
+    // through that list and comes back to it with Back.
+    await openAdminPage(page, '/admin/events');
+    await page.getByTestId('views').locator('summary').click();
+    await page.getByTestId('views').getByRole('link', { name: 'Private' }).click();
+    await expect(page).toHaveURL(/\/admin\/events\?state=private&view=built-in-private$/);
+    await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Private');
     await expect(page.getByTestId('events').getByRole('link', { name: title })).toHaveCount(1);
+    await page.getByTestId('events').getByRole('link', { name: title }).click();
+    await expect(page.getByTestId('place')).toHaveText(/^\d+ of \d+$/);
+    await page.getByTestId('back').click();
+    await expect(page).toHaveURL(/\/admin\/events\?state=private&view=built-in-private$/);
+
+    // Nothing set on the bar is sent until Apply.
+    await page.getByTestId('pill-state').locator('summary').click();
+    await page.getByTestId('pill-state').getByLabel('Draft').check();
+    await expect(page).toHaveURL(/state=private/);
+    await page.getByTestId('apply').click();
+    await expect(page).toHaveURL(/\/admin\/events\?state=draft/);
 
     const visitor = await (await newContext()).newPage();
     await visitor.goto('/');

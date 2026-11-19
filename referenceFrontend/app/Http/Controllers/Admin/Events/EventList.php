@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\EventAudience;
+use App\ApiClient\EventState;
+use App\ApiClient\ListNeighbors;
+use App\ApiClient\ManagedEventList;
+use App\ApiClient\Refusal;
+use App\Support\Admin\Events\EventWords;
+use App\Support\Admin\Lists\BuiltInView;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
+
+/**
+ * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listManagedEvents,
+ * readManagedEventNeighbors): where an event stands, its category and the days it meets, shown from the
+ * start; who it is for, its course, its area and whether it needs a teacher, under Add filter. Its days
+ * are each a day, as the operation takes them, and the last is included ("Until"). It has no search, no
+ * orders and no report, since the operation takes no search or order and the server has no report of
+ * it, so its Views menu holds its built-in views alone: Drafts, Private, Canceled and Needs a teacher.
+ * The contract names no permission on any filter. It asks the API for a page of the list, and for an
+ * event's neighbors in it, with the query as the list's reader kept it.
+ */
+final readonly class EventList implements NeighborsRead
+{
+    /** The named route of the list. */
+    public const string ROUTE = 'admin.events.index';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     */
+    public function __construct(
+        private ApiClient $api,
+    ) {}
+
+    /**
+     * The list's declaration, which EventsAdminServiceProvider registers.
+     */
+    public static function declaration(): ListDeclaration
+    {
+        $states = [];
+        foreach (EventState::cases() as $state) {
+            $states[$state->value] = EventWords::state($state);
+        }
+        $audiences = [];
+        foreach (EventAudience::cases() as $audience) {
+            $audiences[$audience->value] = EventWords::audience($audience);
+        }
+
+        return new ListDeclaration(
+            routeName: self::ROUTE,
+            operation: 'listManagedEvents',
+            neighbors: self::class,
+            filters: [
+                ListFilter::choice('state', 'Status', $states)->shownFromStart(),
+                ListFilter::record('categoryId', 'Category', EventCategoryChoices::class)->shownFromStart(),
+                ListFilter::days('from', 'until', 'Meets')->throughLastDay()->shownFromStart(),
+                ListFilter::choice('audience', 'Who it is for', $audiences),
+                ListFilter::record('courseId', 'Course', CourseChoices::class),
+                ListFilter::record('areaId', 'Area', AreaChoices::class),
+                ListFilter::yesOrNo('needsTeacher', 'Needs a teacher'),
+            ],
+            views: [
+                new BuiltInView('Drafts', ['state' => EventState::Draft->value]),
+                new BuiltInView('Private', ['state' => EventState::Private->value]),
+                new BuiltInView('Canceled', ['state' => EventState::Canceled->value]),
+                new BuiltInView('Needs a teacher', ['needsTeacher' => 'yes']),
+            ],
+        );
+    }
+
+    /**
+     * A page of the list.
+     *
+     * @param  ListQuery  $query  The list's query, its page included.
+     */
+    public function page(ListQuery $query): ManagedEventList|Refusal
+    {
+        return $this->api->listManagedEvents(
+            state: EventState::tryFrom($query->get('state') ?? ''),
+            audience: EventAudience::tryFrom($query->get('audience') ?? ''),
+            from: $query->get('from'),
+            until: $query->get('until'),
+            categoryId: $query->get('categoryId'),
+            courseId: $query->get('courseId'),
+            areaId: $query->get('areaId'),
+            needsTeacher: $query->bool('needsTeacher'),
+            cursor: $query->get(ListDeclaration::CURSOR),
+        );
+    }
+
+    /**
+     * An event's neighbors in the list, with the same filters, and no page.
+     *
+     * @param  string  $recordId  The event's id.
+     * @param  ListQuery  $query  The list's query.
+     */
+    #[\Override]
+    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    {
+        return $this->api->readManagedEventNeighbors(
+            $recordId,
+            state: EventState::tryFrom($query->get('state') ?? ''),
+            audience: EventAudience::tryFrom($query->get('audience') ?? ''),
+            from: $query->get('from'),
+            until: $query->get('until'),
+            categoryId: $query->get('categoryId'),
+            courseId: $query->get('courseId'),
+            areaId: $query->get('areaId'),
+            needsTeacher: $query->bool('needsTeacher'),
+        );
+    }
+}

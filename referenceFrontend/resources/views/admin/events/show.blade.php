@@ -1,10 +1,12 @@
 {{--
-    One event's page (App\Http\Controllers\Admin\Events\ShowEvent, W-39, W-54, EVT-8, EVT-15), led by
-    its actions as $actions offers them (App\Support\Admin\Events\EventActions): Publish and Cancel are
-    "are you sure" boxes, Cancel with its reason, and the rest open their forms in a modal. Below, the
-    summary beside the event's text, meetings, who teaches it (admin/events/instructors.blade.php), for a
-    class where $pay is given how they are paid (admin/instructorPay/card.blade.php), place
-    and what it asks, every word from what
+    One event's page (App\Http\Controllers\Admin\Events\ShowEvent, ADM-1, W-39, W-54, EVT-8, EVT-15).
+    Above its head stands the way back to the list (<x-stepping>, $steps): opened from the list of events,
+    Back, Previous and Next through that list, with its place, or that it is no longer in the list; opened
+    any other way, Back alone, to the list with nothing set. The page is led by its actions as $actions
+    offers them (App\Support\Admin\Events\EventActions): Publish and Cancel are "are you sure" boxes,
+    Cancel with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
+    text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
+    they are paid (admin/instructorPay/card.blade.php), place and what it asks, every word from what
     readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
     with their reasons; an event of a run says the day its run ends; a request of an instructor's to move
     or cancel it that waits is a line that leads to the request's page. A refusal of publishing, which names
@@ -30,7 +32,8 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header :title="$event->title" :back="route('admin.events.index')" back-label="Events">
+    <x-stepping :steps="$steps" class="mb-2" />
+    <x-page-header :title="$event->title">
         {{ EventWords::type($event) }}
         <x-slot:actions>
             @if ($actions->publish)
