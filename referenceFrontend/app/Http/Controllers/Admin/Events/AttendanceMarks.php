@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\Services\Events\RosterActions;
+use App\Services\Portal\TeachingSignatureRequests;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Illuminate\Http\Request;
 /**
  * The marks of an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
  * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, how many
- * guests came, No-show and Mark completed, each with its Undo, Check ID and Photo, and Submit attendance. Each calls its one operation
+ * guests came, No-show and Mark completed, each with its Undo, Check ID and Photo, Show code to sign and
+ * Email the link with Close of the code (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls its one operation
  * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
  * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
  * on the person's sheet goes back to the sheet ({@see ShowAttendancePerson}).
@@ -22,10 +24,12 @@ final readonly class AttendanceMarks
     /**
      * @param  RosterActions  $actions  The roster's marks.
      * @param  UrlGenerator  $urls  The roster's address.
+     * @param  TeachingSignatureRequests  $signing  The roster's signature requests.
      */
     public function __construct(
         private RosterActions $actions,
         private UrlGenerator $urls,
+        private TeachingSignatureRequests $signing,
     ) {}
 
     /**
@@ -169,6 +173,32 @@ final readonly class AttendanceMarks
         $roster = $this->roster($eventId, $meetingId);
 
         return $this->actions->submit($request, $eventId, $roster, $roster, null);
+    }
+
+    /**
+     * Show code to sign, New code, or Send of Email the link: a signature request for the person waiting
+     * on the waiver, back to the roster; a refusal of the email goes back to the person's sheet.
+     *
+     * @param  Request  $request  The form, with its idempotency key.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $eventCheckInId  The check-in that waits on the waiver.
+     */
+    public function requestSignature(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    {
+        return $this->signing->make($request, $eventId, $eventRegistrationId, $eventCheckInId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+    }
+
+    /**
+     * Close of the code to sign: the code kept for the panel is forgotten, back to the roster.
+     *
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     */
+    public function closeSigningCode(string $eventId, string $meetingId): RedirectResponse
+    {
+        return $this->signing->close($eventId, $this->roster($eventId, $meetingId));
     }
 
     /**

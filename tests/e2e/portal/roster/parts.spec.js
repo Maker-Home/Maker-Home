@@ -2,8 +2,9 @@
 // passes axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On a phone at 390
 // pixels each row is the name with its short line, one button at most and More on the same line, each at
 // least 2.75rem high, and no words run out of a button; a photo is 3rem square before the name; marks
-// that can no longer be changed have no button and no More; a person waiting on the waiver has nothing to
-// press but More; and the scan panel's button is as wide as the panel, its view hidden while the panel is
+// that can no longer be changed have no button and no More; a person waiting on the waiver has Show code
+// to sign and More, the line saying where a link went once one was sent, and the button is drawn disabled
+// without the permission; and the scan panel's button is as wide as the panel, its view hidden while the panel is
 // closed and shown while it is open, and each answer drawn under it. More opens the person's sheet in the
 // modal, each act a full-width button. On a desktop a row's button stands on the line of its name. With
 // script off a row's button sends its form and comes back to the page.
@@ -60,8 +61,13 @@ test('on a phone a row is its name, one button and More on one line, each a thum
     const waiting = page.getByTestId('sampleRowArrived');
     await expect(waiting).toContainText('Waiting on the waiver');
     await expect(waiting).toContainText('Ask them to sign it on their phone.');
-    await expect(waiting.getByRole('button')).toHaveCount(0);
+    const signing = waiting.getByRole('button', { name: 'Show code to sign for A Third Person' });
+    await expect(waiting.getByRole('button')).toHaveCount(1);
+    expect((await signing.boundingBox()).height, 'Show code to sign is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
+    expect(await signing.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'Show code to sign fits its button').toBe(true);
     await expect(waiting.getByRole('link', { name: 'More for A Third Person' })).toBeVisible();
+    await expect(page.getByTestId('sampleRowLinkSent')).toContainText('Link sent to s•••@e•••.com at 9:58');
+    await expect(page.getByTestId('sampleRowSigningNoPermission').getByRole('button', { name: /Show code to sign/ })).toBeDisabled();
 
     await expect(page.getByTestId('sampleRowLockedDone').getByRole('button'), 'marks that can no longer be changed have no button').toHaveCount(0);
     await expect(page.getByTestId('sampleRowLockedDone').getByRole('link'), 'and no More').toHaveCount(0);

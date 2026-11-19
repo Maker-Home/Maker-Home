@@ -39,6 +39,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list([]));
     }
 
     /**
@@ -438,7 +439,8 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(2, substr_count(self::groupOf($html, 'notHereYet'), '>Check in<span'), 'Each person not here yet, a no-show too, has Check in.');
         $this->assertStringNotContainsString('<form', self::groupOf($html, 'here'), 'A person here has no button but More where the class grants nothing.');
         $this->assertStringContainsString('data-testid="rosterRowTime"', self::groupOf($html, 'here'));
-        $this->assertStringNotContainsString('<form', self::groupOf($html, 'waiting'));
+        $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code to sign alone.');
+        $this->assertStringContainsString('>Show code to sign<span', self::groupOf($html, 'waiting'));
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
             $page->assertSee('href="'.self::person($word).'" data-mh-modal data-testid="rosterRowMore"', false);
         }

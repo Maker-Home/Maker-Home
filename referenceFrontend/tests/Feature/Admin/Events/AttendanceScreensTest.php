@@ -90,6 +90,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list($checkIns));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/signatureRequests', 200, A::list([]));
     }
 
     /**
@@ -358,6 +359,55 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $sheet = $this->get(self::person('zed'))->assertOk();
         self::assertAdminPage($sheet);
         $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting on the waiver.', 'Undo'])->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
+    }
+
+    public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverAddressHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false])]];
+        $this->scriptRoster(self::readable(), ...$waiting());
+        $made = '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
+        $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
+        $request = ['id' => A::id('code'), 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'signer' => 'person',
+            'event' => ['id' => self::EVENT, 'title' => 'Sample event', 'startsAt' => self::at('-1 hour')], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
+            'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
+        $this->api->answer('POST', $made, 201, [...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
+
+        $roster = (string) $this->get(self::roster())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($at, '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode">#', $roster);
+        $this->post($at, ['delivery' => 'code', 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::roster());
+        $this->assertSame(['delivery' => 'code'], $this->api->callsTo('POST', $made)[0]['body']);
+
+        $this->scriptRoster(self::readable(), ...$waiting());
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/signatureRequests', 200, A::list([$request]));
+        $html = (string) $this->get(self::roster())->assertOk()->getContent();
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('code').'&secret=AdminSecretAdminSecretAdminSecretAdminSec1').'"></span>', $html);
+        $this->assertStringContainsString('<li>For Zed Waiting only. The code lasts 10 minutes.</li>', $html);
+        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signingCode" id="signingClose">', $html);
+        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'), 'Above the roster.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
+
+        $this->scriptRoster(self::readable(), ...$waiting());
+        $sheet = $this->get(self::person('zed'))->assertOk();
+        self::assertAdminPage($sheet);
+        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Email the link', 'Send to z•••@e•••.org', 'Or another email address', 'Send', 'Undo']);
+        $sheet->assertSee('<form method="post" action="'.$at.'" class="mb-3" data-testid="rosterSheetEmailLink">', false);
+
+        $this->delete(self::roster().'/signingCode')->assertStatus(303)->assertRedirect(self::roster());
+    }
+
+    public function test_an_admin_who_may_not_take_attendance_sees_show_code_to_sign_and_send_drawn_disabled(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView);
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false])], [self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false])]];
+        $this->scriptRoster(self::readable(false), ...$waiting());
+
+        $html = (string) $this->get(self::roster())->assertOk()->getContent();
+        $this->assertStringContainsString('disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign', $html);
+        $this->assertStringNotContainsString('class="mh-roster__form" data-testid="rosterRowSigningCode"', $html);
+
+        $this->scriptRoster(self::readable(false), ...$waiting());
+        $this->get(self::person('zed'))->assertOk()->assertSee('disabled title="You do not have permission for this." data-testid="rosterSheetEmailSend">Send', false);
     }
 
     /**

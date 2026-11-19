@@ -1,15 +1,16 @@
 {{--
     The code panel on the instructor's card, under the scan panel: the code a person scans with their own
-    phone to register and pay for one seat, and what is so with it, in one of four states (`state`,
-    App\Enums\CodePanelState).
+    phone, and what is so with it, in one of four states (`state`, App\Enums\CodePanelState). Its words
+    are the event walk-in's unless the page gives its own: `steps`, the lines of the open code, and
+    `used` and `ended`, the line of each of those states; the code to sign the waiver gives all three.
 
     Open: a square place for the code, which is the slot (the page draws the code there), on a white
     ground with a quiet zone round it, so a phone reads it in a dark theme too; beside it, or under it in
-    a narrow panel, the four lines of what to do, as a list, the last saying how long the code lasts
-    (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
+    a narrow panel, the lines of what to do, as a list, the walk-in's four, the last saying how long the
+    code lasts (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
     Paying: "A person is paying." and "Add another walk-in".
-    Used: "{name} is on the roster. Check them in.", the name being `name`.
-    Ended: "The code ran out. Nobody used it."
+    Used: the walk-in's "{name} is on the roster. Check them in.", the name being `name`.
+    Ended: the walk-in's "The code ran out. Nobody used it."
 
     The line that says what is so is a live region, there in every state, so a change is read out. Each
     state has its icon and its word read aloud first, so the colour is never the only sign; while the
@@ -26,6 +27,7 @@
         <x-code-panel :state="\App\Enums\CodePanelState::Open" new-code-form="newCode" close-form="closeCode">
             The code's drawing
         </x-code-panel>
+        <x-code-panel :state="$state" :steps="$lines" :used="$signed" :ended="$ranOut" testid="signingCodePanel" />
 
     Classes: .mh-code, .mh-code--open, .mh-code--paying, .mh-code--used, .mh-code--ended, .mh-code__status,
     .mh-code__word, .mh-code__body, .mh-code__place, .mh-code__steps, .mh-code__actions.
@@ -38,14 +40,23 @@
     'closeForm' => null,
     'letInForm' => null,
     'testid' => 'codePanel',
+    'steps' => null,
+    'used' => null,
+    'ended' => null,
 ])
 @php
     $line = match ($state) {
         \App\Enums\CodePanelState::Open => null,
         \App\Enums\CodePanelState::Paying => 'A person is paying.',
-        \App\Enums\CodePanelState::Used => $name.' is on the roster. Check them in.',
-        \App\Enums\CodePanelState::Ended => 'The code ran out. Nobody used it.',
+        \App\Enums\CodePanelState::Used => $used ?? $name.' is on the roster. Check them in.',
+        \App\Enums\CodePanelState::Ended => $ended ?? 'The code ran out. Nobody used it.',
     };
+    $lines = is_array($steps) ? array_values(array_filter($steps, 'is_string')) : [
+        'They scan this code with their phone.',
+        'They register and pay there.',
+        'Once paid, their name is on the roster. Check them in.',
+        'One seat. The code lasts '.(int) $minutes.' minutes.',
+    ];
     $buttons = match ($state) {
         \App\Enums\CodePanelState::Open => [
             ['words' => 'New code', 'form' => $newCodeForm, 'classes' => 'btn btn-outline-primary', 'testid' => $testid.'NewCode'],
@@ -63,10 +74,9 @@
         <div class="mh-code__body">
             <div class="mh-code__place" data-testid="{{ $testid }}Place">{{ $slot }}</div>
             <ol class="mh-code__steps" data-testid="{{ $testid }}Steps">
-                <li>They scan this code with their phone.</li>
-                <li>They register and pay there.</li>
-                <li>Once paid, their name is on the roster. Check them in.</li>
-                <li>One seat. The code lasts {{ (int) $minutes }} minutes.</li>
+                @foreach ($lines as $step)
+                    <li>{{ $step }}</li>
+                @endforeach
             </ol>
         </div>
     @else

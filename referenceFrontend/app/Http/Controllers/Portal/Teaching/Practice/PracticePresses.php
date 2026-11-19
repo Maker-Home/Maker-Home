@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * The presses of the practice class's card that are not a row's (docs/design.md POR-21, POR-12, EVT-9,
  * EVT-40, INS-2), each a form the real card sends, under `portal/teaching/practice`: Scan a code; Start
- * class; Add a walk-in, New code and Close; Submit attendance and end class, after which the card is drawn
+ * class; Add a walk-in, New code and Close; Close of the code to sign (AGR-6); Submit attendance and end class, after which the card is drawn
  * as submitted; and Start over.
  * Each changes the practice class in the session and calls nothing; no code is read.
  */
@@ -75,6 +75,19 @@ final readonly class PracticePresses
     {
         $this->practice->ensureOffered();
         $this->practice->closeWalkIn();
+
+        return $this->card();
+    }
+
+    /**
+     * Close of the code to sign.
+     *
+     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     */
+    public function closeSigningCode(): RedirectResponse
+    {
+        $this->practice->ensureOffered();
+        $this->practice->closeSigningCode();
 
         return $this->card();
     }

@@ -121,6 +121,8 @@ final readonly class RosterReader
             $checkIn?->guestsPresent,
             self::identityChecked($registrant->identityCheck),
             $registrant->identityCheck?->hasOrientationPhoto === true,
+            $registrant->waiverAddressHint,
+            $registrant->waiverGuardianOnRecord === true,
         );
     }
 

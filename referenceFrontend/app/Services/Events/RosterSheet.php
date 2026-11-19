@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Services\Admin\OrganizationTime;
+use App\Services\Portal\TeachingSignatureRequests;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\RosterLine;
@@ -19,7 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Waiting
  * on the waiver: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
  * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
- * sending the value it would change to, and Undo check-in. Every act is one of the forms the row's marks
+ * sending the value it would change to, and Undo check-in. For a person waiting, above Undo, Email the link,
+ * where the page gives where it sends ({@see self::email()}). Every act is one of the forms the row's marks
  * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
  * server's rules. A refusal of one of them comes back to the sheet, in the server's words.
  *
@@ -50,7 +52,7 @@ final readonly class RosterSheet
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, links?: list<array{words: string, href: string, testid: string}>}  $addresses  Where the person's acts send, by their line.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, links?: list<array{words: string, href: string, testid: string}>, email?: ?array{action: string, key: string, permitted: bool}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -71,8 +73,11 @@ final readonly class RosterSheet
             throw new NotFoundHttpException('The roster has no such registration.');
         }
         $faults = FormFaults::fromSession($this->session);
-        $refusal = $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) ?? $faults->refusalFor(RosterActions::form('noShow', $registrationId));
+        $emailed = $faults->refusalFor(TeachingSignatureRequests::emailForm($registrationId));
+        $refusal = $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) ?? $faults->refusalFor(RosterActions::form('noShow', $registrationId))
+            ?? ($emailed !== null && ! $emailed->concerns(TeachingSignatureRequests::EMAIL) ? $emailed : null);
         $at = $line === null ? null : $addresses($line);
+        $email = $at['email'] ?? null;
 
         return new Response($this->views->make('events.rosterPerson', [
             'layout' => $layout,
@@ -82,6 +87,7 @@ final readonly class RosterSheet
             'sheet' => $line === null || $at === null ? null : [
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal),
                 'links' => $editable ? ($at['links'] ?? []) : [],
+                'email' => $email === null ? null : $this->email($line, $email['action'], $email['key'], $email['permitted'], $faults),
             ],
         ])->render());
     }
@@ -120,6 +126,39 @@ final readonly class RosterSheet
             : null;
 
         return ['name' => $line->name, 'line' => $this->line($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal];
+    }
+
+    /**
+     * Email the link on the sheet of a person waiting on the waiver: where Send sends, its key, the
+     * address on record in part, whether a parent or guardian on record gets it, whether the person may
+     * send it, and, after a refusal that names the address, the server's words for it with what was
+     * typed. Null for a person not waiting.
+     *
+     * @param  RosterLine  $line  The person.
+     * @param  string  $action  Where Send sends.
+     * @param  string  $key  The key it carries.
+     * @param  bool  $permitted  Whether the person may take the class's attendance.
+     * @param  FormFaults  $faults  What the last form left.
+     * @return ?array{action: string, key: string, hint: ?string, guardian: bool, permitted: bool, fault: ?string, typed: string}
+     */
+    public function email(RosterLine $line, string $action, string $key, bool $permitted, FormFaults $faults): ?array
+    {
+        if ($line->checkedInAt !== null || ! $line->arrived || $line->checkInId === null) {
+            return null;
+        }
+        $form = TeachingSignatureRequests::emailForm($line->registrationId);
+        $refusal = $faults->refusalFor($form);
+        $old = $this->session->get('_old_input');
+        $typed = $refusal !== null && is_array($old) && is_string($old[TeachingSignatureRequests::EMAIL] ?? null) ? $old[TeachingSignatureRequests::EMAIL] : '';
+        $fault = null;
+        if ($refusal !== null && $refusal->concerns(TeachingSignatureRequests::EMAIL)) {
+            $fault = $refusal->fields[TeachingSignatureRequests::EMAIL] !== '' ? $refusal->fields[TeachingSignatureRequests::EMAIL] : $refusal->message;
+        }
+
+        return [
+            'action' => $action, 'key' => $key, 'hint' => $line->waiverAddressHint, 'guardian' => $line->waiverGuardianOnRecord,
+            'permitted' => $permitted, 'fault' => $fault, 'typed' => $typed,
+        ];
     }
 
     /**

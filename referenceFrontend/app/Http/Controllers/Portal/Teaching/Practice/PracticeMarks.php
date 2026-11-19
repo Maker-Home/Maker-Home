@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Portal\Teaching\Practice;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterSheet;
 use App\Services\Portal\PracticeClass;
+use App\Services\Portal\TeachingSignatureRequests;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -19,7 +21,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The marks of a row of the practice class's roster (docs/design.md POR-21, POR-12, EVT-9, EVT-10), each a
  * form the real row and the person's sheet send, under `portal/teaching/practice/people/{person}`: the
  * sheet itself, which More opens ({@see RosterSheet}); Check in and its Undo; Late, Left early and how
- * many guests came; No-show and its Undo; Mark completed and its Undo; and, on the practice class alone,
+ * many guests came; No-show and its Undo; Mark completed and its Undo; Show code to sign and Email the link,
+ * which make and send nothing ({@see self::requestSignature()}); and, on the practice class alone,
  * the press on the sheet of a person waiting on the waiver that stands for them signing it on their phone.
  * Each changes the practice class in the session and comes back to its card; none calls the API.
  */
@@ -65,6 +68,7 @@ final readonly class PracticeMarks
         $at = ['person' => $id];
         $open = $this->practice->submittedAt() === null;
         $sheet = $this->sheet->of($line, $line->checkInId === null ? null : $this->urls->route('portal.teaching.practice.checkIn', $at), $this->urls->route('portal.teaching.practice.noShow', $at), $open, $open, $this->urls->route('portal.teaching.practice.card'));
+        $email = $open ? $this->sheet->email($line, $this->urls->route('portal.teaching.practice.signatureRequests', $at), '', true, new FormFaults) : null;
         if ($open && $line->checkedInAt === null && $line->arrived) {
             $sheet['acts'][] = ['words' => self::SIGNED, 'action' => $this->urls->route('portal.teaching.practice.waiver', $at), 'method' => 'PUT', 'fields' => [], 'testid' => 'Signed'];
         }
@@ -74,7 +78,7 @@ final readonly class PracticeMarks
             'title' => $line->name,
             'back' => $sheet['back'],
             'readRefused' => null,
-            'sheet' => [...$sheet, 'links' => []],
+            'sheet' => [...$sheet, 'links' => [], 'email' => $email],
         ])->render());
     }
 
@@ -102,6 +106,26 @@ final readonly class PracticeMarks
     public function signWaiver(string $person): RedirectResponse
     {
         $this->practice->signWaiver($this->onRoster($person));
+
+        return $this->card();
+    }
+
+    /**
+     * Show code to sign and New code, or Send of Email the link, as the form says: nothing is made or sent.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $person  The person.
+     *
+     * @throws NotFoundHttpException For a person not on the roster.
+     */
+    public function requestSignature(Request $request, string $person): RedirectResponse
+    {
+        $id = $this->onRoster($person);
+        if (FormInput::sent($request, TeachingSignatureRequests::DELIVERY) === 'email') {
+            $this->practice->sendLink($id, FormInput::filled($request, TeachingSignatureRequests::EMAIL) !== null);
+        } else {
+            $this->practice->showSigningCode($id);
+        }
 
         return $this->card();
     }

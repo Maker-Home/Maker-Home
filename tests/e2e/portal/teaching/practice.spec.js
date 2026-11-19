@@ -2,8 +2,9 @@
 // admin named instructor of an open night opens Teaching, where the practice class is the first row. At
 // 360 pixels its card passes the checks every page owes, with no camera: the phone's first screen shows the
 // summary, Scan a code and the first names; Start class, a check-in, More with Late, Mark completed and
-// Submit are tried in order; the person without a waiver waits at the top and moves to Here once the press
-// that stands for signing is made. Submitting draws the card as submitted; the list then says so, and the
+// Submit are tried in order; the person without a waiver waits at the top, Show code to sign draws its code
+// and Email the link sets the row's line, and they move to Here once the press that stands for signing is
+// made, the code panel saying so. Submitting draws the card as submitted; the list then says so, and the
 // browser keeps that it was done: the row moves to the foot of the list, dimmed, and stays a link, on that
 // page and the next.
 
@@ -75,10 +76,20 @@ test.describe('at 360 pixels', () => {
         const unsigned = page.getByTestId('rosterRow').filter({ hasText: 'Person without a waiver' });
         await unsigned.getByRole('button', { name: 'Check in Person without a waiver' }).click();
         await expect(page.getByTestId('waitingGroup')).toContainText('Ask them to sign it on their phone.');
+        await page.getByTestId('waitingGroup').getByRole('button', { name: 'Show code to sign for Person without a waiver' }).click();
+        await expect(page.locator('[data-testid="signingCodePanelPlace"] svg')).toHaveCount(1);
+        await expect(page.getByTestId('signingCodePanelSteps')).toContainText('For Person without a waiver only.');
+        await checkNoSidewaysScroll(page);
+        await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
+        await expect(page.getByTestId('modalDialog')).toContainText('Send to p•••@e•••.com');
+        await page.getByTestId('modalDialog').getByRole('button', { name: 'Send' }).click();
+        await expect(page.getByTestId('done')).toHaveText('Link sent.');
+        await expect(page.getByTestId('waitingGroup')).toContainText('Link sent to p•••@e•••.com at');
         await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
         await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();
         await expect(page.getByTestId('waitingGroup')).toHaveCount(0);
         await expect(page.getByTestId('hereGroup')).toContainText('Person without a waiver');
+        await expect(page.getByTestId('signingCodePanelStatus')).toContainText('Person without a waiver signed and is checked in.');
 
         await page.getByTestId('addWalkIn').click();
         await expect(page.locator('[data-testid="codePanelPlace"] svg')).toHaveCount(1);

@@ -1,21 +1,23 @@
-// The event walk-in on the teaching card (docs/design.md EVT-40, POR-12). The page works without this
-// file: the card makes the code and says what to do, and in place of the code it asks for scripts.
+// The codes a person scans with their own phone on a roster (docs/design.md EVT-40, AGR-6, POR-12): the
+// event walk-in's on the teaching card (#walkInPanel), and the code to sign the waiver (#signingPanel) on
+// the teaching card and on the admin's attendance page. The page works without this file: it makes the
+// code and says what to do, and in place of the code it asks for scripts.
 //
-// It draws the open code as a QR code: the panel holds the address the code opens, and this draws it as
+// It draws each open code as a QR code: a panel holds the address the code opens, and this draws it as
 // one SVG path, black on a white square, with the committed encoder, which it loads once, from the
-// frontend's own address the panel names (the one script this file loads).
+// frontend's own address a panel names (the one script this file loads).
 //
 // Where the encoder cannot be loaded, the sentence the panel holds for that stands in place of the code.
 //
-// While a code is open or a person pays, it reads the card again each POLL_MS, with the header
-// REFRESH_HEADER, which leaves what the last press kept for the next page to that page, and takes in place,
-// each by its id, the code panel, the line that counts who is paying, the hidden forms, the class's facts,
-// the count of Submit attendance and the roster; while a control of the roster holds the focus, or a dialog
+// While a panel says the page is live (a code is open, a person pays, or a link to sign is open), it reads
+// the page again each POLL_MS, with the header REFRESH_HEADER, which leaves what the last press kept for
+// the next page to that page, and takes in place, each by its id, each panel, the line that counts who is
+// paying, the hidden forms, the class's facts, the count of Submit attendance and the roster; while a control of the roster holds the focus, or a dialog
 // or a box of it is open, the roster is left as it is. The scan panel and its camera are not touched. The
-// card with a refusal at its top or the dialog that confirms it is you is not taken, and is read again
-// later. Any other answer that is not the card (a sign-in, an error) removes the code from the page and
-// stops the reads. It stops too when no code is open and nobody pays, and while the page is hidden; it
-// reads again when the page is shown.
+// page with a refusal at its top or the dialog that confirms it is you is not taken, and is read again
+// later. Any other answer that is not the page with its panels (a sign-in, an error) removes the codes
+// from the page and stops the reads. It stops too when no panel says the page is live, and while the page
+// is hidden; it reads again when the page is shown.
 //
 // Nothing is built from text: nodes are adopted from the parsed page and a script in it never runs.
 // Nothing is kept: the address is in no browser store, no page address and no console line, and this
@@ -23,8 +25,11 @@
 'use strict';
 
 (() => {
-    const panel = document.getElementById('walkInPanel');
-    if (!(panel instanceof HTMLElement) || typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
+    /** The ids of the panels a code is drawn in. */
+    const PANEL_IDS = ['walkInPanel', 'signingPanel'];
+
+    const panels = PANEL_IDS.map((id) => document.getElementById(id)).filter((found) => found instanceof HTMLElement);
+    if (panels.length === 0 || typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
         return;
     }
 
@@ -45,8 +50,8 @@
     /** Whether the reads have stopped for good, the card no longer answering. */
     let stopped = false;
 
-    /** The ids of the parts taken from the card read again, the panel and the roster aside. */
-    const PARTS = ['walkInPaying', 'walkInForms', 'cardFacts', 'submitCounts'];
+    /** The ids of the parts taken from the page read again, the panels and the roster aside. */
+    const PARTS = ['walkInPaying', 'walkInForms', 'signingForms', 'cardFacts', 'submitCounts'];
 
     /** The id of the roster. */
     const ROSTER = 'cardRoster';
@@ -57,8 +62,8 @@
     /** Whether a read is on its way. */
     let busy = false;
 
-    /** The address of the code drawn now; null while none is. */
-    let drawnText = null;
+    /** The address of the code drawn now in each panel, by the panel's id; none while none is. */
+    const drawnText = new Map();
 
     /** The encoder being loaded or loaded; null until it is first asked for. */
     let encoder = null;
@@ -89,7 +94,7 @@
                     resolve(window.qrcode);
                     return;
                 }
-                const address = panel.getAttribute('data-mh-walk-in-encoder') || '';
+                const address = panels.map((panel) => panel.getAttribute('data-mh-walk-in-encoder') || '').find((named) => named !== '') || '';
                 if (address === '' || !ownAddress(address)) {
                     resolve(null);
                     return;
@@ -136,8 +141,12 @@
         return parts.join('');
     };
 
-    /** Draw the open code, where the panel holds one, in its place. */
-    const draw = async () => {
+    /**
+     * Draw the open code, where a panel holds one, in its place.
+     *
+     * @param {HTMLElement} panel The panel.
+     */
+    const draw = async (panel) => {
         const holder = panel.querySelector('[data-mh-walk-in-code]');
         if (!(holder instanceof HTMLElement) || !(holder.parentElement instanceof HTMLElement)) {
             return;
@@ -174,15 +183,15 @@
         path.setAttribute('fill', '#000');
         svg.append(ground, path);
         holder.parentElement.replaceChildren(svg);
-        drawnText = text;
+        drawnText.set(panel.id, text);
     };
 
     /**
-     * Whether a code is open or a person pays, as the panel last said.
+     * Whether a code is open, a person pays or a link is open, as a panel last said.
      *
      * @returns {boolean}
      */
-    const live = () => panel.getAttribute('data-mh-walk-in-live') === 'true';
+    const live = () => panels.some((panel) => panel.getAttribute('data-mh-walk-in-live') === 'true');
 
     /**
      * Whether a person is in the middle of something on the roster: a control of it holds the focus, or
@@ -212,12 +221,12 @@
     };
 
     /**
-     * Whether a page is this card: it holds the panel.
+     * Whether a page is this page: it holds each of its panels.
      *
      * @param {Document} page The page.
      * @returns {boolean}
      */
-    const isThisCard = (page) => page.getElementById('walkInPanel') !== null;
+    const isThisCard = (page) => panels.every((panel) => page.getElementById(panel.id) !== null);
 
     /**
      * Whether the card as it stands may be taken: it shows no refusal at the top and no dialog that
@@ -228,12 +237,14 @@
      */
     const takeable = (page) => page.querySelector('dialog[data-mh-confirm]') === null && page.getElementById('markRefused') === null;
 
-    /** Remove the code from the page and stop reading the card: it no longer answers as the card. */
+    /** Remove the codes from the page and stop reading it: it no longer answers as this page. */
     const stop = () => {
         stopped = true;
-        drawnText = null;
-        panel.setAttribute('data-mh-walk-in-live', 'false');
-        panel.querySelectorAll('[data-mh-walk-in-code], .mh-code__place > svg').forEach((node) => node.remove());
+        drawnText.clear();
+        panels.forEach((panel) => {
+            panel.setAttribute('data-mh-walk-in-live', 'false');
+            panel.querySelectorAll('[data-mh-walk-in-code], .mh-code__place > svg').forEach((node) => node.remove());
+        });
         if (timer !== null) {
             window.clearTimeout(timer);
             timer = null;
@@ -241,22 +252,25 @@
     };
 
     /**
-     * Take the card's parts from the page, in place. The panel is taken only where it changed, so an
-     * open code is not drawn again each read.
+     * Take the page's parts from the page read again, in place. A panel is taken only where it changed,
+     * so an open code is not drawn again each read.
      *
-     * @param {Document} page The page, which is this card.
+     * @param {Document} page The page, which is this page.
      */
     const take = (page) => {
-        const theirs = page.getElementById('walkInPanel');
-        panel.setAttribute('data-mh-walk-in-live', theirs.getAttribute('data-mh-walk-in-live') || 'false');
-        const fresh = theirs.querySelector('[data-mh-walk-in-code]');
-        const same = fresh !== null && drawnText !== null && panel.querySelector('[data-mh-walk-in-code]') === null
-            && fresh.getAttribute('data-mh-walk-in-code') === drawnText;
-        if (!same) {
-            drawnText = null;
-            swap(page, 'walkInPanel');
-            draw();
-        }
+        panels.forEach((panel) => {
+            const theirs = page.getElementById(panel.id);
+            panel.setAttribute('data-mh-walk-in-live', theirs.getAttribute('data-mh-walk-in-live') || 'false');
+            const fresh = theirs.querySelector('[data-mh-walk-in-code]');
+            const drawn = drawnText.get(panel.id);
+            const same = fresh !== null && drawn !== undefined && panel.querySelector('[data-mh-walk-in-code]') === null
+                && fresh.getAttribute('data-mh-walk-in-code') === drawn;
+            if (!same) {
+                drawnText.delete(panel.id);
+                swap(page, panel.id);
+                draw(panel);
+            }
+        });
         PARTS.forEach((id) => swap(page, id));
         if (!rosterBusy()) {
             swap(page, ROSTER);
@@ -290,7 +304,7 @@
         plan();
     };
 
-    /** Plan the next read, while a code is open or a person pays and the page is shown. */
+    /** Plan the next read, while a panel says the page is live and the page is shown. */
     const plan = () => {
         if (timer === null && !stopped && live() && !document.hidden) {
             timer = window.setTimeout(read, POLL_MS);
@@ -307,6 +321,6 @@
         }
         plan();
     });
-    draw();
+    panels.forEach((panel) => draw(panel));
     plan();
 })();

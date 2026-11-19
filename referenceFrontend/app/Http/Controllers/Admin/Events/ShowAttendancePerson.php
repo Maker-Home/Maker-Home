@@ -11,8 +11,11 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterSheet;
+use App\Services\Portal\TeachingSignatureRequests;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -25,7 +28,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * with no orientation photo or for an admin who may replace one, each a page of its own. The event is read
  * as the roster reads it (`readManagedEvent`); the acts are offered as the roster offers its marks: where
  * the admin may take the attendance, and once it is submitted only to an admin who may manage events, and
- * the guests only while it is not submitted.
+ * the guests only while it is not submitted. For a person waiting on the waiver, while the event is not
+ * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
+ * AGR-6), drawn disabled where the admin may not take the attendance.
  */
 final readonly class ShowAttendancePerson
 {
@@ -35,6 +40,7 @@ final readonly class ShowAttendancePerson
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events, and may replace an orientation photo.
      * @param  UrlGenerator  $urls  The roster's routes.
+     * @param  IdempotencyKeys  $keys  The key Send carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -42,18 +48,20 @@ final readonly class ShowAttendancePerson
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private UrlGenerator $urls,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, for the key Send carries.
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      *
      * @throws NotFoundHttpException For a meeting the event does not have, or a registration that is not a confirmed one of it.
      */
-    public function __invoke(string $eventId, string $meetingId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
         $managed = $this->api->readManagedEvent($eventId);
         if ($managed instanceof Refusal) {
@@ -72,6 +80,11 @@ final readonly class ShowAttendancePerson
             'noShow' => $this->urls->route('admin.events.attendance.noShow', $at),
             'guestsChange' => ! $submitted,
             'links' => $this->identityLinks($line, $at),
+            'email' => ! $submitted && $event->cancellation === null && $line->checkInId !== null ? [
+                'action' => $this->urls->route('admin.events.attendance.signatureRequests', [...$at, 'eventCheckInId' => $line->checkInId]),
+                'key' => $this->keys->forForm($request, TeachingSignatureRequests::emailForm($eventRegistrationId)),
+                'permitted' => $managed->mayTakeAttendance === true,
+            ] : null,
         ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');
     }
 

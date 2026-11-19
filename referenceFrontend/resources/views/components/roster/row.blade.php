@@ -8,8 +8,8 @@
     never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Waiver not signed"
     in amber where they have not signed the waiver the event asks (`waiverSigned`), and "No-show" in amber
     where they are marked one (`noShow`). Waiting on the waiver (`arrived`, a check-in with no time):
-    "Waiting on the waiver" in amber and, under it, "Ask them to sign it on their phone.", and the row
-    has an amber edge. Here (`checkedInAt`, in the organization's time zone): the guests here
+    "Waiting on the waiver" in amber and, under it, "Ask them to sign it on their phone." until a link is
+    sent, then the page's line of where it went (`sent`), and the row has an amber edge. Here (`checkedInAt`, in the organization's time zone): the guests here
     (`guestsPresent` of `guests`), the time with the check icon in green, "Late" (`late`), "Left early"
     (`leftEarly`), and the certifications earned (`earned`, by name) where the page gives them.
 
@@ -19,8 +19,11 @@
     where the page gives `completion` (the last meeting has started and the class grants a
     certification), Mark completed, a PUT there, or a link to the form that names the certifications
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
-    which a press undoes as a DELETE. A person waiting on the waiver has no button. Where no button is
-    drawn for a person here, the time stands on the right in its place.
+    which a press undoes as a DELETE. For a person waiting on the waiver, where the page gives `signing`
+    (its `action` and `key`), Show code to sign, a POST there with `delivery` `code` and the key; where
+    `signing['permitted']` is false it is drawn disabled with the kit's sentence (<x-permitted-action>),
+    whether or not the marks can be changed. Where no button is drawn for a person here, the time stands
+    on the right in its place.
 
     More (`more`, the person's sheet, <x-roster.sheet>) is a quiet button with three dots, "More for" and
     the name to a screen reader, a link the modal opens; with script off it is a page of its own. Where
@@ -28,7 +31,7 @@
     right where it is set, and no button, no More and no form. `testid` names the row.
 
         <x-roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
-        <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :more="$sheet" />
+        <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
         <x-roster.row name="Here Person" :guests="3" :guests-present="3" :checked-in-at="$at" :completion="$completion" :more="$sheet" />
 
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
@@ -36,7 +39,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'testid' => 'rosterRow'])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'testid' => 'rosterRow'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -53,6 +56,9 @@
     $offersMore = $editable && $given($more);
     $present = $checkedIn && $guestCount > 0 ? max(0, min($guestCount, (int) ($guestsPresent ?? $guestCount))) : null;
     $timeAside = $checkedIn && ! $offersCompletion && ! ($completed && ! $editable);
+    $signs = $waiting && is_array($signing) && $given($signing['action'] ?? null);
+    $signsPermitted = $signs && ($signing['permitted'] ?? true) === true;
+    $offersSigning = $signs && (! $signsPermitted || $editable);
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--waiting' => $waiting]) }} data-testid="{{ $testid }}">
     @if ($hasPhoto)
@@ -64,7 +70,7 @@
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
                 <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> Waiting on the waiver</span>
             </span>
-            <span class="mh-roster__hint">Ask them to sign it on their phone.</span>
+            <span class="mh-roster__hint" data-testid="{{ $testid }}Hint">{{ is_string($sent) && $sent !== '' ? $sent : \App\Services\Portal\TeachingSignatureRequests::ASK }}</span>
         @elseif ($checkedIn)
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
                 @if ($present !== null)
@@ -101,7 +107,18 @@
         @endif
     </div>
     <div class="mh-roster__aside">
-        @if ($offersCheckIn)
+        @if ($offersSigning)
+            <x-permitted-action :when="$signsPermitted" label="Show code to sign" :testid="$testid.'SigningCode'">
+                <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode">
+                    @csrf
+                    <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
+                    @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
+                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
+                    @endif
+                    <button type="submit" class="btn btn-primary">Show code to sign<span class="visually-hidden"> for {{ $name }}</span></button>
+                </form>
+            </x-permitted-action>
+        @elseif ($offersCheckIn)
             <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
                 @csrf
                 @if ($key !== null && $key !== '')

@@ -3417,6 +3417,11 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     margin-bottom: 0;
 }
 
+/* The place of the code to sign takes no gap of the column while it holds no code. */
+#signingPanel:not(:has(*)) {
+    display: none;
+}
+
 .mh-teach__roster {
     min-width: 0;
 }

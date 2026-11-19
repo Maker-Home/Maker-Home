@@ -17,6 +17,7 @@ use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingTime;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
@@ -48,12 +49,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * before the last once started, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
  * to show where the browser can open a camera, with the answer kept for this page,
  * {@see RosterActions::scanned()}), and Add a walk-in with its code panel and the line of people paying
- * ({@see TeachingWalkIns}); none of them once attendance is submitted.
+ * ({@see TeachingWalkIns}); none of them once attendance is submitted. Under the walk-in, the code panel of
+ * the code to sign the waiver this browser made last ({@see TeachingSignatureRequests}), while the class is
+ * not canceled and its attendance not submitted.
  *
  * Then the roster ({@see RosterReader}) in groups, each a heading with its count, so the next person is
  * near the top ({@see self::groups()}): Waiting on the waiver while anyone is, Not here yet, Here; once
- * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Check
- * in for a person not here yet; for a person here, once the last meeting has started and the class grants
+ * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Show
+ * code to sign for a person waiting on the waiver, under the line of where their newest link went, drawn
+ * disabled where the person may not take the attendance; Check in for a person not here yet; for a person here, once the last meeting has started and the class grants
  * a certification, Mark completed, or the form that names which were earned where it grants more than one;
  * and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
  * posts to a route of this page and comes back to the roster at the same meeting ({@see RosterActions}).
@@ -70,8 +74,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
  * the two buttons are then drawn only where they read Move and Cancel class.
  *
- * The walk-in costs the card one call, and the time one more, for a timed class's entries; each read of
- * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
+ * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the
+ * signature requests one more where someone waits on the waiver or a code to sign is kept; each read of
+ * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
+ * {@see TeachingSignatureRequests::dropRunOut()}).
  * A read the script marks as its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press
  * flashed for the page it was flashed for. While the person's second factor is not live the server
  * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here. A
@@ -108,6 +114,7 @@ final readonly class ShowTeachingCard
      * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the meeting.
      * @param  TeachingWalkIns  $walkIns  The event walk-in.
+     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
      */
     public function __construct(
         private ApiClient $api,
@@ -123,6 +130,7 @@ final readonly class ShowTeachingCard
         private RosterActions $actions,
         private TeachingTime $time,
         private TeachingWalkIns $walkIns,
+        private TeachingSignatureRequests $signing,
     ) {}
 
     /**
@@ -140,6 +148,7 @@ final readonly class ShowTeachingCard
             $this->session->reflash();
         }
         $this->walkIns->dropRunOut();
+        $this->signing->dropRunOut();
         $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
@@ -158,18 +167,25 @@ final readonly class ShowTeachingCard
         $faults = FormFaults::fromSession($this->session);
         $roster = is_array($lines) && $meeting !== null;
         $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [];
+        $signing = $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null ? $this->signing->of(
+            $request, $event, $lines,
+            fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['eventId' => $eventId, 'meetingId' => $meeting->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
+            $this->urls->route('portal.teaching.signingCode.close', ['eventId' => $eventId, 'meetingId' => $meeting->id]),
+            $editable,
+        ) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
             'whenWhere' => self::whenWhere($event, $meeting, $zone),
             'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $completes)) : [],
+            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
             'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $editable && is_array($lines),
             'submit' => $editable && $submittable && $roster ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
             'scan' => $editable && $roster ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
+            'signing' => $signing,
             'time' => $time['line'],
             'faults' => $faults,
             'early' => $meeting === null ? null : $this->early($request, $faults, $eventId, $meeting->id),
@@ -324,9 +340,10 @@ final readonly class ShowTeachingCard
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
      * @param  bool  $completes  Whether Mark completed is the button of a row here: the last meeting has started and the class grants a certification.
+     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting on the waiver; null for none.
      * @return array<string, mixed>
      */
-    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes): array
+    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes, ?array $signing): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
@@ -340,6 +357,8 @@ final readonly class ShowTeachingCard
             'completionForm' => $completes && count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'more' => $this->urls->route('portal.teaching.person', $at),
+            'signing' => $signing,
+            'sent' => $signing['sent'] ?? null,
         ];
     }
 

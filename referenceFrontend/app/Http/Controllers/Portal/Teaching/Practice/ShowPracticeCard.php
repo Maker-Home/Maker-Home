@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Practice;
 
+use App\Enums\CodePanelState;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\RosterActions;
@@ -20,13 +21,14 @@ use Illuminate\Http\Response;
  * `GET /portal/teaching/practice`: the practice class (docs/design.md POR-21, POR-12), drawn by the real
  * card's view and parts with the made-up values of {@see PracticeClass}, each control shown when a real
  * class would show it: its meeting started minutes ago, so Start class, Mark completed and Submit attendance
- * and end class are offered, to be tried in that order; Scan a code and Add a walk-in; the roster in its
+ * and end class are offered, to be tried in that order; Scan a code and Add a walk-in; the code panel of
+ * the code to sign, once Show code to sign is pressed for the person waiting on the waiver; the roster in its
  * groups, each row with its one button and More, the person's sheet ({@see PracticeMarks::sheet()}); and
  * Ask to move and Ask to cancel. Once submitted, the card is drawn as submitted, with the roster in words.
  * Every form posts to a route of its own under the practice class, which changes the session and comes
  * back here; nothing is read from the API. At the top, the one-line banner that says it is practice, with
  * Start over. The scan panel is shown, with no camera view, and its button sends the practice scan; the
- * code panel is drawn not live, so the card is not read again.
+ * code panels are drawn not live, so the card is not read again.
  */
 final readonly class ShowPracticeCard
 {
@@ -83,6 +85,7 @@ final readonly class ShowPracticeCard
                 'offer' => ($scanned['notRegistered'] ?? false) ? ShowTeachingCard::WALK_IN_FORM : null,
                 'early' => false,
             ],
+            'signing' => $submitted ? null : $this->signing($lines),
             'walkIn' => $submitted ? null : [
                 'make' => ['action' => $this->route('walkInCodes'), 'key' => ''],
                 'close' => $this->route('walkInCode.close'),
@@ -136,6 +139,28 @@ final readonly class ShowPracticeCard
             'completionForm' => null,
             'earned' => [],
             'more' => $this->person('person', $id),
+            'signing' => $open && $line->checkedInAt === null && $line->arrived ? ['action' => $this->person('signatureRequests', $id), 'key' => '', 'permitted' => true, 'sent' => null] : null,
+            'sent' => $line->checkedInAt === null && $line->arrived ? $this->practice->sentLine($id) : null,
+        ];
+    }
+
+    /**
+     * The code to sign as the real card gives it: its panel, New code for the person waiting, and Close,
+     * each address under the practice class; never live.
+     *
+     * @param  list<RosterLine>  $lines  The roster.
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, mixed>, live: bool}
+     */
+    private function signing(array $lines): array
+    {
+        $waiting = array_any($lines, static fn (RosterLine $line): bool => $line->registrationId === PracticeClass::NO_WAIVER && $line->checkedInAt === null && $line->arrived);
+
+        return [
+            'panel' => $this->practice->signingCode(),
+            'newCode' => $waiting ? ['action' => $this->person('signatureRequests', PracticeClass::NO_WAIVER), 'key' => ''] : null,
+            'close' => $this->route('signingCode.close'),
+            'rows' => [],
+            'live' => false,
         ];
     }
 

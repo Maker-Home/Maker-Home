@@ -16,6 +16,7 @@ use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -46,6 +47,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
  * for that costs the page one call, made only where Submit is drawn.
  *
+ * While the event is not canceled and its attendance not submitted, a person waiting on the waiver has
+ * Show code to sign on their row, under the line of where their newest link went, and Email the link on
+ * their sheet, each drawn disabled where the admin may not take the attendance; the code panel of the code
+ * this browser made last stands above the roster, and public/assets/portal/walkIn.js draws it and reads the
+ * page again while it is open or a link is ({@see TeachingSignatureRequests}). Reading the event's signature
+ * requests costs the page one call, made only where someone waits or a code is kept.
+ *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
  * controls only for an admin the API says may manage events, and are words alone for anyone else.
@@ -71,6 +79,7 @@ final readonly class ShowAttendance
      * @param  Factory  $views  Blade.
      * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
      * @param  Session  $session  What the last form left.
+     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
      */
     public function __construct(
         private ApiClient $api,
@@ -85,6 +94,7 @@ final readonly class ShowAttendance
         private Factory $views,
         private TeachingWalkIns $walkIns,
         private Session $session,
+        private TeachingSignatureRequests $signing,
     ) {}
 
     /**
@@ -114,12 +124,20 @@ final readonly class ShowAttendance
         $submitted = $event->attendanceSubmittedAt;
         $editable = $mayTake && ($submitted === null || $this->person->holds(PermissionKey::EventsEventManage));
         $classTime = $this->classTime->of($event->id);
+        $this->signing->dropRunOut();
+        $signing = is_array($lines) && $meeting !== null && $submitted === null && $event->cancellation === null ? $this->signing->of(
+            $request, $event, $lines,
+            fn (string $registrationId, string $checkInId): string => $this->urls->route('admin.events.attendance.signatureRequests', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
+            $this->urls->route('admin.events.attendance.signingCode.close', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
+            $managed->mayTakeAttendance === true,
+        ) : null;
 
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
             'facts' => self::facts($event, $meeting, $zone),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
+            'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $signing['rows'][$line->checkInId ?? ''] ?? null), $lines) : [],
+            'signing' => $signing,
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable,
             'submitted' => $submitted,
@@ -196,9 +214,10 @@ final readonly class ShowAttendance
      * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
+     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting on the waiver; null for none.
      * @return array<string, mixed>
      */
-    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
+    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, ?array $signing): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
@@ -212,6 +231,8 @@ final readonly class ShowAttendance
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'more' => $this->urls->route('admin.events.attendance.person', $at),
+            'signing' => $signing,
+            'sent' => $signing['sent'] ?? null,
         ];
     }
 

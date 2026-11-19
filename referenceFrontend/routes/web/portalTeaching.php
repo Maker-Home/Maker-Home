@@ -4,8 +4,8 @@
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
  * person teaches, a class's roster at one meeting, the photo of a person on it, a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
- * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), Start class, End class, and Submit
- * attendance. Each mark and each press comes back to the roster at the meeting it was made at.
+ * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
+ * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
@@ -30,8 +30,10 @@ use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
 use App\Http\Controllers\Portal\Teaching\CheckIn;
 use App\Http\Controllers\Portal\Teaching\ClearCompleted;
 use App\Http\Controllers\Portal\Teaching\ClearNoShow;
+use App\Http\Controllers\Portal\Teaching\CloseSigningCode;
 use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
 use App\Http\Controllers\Portal\Teaching\EndClass;
+use App\Http\Controllers\Portal\Teaching\MakeSignatureRequest;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\OfferToTeach;
@@ -86,9 +88,11 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
         Route::put('/people/{person}/completion', [PracticeMarks::class, 'markCompleted'])->where($practicePerson)->name('.completion');
         Route::delete('/people/{person}/completion', [PracticeMarks::class, 'clearCompleted'])->where($practicePerson)->name('.completion.clear');
         Route::put('/people/{person}/waiver', [PracticeMarks::class, 'signWaiver'])->where($practicePerson)->name('.waiver');
+        Route::post('/people/{person}/signatureRequests', [PracticeMarks::class, 'requestSignature'])->where($practicePerson)->name('.signatureRequests');
         Route::post('/scan', [PracticePresses::class, 'scan'])->name('.scan');
         Route::post('/walkInCodes', [PracticePresses::class, 'makeWalkIn'])->name('.walkInCodes');
         Route::delete('/walkInCode', [PracticePresses::class, 'closeWalkIn'])->name('.walkInCode.close');
+        Route::delete('/signingCode', [PracticePresses::class, 'closeSigningCode'])->name('.signingCode.close');
         Route::put('/start', [PracticePresses::class, 'start'])->name('.start');
         Route::post('/attendanceSubmission', [PracticePresses::class, 'submit'])->name('.submit');
         Route::get('/changeRequests/move', [PracticeChangeRequests::class, 'move'])->name('.changeRequests.move');
@@ -110,6 +114,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post($person.'/checkIn', CheckIn::class)->where($registration)->name('.checkIn');
     Route::patch($person.'/checkIns/{eventCheckInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');
     Route::delete($person.'/checkIns/{eventCheckInId}', RemoveCheckIn::class)->where($checkIn)->name('.checkIns.remove');
+    Route::post($person.'/checkIns/{eventCheckInId}/signatureRequests', MakeSignatureRequest::class)->where($checkIn)->name('.signatureRequests');
     Route::put($person.'/noShow', MarkNoShow::class)->where($registration)->name('.noShow');
     Route::delete($person.'/noShow', ClearNoShow::class)->where($registration)->name('.noShow.clear');
     Route::get($person.'/completion', ShowMarkCompleted::class)->where($registration)->name('.completion.show');
@@ -118,6 +123,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post('/{eventId}/meetings/{meetingId}/scan', ScanCode::class)->where($meeting)->name('.scan');
     Route::post('/{eventId}/meetings/{meetingId}/walkInCodes', AddWalkIn::class)->where($meeting)->name('.walkInCodes');
     Route::delete('/{eventId}/meetings/{meetingId}/walkInCode', CloseWalkInCode::class)->where($meeting)->name('.walkInCode.close');
+    Route::delete('/{eventId}/meetings/{meetingId}/signingCode', CloseSigningCode::class)->where($meeting)->name('.signingCode.close');
     Route::put('/{eventId}/meetings/{meetingId}/start', StartClass::class)->where($meeting)->name('.start');
     Route::put('/{eventId}/meetings/{meetingId}/end', EndClass::class)->where($meeting)->name('.end');
     Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');

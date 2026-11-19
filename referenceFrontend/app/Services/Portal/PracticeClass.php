@@ -30,8 +30,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * opened since Start over, so Start class, Mark completed and Submit attendance are each offered as a real
  * class offers them, and can be tried in that order. It is timed and grants one certification. Its people
  * are each named for the case they start in, and Walk-in Person joins by the event walk-in. Person without
- * a waiver arrives and waits on it; on their sheet, and on the practice class alone, a press stands for
- * them signing it on their phone, and they are then checked in. A scan reads no code: each press gives the
+ * a waiver arrives and waits on it; Show code to sign draws the code panel with a code of words, Email the
+ * link on their sheet sets the line of their row and sends nothing, and on their sheet, and on the
+ * practice class alone, a press stands for them signing it on their phone, and they are then checked in,
+ * the code panel saying so. A scan reads no code: each press gives the
  * next answer of {@see self::SCANS}, then round again. Nobody scans a practice code, so each other press on
  * the card moves the code panel one step: paying, then Walk-in Person on the roster; a code made after that
  * runs out.
@@ -52,6 +54,12 @@ final readonly class PracticeClass
 
     /** What the code panel's code holds: words, and no address. */
     public const string CODE = 'Practice code';
+
+    /** What the code to sign holds: words, and no address. */
+    public const string SIGNING_CODE = 'Practice code to sign';
+
+    /** The address on record, in part, the practice link would go to. */
+    public const string ADDRESS_HINT = 'p•••@e•••.com';
 
     /** The sentence the list says once practice attendance is submitted. */
     public const string DONE = 'Practice attendance submitted. Nothing was saved.';
@@ -188,6 +196,7 @@ final readonly class PracticeClass
                 completed: $completed, attended: $checkedIn !== null, arrived: ($marks['arrived'] ?? false) === true,
                 earned: $completed ? [self::CERTIFICATION] : [], guestsPresent: $checkedIn !== null ? ($marks['guestsPresent'] ?? $person['guests']) : null,
                 identityChecked: null, hasOrientationPhoto: false,
+                waiverAddressHint: $signed ? null : self::ADDRESS_HINT,
             );
         }
 
@@ -243,6 +252,81 @@ final readonly class PracticeClass
             'panel' => $stage === null ? null : ['state' => $stage, 'name' => $stage === CodePanelState::Used ? self::PEOPLE[self::WALK_IN]['name'] : '', 'address' => $stage === CodePanelState::Open ? self::CODE : null],
             'paying' => $stage === CodePanelState::Paying ? 1 : 0,
         ];
+    }
+
+    /**
+     * The code panel of the code to sign: null where none is drawn, and otherwise its state, the name it is
+     * for, the words its code holds while it is open, and its minutes.
+     *
+     * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int}
+     */
+    public function signingCode(): ?array
+    {
+        $stage = CodePanelState::tryFrom($this->state()['signing'] ?? '');
+
+        return $stage === null ? null : [
+            'state' => $stage, 'name' => self::PEOPLE[self::NO_WAIVER]['name'],
+            'address' => $stage === CodePanelState::Open ? self::SIGNING_CODE : null, 'minutes' => 10,
+        ];
+    }
+
+    /**
+     * The line of a waiting row once the practice link was sent: to the address on record, or to the one
+     * typed, at the time it was pressed; null where none was sent.
+     *
+     * @param  string  $id  The person.
+     */
+    public function sentLine(string $id): ?string
+    {
+        $sent = $this->state()['people'][$id]['sent'] ?? null;
+        if (! is_array($sent) || ! is_int($sent['at'] ?? null)) {
+            return null;
+        }
+
+        return TeachingSignatureRequests::sentLine(self::ADDRESS_HINT, ($sent['typed'] ?? false) === true,
+            (new \DateTimeImmutable('@'.$sent['at']))->setTimezone($this->organization->zone())->format('g:i'));
+    }
+
+    /**
+     * Show code to sign, or New code, for a person waiting on the waiver: the code panel open with a code
+     * of words.
+     *
+     * @param  string  $id  The person.
+     */
+    public function showSigningCode(string $id): void
+    {
+        $state = $this->pressed();
+        if ($this->waits($state, $id)) {
+            $state['signing'] = CodePanelState::Open->value;
+        }
+        $this->keep($state);
+    }
+
+    /**
+     * Close of the code to sign: its panel is not drawn.
+     */
+    public function closeSigningCode(): void
+    {
+        $state = $this->state();
+        $state['signing'] = null;
+        $this->keep($state);
+    }
+
+    /**
+     * Send of Email the link, for a person waiting on the waiver: nothing is sent; their row says where
+     * it went and when, and the card says it was sent.
+     *
+     * @param  string  $id  The person.
+     * @param  bool  $typed  Whether an address was typed in place of the one on record.
+     */
+    public function sendLink(string $id, bool $typed): void
+    {
+        $state = $this->pressed();
+        if ($this->waits($state, $id)) {
+            $state['people'][$id]['sent'] = ['typed' => $typed, 'at' => $this->now()->getTimestamp()];
+            $state['once']['done'] = TeachingSignatureRequests::SENT;
+        }
+        $this->keep($state);
     }
 
     /**
@@ -311,6 +395,9 @@ final readonly class PracticeClass
         if (($marks['arrived'] ?? false) === true) {
             $state['people'][$id]['arrived'] = false;
             $state = $this->arrive($state, $id);
+            if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
+                $state['signing'] = CodePanelState::Used->value;
+            }
         }
         $this->keep($state);
     }
@@ -322,7 +409,12 @@ final readonly class PracticeClass
      */
     public function removeCheckIn(string $id): void
     {
-        $this->mark($id, ['in' => null, 'arrived' => false, 'late' => false, 'leftEarly' => false, 'guestsPresent' => null]);
+        $state = $this->pressed();
+        $state['people'][$id] = [...(is_array($state['people'][$id] ?? null) ? $state['people'][$id] : []), 'in' => null, 'arrived' => false, 'late' => false, 'leftEarly' => false, 'guestsPresent' => null];
+        if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
+            $state['signing'] = CodePanelState::Ended->value;
+        }
+        $this->keep($state);
     }
 
     /**
@@ -418,6 +510,7 @@ final readonly class PracticeClass
         $state['submitted'] ??= $now;
         $state['ended'] ??= $now;
         $state['walkIn'] = null;
+        $state['signing'] = null;
         $this->keep($state);
     }
 
@@ -560,6 +653,17 @@ final readonly class PracticeClass
     }
 
     /**
+     * Whether a person arrived and waits on the waiver they have not signed.
+     *
+     * @param  array<string, mixed>  $state  The state.
+     * @param  string  $id  The person.
+     */
+    private function waits(array $state, string $id): bool
+    {
+        return ($state['people'][$id]['arrived'] ?? false) === true && ! is_int($state['people'][$id]['in'] ?? null) && ! $this->signed($state, $id);
+    }
+
+    /**
      * Change some of a person's marks, as a press on the card.
      *
      * @param  string  $id  The person.
@@ -575,7 +679,8 @@ final readonly class PracticeClass
     /**
      * The state after a press on the card other than the walk-in's own: the code panel moves one step,
      * since nobody scans a practice code. An open code is paid for, and the person paying is then on the
-     * roster; once they are, a code made after runs out. A panel that said so is then not drawn.
+     * roster; once they are, a code made after runs out. A panel that said so is then not drawn, nor the
+     * panel of a code to sign that said it was signed or ended.
      *
      * @return array<string, mixed>
      */
@@ -590,6 +695,9 @@ final readonly class PracticeClass
         if ($state['walkIn'] === CodePanelState::Used->value) {
             $state['joined'] = true;
         }
+        if ($state['signing'] !== CodePanelState::Open->value) {
+            $state['signing'] = null;
+        }
 
         return $state;
     }
@@ -598,7 +706,7 @@ final readonly class PracticeClass
      * What was pressed, with the moment the card was first opened since Start over, which is now where it
      * was not opened yet.
      *
-     * @return array{opened: int, started: ?int, submitted: ?int, ended: ?int, people: array<string, array<string, mixed>>, walkIn: ?string, joined: bool, scans: int, once: array<string, mixed>, pending: ?array<string, mixed>}
+     * @return array{opened: int, started: ?int, submitted: ?int, ended: ?int, people: array<string, array<string, mixed>>, walkIn: ?string, signing: ?string, joined: bool, scans: int, once: array<string, mixed>, pending: ?array<string, mixed>}
      */
     private function state(): array
     {
@@ -611,6 +719,7 @@ final readonly class PracticeClass
             'ended' => is_int($kept['ended'] ?? null) ? $kept['ended'] : null,
             'people' => is_array($kept['people'] ?? null) ? $kept['people'] : [],
             'walkIn' => is_string($kept['walkIn'] ?? null) ? $kept['walkIn'] : null,
+            'signing' => is_string($kept['signing'] ?? null) ? $kept['signing'] : null,
             'joined' => ($kept['joined'] ?? false) === true,
             'scans' => is_int($kept['scans'] ?? null) ? $kept['scans'] : 0,
             'once' => is_array($kept['once'] ?? null) ? $kept['once'] : [],

@@ -13,15 +13,25 @@
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
     Check ID and Photo are on the person's sheet, each a page of its own, which loads the camera's script.
+    While the event is not canceled and its attendance not submitted ($signing), a person waiting on the
+    waiver has Show code to sign on their row and Email the link on their sheet, and the code panel of the
+    code to sign (portal.teaching.signingPanel) stands above the roster, with
+    public/assets/portal/walkIn.js, which draws the code and takes the panel and the roster (#cardRoster)
+    in place while the code or a link is open.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$event->title">
+    <x-slot:scripts>
+        @if ($signing !== null)
+            <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
+        @endif
+    </x-slot:scripts>
     <x-page-header :title="$event->title" :back="$back" back-label="Event" />
     @include('admin.shared.done')
     @if ($early !== null)
         @include('admin.events.earlyCheckIn', ['early' => $early])
     @elseif ($faults->form !== null && $faults->refusal !== null)
-        <div class="mb-3" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
+        <div class="mb-3" id="markRefused" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
     @endif
     @if ($submitted !== null)
         <p class="mb-3" data-testid="attendanceSubmitted">Attendance submitted <x-moment :at="$submitted" /></p>
@@ -39,6 +49,11 @@
         <x-chips class="mb-3" label="Meetings" :chips="$meetings" data-testid="meetingChoice" />
     @endif
 
+    @if ($signing !== null)
+        @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3'])
+    @endif
+
+    <div id="cardRoster">
     @if ($rosterRefused !== null)
         <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
     @elseif ($rows === [])
@@ -51,10 +66,12 @@
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
-                              :guests-present="$row['line']->guestsPresent" :more="$row['more']" />
+                              :guests-present="$row['line']->guestsPresent" :more="$row['more']"
+                              :signing="$row['signing']" :sent="$row['sent']" />
             @endforeach
         </x-roster>
     @endif
+    </div>
 
     @if ($submit !== null)
         <div class="mt-4" data-testid="submitAttendance">

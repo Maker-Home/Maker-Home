@@ -20,18 +20,22 @@
     then the kit's code panel (<x-code-panel>) of the newest code, open with the address the code opens held
     for public/assets/portal/walkIn.js to draw as a QR code, or "Turn on scripts to show the code." with
     script off, and, hidden, "The code could not be drawn. Reload the page.", which the script shows where
-    the encoder cannot load; paying; used; or ended; and the line that counts people paying.
+    the encoder cannot load; paying; used; or ended; and the line that counts people paying. Under it,
+    while the class is not canceled and its attendance not submitted ($signing), the code panel of the
+    code to sign the waiver (#signingPanel), with its own lines, open, signed or ended, drawn as the
+    walk-in's is; its New code sends the hidden form #signingNewCode and Close sends #signingClose.
 
     The roster (#cardRoster): a refusal of it ($rosterRefused) in its place, and otherwise its groups
     ($groups), each <x-roster> with a heading and its count, each person a row of the kit
-    (<x-roster.row>) with one button and More. Under it, Submit attendance ($submit) as the main button
+    (<x-roster.row>) with one button and More; a person waiting on the waiver has Show code to sign and
+    the line of where their newest link went. Under it, Submit attendance ($submit) as the main button
     behind a box that counts what is about to be submitted (#submitCounts). At the very foot, under a rule
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, and the two buttons ($ask), each opening its form in the modal.
 
     From the page a scan comes back to, public/assets/portal/scan.js takes the panel's answer line, the
     summary (#cardFacts), the roster (#cardRoster) and the count of Submit attendance (#submitCounts), each
-    by its id; walkIn.js takes those and the walk-in's parts by theirs.
+    by its id; walkIn.js takes those and the walk-in's and the code to sign's parts by theirs.
 
     The practice class (App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard, POR-21) is drawn
     by this view with made-up values and $practice given: at the top a one-line banner that says so
@@ -41,18 +45,20 @@
 --}}
 @use('App\Enums\CodePanelState')
 @use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
+@use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\PortalShell')
 @php
     $practice ??= null;
+    $signing ??= null;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
         @if ($scan !== null && $practice === null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         @endif
-        @if ($walkIn !== null)
+        @if ($walkIn !== null || ($signing ?? null) !== null)
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
     </x-slot:scripts>
@@ -167,6 +173,10 @@
                     @endif
                 </div>
             @endif
+
+            @if ($signing !== null)
+                @include('portal.teaching.signingPanel', ['signing' => $signing])
+            @endif
         </div>
 
         <div class="mh-teach__roster">
@@ -184,7 +194,8 @@
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
-                                              :guests-present="$row['line']->guestsPresent" :more="$row['more']" />
+                                              :guests-present="$row['line']->guestsPresent" :more="$row['more']"
+                                              :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" />
                             @endforeach
                         </x-roster>
                     @endforeach

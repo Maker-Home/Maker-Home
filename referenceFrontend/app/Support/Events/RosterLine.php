@@ -30,6 +30,8 @@ final readonly class RosterLine
      * @param  ?bool  $identityChecked  Their ID check step: false while it is needed, true once their check is on
      *                                  record; null where the class asks none, or where nothing is needed and none is on record.
      * @param  bool  $hasOrientationPhoto  Whether they have an orientation photo on record, as their ID check step says; false where the class asks none.
+     * @param  ?string  $waiverAddressHint  The address the link to sign the waiver goes to, in part; null where the waiver is current or no address is on record.
+     * @param  bool  $waiverGuardianOnRecord  Whether the link goes to a parent or guardian on record as well.
      */
     public function __construct(
         public string $registrationId,
@@ -49,5 +51,7 @@ final readonly class RosterLine
         public ?int $guestsPresent,
         public ?bool $identityChecked,
         public bool $hasOrientationPhoto,
+        public ?string $waiverAddressHint = null,
+        public bool $waiverGuardianOnRecord = false,
     ) {}
 }

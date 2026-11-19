@@ -9,7 +9,7 @@
         <x-page-header :title="$title" :back="$back" back-label="Roster" />
         <div data-testid="rosterSheetRefused"><x-refusal :refusal="$readRefused" /></div>
     @else
-        <x-roster.sheet :name="$sheet['name']" :line="$sheet['line']" :back="$sheet['back']" :acts="$sheet['acts']" :links="$sheet['links']"
+        <x-roster.sheet :name="$sheet['name']" :line="$sheet['line']" :back="$sheet['back']" :acts="$sheet['acts']" :links="$sheet['links']" :email="$sheet['email'] ?? null"
                         :guests="$sheet['guests']" :refusal="$sheet['refusal']" />
     @endif
 </x-dynamic-component>
