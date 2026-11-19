@@ -23,4 +23,14 @@ interface MembershipImportFreshness
      * @return array<int, ?\DateTimeImmutable> By the memberships' row keys; null for one never brought, or billed here.
      */
     public function lastBroughtAt(array $memberships): array;
+
+    /**
+     * When the source last brought each of some memberships, whoever bills each now, read as
+     * {@see lastBroughtAt()} reads one the source bills: so a membership billed here that the source still
+     * gives, as one about to be handed back, is answered too.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, ?\DateTimeImmutable> By the memberships' row keys; null for one never brought.
+     */
+    public function lastBroughtAtWhoeverBills(array $memberships): array;
 }

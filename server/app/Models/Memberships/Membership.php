@@ -45,6 +45,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $household_id The household it covers; null for a membership of one person.
  * @property MembershipBiller $billed_by
  * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
+ * @property ?string $biller_reason Why an admin last changed its biller, as they wrote it; null where none was given.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
  * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.
@@ -57,7 +58,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'assignment_reason', 'assigned_by_person_id', 'assigned_by_integration_key_id', 'end_reason'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'biller_reason', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'assignment_reason', 'assigned_by_person_id', 'assigned_by_integration_key_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -81,6 +82,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'household_id' => AuditClass::Ordinary,
             'billed_by' => AuditClass::Ordinary,
             'biller_since' => AuditClass::Ordinary,
+            'biller_reason' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
             'canceled_by_person_id' => AuditClass::Ordinary,

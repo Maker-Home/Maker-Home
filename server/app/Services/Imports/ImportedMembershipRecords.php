@@ -46,6 +46,27 @@ final class ImportedMembershipRecords
     }
 
     /**
+     * What the source said of some of its records when it last gave each, by the source's id for each, in
+     * one statement; a record it never gave is left out, and every one while the table is not there.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  list<string>  $outsideIds  The source's ids for the records.
+     * @return array<string, ImportedMembershipRecord>
+     */
+    public function ofEach(int $pluginId, array $outsideIds): array
+    {
+        if ($outsideIds === [] || ! $this->isThere()) {
+            return [];
+        }
+        $records = [];
+        foreach (ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->whereIn('source_reference', $outsideIds)->get() as $record) {
+            $records[$record->source_reference] = $record;
+        }
+
+        return $records;
+    }
+
+    /**
      * Keep what the source says of a record now, in a transaction of its own or the caller's, and say
      * whether anything was written: a record seen for the first time is added, one that differs from what
      * was kept is brought up to date, and one that is the same is left.

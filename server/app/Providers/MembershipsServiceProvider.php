@@ -28,6 +28,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Memberships\BillerReasonColumn;
 use App\Services\Memberships\MembershipActivitySource;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
@@ -103,6 +104,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(MembershipStandings::class, StandingService::class);
         $this->app->singleton(MembershipAnnouncements::class);
         $this->app->singletonIf(MembershipImportFreshness::class, NoMembershipImportFreshness::class);
+        $this->app->singleton(BillerReasonColumn::class);
         $this->app->singleton(MembershipService::class);
         $this->app->singleton(Memberships::class, MembershipService::class);
         $this->app->singleton(MembershipPlans::class);

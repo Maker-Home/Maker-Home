@@ -112,6 +112,7 @@ final readonly class MembershipService implements Memberships
      * @param  SetUpLinks  $setUpLinks  Sends one who has never signed in the link that sets up their sign-in.
      * @param  KeyColumns  $keyColumns  Writes who assigned or canceled a membership.
      * @param  IntegrationKeyService  $integrationKeys  The integration key that assigned one, as the answer gives it.
+     * @param  BillerReasonColumn  $billerReason  Whether a membership keeps why its biller changed yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -136,6 +137,7 @@ final readonly class MembershipService implements Memberships
         private SetUpLinks $setUpLinks,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $integrationKeys,
+        private BillerReasonColumn $billerReason,
     ) {}
 
     /**
@@ -649,15 +651,19 @@ final readonly class MembershipService implements Memberships
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  MembershipBiller  $to  Who bills it from today.
+     * @param  ?string  $reason  Why, as the admin wrote it; null for none. While the column is pending it is not kept.
      */
     #[\Override]
-    public function changeBiller(Membership $membership, MembershipBiller $to): true
+    public function changeBiller(Membership $membership, MembershipBiller $to, ?string $reason = null): true
     {
-        return $this->database->transaction(function () use ($membership, $to): true {
+        return $this->database->transaction(function () use ($membership, $to, $reason): true {
             $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
             if ($stored->billed_by !== $to) {
                 $stored->billed_by = $to;
                 $stored->biller_since = $this->days->today();
+                if ($this->billerReason->isThere()) {
+                    $stored->biller_reason = $reason;
+                }
                 $stored->save();
             }
             $membership->setRawAttributes($stored->getAttributes(), true);

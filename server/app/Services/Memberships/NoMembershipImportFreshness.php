@@ -24,4 +24,16 @@ final readonly class NoMembershipImportFreshness implements MembershipImportFres
     {
         return array_fill_keys(array_map(static fn (Membership $membership): int => $membership->id, $memberships), null);
     }
+
+    /**
+     * Never.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, ?\DateTimeImmutable>
+     */
+    #[\Override]
+    public function lastBroughtAtWhoeverBills(array $memberships): array
+    {
+        return $this->lastBroughtAt($memberships);
+    }
 }

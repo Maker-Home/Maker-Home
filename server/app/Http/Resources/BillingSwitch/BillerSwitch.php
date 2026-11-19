@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\BillingSwitch;
+
+use App\Enums\BillingSwitch\SourceRenewal;
+use App\Enums\Memberships\MembershipBiller;
+use App\Http\Resources\Roles\PersonSummary;
+
+/**
+ * One membership on the list of the move off the import source (docs/design.md MIG-16, MIG-17, MIG-14):
+ * who bills it, how the source says it renews, the day it is paid through, whether its payer has a card
+ * saved, whether it is ready to switch and why not, when it was switched and why, its first charge here,
+ * and any payment the source took after the switch. Everything is derived, and nothing of it is stored
+ * apart (P6).
+ */
+final readonly class BillerSwitch
+{
+    /**
+     * @param  MembershipSummary  $membership  The membership.
+     * @param  PersonSummary  $payer  Who pays for it: the household's payer for a household's membership.
+     * @param  MembershipBiller  $billedBy  Who bills it now.
+     * @param  ?string  $paidThrough  The last day it is paid for, `Y-m-d`; null for none.
+     * @param  ?\DateTimeImmutable  $lastBroughtAt  When the source last brought it; null for never.
+     * @param  SourceRenewal  $sourceRenewal  How the source's record says it renews there.
+     * @param  bool  $renewsByInvoice  Whether it renews by invoice here, so no card is needed.
+     * @param  bool  $savedMethod  Whether its payer holds a saved method here that can be charged now.
+     * @param  bool  $ready  Whether it can be switched to this system now; false once it is billed here.
+     * @param  list<BillerSwitchRefusal>  $notReadyReasons  Why it cannot be switched now, as a switch with no reason would be refused, in order; empty where it is ready or billed here already.
+     * @param  ?string  $switchedOn  The day this system took charge of it, `Y-m-d`, while it bills it; null while the source bills it.
+     * @param  ?string  $billerReason  Why an admin last changed its biller, as they wrote it; null where none was given.
+     * @param  ?BillerSwitchFirstCharge  $firstCharge  The first renewal invoice raised here after the switch; null before one, or while the source bills it.
+     * @param  list<BillerSwitchSourcePayment>  $sourcePaymentsSinceSwitch  The payments of its payer an import brought, received on or after the switch day, in the order received; empty while the source bills it.
+     */
+    public function __construct(
+        public MembershipSummary $membership,
+        public PersonSummary $payer,
+        public MembershipBiller $billedBy,
+        public ?string $paidThrough,
+        public ?\DateTimeImmutable $lastBroughtAt,
+        public SourceRenewal $sourceRenewal,
+        public bool $renewsByInvoice,
+        public bool $savedMethod,
+        public bool $ready,
+        public array $notReadyReasons,
+        public ?string $switchedOn,
+        public ?string $billerReason,
+        public ?BillerSwitchFirstCharge $firstCharge,
+        public array $sourcePaymentsSinceSwitch,
+    ) {}
+}

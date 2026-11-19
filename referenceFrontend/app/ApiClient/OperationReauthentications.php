@@ -394,6 +394,8 @@ final class OperationReauthentications
         'deleteAutomaticChannel' => Reauthentication::None,
         'listChatChannels' => Reauthentication::None,
         'listShadowCharges' => Reauthentication::None,
+        'listBillerSwitches' => Reauthentication::None,
+        'setMembershipBiller' => Reauthentication::Recent,
         'checkAccess' => Reauthentication::None,
         'listAccessRecords' => Reauthentication::Recent,
         'listEventAccessRecords' => Reauthentication::Recent,

@@ -22,7 +22,7 @@ use App\Models\People\HouseholdMember;
  * the records leading to it are those of the person who pays for it now, the one record that writes it
  * (R87): with none of theirs live it reads as never brought, though the records of the others in it
  * still lead to it. Runs are purged after a time, so a membership no run has read since reads as never
- * brought.
+ * brought. However many memberships are asked about, they are read in a fixed number of statements.
  */
 final readonly class ImportedMembershipFreshness implements MembershipImportFreshness
 {
@@ -41,8 +41,32 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
     #[\Override]
     public function lastBroughtAt(array $memberships): array
     {
+        return $this->broughtAt($memberships, array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->isInChargeElsewhere())));
+    }
+
+    /**
+     * When the source last brought each membership, whoever bills it.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, ?\DateTimeImmutable>
+     */
+    #[\Override]
+    public function lastBroughtAtWhoeverBills(array $memberships): array
+    {
+        return $this->broughtAt($memberships, $memberships);
+    }
+
+    /**
+     * When the source last brought each of some memberships, asked only of those given as asked; every
+     * other is answered as never brought.
+     *
+     * @param  list<Membership>  $memberships  The memberships answered.
+     * @param  list<Membership>  $billed  Those of them asked about.
+     * @return array<int, ?\DateTimeImmutable>
+     */
+    private function broughtAt(array $memberships, array $billed): array
+    {
         $answers = [];
-        $billed = array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->isInChargeElsewhere()));
         foreach ($memberships as $membership) {
             $answers[$membership->id] = null;
         }
@@ -60,6 +84,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
             $placed[$place->household_id][] = $place->person_id;
         }
         $payerRecords = $this->recordsOf(array_values(array_unique(array_values($payers))));
+        $asked = [];
         foreach ($billed as $membership) {
             $theirs = $links[$membership->id] ?? [];
             if ($membership->household_id !== null && $this->columns->keepsPerson()) {
@@ -74,12 +99,15 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
             if ($membership->household_id !== null) {
                 $people = [...$people, ...array_filter([$payers[$membership->household_id] ?? null]), ...($placed[$membership->household_id] ?? [])];
             }
-            $answers[$membership->id] = $this->brought->at(
-                array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->plugin_id, $theirs))),
-                ImportType::Memberships->value,
-                array_map(static fn (ImportLink $link): string => $link->source_reference, $theirs),
-                array_values(array_unique(array_map(intval(...), $people))),
-            );
+            $asked[$membership->id] = [
+                'pluginIds' => array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->plugin_id, $theirs))),
+                'type' => ImportType::Memberships->value,
+                'references' => array_map(static fn (ImportLink $link): string => $link->source_reference, $theirs),
+                'personIds' => array_values(array_unique(array_map(intval(...), $people))),
+            ];
+        }
+        foreach (array_combine(array_keys($asked), $this->brought->atEach(array_values($asked))) as $membershipId => $at) {
+            $answers[$membershipId] = $at;
         }
 
         return $answers;

@@ -20,6 +20,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\LegacySubscriptions\LegacySubscriptionFacts;
 use App\Support\Memberships\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -222,7 +223,33 @@ final readonly class LegacySubscriptions
      */
     public function holding(Membership $membership): ?LegacySubscription
     {
-        return LegacySubscription::query()->where('membership_id', $membership->id)->whereNull('ended_at')->orderBy('id')->first();
+        return $this->holdingQuery()->where('membership_id', $membership->id)->orderBy('id')->first();
+    }
+
+    /**
+     * Of some memberships, the row keys of those whose renewal here a subscription holds, as
+     * {@see holding()} reads one, in one statement.
+     *
+     * @param  list<int>  $membershipIds  The memberships' row keys.
+     * @return list<int>
+     */
+    public function heldAmong(array $membershipIds): array
+    {
+        if ($membershipIds === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), $this->holdingQuery()->whereIn('membership_id', $membershipIds)->distinct()->pluck('membership_id')->all()));
+    }
+
+    /**
+     * The subscriptions that hold a renewal: those that pay for a membership and have not ended.
+     *
+     * @return Builder<LegacySubscription>
+     */
+    private function holdingQuery(): Builder
+    {
+        return LegacySubscription::query()->whereNotNull('membership_id')->whereNull('ended_at');
     }
 
     /**

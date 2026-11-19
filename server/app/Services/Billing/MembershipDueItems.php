@@ -355,11 +355,12 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * Whether a line raised here for the membership still owes something: the last term invoiced, being
-     * charged or left unpaid. A line of an invoice an import brought is left out.
+     * charged or left unpaid. A line of an invoice an import brought is left out. The billing switch asks
+     * it before a membership is handed back, so a term invoiced here is never left owed.
      *
      * @param  Membership  $membership  The membership.
      */
-    private function lastTermUnpaid(Membership $membership): bool
+    public function lastTermUnpaid(Membership $membership): bool
     {
         $open = $this->ledger->openLinesFor(InvoiceLineType::MembershipTerm, $membership->public_id);
         if ($open === []) {

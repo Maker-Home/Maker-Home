@@ -1,0 +1,42 @@
+<?php
+
+/*
+ * The operations of the billing switch tag (docs/design.md MIG-14, MIG-16, MIG-17): the list of the move
+ * off the import source, and the one step that moves who bills a membership between the two systems.
+ * Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
+use App\Http\Controllers\Api\BillingSwitch\SetMembershipBiller;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+// A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
+Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneySwitchView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A membership whose holder or payer the caller may not be given, by name and money, is answered not found (R129).
+Route::put('/memberships/{membershipId}/biller', [SetMembershipBiller::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneySwitchManage, VisibilityClass::Name, VisibilityClass::Money),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SourceRecordStale, RefusalCode::RunInProgress, RefusalCode::SourceStillRenews, RefusalCode::NoSavedMethod),
+    KeepIdempotency::class,
+]);

@@ -961,6 +961,14 @@ enum RefusalCode: string
     /** The line of earnings has a question of its instructor's that waits for the treasurer's answer; it may be questioned again once that is answered (INS-7). */
     case AlreadyQuestioned = 'alreadyQuestioned';
 
+    // The billing switch part.
+
+    /** The import source has not brought the membership in the last 15 minutes: refresh it from the source, then switch it (MIG-14). */
+    case SourceRecordStale = 'sourceRecordStale';
+
+    /** The import source still renews the membership automatically, or does not say: stop the renewal there, then refresh it (MIG-14). */
+    case SourceStillRenews = 'sourceStillRenews';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1232,6 +1240,9 @@ enum RefusalCode: string
             self::EarningNotPayable,
             self::PaymentVoided,
             self::AlreadyQuestioned => RefusalType::Conflict,
+            // The billing switch part.
+            self::SourceRecordStale => RefusalType::Conflict,
+            self::SourceStillRenews => RefusalType::Rule,
         };
     }
 }

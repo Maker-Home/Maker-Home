@@ -8884,6 +8884,74 @@ final readonly class ApiClient
     }
 
     /**
+     * List the move off the import source.
+     *
+     * `GET /api/v1/billerSwitches`, permission money.switch.view.
+     *
+     * @param  MembershipBiller|null  $billedBy  Only the memberships this system bills (`here`), or those the import source bills (`importSource`).
+     * @param  bool|null  $ready  Only the memberships that can be switched to this system now (`true`), or only those that cannot (`false`). A membership billed here is never ready.
+     * @param  SourceRenewal|null  $sourceRenewal  Only the memberships the source says renew this way.
+     * @param  BillerSwitchSort|null  $sort  The order: by the last day paid for (`paidThrough`), one with none last. Left out, by the member's name.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listBillerSwitches(?MembershipBiller $billedBy = null, ?bool $ready = null, ?SourceRenewal $sourceRenewal = null, ?BillerSwitchSort $sort = null, ?string $cursor = null, ?int $limit = null): BillerSwitchList|Refusal
+    {
+        $query = [];
+        if ($billedBy !== null) {
+            $query['billedBy'] = $billedBy->value;
+        }
+        if ($ready !== null) {
+            $query['ready'] = $ready ? 'true' : 'false';
+        }
+        if ($sourceRenewal !== null) {
+            $query['sourceRenewal'] = $sourceRenewal->value;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/billerSwitches', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BillerSwitchList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Switch a membership's biller, or hand it back.
+     *
+     * `PUT /api/v1/memberships/{membershipId}/biller`, permission money.switch.manage.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  SetMembershipBillerRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setMembershipBiller(string $membershipId, SetMembershipBillerRequest $body, ?string $idempotencyKey = null): BillerSwitch|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/biller', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BillerSwitch::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Check a scanned credential, and record the check.
      *
      * `POST /api/v1/access/check`, permission access.check.start.

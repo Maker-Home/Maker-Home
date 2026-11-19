@@ -205,13 +205,15 @@ interface Memberships
     /**
      * Hand a membership to another biller (MIG-14): the one place who bills a membership changes, with
      * today as the day the new biller took charge (R66). The step that hands a membership over calls
-     * it, and stopping the renewal at the other system is that step's. Handing it to the biller it has
-     * already changes nothing.
+     * it, and stopping the renewal at the other system is that step's. The reason an admin gives is kept
+     * with the biller, and a change with none keeps none. Handing it to the biller it has already changes
+     * nothing, its reason included.
      *
      * @param  Membership  $membership  The membership.
      * @param  MembershipBiller  $to  Who bills it from today.
+     * @param  ?string  $reason  Why, as the admin wrote it; null for none.
      */
-    public function changeBiller(Membership $membership, MembershipBiller $to): true;
+    public function changeBiller(Membership $membership, MembershipBiller $to, ?string $reason = null): true;
 
     /**
      * A membership by its public id, or null.
