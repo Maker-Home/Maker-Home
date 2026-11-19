@@ -12,7 +12,9 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\NoShows\NoShowsTable;
+use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A person blocked from registering is refused at every way to register for themselves, and anyone
  * who registers them is refused too (docs/design.md EVT-21, EVT-12, EVT-40): the person themselves, a
- * guardian for a blocked child, an admin, with an event walk-in code, on the waitlist and taking an offer,
- * each until the block ends and not a second after. A blocked guardian registers a child who is not
+ * guardian for a blocked child, an admin, an integration key in the admin's words, with an event walk-in
+ * code, on the waitlist and taking an offer, each until the block ends and not a second after. A blocked guardian registers a child who is not
  * blocked. A block waiting, declined, withdrawn or ended early refuses nothing, what the person holds
  * stays theirs, an open purchase completes, and registering works while the migration of the no-shows'
  * records is pending. Access to a class, so each protection has its test.
@@ -78,6 +80,21 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $refused = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked at the front desk.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
 
         $this->assertBlocked($refused, "{$member->display_name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
+    }
+
+    public function test_a_key_is_refused_registering_a_blocked_person_with_the_admins_words(): void
+    {
+        $member = $this->member();
+        $block = $this->block($member);
+        $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
+        $maker = $this->people->person();
+        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, [Permission::EventsRegistrationManage, Permission::MembersPersonView], null, null, $maker->publicId()));
+
+        $refused = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked through the sign-up form.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value]);
+
+        $this->assertBlocked($refused, "{$member->display_name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'A refused call writes nothing.');
     }
 
     public function test_an_event_walk_in_code_lifts_no_block_at_its_read_its_registration_or_its_purchase(): void

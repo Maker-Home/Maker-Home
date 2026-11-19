@@ -504,7 +504,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
-            'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'name' => 'Sample Blocked'],
+            'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => CalendarAnswers::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,

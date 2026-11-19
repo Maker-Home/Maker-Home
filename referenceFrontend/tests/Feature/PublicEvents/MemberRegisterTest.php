@@ -730,7 +730,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         return [
             'id' => A::id('registration'), 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

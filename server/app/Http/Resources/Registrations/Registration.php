@@ -21,10 +21,11 @@ use App\Support\PublicId;
 
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
- * person and who registered them, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
+ * person and who registered them, a person or an integration key, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
  * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
- * money, and who registered them only to one who may see that person.
+ * money, who registered them only to one who may see that person, and the integration key that registered
+ * them only to one who may see integration keys.
  */
 final readonly class Registration implements PersonRecordAnswer, ShownForRecord
 {
@@ -33,7 +34,8 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
      * @param  PublicId  $eventId  The event.
      * @param  string  $eventTitle  The event's title.
      * @param  ?PersonSummary  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
-     * @param  ?PersonSummary  $registeredBy  Who registered them: the person, their guardian or an admin.
+     * @param  ?PersonSummary  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
+     * @param  ?PublicId  $registeredByIntegrationKeyId  The integration key that registered them, where a key did; null where a person did. Given only to a caller who may see integration keys.
      * @param  RegistrationState  $state  Where it stands: awaiting payment, confirmed or canceled.
      * @param  EventPriceFor  $priceFor  Whether the seat was priced as a member's or a nonmember's.
      * @param  ?Money  $price  The seat's price they were given, before any discount and tax; nothing for one given at no charge.
@@ -66,6 +68,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $eventTitle,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonSummary $person,
         #[Visibility(VisibilityClass::Name)] public ?PersonSummary $registeredBy,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $registeredByIntegrationKeyId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationState $state,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public EventPriceFor $priceFor,
         #[Visibility(VisibilityClass::Money)] public ?Money $price,

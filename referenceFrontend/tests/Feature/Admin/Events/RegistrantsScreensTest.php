@@ -158,7 +158,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRegistrationManage);
         $id = A::id('first');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
-            'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null,
+            'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);

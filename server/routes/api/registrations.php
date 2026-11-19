@@ -135,8 +135,9 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    // A person the caller may not see is unknownReference, as one not on file (R129).
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    // A person the caller may not see is unknownReference, as one not on file (R129). A key alone is
+    // unavailable while the update that keeps it as who registered has not run.
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,

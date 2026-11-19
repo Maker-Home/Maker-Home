@@ -48,7 +48,7 @@ final class RegistrationLinkTokenTest extends TestCase
                     : $exchange(self::CONFIRM_TOKEN, 'confirmRegistrationAddress', $this->registrationId),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
                     'id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample class', 'person' => A::personSummary('visitor', 'Sample Visitor'),
-                    'registeredBy' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
+                    'registeredBy' => null, 'registeredByIntegrationKeyId' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
                     'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null]),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/addressConfirmation') => Http::response(['confirmedAt' => A::MOMENT, 'account' => 'created'], 200),
                 str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('event', 'Sample class', new \DateTimeImmutable('+7 days'))),

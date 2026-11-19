@@ -78,7 +78,7 @@ final class HouseholdTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary('child', 'Sample Child'), 'registeredBy' => A::personSummary('payer', 'Sample Payer'),
+            'person' => A::personSummary('child', 'Sample Child'), 'registeredBy' => A::personSummary('payer', 'Sample Payer'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
             'fullRefundUntil' => null,

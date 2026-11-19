@@ -230,7 +230,7 @@ final class QueuesTest extends AdminTestCase
             self::item(['queueKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId]]),
         ]));
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
-            'id' => $registrationId, 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'registeredBy' => null,
+            'id' => $registrationId, 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
             'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'),
             'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

@@ -61,8 +61,10 @@ final readonly class CancelRegistrationsOfCanceledEvent implements HookListener
         $admin = $hook->causedByPersonId === null ? null : $this->people->find($hook->causedByPersonId);
         $waiting = 0;
         foreach ($this->registrations->reachedByCancelOf($event) as $registration) {
+            // Where no person canceled the event and a key registered the person, no person stands behind
+            // the cancel, and none is named for it.
             $by = $admin ?? $this->registrations->registrarOf($registration);
-            if (! $by instanceof Person) {
+            if (! $by instanceof Person && $registration->registered_by_person_id !== null) {
                 continue;
             }
             $canceled = $this->registrations->cancelForCanceledEvent($registration, $by, (string) $event->cancel_reason);

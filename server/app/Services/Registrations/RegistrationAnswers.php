@@ -26,6 +26,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
@@ -114,14 +115,16 @@ final readonly class RegistrationAnswers
         $attended = $this->attendance->of($registrations);
         $onItsWay = $this->onItsWay->ofEach($registrations);
         $ladder = $this->ladderOf($registrations, $attended, $people);
+        $keys = self::keysOf($registrations);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder, $keys): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
                 throw new \LogicException('A registration names an event and a person on file.');
             }
-            $registrar = $byLink ? null : ($people[$registration->registered_by_person_id] ?? null);
+            $registrar = $byLink || $registration->registered_by_person_id === null ? null : ($people[$registration->registered_by_person_id] ?? null);
+            $keyId = $byLink || $registration->registered_by_integration_key_id === null ? null : PublicId::fromText((string) ($keys[$registration->registered_by_integration_key_id] ?? ''));
             $invoiceId = $registration->invoice_id === null ? null : PublicId::fromText((string) ($invoices[$registration->invoice_id] ?? ''));
             $invoiceId = $invoiceId instanceof PublicId ? $invoiceId : null;
 
@@ -131,6 +134,7 @@ final readonly class RegistrationAnswers
                 $titles[$event->id],
                 $byLink && $registration->address_confirmed_at === null ? null : PersonSummary::of($person),
                 $registrar === null ? null : PersonSummary::of($registrar),
+                $keyId instanceof PublicId ? $keyId : null,
                 $registration->state(),
                 $registration->price_for,
                 Money::of($registration->price()),
@@ -402,6 +406,20 @@ final readonly class RegistrationAnswers
     }
 
     /**
+     * The public ids of the integration keys that registered some registrations, read in one statement,
+     * and none where no key registered any. A registration read before the column was there names no key.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, string> By the key's row key.
+     */
+    private static function keysOf(array $registrations): array
+    {
+        $keys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->registered_by_integration_key_id, $registrations))));
+
+        return $keys === [] ? [] : IntegrationKey::query()->whereKey($keys)->pluck('public_id', 'id')->all();
+    }
+
+    /**
      * The people the registrations name, by row key: who is registered, who registered them, and the admin
      * who excused a no-show.
      *
@@ -413,7 +431,9 @@ final readonly class RegistrationAnswers
         $keys = [];
         foreach ($registrations as $registration) {
             $keys[] = $registration->person_id;
-            $keys[] = $registration->registered_by_person_id;
+            if ($registration->registered_by_person_id !== null) {
+                $keys[] = $registration->registered_by_person_id;
+            }
             if ($registration->no_show_excused_by_person_id !== null) {
                 $keys[] = $registration->no_show_excused_by_person_id;
             }

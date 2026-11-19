@@ -9,11 +9,14 @@ use App\Enums\Events\WaitlistMode;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\EventInput;
+use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -116,6 +119,28 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201);
+    }
+
+    public function test_a_key_that_takes_the_open_seat_fills_the_event_so_the_next_opening_is_told_to_everyone_again(): void
+    {
+        [$event, $registrations] = $this->fullClass(2);
+        [$firstId, $secondId] = [$this->joinAs($event, $this->member()), $this->joinAs($event, $this->member())];
+        $this->cancelOne($registrations[0]);
+        $this->offerSeats();
+        $this->sendNotices();
+        $this->assertSame([1, 1], [$this->told($firstId), $this->told($secondId)]);
+        $maker = $this->people->person();
+        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, [Permission::EventsRegistrationManage, Permission::MembersPersonView], null, null, $maker->publicId()));
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])
+            ->assertStatus(201);
+        $this->cancelOne($registrations[1]);
+        $this->offerSeats();
+        $this->sendNotices();
+
+        $this->assertSame([2, 2], [$this->told($firstId), $this->told($secondId)], 'The key filled the event, so the next opening is told to both again.');
+        $this->assertSame([null, null], [$this->entry($firstId)->ended_at, $this->entry($secondId)->ended_at], 'Both keep their places.');
     }
 
     public function test_a_visitor_waiting_buys_the_open_seat_within_the_time_and_leaves_the_list(): void

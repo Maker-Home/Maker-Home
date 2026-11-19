@@ -54,6 +54,7 @@ use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\LeavingRegistrations;
 use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
+use App\Services\Registrations\RegisteredByKeyColumn;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
@@ -145,6 +146,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(CheckInGuestsPresentColumn::class);
         $this->app->singleton(EventWalkInCodeColumns::class);
         $this->app->singleton(RegistrationFullRefundColumn::class);
+        $this->app->singleton(RegisteredByKeyColumn::class);
         $this->app->singleton(SentToPersonColumn::class);
     }
 

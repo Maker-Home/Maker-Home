@@ -368,7 +368,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         return [
             'id' => $this->registrationId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null,
+            'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
