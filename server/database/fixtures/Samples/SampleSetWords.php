@@ -341,6 +341,7 @@ final class SampleSetWords
         'credit' => 'Paid twice at the front desk; kept as credit.',
         'cash' => 'Paid at the front desk.',
         'registered' => 'Registered at the front desk.',
+        'registeredByPhone' => 'Registered by phone, at no charge.',
         'canceledEarly' => 'Cannot come after all, said in good time.',
         'canceledLate' => 'Cannot come after all, said the morning of the class.',
         'refunded' => 'Given back for a registration canceled in good time.',

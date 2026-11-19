@@ -8,6 +8,7 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\EventGround\ClassEnding;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
+use App\Jobs\NoShows\SettleNoShows;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -27,7 +28,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * last meeting, that stores its moment on the event and, in the same transaction, gives effect to each
  * completion marked on a registration confirmed and checked in at a meeting ({@see Completions::takeEffect()}).
  * Each later registration that rested on the class and needs a certification its person was not marked as
- * having earned there is told so, by a job pushed in the same transaction (CERT-5). A repeat changes
+ * having earned there is told so, by a job pushed in the same transaction (CERT-5), and so is the settling
+ * of each no-show's ladder (EVT-21). A repeat changes
  * nothing. Attendance is not submitted while a person marked completed in a class whose course grants a
  * certification that requires an identity check has no check on record, as when the certification came to
  * require one after the mark: the refusal names each such registration the caller is given, as the roster
@@ -47,7 +49,7 @@ final readonly class AttendanceSubmissions
      * @param  EventDays  $days  The moment now.
      * @param  Completions  $completions  Gives effect to each completion.
      * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
-     * @param  Dispatcher  $jobs  Pushes the notice to each of them.
+     * @param  Dispatcher  $jobs  Pushes the notice to each of them, and the settling of the no-shows' ladder.
      * @param  ClassCertifications  $certifications  The identity check step of each person completed.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
@@ -100,6 +102,7 @@ final readonly class AttendanceSubmissions
             }
             $locked->attendance_submitted_at = CarbonImmutable::instance($now);
             $locked->save();
+            $this->jobs->dispatch(new SettleNoShows($locked->public_id));
             $this->ending->ending($locked, $now);
             $earned = $this->completions->earnedOf(array_values(array_map(static fn (Registration $registration): int => $registration->id, $completed)));
             foreach ($completed as $registration) {

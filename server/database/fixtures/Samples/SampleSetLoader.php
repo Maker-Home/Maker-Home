@@ -45,6 +45,7 @@ final readonly class SampleSetLoader
      * @param  RegistrationSamples  $registrations  The registrations for events.
      * @param  InstructorSamples  $instructors  Who teaches some of the classes.
      * @param  AttendanceSamples  $attendance  The attendance taken at a past class.
+     * @param  NoShowSamples  $noShows  The no-shows at past classes, with a warning and blocks that wait.
      * @param  TimeEntrySamples  $timeEntries  When the sample instructor started and stopped the timed class.
      * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
      * @param  InstructorEarningSamples  $instructorEarnings  One line of what the instructors earned, approved.
@@ -75,6 +76,7 @@ final readonly class SampleSetLoader
         RegistrationSamples $registrations,
         InstructorSamples $instructors,
         AttendanceSamples $attendance,
+        NoShowSamples $noShows,
         TimeEntrySamples $timeEntries,
         PayArrangementSamples $payArrangements,
         InstructorEarningSamples $instructorEarnings,
@@ -89,7 +91,7 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $timeEntries, $instructorEarnings, $queues, $reportedPayments, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $queues, $reportedPayments, $search];
     }
 
     /**

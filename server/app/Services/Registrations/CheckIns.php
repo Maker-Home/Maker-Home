@@ -9,6 +9,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
+use App\Jobs\NoShows\SettleNoShows;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -24,6 +25,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -41,8 +43,9 @@ use Illuminate\Database\Eloquent\Model;
  * the event's row for share, then the registration's for update, then the check-in's, so two at once take
  * turns, a change and the submission of attendance, which takes the event's row for update, never pass
  * each other, and each reads whether attendance is submitted once it holds the event's row. Once it is
- * submitted only an admin who manages events changes any of them. `registration.checkedIn` is announced
- * when a person is checked in.
+ * submitted only an admin who manages events changes any of them, and a check-in made or removed then
+ * pushes the settling of that registration's no-show ladder (EVT-21). `registration.checkedIn` is
+ * announced when a person is checked in.
  */
 final readonly class CheckIns
 {
@@ -56,6 +59,7 @@ final readonly class CheckIns
      * @param  CheckInCredentialTypeColumn  $credentialType  Whether a check-in keeps the type of code scanned yet.
      * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      * @param  EarlyStarts  $early  How early a check-in is taken.
+     * @param  Dispatcher  $jobs  Pushes the settling of a no-show's ladder after attendance is submitted.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -67,6 +71,7 @@ final readonly class CheckIns
         private CheckInCredentialTypeColumn $credentialType,
         private CheckInGuestsPresentColumn $guestsPresent,
         private EarlyStarts $early,
+        private Dispatcher $jobs,
     ) {}
 
     /**
@@ -113,6 +118,9 @@ final readonly class CheckIns
             }
             if ($checkIn->checked_in_at !== null) {
                 $this->announce($checkIn, $locked, $event, $meeting);
+            }
+            if ($event->attendance_submitted_at !== null) {
+                $this->jobs->dispatch(new SettleNoShows($event->public_id, $locked->public_id));
             }
 
             return $checkIn;
@@ -187,6 +195,9 @@ final readonly class CheckIns
             $stored->delete();
             if (! EventCheckIn::query()->where('event_registration_id', $registration->id)->whereNotNull('checked_in_at')->exists()) {
                 $this->completions->unmark($registration);
+            }
+            if ($event->attendance_submitted_at !== null) {
+                $this->jobs->dispatch(new SettleNoShows($event->public_id, $registration->public_id));
             }
 
             return true;

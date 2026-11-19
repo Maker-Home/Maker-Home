@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventRegistration;
+use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
+use App\Models\NoShows\RegistrationBlock;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Events\EventBook;
+use App\Services\NoShows\NoShowLadder;
+use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Registrations\CheckIns;
+use App\Services\Registrations\Registrations;
+use App\Support\NoShows\NoShow;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAsk;
+
+/**
+ * The sample no-shows (docs/design.md EVT-21): six sample people, each named by what their no-shows are
+ * to show, miss past classes. Through the walk, three days before each past class open to everyone,
+ * the oldest first, the sample admin registers at no charge each of the six who has not yet missed as
+ * many classes as they are to, after the registrations chapter has filled the class. At the real now,
+ * after the attendance chapter has taken its class, each class one of them was so registered for has
+ * everyone else confirmed checked in at its first meeting and its attendance submitted by the sample
+ * admin, so the six are its no-shows, each only while they have missed fewer than they are to, a class
+ * the attendance chapter took counted already; and each of the six is settled on the ladder: one counted no-show
+ * gives a warning, and two give a block that waits for an admin. A class the attendance chapter's teacher
+ * teaches, or whose attendance is submitted already, is left as it is. A person registered so once is
+ * registered no more, and a class submitted is taken no more, so a second load, or a load weeks on, adds
+ * nothing.
+ */
+final readonly class NoShowSamples implements SampleChapter
+{
+    /**
+     * The six sample people, by roster number, by what their no-shows show: a warning not acknowledged
+     * and one acknowledged, one counted no-show each; and a block that waits, one approved, one declined
+     * and one whose no-show is excused, two counted no-shows each, so each has a block that waits here.
+     */
+    public const array PEOPLE = ['warning' => 114, 'acknowledged' => 144, 'waiting' => 67, 'blocked' => 2, 'declined' => 4, 'excused' => 104];
+
+    /** How many classes each of them misses, by what they show. */
+    private const array MISSED = ['warning' => 1, 'acknowledged' => 1, 'waiting' => 2, 'blocked' => 2, 'declined' => 2, 'excused' => 2];
+
+    /** How long before a past class they register for it, as the registrations chapter's people do. */
+    private const string REGISTERED_AHEAD = '-3 days';
+
+    /** The roster number of the sample member who teaches the attendance chapter's class. */
+    private const int TEACHER = 0;
+
+    /**
+     * @param  Registrations  $registrations  Registers each of them.
+     * @param  EventBook  $book  Each class's meetings.
+     * @param  CheckIns  $checkIns  Checks everyone else in.
+     * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
+     * @param  NoShowLadder  $ladder  Settles each of them.
+     */
+    public function __construct(
+        private Registrations $registrations,
+        private EventBook $book,
+        private CheckIns $checkIns,
+        private AttendanceSubmissions $submissions,
+        private NoShowLadder $ladder,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'noShows';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'no-shows at past classes, with a warning and blocks that wait';
+    }
+
+    /**
+     * Nothing is made at the start of the walk.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        return 0;
+    }
+
+    /**
+     * Three days before each past class open to everyone, the oldest first, register each of the six who
+     * has not missed as many classes as they are to.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $classes = [];
+        foreach ($context->planned as $row => $events) {
+            $facts = SampleSetWords::EVENTS[$row];
+            if (($facts['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($facts['course'] ?? null) || ($facts['audience'] ?? EventAudience::Everyone->value) !== EventAudience::Everyone->value) {
+                continue;
+            }
+            foreach ($events as $event) {
+                $state = EventPlan::stateOf($facts, $event->step);
+                $at = $event->start()->modify(self::REGISTERED_AHEAD);
+                if ($event->end() >= $context->now || $at < $context->walkStart || ($state !== null && in_array($state[0], ['canceled', 'draft'], true))) {
+                    continue;
+                }
+                $classes[$row.':'.$event->step] = $at;
+            }
+        }
+        asort($classes);
+        $actions = [];
+        foreach ($classes as $key => $at) {
+            $actions[] = new SampleAction($at, $this->key(), fn (): int => $this->register($context, $key));
+        }
+
+        return $actions;
+    }
+
+    /**
+     * Take the attendance of each class one of the six was registered for here, and settle each of them.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        $people = self::people($context);
+        if ($people === []) {
+            return 0;
+        }
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $reason = SampleSetWords::REASONS['registeredByPhone'];
+        $teacher = $context->people[self::TEACHER] ?? null;
+        $classes = (new Event)->newQuery()->whereNull('attendance_submitted_at')->whereNull('canceled_at')
+            ->whereIn('id', (new Registration)->newQuery()->whereIn('person_id', $keys)->where('reason', $reason)->whereNull('canceled_at')->select('event_id'))
+            ->orderBy('id')->get()->all();
+        $missed = [];
+        foreach ($this->ladder->of($people) as $personKey => $ladder) {
+            $missed[$personKey] = count(array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->counts));
+        }
+        $wanted = [];
+        foreach (self::PEOPLE as $purpose => $number) {
+            if (isset($context->people[$number])) {
+                $wanted[$context->people[$number]->id] = self::MISSED[$purpose];
+            }
+        }
+        $made = 0;
+        foreach ($classes as $class) {
+            $meetings = $this->book->meetingsOf([$class])[$class->id] ?? [];
+            $taught = $teacher !== null && (new EventInstructor)->newQuery()->where('event_id', $class->id)->where('person_id', $teacher->id)->exists();
+            if ($meetings === [] || $taught || ! $this->book->isOver($meetings)) {
+                continue;
+            }
+            foreach ((new Registration)->newQuery()->where('event_id', $class->id)->orderBy('id')->get()->all() as $registration) {
+                if ($registration->state() !== RegistrationState::Confirmed) {
+                    continue;
+                }
+                // One of the six registered here misses it while they have missed fewer classes than they
+                // are to, another class of the set's having been counted already.
+                if ($registration->reason === $reason && ($missed[$registration->person_id] ?? PHP_INT_MAX) < ($wanted[$registration->person_id] ?? 0)) {
+                    $missed[$registration->person_id]++;
+
+                    continue;
+                }
+                $done = $this->checkIns->checkIn($class, $registration, $meetings[0], false, true);
+                if ($done instanceof Refusal) {
+                    throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
+                }
+                $made++;
+            }
+            $submitted = $this->submissions->submit($class, $context->admin());
+            if ($submitted instanceof Refusal) {
+                throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
+            }
+            $made++;
+        }
+        $blocks = (new RegistrationBlock)->newQuery()->whereIn('person_id', $keys)->count();
+        foreach ($people as $person) {
+            $this->ladder->settle($person);
+        }
+
+        return $made + (new RegistrationBlock)->newQuery()->whereIn('person_id', $keys)->count() - $blocks;
+    }
+
+    /**
+     * Register each of the six who has not missed as many classes as they are to for a class, as the
+     * sample admin at no charge; a person a check refuses, or the class's seats, is passed over.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $key  The class: `row:step`.
+     */
+    private function register(SampleContext $context, string $key): int
+    {
+        $class = $context->events[$key] ?? null;
+        if ($class === null) {
+            return 0;
+        }
+        $reason = SampleSetWords::REASONS['registeredByPhone'];
+        $made = 0;
+        foreach (self::PEOPLE as $purpose => $number) {
+            $person = $context->people[$number] ?? null;
+            if ($person === null || (new Registration)->newQuery()->where('person_id', $person->id)->where('reason', $reason)->whereNull('canceled_at')->count() >= self::MISSED[$purpose]) {
+                continue;
+            }
+            $answer = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true));
+            if (! $answer instanceof Refusal) {
+                $made += count($answer->registrations);
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * The six of the load, in the order {@see PEOPLE} names them.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<Person>
+     */
+    private static function people(SampleContext $context): array
+    {
+        $people = [];
+        foreach (self::PEOPLE as $number) {
+            if (isset($context->people[$number])) {
+                $people[] = $context->people[$number];
+            }
+        }
+
+        return $people;
+    }
+}

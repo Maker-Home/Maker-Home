@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\TimedClasses;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
@@ -42,6 +43,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\EventPlan;
+use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
@@ -358,6 +360,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(1, (clone $checkIns)->where('event_check_ins.late', true)->count());
         $this->assertSame(1, DB::table('event_no_shows')->join('event_registrations', 'event_registrations.id', '=', 'event_no_shows.event_registration_id')->where('event_registrations.event_id', $submitted[0])->count());
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
+    }
+
+    public function test_six_sample_people_missed_classes_one_with_a_warning_and_four_with_a_block_that_waits(): void
+    {
+        $names = [];
+        foreach (SampleRoster::people() as $sample) {
+            $names[$sample->number] = $sample->firstName;
+        }
+        $noShows = $this->app->make(NoShows::class);
+        foreach (NoShowSamples::PEOPLE as $purpose => $number) {
+            $person = $this->person($names[$number]);
+            $waits = DB::table('registration_blocks')->where('person_id', $person->id)->where('state', 'pending')->count();
+            if (in_array($purpose, ['warning', 'acknowledged'], true)) {
+                $this->assertNotNull($noShows->warningOf($person), "{$purpose} has a warning.");
+                $this->assertSame(0, $waits, "{$purpose} has no block.");
+            } else {
+                $this->assertSame(1, $waits, "{$purpose} has a block that waits.");
+            }
+        }
     }
 
     public function test_only_the_timed_class_has_its_instructors_times(): void

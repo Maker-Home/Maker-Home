@@ -85,6 +85,8 @@ final class Hooks
         // The closures part.
         'closure.declared' => 'events',
         'closure.lifted' => 'events',
+        // The no-shows part.
+        'noShow.recorded' => 'events',
         // The reports part.
         'report.exported' => 'signInAndSecurity',
         'reportSchedule.created' => 'signInAndSecurity',

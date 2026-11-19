@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\NoShows;
+
+use App\Contracts\NoShows\NoShows;
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\Guardianships;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
+use App\Support\NoShows\NoShow;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Notifications\Wording;
+
+/**
+ * The notice of a no-show that counts (docs/design.md EVT-21, MSG-2): which class was missed and on which
+ * day, and what follows, by its step: at the first, to acknowledge it, since missing another can block the
+ * person from registering; at a later one, that an admin decides on a block. It goes to the person and,
+ * while they are under 18, to each of their guardians of today. It is sent by a job pushed in the
+ * transaction that found the no-show, checks when it is sent that the no-show still counts, may not be
+ * switched off, as it is about the person's own registration (NTF-3), and is sent once for a
+ * registration: its cause is the registration's public id.
+ */
+final readonly class NoShowNotices
+{
+    /** A no-show that counts. */
+    public const string RECORDED = 'events.noShowRecorded';
+
+    /** What follows at the first step. */
+    public const string FIRST_WORDS = 'Sign in and acknowledge this. Missing another class can block you from registering.';
+
+    /** What follows at a later step. */
+    public const string REPEAT_WORDS = 'This is not your first missed class, so an admin will decide whether to block you from registering for a time.';
+
+    /** The made-up values a preview and a test send are filled with. */
+    private const array SAMPLES = ['class' => 'Sample class', 'day' => 'Saturday 4 May', 'next' => self::FIRST_WORDS];
+
+    /**
+     * @param  Notifier  $notifier  Sends it.
+     * @param  NoShows  $noShows  Whether the no-show still counts, and its step.
+     * @param  EventBook  $events  The class's title and its meetings.
+     * @param  EventDays  $days  The organization's day of a meeting.
+     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     */
+    public function __construct(
+        private Notifier $notifier,
+        private NoShows $noShows,
+        private EventBook $events,
+        private EventDays $days,
+        private Guardianships $guardianships,
+    ) {}
+
+    /**
+     * The notice, as the catalogue of notifications holds it.
+     *
+     * @return list<NotificationEntry>
+     */
+    public static function entries(): array
+    {
+        $subject = 'You missed {class}';
+        $body = 'You were registered for {class} on {day} and were not checked in. {next}';
+
+        return [new NotificationEntry(
+            key: self::RECORDED,
+            hook: null,
+            receivers: null,
+            audience: Audience::Person,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
+            samples: self::SAMPLES,
+        )];
+    }
+
+    /**
+     * Send the notice of a registration, where it is still a no-show that counts.
+     *
+     * @param  string  $registrationId  The registration's public id.
+     * @return bool Whether it was handed to the notifier: false for a registration gone, and one that is no
+     *              longer a no-show that counts.
+     */
+    public function send(string $registrationId): bool
+    {
+        $registration = Registration::query()->where('public_id', $registrationId)->first();
+        $person = $registration === null ? null : Person::query()->whereKey($registration->person_id)->first();
+        if ($registration === null || $person === null) {
+            return false;
+        }
+        $found = array_values(array_filter($this->noShows->of([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $registration->id));
+        $step = ($found[0] ?? null)?->step;
+        if ($step === null) {
+            return false;
+        }
+        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
+        $parameters = [
+            'class' => $this->events->rulesOf($event)->title,
+            'day' => $first === null ? 'a day still to be set' : $this->days->local($first->starts_at)->format('l j F'),
+            'next' => $step === 1 ? self::FIRST_WORDS : self::REPEAT_WORDS,
+        ];
+        foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $each) {
+            $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($each), $parameters), self::RECORDED.'.'.$registration->public_id);
+        }
+
+        return true;
+    }
+}

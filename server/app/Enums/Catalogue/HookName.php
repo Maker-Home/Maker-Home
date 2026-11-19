@@ -310,6 +310,15 @@ enum HookName: string
      */
     case ClosureLifted = 'closure.lifted';
 
+    // The no-shows part.
+
+    /**
+     * A registration became a no-show that counts on the ladder, when its class's attendance was
+     * submitted or when a check-in changed after that. It carries the registration's, the event's and the
+     * person's ids and the no-show's step (EVT-21).
+     */
+    case NoShowRecorded = 'noShow.recorded';
+
     // The reports part.
 
     /**
@@ -436,6 +445,8 @@ enum HookName: string
             // The closures part.
             self::ClosureDeclared,
             self::ClosureLifted => HookArea::Events,
+            // The no-shows part.
+            self::NoShowRecorded => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

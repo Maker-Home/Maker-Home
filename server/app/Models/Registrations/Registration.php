@@ -76,11 +76,18 @@ use Illuminate\Database\Eloquent\Model;
  *                                               moment of the cancel where it had no end then; written once
  *                                               by the cancel and never changed, and null for one live and
  *                                               for one canceled before it was kept (EVT-7, EVT-8).
+ * @property ?CarbonImmutable $no_show_acknowledged_at When its person, or their guardian, acknowledged it as
+ *                                                     a no-show (EVT-21); null for one not acknowledged.
+ * @property ?int $no_show_acknowledged_by_person_id Who acknowledged it; null for one not acknowledged.
+ * @property ?CarbonImmutable $no_show_excused_at When an admin excused it as a no-show, so it counts for nothing
+ *                                                on the ladder (EVT-21, EVT-22); null for one not excused.
+ * @property ?int $no_show_excused_by_person_id Who excused it; null for one not excused.
+ * @property ?string $no_show_excuse_reason Why it was excused, in the admin's words; null for one not excused.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excuse_reason'])]
 final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
@@ -91,8 +98,15 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
     public const array PERSON_COLUMNS = ['person_id', 'registered_by_person_id', 'canceled_by_person_id'];
 
     /**
+     * The columns that name a person of a no-show, which a merge moves once their migration has run,
+     * through the no-shows part's holder.
+     */
+    public const array NO_SHOW_PERSON_COLUMNS = ['no_show_acknowledged_by_person_id', 'no_show_excused_by_person_id'];
+
+    /**
      * Each column's audit class. An admin's reason is their note for the record of the event, written
-     * for a registration and not about the person.
+     * for a registration and not about the person. Why a no-show was excused may say something personal,
+     * so it is sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -100,9 +114,10 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
+        $classes['no_show_excuse_reason'] = AuditClass::Sensitive;
 
         return $classes;
     }
@@ -124,6 +139,8 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'event_walk_in_code_id' => AuditReference::toRecord(EventWalkInCode::class),
+            'no_show_acknowledged_by_person_id' => AuditReference::toRecord(Person::class),
+            'no_show_excused_by_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
 
@@ -169,7 +186,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
      * Move a column that names the person a merge merges away to the person it keeps (MEM-14), through the
      * audit path.
      *
-     * @param  string  $column  One of {@see self::PERSON_COLUMNS}.
+     * @param  string  $column  One of {@see self::PERSON_COLUMNS} or {@see self::NO_SHOW_PERSON_COLUMNS}.
      * @param  int  $from  The person merged away.
      * @param  int  $to  The person kept.
      *
@@ -177,7 +194,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
      */
     public function movePerson(string $column, int $from, int $to): void
     {
-        if (! in_array($column, self::PERSON_COLUMNS, true) || $this->getAttribute($column) !== $from) {
+        if (! in_array($column, [...self::PERSON_COLUMNS, ...self::NO_SHOW_PERSON_COLUMNS], true) || $this->getAttribute($column) !== $from) {
             throw new \LogicException("The column {$column} of a registration does not name the person merged away.");
         }
         $this->setAttribute($column, $to);
@@ -212,6 +229,10 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'completion_took_effect_at' => 'immutable_datetime',
             'event_walk_in_code_id' => 'integer',
             'full_refund_until' => 'immutable_datetime',
+            'no_show_acknowledged_at' => 'immutable_datetime',
+            'no_show_acknowledged_by_person_id' => 'integer',
+            'no_show_excused_at' => 'immutable_datetime',
+            'no_show_excused_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
