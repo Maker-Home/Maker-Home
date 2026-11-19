@@ -227,6 +227,35 @@ final class ContractAnswers
     }
 
     /**
+     * What a person may choose for a personal token, as `listPersonalTokenScopes` answers it: everything,
+     * then reading and changing each area, then the admin work, each usable but those named.
+     *
+     * @param  list<string>  $unusable  The values the person could not use now.
+     * @return array<string, mixed>
+     */
+    public static function personalTokenScopes(array $unusable = []): array
+    {
+        $meanings = [
+            'members' => 'people, their memberships, households and agreements',
+            'money' => 'payments, invoices, refunds and what is owed',
+            'events' => 'the calendar, classes and registrations',
+            'certifications' => 'who is signed off on what',
+            'access' => 'doors, tools, readers and credentials',
+            'messages' => 'notifications, mailing lists and chat accounts',
+            'reports' => 'the reports and the exports',
+            'system' => 'roles, settings, keys, plugins and the running of the system',
+        ];
+        $items = [['scope' => 'everything', 'area' => null, 'changes' => true, 'usable' => true, 'meaning' => 'Everything the person may do.']];
+        foreach ($meanings as $area => $meaning) {
+            $items[] = ['scope' => $area.'Read', 'area' => $area, 'changes' => false, 'usable' => ! in_array($area.'Read', $unusable, true), 'meaning' => 'Read '.$meaning.', as far as the person may.'];
+            $items[] = ['scope' => $area.'Change', 'area' => $area, 'changes' => true, 'usable' => ! in_array($area.'Change', $unusable, true), 'meaning' => 'Read and change '.$meaning.', as far as the person may.'];
+        }
+        $items[] = ['scope' => 'rolePowers', 'area' => null, 'changes' => true, 'usable' => ! in_array('rolePowers', $unusable, true), 'meaning' => 'Use what the person\'s roles give, in the areas the token is also given.'];
+
+        return self::list($items);
+    }
+
+    /**
      * A source or target over a limit now.
      *
      * @return array<string, mixed>

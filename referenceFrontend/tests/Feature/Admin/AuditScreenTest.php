@@ -342,6 +342,26 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit" data-mh-bar-remove>Remove filter</a>', $filtered);
     }
 
+    public function test_an_entry_made_with_a_personal_token_says_what_the_token_could_do(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $whole = self::entry();
+        $whole['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'name' => 'Calendar script']];
+        $limited = self::entry();
+        $limited['id'] = A::id('limitedEntry');
+        $limited['credential'] = ['type' => 'personalToken', 'scopes' => ['moneyRead', 'eventsChange', 'rolePowers'], 'personalToken' => ['id' => A::id('doorToken'), 'name' => 'Door script']];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$whole, $limited]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
+
+        $response = $this->get('/admin/audit')->assertOk();
+
+        $response->assertSeeInOrder([
+            'Calendar script', 'data-testid="auditCredential">Everything they can do</div>',
+            'Door script', 'data-testid="auditCredential">Money: read. Events: read and change, with their admin work.</div>',
+        ], false);
+        $response->assertDontSee('Limited to money read');
+    }
+
     /**
      * A page of entries as the API answers it.
      *

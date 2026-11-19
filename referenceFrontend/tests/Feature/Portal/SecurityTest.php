@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Security\MakePersonalToken;
 use App\Http\Controllers\Portal\Security\ShowSecurity;
 use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
 use App\Services\Admin\Reauthentications;
@@ -19,7 +20,8 @@ use Tests\Support\InPlace;
 /**
  * The portal's security page (App\Http\Controllers\Portal\Security): where the person is signed in,
  * ending one session or all, the phones with their badge and revoking one, personal tokens made through
- * the dialog that confirms it is you and revoked, and the way to the portal's sign-in security pages
+ * the dialog that confirms it is you and revoked, each with what it can do and made with everything or only
+ * what the server's list lets the person choose, and the way to the portal's sign-in security pages
  * (docs/design.md POR-5, POR-16, SEC-21, API-18, ACC-28). Signing this browser out revokes the phone's
  * badge that the form names, before the sign-in ends.
  */
@@ -258,6 +260,116 @@ final class SecurityTest extends PortalTestCase
         $this->assertMatchesRegularExpression('/<input type="text" class="form-control is-invalid" id="tokenName"/', (string) $page->getContent());
     }
 
+    public function test_the_form_asks_what_a_token_can_do_from_the_servers_list_with_everything_chosen_at_first(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+
+        $html = (string) $this->get('/portal/security')->assertOk()->getContent();
+
+        $form = self::between($html, 'data-testid="makeTokenForm"', '</form>');
+        $this->assertMatchesRegularExpression('#<input class="form-check-input" type="radio" name="choice" value="everything"\s+checked#', $form);
+        $this->assertMatchesRegularExpression('#<input class="form-check-input" type="radio" name="choice" value="chosen"\s*>#', $form);
+        $this->assertStringContainsString('<legend class="form-label">What it can do</legend>', $form);
+        $this->assertStringContainsString('It can do anything you can do here, including paying and, if you hold a role, your admin work.', $form);
+        $this->assertStringContainsString('data-mh-shown-when="choice:chosen"', $form);
+        $this->assertStringContainsString('assets/formFits.js', $html);
+        $this->assertSame(8, substr_count($form, 'data-testid="tokenArea"'), 'One row for each area the server lists.');
+        $this->assertStringContainsString('for="tokenArea-members">Members</label>', $form);
+        $this->assertStringContainsString('Read people, their memberships, households and agreements, as far as the person may.', $form);
+        $this->assertSame(['Members', 'Money', 'Events', 'Certifications', 'Access', 'Messages', 'Reports', 'System'], preg_match_all('#for="tokenArea-\w+">(\w+)</label>#', $form, $names) > 0 ? $names[1] : []);
+        $this->assertMatchesRegularExpression('#<select class="form-select" id="tokenArea-events" name="areas\[events\]"[^>]*>\s*<option value=""\s+selected\s*>No access</option>\s*<option value="eventsRead"\s*>Read</option>\s*<option value="eventsChange"\s*>Read and change</option>#', $form);
+        $this->assertStringContainsString('Include your admin work', $form);
+        $this->assertStringContainsString('What your roles let you do, in the areas chosen above.', $form);
+        $this->assertStringNotContainsString('You hold no role.', $form);
+        $this->assertStringContainsString('<p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>', $form, 'The form\'s other words stay.');
+    }
+
+    public function test_an_entry_the_person_cannot_use_is_drawn_disabled_with_why(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes(['certificationsChange', 'systemRead', 'systemChange', 'rolePowers']));
+
+        $form = self::between((string) $this->get('/portal/security')->assertOk()->getContent(), 'data-testid="makeTokenForm"', '</form>');
+
+        $this->assertMatchesRegularExpression('#<option value="certificationsRead"\s*>Read</option>\s*<option value="certificationsChange"\s+disabled\s*>Read and change</option>#', $form);
+        $this->assertStringContainsString('<span data-testid="tokenAreaCannot">You can&#039;t change certifications yourself.</span>', $form);
+        $this->assertMatchesRegularExpression('#<option value="systemRead"\s+disabled\s*>Read</option>#', $form);
+        $this->assertStringContainsString('You can&#039;t read the system yourself.', $form);
+        $this->assertMatchesRegularExpression('#<input class="form-check-input" type="checkbox" name="include\[\]" value="rolePowers"[^>]*disabled#', $form);
+        $this->assertStringContainsString('You hold no role.', $form);
+        $this->assertDoesNotMatchRegularExpression('#value="eventsChange"\s+disabled#', $form, 'What the person can use stays open.');
+    }
+
+    public function test_what_each_choice_sends(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $sent = function (array $form): mixed {
+            $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
+            $this->post('/portal/security/personalTokens', ['name' => 'Door script'] + $form)->assertStatus(201);
+            $calls = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/personalTokens');
+            $last = end($calls);
+
+            return $last === false ? null : $last['body'];
+        };
+
+        $this->assertSame(['name' => 'Door script'], $sent(['choice' => 'everything', 'areas' => ['events' => 'eventsChange']]), 'Everything sends no scopes.');
+        $this->assertSame(['name' => 'Door script', 'scopes' => ['eventsRead']], $sent(['choice' => 'chosen', 'areas' => ['members' => '', 'events' => 'eventsRead']]));
+        $this->assertSame(['name' => 'Door script', 'scopes' => ['eventsChange']], $sent(['choice' => 'chosen', 'areas' => ['events' => 'eventsChange']]), 'Read and change sends the changing entry alone.');
+        $this->assertSame(['name' => 'Door script', 'scopes' => ['eventsChange', 'moneyRead', 'rolePowers']], $sent(['choice' => 'chosen', 'areas' => ['events' => 'eventsChange', 'money' => 'moneyRead'], 'include' => ['rolePowers']]));
+    }
+
+    public function test_a_choice_of_no_area_is_refused_on_the_page_and_nothing_is_sent(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+
+        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['members' => '', 'events' => ''], 'include' => ['rolePowers']])
+            ->assertRedirect('http://localhost/portal/security');
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/personalTokens'));
+        $form = self::between((string) $this->get('/portal/security')->getContent(), 'data-testid="makeTokenForm"', '</form>');
+        $this->assertStringContainsString('<div class="invalid-feedback d-block" id="tokenChoiceError" data-testid="tokenChoiceError">'.MakePersonalToken::NO_AREA.'</div>', $form);
+        $this->assertMatchesRegularExpression('#name="choice" value="chosen"\s+checked#', $form, 'What was chosen stays.');
+        $this->assertStringContainsString('value="Door script"', $form);
+    }
+
+    public function test_a_choice_the_server_refuses_is_drawn_at_the_field_set_in_its_words(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $words = 'You can\'t give a token Certifications: read and change, because you can\'t change certifications yourself.';
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 422, A::refusal('permissionNotHeld', $words, ['scopes' => $words]));
+
+        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['certifications' => 'certificationsChange']])
+            ->assertRedirect('http://localhost/portal/security');
+
+        $page = (string) $this->get('/portal/security')->getContent();
+        $this->assertStringContainsString('id="tokenChoiceError" data-testid="tokenChoiceError">'.e($words).'</div>', self::between($page, 'data-testid="tokenChoice"', '</fieldset>'));
+        $this->assertSame(1, substr_count($page, e($words)), 'The words are drawn once, at the field set.');
+    }
+
+    public function test_each_token_says_what_it_can_do(): void
+    {
+        $this->signInAsMember();
+        $everything = A::personalToken('calendarToken', 'Calendar script');
+        $areas = ['scopes' => ['moneyRead', 'eventsChange']] + A::personalToken('doorToken', 'Door script');
+        $admin = ['scopes' => ['membersRead', 'rolePowers']] + A::personalToken('adminToken', 'Admin script');
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([$everything, $areas, $admin]));
+        $this->scriptLists();
+
+        $response = $this->get('/portal/security')->assertOk();
+
+        $response->assertSeeInOrder(['data-testid="personalTokens"', '<th scope="col">Name</th>', '<th scope="col">Can do</th>', '<th scope="col">Created</th>'], false);
+        $response->assertSeeInOrder([
+            'Calendar script', 'data-testid="tokenCanDo" data-label="Can do">Everything you can do</td>',
+            'Door script', 'data-testid="tokenCanDo" data-label="Can do">Money: read. Events: read and change.</td>',
+            'Admin script', 'data-testid="tokenCanDo" data-label="Can do">Members: read, with your admin work.</td>',
+        ], false);
+    }
+
     public function test_revoking_a_token_says_so(): void
     {
         $this->signInAsMember();
@@ -419,5 +531,21 @@ final class SecurityTest extends PortalTestCase
         self::assertSame(1, substr_count((string) $response->getContent(), 'data-testid="securityTabs"'), 'The page draws the strip of tabs once.');
 
         return $tabs[0];
+    }
+
+    /**
+     * The text of a page from the first mark to the next end after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where it begins.
+     * @param  string  $to  What ends it.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertIsInt($start, 'The page holds '.$from.'.');
+        $end = strpos($html, $to, $start);
+
+        return substr($html, $start, $end === false ? null : $end - $start);
     }
 }

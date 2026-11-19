@@ -9,7 +9,8 @@
     sign-out (data-mh-sign-out), which forgets what this device keeps and names its badge to revoke, and
     is a page of its own; making a token shows its secret once, so it is a page of its own too. Above the
     tokens and the form, a person who holds a role reads that a token does their admin work too, and the
-    form's hint says what a token can and cannot do (API-18, PRM-14).
+    form's hint says what a token can and cannot do (API-18, PRM-14). Each token says what it can do, in
+    the words of $choices (App\Support\SignIn\TokenChoiceWords).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -61,10 +62,11 @@
             @if ($tokens->items === [])
                 <div class="card-body"><x-empty testid="noTokens">You have created no personal access tokens.</x-empty></div>
             @else
-                <x-table label="Your personal access tokens" :headings="['Name', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
+                <x-table label="Your personal access tokens" :headings="['Name', 'Can do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                     @foreach ($tokens->items as $personalToken)
                         <tr>
                             <td>{{ $personalToken->name }}</td>
+                            <td data-testid="tokenCanDo">{{ $choices->say($personalToken->scopes, true) }}</td>
                             <td>{{ $moments->show($personalToken->createdAt) }}</td>
                             <td>{{ $moments->show($personalToken->lastUsedAt, 'Not used yet') }}</td>
                             <td>{{ $moments->show($personalToken->expiresAt, 'No expiration') }}</td>

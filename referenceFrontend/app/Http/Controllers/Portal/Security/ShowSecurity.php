@@ -9,6 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\SignIn\TokenChoices;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\PortalRefusals;
@@ -19,8 +20,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/security`: where the person is signed in, with the device and when each was first seen and
- * last used, the phones with their badge, and the personal tokens they made, each list a page at a time
- * by its own cursor (docs/design.md POR-5, POR-16, SEC-21, API-18). From here they end one session or all
+ * last used, the phones with their badge, and the personal tokens they made with what each can do, each
+ * list a page at a time by its own cursor, and the choices of what a new token can do as the server lists
+ * them for this person (docs/design.md POR-5, POR-16, SEC-21, API-18). From here they end one session or all
  * of them, revoke a phone, and make a token or revoke one. How they sign in, the password, the sign-in address and the second factors, is
  * the tab beside this one (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity).
  */
@@ -47,6 +49,7 @@ final readonly class ShowSecurity
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  TokenChoices  $choices  What a token can do, offered and in words.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,6 +57,7 @@ final readonly class ShowSecurity
         private PortalAnswers $answers,
         private Session $session,
         private Factory $views,
+        private TokenChoices $choices,
     ) {}
 
     /**
@@ -79,11 +83,16 @@ final readonly class ShowSecurity
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
         }
+        $choices = $this->choices->of($token->personId);
+        if ($choices instanceof Refusal) {
+            return $this->answers->refusedPage($choices, 'listPersonalTokenScopes', self::TITLE);
+        }
 
         return new Response($this->views->make('portal.security.show', [
             'sessions' => $sessions,
             'phones' => $phones,
             'tokens' => $tokens,
+            'choices' => $choices,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

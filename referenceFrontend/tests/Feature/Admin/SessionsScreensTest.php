@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 
 /**
  * The admin screens for sign-in sessions (docs/design.md SEC-21, API-18, SEC-61, D188): the person's own
- * sessions and tokens, ending one or all, making a token shown once and kept nowhere, revoking one,
+ * sessions and tokens with what each can do, ending one or all, making a token shown once and kept nowhere, revoking one,
  * resetting another person's second factor from that person's page, which has no page of its own (D238),
  * and the API's refusals in its words.
  */
@@ -68,6 +68,23 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $holder = $this->get('/admin/sessions');
 
         $holder->assertSeeInOrder(['data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p>', 'data-testid="personalTokens"', 'data-testid="makeTokenForm"'], false);
+    }
+
+    public function test_each_token_says_what_it_can_do_from_the_servers_list_read_only_where_one_is_limited(): void
+    {
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true)]));
+        $this->signInHolding([]);
+        $limited = ['scopes' => ['certificationsRead', 'rolePowers']] + A::personalToken('door', 'Door script');
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([$limited]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
+
+        $whole = $this->get('/admin/sessions')->assertOk();
+
+        $whole->assertSeeInOrder(['<th scope="col">Name</th>', '<th scope="col">Can do</th>', 'Calendar script', 'data-label="Can do">Everything you can do</td>'], false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes'), 'Tokens that do everything need no list.');
+
+        $this->get('/admin/sessions')->assertOk()->assertSeeInOrder(['Door script', 'data-label="Can do">Certifications: read, with your admin work.</td>'], false);
     }
 
     public function test_no_view_says_a_token_or_a_key_is_kept_from_roles_money_or_others_records(): void

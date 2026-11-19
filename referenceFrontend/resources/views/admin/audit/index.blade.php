@@ -16,7 +16,8 @@
     link to the list with that filter set, which the bar draws as a pill, redrawn in place with the bar and
     Export (App\Support\Admin\Lists\ListBar::FILTERED). An entry made with a personal
     access token says so beside who acted, "with the token" and the token's name, which links to the list
-    of that token's entries.
+    of that token's entries, and under it what the token could do, in the words of $choices
+    (App\Support\SignIn\TokenChoiceWords): everything they can do, or the areas and the admin work chosen.
 
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
@@ -208,8 +209,10 @@
                             $actor = $actorWords($entry->actor->type);
                             $token = $entry->credential->personalToken;
                             $credential = $token === null ? $credentialWords($entry->credential->type) : '';
-                            $scope = $scopeWords($entry->credential->scopes[0] ?? '');
-                            $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
+                            $scope = $token === null ? $scopeWords($entry->credential->scopes[0] ?? '') : '';
+                            $how = $token === null
+                                ? trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope))
+                                : $choices->say($entry->credential->scopes, false);
                         @endphp
                         <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
                             <td><x-moment :at="$entry->at" /></td>
