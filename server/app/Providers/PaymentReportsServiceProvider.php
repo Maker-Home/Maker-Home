@@ -23,6 +23,7 @@ use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundHolds;
+use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrderPathResolver;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundReauthenticationWords;
@@ -67,6 +68,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(KeptPaymentReports::class);
         $this->app->singleton(RefundOrders::class);
+        $this->app->singleton(RefundOrderedByColumn::class);
         $this->app->singleton(RefundWorker::class);
         $this->app->singleton(RefundSettling::class);
         $this->app->singleton(Disputes::class);

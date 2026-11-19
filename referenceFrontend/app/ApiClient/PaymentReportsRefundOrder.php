@@ -30,8 +30,8 @@ final readonly class PaymentReportsRefundOrder
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      * @param  string|null  $refundId  The refund on the ledger; null unless the money went back.
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
-     * @param  string|null  $orderedByPersonId  The admin who ordered it.
-     * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     * @param  string|null  $orderedByPersonId  The admin who ordered it; null for a refund the system ordered itself.
+     * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
      * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(

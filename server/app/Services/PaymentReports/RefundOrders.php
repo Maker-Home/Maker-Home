@@ -215,7 +215,8 @@ final readonly class RefundOrders
      * @param  ?list<array{lineId: string, amount: int}>  $lines  What goes back of each line, by the line's public
      *                                                            id, adding up to the amount; null to spread it.
      * @param  string  $reason  Why.
-     * @param  Person  $by  The admin who orders it.
+     * @param  ?Person  $by  The admin who orders it; null for a refund the system orders itself, as the
+     *                       refund of a registration that an event no person canceled reaches (EVT-8).
      * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
      *                                      paid-through day once the money went back.
      * @param  ?Credit  $credit  A credit of the payer it pays out through the payment, as a move down made
@@ -236,7 +237,7 @@ final readonly class RefundOrders
      *                         credit is named with lines, with a yes to moving the paid-through day back, or
      *                         of another payer.
      */
-    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, Person $by, bool $movesPaidThroughBack = false, ?Credit $credit = null): RefundOrder|Refusal
+    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, ?Person $by, bool $movesPaidThroughBack = false, ?Credit $credit = null): RefundOrder|Refusal
     {
         if ($amount->amount <= 0) {
             throw new \LogicException('A refund is above nothing.');
@@ -290,7 +291,7 @@ final readonly class RefundOrders
                 'credit_id' => $credit?->id,
                 'currency' => $amount->currency,
                 'reason' => $reason,
-                'ordered_by_person_id' => $by->id,
+                'ordered_by_person_id' => $by?->id,
                 'ordered_at' => $this->clock->now(),
                 'state' => PaymentReportsRefundState::AwaitingConfirmation,
                 'moves_paid_through_back' => $movesPaidThroughBack,
@@ -307,20 +308,25 @@ final readonly class RefundOrders
 
     /**
      * Confirm an order (PAY-10, SEC-59): it is ordered at its payment company, and the worker's job pushed.
-     * An order confirmed before is answered as it stands.
+     * An order confirmed before is answered as it stands. An order nobody ordered is confirmed by nobody,
+     * the system's own act; one a person ordered is confirmed by a person.
      *
      * @param  RefundOrder  $order  The order.
-     * @param  Person  $by  The admin who confirms it.
+     * @param  ?Person  $by  The admin who confirms it; null for the system, for an order nobody ordered.
      * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed,
      *                             `paymentDisputed` where its payment's charge was disputed since it was
      *                             ordered, `refundTooLarge` where what it gives back is no longer left
      *                             of its payment, of the credit it names, or of what its payment still holds,
      *                             or `notFound` for a payer merged into another person while it was on its way.
      *
-     * @throws \LogicException When its payment is not on file, which a foreign key prevents.
+     * @throws \LogicException When its payment is not on file, which a foreign key prevents, or when an
+     *                         order a person ordered is confirmed by nobody.
      */
-    public function confirm(RefundOrder $order, Person $by): RefundOrder|Refusal
+    public function confirm(RefundOrder $order, ?Person $by): RefundOrder|Refusal
     {
+        if ($by === null && $order->ordered_by_person_id !== null) {
+            throw new \LogicException('A refund a person ordered is confirmed by a person.');
+        }
         $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
         return $this->database->transaction(function () use ($order, $by, $payment): RefundOrder|Refusal {
@@ -352,7 +358,7 @@ final readonly class RefundOrders
             if ($fresh->amount > $this->stillHolds($payment)) {
                 return self::tooLarge();
             }
-            $fresh->fill(['state' => PaymentReportsRefundState::Ordered, 'confirmed_by_person_id' => $by->id, 'confirmed_at' => $this->clock->now()]);
+            $fresh->fill(['state' => PaymentReportsRefundState::Ordered, 'confirmed_by_person_id' => $by?->id, 'confirmed_at' => $this->clock->now()]);
             $fresh->save();
             $this->jobs->dispatch((new CarryOutRefund($fresh->public_id))->onQueue($this->queue->name));
             $this->log->info('Refund confirmed and ordered at its payment company', ['refundOrderId' => $fresh->public_id]);

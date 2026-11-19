@@ -7,6 +7,8 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Refund;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
@@ -16,6 +18,7 @@ use App\Support\Events\SeatsTaken;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Registrations\ConcurrentEventCancel;
 use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
@@ -24,7 +27,8 @@ use Tests\Support\TestClock;
  * process of its own, released together from a gate, so they truly meet. Of two members wanting the last
  * seat, the lock on the event's row lets one take it and order its charge, and the other is refused that
  * the event is full before any invoice of theirs is raised; one member registering twice at once holds one
- * registration and is charged once.
+ * registration and is charged once; a canceled event's hook run by two workers at once, with no person
+ * behind the cancel, gives one refund, ordered by nobody, and one refund on the ledger.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -96,6 +100,29 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         sort($sorted);
         $this->assertSame(['eventFull', 'registered'], $sorted);
         $this->assertSame([$event->id => 2], $this->app->make(SeatsTaken::class)->of([$event->id]));
+    }
+
+    public function test_a_canceled_events_hook_run_twice_at_once_gives_one_refund_ordered_by_nobody(): void
+    {
+        $event = $this->membersClass(seats: 4, price: 2500);
+        $member = $this->member();
+        $this->registrations->registered($event, $member);
+        $this->work();
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $gate = 'test.gate:eventCancel-'.bin2hex(random_bytes(4));
+        $hookId = $this->unknownId()->value;
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+        ]);
+
+        $this->assertSame(['done', 'done'], $answers);
+        $order = $this->stored(RefundOrder::class)->where('person_id', $member->id)->sole();
+        $this->assertSame([2500, null, null], [$order->amount, $order->ordered_by_person_id, $order->confirmed_by_person_id]);
+        $this->work();
+        $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $order->payment_id)->count(), 'One refund on the ledger.');
+        $this->assertNotNull($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole()->canceled_at);
     }
 
     /**

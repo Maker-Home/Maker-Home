@@ -23,8 +23,8 @@ final readonly class RefundOrderView
      * @param  list<array{lineId: PublicId, amount: int}>  $lines  What goes back of each line, in order.
      * @param  PaymentReportsRefundState  $state  Where it stands now, lapsed worked out.
      * @param  ?PublicId  $refundId  The refund on the ledger; null unless the money went back.
-     * @param  ?PublicId  $orderedBy  The admin who ordered it.
-     * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it waits.
+     * @param  ?PublicId  $orderedBy  The admin who ordered it; null for a refund the system ordered itself.
+     * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
      * @param  bool  $stuck  Whether it is stuck, sent or pending past the setting's age.
      */
     public function __construct(

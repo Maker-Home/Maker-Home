@@ -294,7 +294,8 @@ final readonly class RefundWorker
     }
 
     /**
-     * A refund that succeeded: on the ledger under the order's id, by the admin who ordered it, taking first
+     * A refund that succeeded: on the ledger under the order's id, by the admin who ordered it, or by nobody
+     * for a refund the system ordered itself, taking first
      * the credit the order names, where it names one.
      *
      * @param  RefundOrder  $order  The order, locked.
@@ -314,7 +315,7 @@ final readonly class RefundWorker
                 $parts[] = new RefundPart($invoiceLine, $line->amount);
             }
         }
-        $madeBy = Person::query()->whereKey($order->ordered_by_person_id)->first();
+        $madeBy = $order->ordered_by_person_id === null ? null : Person::query()->whereKey($order->ordered_by_person_id)->first();
         $credit = $order->credit_id === null ? null : Credit::query()->whereKey($order->credit_id)->first();
         try {
             $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, credit: $credit);

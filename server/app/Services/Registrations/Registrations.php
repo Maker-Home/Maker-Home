@@ -31,6 +31,7 @@ use App\Services\Events\EventBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
 use App\Support\Api\StandardRefusals;
@@ -111,6 +112,7 @@ final readonly class Registrations
      * @param  OnItsWayAnswers  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
      * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
      * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
+     * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -135,6 +137,7 @@ final readonly class Registrations
         private OnItsWayAnswers $onItsWayAnswers,
         private EventWalkInCodes $walkInCodes,
         private RegistrationFullRefundColumn $fullRefundColumn,
+        private RefundOrderedByColumn $orderedByColumn,
     ) {}
 
     /**
@@ -359,9 +362,10 @@ final readonly class Registrations
      * refunds once and tells once.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ?Person  $by  The admin who canceled the event, or the person who registered; null where no person
-     *                       stands behind it: a key registered it, and a key or the system canceled the event.
-     *                       Then nobody is named as having canceled it or voided what was owed.
+     * @param  ?Person  $by  The admin who canceled the event, or the buyer where a purchase places the
+     *                       registration; null where no person canceled the event, whoever registered it.
+     *                       Then nobody is named as having canceled it, voided what was owed or ordered and
+     *                       confirmed its refund.
      * @param  string  $reason  Why the event was canceled, in plain words.
      * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
      *                                      settled; what the refunds part refuses. Nothing is written where
@@ -413,17 +417,6 @@ final readonly class Registrations
         }
 
         return array_values($reached->orderBy('id')->get()->all());
-    }
-
-    /**
-     * Who registered a registration's person; null for one an integration key registered, and for one
-     * merged away, which a merge never leaves.
-     *
-     * @param  Registration  $registration  The registration.
-     */
-    public function registrarOf(Registration $registration): ?Person
-    {
-        return $registration->registered_by_person_id === null ? null : Person::query()->whereKey($registration->registered_by_person_id)->first();
     }
 
     /**
@@ -768,7 +761,9 @@ final readonly class Registrations
     }
 
     /**
-     * Order back the share of what a succeeded charge paid of a registration's lines, and confirm it.
+     * Order back the share of what a succeeded charge paid of a registration's lines, and confirm it, both
+     * by the person who cancels, or by nobody, the system's own act, where no person stands behind the
+     * cancel (PAY-10, EVT-8).
      *
      * @param  Registration  $registration  The registration.
      * @param  list<InvoiceLine>  $lines  Its lines.
@@ -807,9 +802,9 @@ final readonly class Registrations
         if ($total <= 0) {
             return null;
         }
-        // A refund order names the person who orders and confirms it, and none is ordered by nobody yet, so
-        // where no person stands behind the cancel the person registered stands for it there alone.
-        $orderer = $by ?? Person::query()->whereKey($registration->person_id)->firstOrFail();
+        // While the migration that lets a refund order name nobody is pending, the person registered stands
+        // for a cancel no person stands behind, as the order's orderer and confirmer.
+        $orderer = $by ?? ($this->orderedByColumn->allowsNull() ? null : Person::query()->whereKey($registration->person_id)->firstOrFail());
         $order = $this->refunds->order($payment, new Money($total, $payment->currency), $back, mb_substr('Registration canceled: '.$reason, 0, 500), $orderer);
         if ($order instanceof Refusal) {
             throw new RegistrationRefused($order);

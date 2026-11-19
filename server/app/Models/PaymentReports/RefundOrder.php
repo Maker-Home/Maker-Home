@@ -51,10 +51,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $credit_id The credit it gives back the whole of, where it is not one its payment left: the credit a move down made now left (PAY-41); null for every other order.
  * @property string $currency
  * @property string $reason Why, as the admin wrote it.
- * @property int $ordered_by_person_id The admin who ordered it.
+ * @property ?int $ordered_by_person_id The admin who ordered it; null for a refund the system ordered itself.
  * @property CarbonImmutable $ordered_at
  * @property PaymentReportsRefundState $state Never `lapsed`, which is worked out when it is read.
- * @property ?int $confirmed_by_person_id The admin who confirmed it; null while it waits.
+ * @property ?int $confirmed_by_person_id The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
  * @property ?CarbonImmutable $confirmed_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
  * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
