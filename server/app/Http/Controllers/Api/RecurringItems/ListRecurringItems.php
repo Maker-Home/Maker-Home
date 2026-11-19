@@ -9,12 +9,13 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
-use App\Http\Resources\RecurringItems\RecurringItemList;
+use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemReader;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
@@ -50,13 +51,13 @@ final readonly class ListRecurringItems
      * One page of the holdings.
      *
      * @param  ListRecurringItemsRequest  $request  The filters and the page.
-     * @return RecurringItemList|Refusal A refusal: `permissionMissing` for a filter from a caller who
-     *                                   does not see every holder's account, or `secondFactorNeeded`
-     *                                   where only their roles would let them and those powers are not
-     *                                   live; `unknownReference` naming `itemId` for an item not on file;
-     *                                   `malformed` for a cursor this list did not give.
+     * @return Page<RecurringItem>|Refusal A refusal: `permissionMissing` for a filter from a caller who
+     *                                     does not see every holder's account, or `secondFactorNeeded`
+     *                                     where only their roles would let them and those powers are not
+     *                                     live; `unknownReference` naming `itemId` for an item not on file;
+     *                                     `malformed` for a cursor this list did not give.
      */
-    public function __invoke(ListRecurringItemsRequest $request): RecurringItemList|Refusal
+    public function __invoke(ListRecurringItemsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
         if ($request->itemId() !== null || $request->state() !== null || $request->expiringBefore() !== null) {
@@ -82,6 +83,6 @@ final readonly class ListRecurringItems
             return $page;
         }
 
-        return new RecurringItemList($this->answers->holdings($page->items), $page->nextCursor);
+        return new Page($this->answers->holdings($page->items), $page->nextCursor);
     }
 }

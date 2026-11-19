@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
+use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -535,9 +536,9 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_recurring_item_names_whose_it_is_and_ending_it_says_until_when(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('holding');
-        $one = S::holding('holding', 'member', 'Sample Member', ['payer' => A::personSummary('payer', 'Paying Member'), 'assignedWithoutCharge' => true, 'assignmentReason' => 'A thank you for the open house.']);
+        $one = S::holding('holding', 'member', 'Sample Member', ['payer' => A::personSummary('payer', 'Paying Member'), 'assignedWithoutCharge' => true, 'assignmentReason' => 'A thank you for the open house.', 'yours' => ['mayEnd' => true]]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $one);
 
         $page = $this->get('/admin/store/recurring/'.$id);
@@ -547,6 +548,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Storage tote', 'Recurring item', 'Person', 'Sample Member', 'Paid for by', 'Paying Member', 'Amount', '$5.00', 'Term', 'Monthly', 'Unit', '14, Rack B', 'Status', 'Active',
             'Given without charge', 'A thank you for the open house.', 'End']);
         $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'"', false)->assertDontSee('data-testid="confirmEmpty"', false);
+        $page->assertSee('action="http://localhost/admin/store/recurring/'.$id.'/ending"', false)->assertDontSee('data-testid="endRecurring">End<span', false);
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, [...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
 
         $this->put('/admin/store/recurring/'.$id.'/ending')->assertRedirect('/admin/store/recurring/'.$id);
@@ -556,9 +558,9 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_monthly_donation_is_stopped(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('gift');
-        $gift = S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null]);
+        $gift = S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null, 'yours' => ['mayEnd' => true]]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $gift);
 
         $page = $this->get('/admin/store/recurring/'.$id);
@@ -569,11 +571,23 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('Tool fund was stopped.', session('admin.done'));
     }
 
+    public function test_a_recurring_item_the_person_may_not_end_draws_end_disabled_with_the_kits_sentence(): void
+    {
+        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $id = A::id('holding');
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => false]]));
+
+        $page = $this->get('/admin/store/recurring/'.$id);
+
+        $page->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.NoPermission::WORDS.'" data-testid="endRecurring">End<span class="visually-hidden">, '.NoPermission::WORDS.'</span></button>', false);
+        $page->assertDontSee('action="http://localhost/admin/store/recurring/'.$id.'/ending"', false);
+    }
+
     public function test_an_ended_recurring_item_whose_unit_was_not_emptied_offers_emptying_and_comes_back_to_it(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take', 'members.itemUnit.manage']);
+        $this->signInHolding(['members.recurringItem.view', 'members.itemUnit.manage']);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT]));
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true]]));
 
         $page = $this->get('/admin/store/recurring/'.$id);
 

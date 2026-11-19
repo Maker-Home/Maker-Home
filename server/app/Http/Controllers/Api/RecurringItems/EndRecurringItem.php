@@ -8,6 +8,8 @@ use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItems;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
  * End a holding of an extra item (docs/design.md SVC-8): it renews no more and runs to the end of what
@@ -29,10 +31,11 @@ final readonly class EndRecurringItem
     /**
      * Ask to end it.
      *
+     * @param  Request  $request  The call, which carries the caller.
      * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
      */
-    public function __invoke(RecurringItemRecord $recurringItemId): RecurringItem
+    public function __invoke(Request $request, RecurringItemRecord $recurringItemId): RecurringItem
     {
-        return $this->answers->holding($this->holdings->end($recurringItemId));
+        return $this->answers->holding($this->holdings->end($recurringItemId), Caller::of($request));
     }
 }

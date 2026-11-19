@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Api\RecurringItems;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\ItemUnit;
 use App\Services\Items\RecurringItemAnswers;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
  * Read a unit of an extra item with who holds it (docs/design.md SVC-12): the unit, the holding that
@@ -24,10 +26,11 @@ final readonly class ReadItemUnit
     /**
      * The unit and who holds it.
      *
+     * @param  Request  $request  The call, which carries the caller.
      * @param  ItemUnit  $itemUnitId  The unit the path names.
      */
-    public function __invoke(ItemUnit $itemUnitId): ItemUnitHolding
+    public function __invoke(Request $request, ItemUnit $itemUnitId): ItemUnitHolding
     {
-        return $this->answers->unit($itemUnitId);
+        return $this->answers->unit($itemUnitId, Caller::of($request));
     }
 }

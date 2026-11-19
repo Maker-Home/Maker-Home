@@ -30,6 +30,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Services\Items\RecurringItemAnswers;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/recurringItems', [ListRecurringItems::class, '__invoke'])->middleware([
@@ -63,7 +64,7 @@ Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class,
     CheckPermission::using(Permission::MembersRecurringItemTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::StopDonationLink),
+    CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([

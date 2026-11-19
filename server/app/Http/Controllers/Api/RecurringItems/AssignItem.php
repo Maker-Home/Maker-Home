@@ -89,7 +89,7 @@ final readonly class AssignItem
         }
         $taken = $this->holdings->take(new ItemTake($holder, $found[0], $by, true, $request->withoutCharge(), $request->reason()));
 
-        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken);
+        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }
 
     /**

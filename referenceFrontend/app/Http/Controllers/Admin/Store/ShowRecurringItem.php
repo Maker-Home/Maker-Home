@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * `GET /admin/store/recurring/{recurringItemId}`: one recurring item (docs/design.md SVC-4, SVC-8,
  * readRecurringItem): who holds it and who pays, the item and how often it is charged, its unit,
  * where it stands, the day it began, its last paid day, what comes next, whether its first term was given
- * without charge and why. One call. A recurring item that still runs offers End, where the person may end
- * holdings; one that has ended or expired with its unit not yet emptied offers "It is empty", where they
+ * without charge and why. One call. A recurring item that still runs offers End, where the item says the
+ * person may end it, and draws it disabled where not; one that has ended or expired with its unit not yet emptied offers "It is empty", where they
  * may manage units, with an idempotency key ({@see IdempotencyKeys}).
  */
 final readonly class ShowRecurringItem
@@ -57,7 +57,6 @@ final readonly class ShowRecurringItem
 
         return new Response($this->views->make('admin.store.recurringItem', [
             'holding' => $holding,
-            'mayEnd' => $this->access->holds(PermissionKey::MembersRecurringItemTake),
             'mayEmpty' => $this->access->holds(PermissionKey::MembersItemUnitManage),
             'emptyKey' => $this->keys->forForm($request, ConfirmUnitEmpty::FORM),
         ])->render());

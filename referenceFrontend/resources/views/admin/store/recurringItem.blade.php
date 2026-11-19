@@ -3,7 +3,8 @@
     $holding as readRecurringItem answers it: whose it is and who pays, its amount and term, its unit with a
     link to the unit's page, its status, the day it began, its paid-through day, what comes next, and whether
     its first term was given without charge and why. The page leads back to its item. One that still runs
-    offers End, or Stop for a donation, where $mayEnd; one that has ended or expired with its unit not yet
+    offers End, or Stop for a donation, working where the item says the person may end it
+    ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
     emptied offers "Unit is empty" where $mayEmpty, which sends $emptyKey once. Each "are you sure" is
     <x-confirm-action>.
 --}}
@@ -55,15 +56,17 @@
             @endif
         </dl>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            @if ($mayEnd && ItemWords::mayEnd($holding))
-                <x-confirm-action id="endRecurring" testid="endRecurring" :label="$verb" title="{{ $verb }} {{ $holding->item->name }} for {{ $holding->holder->name }}?" :confirm="$verb" method="put"
-                                  :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])">
-                    @if ($holding->item->donation)
-                        <p class="mb-0">It ends now and is not charged again.</p>
-                    @else
-                        <p class="mb-0">It is not charged again and runs until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}. Nothing is refunded.@if ($holding->unit !== null) The unit stays theirs until someone confirms it is empty.@endif</p>
-                    @endif
-                </x-confirm-action>
+            @if (ItemWords::mayEnd($holding))
+                <x-permitted-action :when="$holding->yours?->mayEnd ?? false" :label="$verb" testid="endRecurring">
+                    <x-confirm-action id="endRecurring" testid="endRecurring" :label="$verb" title="{{ $verb }} {{ $holding->item->name }} for {{ $holding->holder->name }}?" :confirm="$verb" method="put"
+                                      :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])">
+                        @if ($holding->item->donation)
+                            <p class="mb-0">It ends now and is not charged again.</p>
+                        @else
+                            <p class="mb-0">It is not charged again and runs until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}. Nothing is refunded.@if ($holding->unit !== null) The unit stays theirs until someone confirms it is empty.@endif</p>
+                        @endif
+                    </x-confirm-action>
+                </x-permitted-action>
             @endif
             @if ($mayEmpty && ItemWords::waitsToBeEmptied($holding))
                 <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"

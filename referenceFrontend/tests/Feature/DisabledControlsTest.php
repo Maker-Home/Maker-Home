@@ -85,9 +85,7 @@ final class DisabledControlsTest extends TestCase
     ];
 
     /** @var array<string, string> Each file that names a permission the read of who is calling never lists, with that permission. */
-    private const array NEVER_LISTED_STILL_ASKED = [
-        'app/Http/Controllers/Admin/Store/ShowRecurringItem.php' => 'members.recurringItem.take',
-    ];
+    private const array NEVER_LISTED_STILL_ASKED = [];
 
     /** @var ?array<string, string> The permissions the read of who is calling never lists, once read ({@see neverListed()}). */
     private static ?array $neverListed = null;
@@ -128,7 +126,7 @@ final class DisabledControlsTest extends TestCase
         $found = [];
         foreach ($this->files(['app', 'resources/views', 'routes']) as $path => $php) {
             foreach (self::neverListedNamed($php) as $permission) {
-                if ((self::NEVER_LISTED_STILL_ASKED[$path] ?? null) !== $permission) {
+                if (array_intersect_assoc([$path => $permission], self::NEVER_LISTED_STILL_ASKED) === []) {
                     $found[] = $path.': '.$permission;
                 }
             }

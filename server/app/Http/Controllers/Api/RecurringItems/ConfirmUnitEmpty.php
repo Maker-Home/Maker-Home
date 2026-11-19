@@ -46,6 +46,6 @@ final readonly class ConfirmUnitEmpty
         $by = $callerId === null ? null : $this->people->find($callerId->value);
         $release = $this->holdings->confirmEmpty($itemUnitId, $by);
 
-        return $release instanceof Refusal ? $release : $this->answers->unit($itemUnitId);
+        return $release instanceof Refusal ? $release : $this->answers->unit($itemUnitId, Caller::of($request));
     }
 }

@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Api\RecurringItems;
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
 use App\Services\Items\RecurringItemAnswers;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
  * Read a holding of an extra item (docs/design.md SVC-4, SVC-8, SVC-12): who holds it and who pays for
@@ -23,10 +25,11 @@ final readonly class ReadRecurringItem
     /**
      * The holding.
      *
+     * @param  Request  $request  The call, which carries the caller.
      * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
      */
-    public function __invoke(RecurringItemRecord $recurringItemId): RecurringItem
+    public function __invoke(Request $request, RecurringItemRecord $recurringItemId): RecurringItem
     {
-        return $this->answers->holding($recurringItemId);
+        return $this->answers->holding($recurringItemId, Caller::of($request));
     }
 }

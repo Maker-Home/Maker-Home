@@ -107,6 +107,6 @@ final readonly class TakeItem
         }
         $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount()));
 
-        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken);
+        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }
 }

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Http\Requests\PagedListRequest;
-use App\Http\Resources\RecurringItems\RecurringItemList;
+use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemReader;
+use App\Support\Api\Page;
 use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
@@ -36,15 +37,15 @@ final readonly class ListPersonRecurringItems
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return RecurringItemList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecurringItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request, Person $personId): RecurringItemList|Refusal
+    public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
         $page = $this->reader->page(new RecurringItemFilter(holderOrPayerKey: $personId->id), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new RecurringItemList($this->answers->holdings($page->items), $page->nextCursor);
+        return new Page($this->answers->holdings($page->items), $page->nextCursor);
     }
 }
