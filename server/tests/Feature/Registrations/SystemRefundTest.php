@@ -353,6 +353,8 @@ final class SystemRefundTest extends AttendanceTestCase
      */
     private function oldSchema(): void
     {
+        // Rows other tests of the run left, ordered or confirmed by a key, could not exist under the old schema.
+        DB::table('refund_orders')->update(['ordered_by_integration_key_id' => null, 'confirmed_by_integration_key_id' => null]);
         DB::table('refund_orders')->whereNull('ordered_by_person_id')->update(['ordered_by_person_id' => DB::raw('person_id'), 'confirmed_by_person_id' => DB::raw('CASE WHEN confirmed_at IS NULL THEN NULL ELSE person_id END')]);
         DB::statement('ALTER TABLE refund_orders DROP CONSTRAINT refund_orders_confirmed');
         DB::statement('ALTER TABLE refund_orders ALTER COLUMN ordered_by_person_id SET NOT NULL');
