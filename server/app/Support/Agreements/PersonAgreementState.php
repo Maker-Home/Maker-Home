@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support\Agreements;
 
+use App\Enums\Agreements\AgreementSigner;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 
 /**
  * Where one person stands in one agreement at a moment (docs/design.md AGR-2, AGR-3, AGR-8): its current
- * version, whether the person is current in it, the day by which they must sign it again, and each
- * signature of theirs, the newest first, each with the number of the version it signed and whether a
- * merge voided it. Derived when asked, never stored.
+ * version, whether the person is current in it, who still signs it for them, the day by which they must
+ * sign it again, and each signature of theirs, the newest first, each with the number of the version it
+ * signed and whether a merge voided it. Derived when asked, never stored.
  */
 final readonly class PersonAgreementState
 {
@@ -25,6 +26,9 @@ final readonly class PersonAgreementState
      * @param  array<int, true>  $voided  The signatures a merge voided, by their row keys: shown, never counted.
      * @param  ?string  $signAgainBy  The day, `Y-m-d`, by which they must sign it again: the earliest kept by a
      *                                version above the highest they signed; null for none.
+     * @param  list<AgreementSigner>  $stillToSign  Who still signs it for them before they are current: the
+     *                                              person, then a guardian for a person under 18; empty where
+     *                                              they are current.
      */
     public function __construct(
         public Agreement $agreement,
@@ -34,5 +38,6 @@ final readonly class PersonAgreementState
         public array $versionNumbers,
         public array $voided = [],
         public ?string $signAgainBy = null,
+        public array $stillToSign = [],
     ) {}
 }

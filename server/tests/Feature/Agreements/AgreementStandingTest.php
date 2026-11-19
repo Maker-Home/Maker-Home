@@ -254,11 +254,13 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->paidFrom($minor, 0, 400);
         $this->assertSame(Standing::Pending, $this->standings->personNow($minor)->standing);
         $this->sign($agreement, $minor, $guardian);
-        $this->assertSame(Standing::Good, $this->standings->personNow($minor)->standing);
+        $this->assertSame(Standing::Good, $this->standings->personNow($minor)->standing, 'One signature lifts the hold, as standing does not ask for currency.');
+        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The child\'s own part is still to sign.');
+        $this->sign($agreement, $minor);
         ['lastBefore' => $lastBefore, 'first' => $first] = $this->eighteenthBirthday($minor);
 
         $this->travelTo($lastBefore);
-        $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s signature counts to the last moment before the birthday.');
+        $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'Both signatures count to the last moment before the birthday.');
         $this->travelTo($first);
 
         $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()));

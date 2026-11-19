@@ -6,6 +6,7 @@ namespace App\Models\Agreements;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\AuditClass;
 use App\Http\Resources\Agreements\AgreementSignature as AgreementSignatureAnswer;
@@ -126,6 +127,16 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
     public function void(): HasOne
     {
         return $this->hasOne(AgreementSignatureVoid::class, 'agreement_signature_id');
+    }
+
+    /**
+     * Who gave it (AGR-8): a guardian where one on record is named, or where it is marked as by a guardian
+     * not on record; the person themselves otherwise. Read so while the mark's column is pending too, when
+     * nothing is so marked.
+     */
+    public function signer(): AgreementSigner
+    {
+        return $this->guardian_person_id !== null || $this->getAttribute('signed_by_guardian_not_on_record') === true ? AgreementSigner::Guardian : AgreementSigner::Person;
     }
 
     /**

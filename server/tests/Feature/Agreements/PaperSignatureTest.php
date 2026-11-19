@@ -60,7 +60,7 @@ final class PaperSignatureTest extends AgreementsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
         $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('versionNumber', 1)->assertJsonPath('place', 'paper')->assertJsonPath('nameAsSigned', 'Paper Signer')->assertJsonPath('guardianPersonId', null);
         $signatureId = (string) $response->json('id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();
@@ -112,8 +112,8 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$minor->id, $stranger->id])->count());
 
         $this->callOperation('POST', $this->paperPath($minor), [...$body, 'guardianPersonId' => $guardian->public_id], $as)
-            ->assertStatus(201)->assertJsonPath('personId', $minor->public_id)->assertJsonPath('guardianPersonId', $guardian->public_id)->assertJsonPath('place', 'paper');
-        $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
+            ->assertStatus(201)->assertJsonPath('personId', $minor->public_id)->assertJsonPath('guardianPersonId', $guardian->public_id)->assertJsonPath('signer', 'guardian')->assertJsonPath('place', 'paper');
+        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s part alone: the child still signs their own.');
     }
 
     public function test_an_unknown_agreement_or_version_an_undeclared_field_a_caller_without_the_permission_and_a_personal_token_are_refused(): void

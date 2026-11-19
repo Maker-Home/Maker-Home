@@ -27,8 +27,8 @@ use Illuminate\Database\Eloquent\Collection;
  * - due soon: from the 7th day before the day; where a person is first found inside those 7 days, the
  *   two are one moment, announced once.
  *
- * Who is asked is {@see AgreementSignatures::askedToSignAgain()}: current in the agreement now, not known
- * to be under 18, and with a day to sign again by still to come. A run announces the moment a person is
+ * Who is asked is {@see AgreementSignatures::askedToSignAgain()}: current in the agreement now, and with
+ * a day to sign again by still to come; a person under 18 among them. A run announces the moment a person is
  * at when it runs, so one passed over is not announced late, and nothing is announced from the day.
  * A person who signs the version ahead has no day to sign again by, and is told nothing more.
  *

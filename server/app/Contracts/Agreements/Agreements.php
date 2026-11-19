@@ -18,14 +18,14 @@ use App\Support\Refusal;
  * caller's own transaction, so that joining, the portal and a hand-over record it with the change it
  * belongs to.
  *
- * A person is current in an agreement at a moment when they have a signature of any of its versions from
- * then or before that still counts: one that has not run out, where the agreement's signatures run out;
- * one a guardian gave only while the person is known to be under 18, so it stops counting on the
- * eighteenth birthday; and one they gave themselves only where the date of birth on record does not show
- * them under 18 on the day they gave it (AGR-3, AGR-8, AGE-7). A new version published without a day
- * ends nobody's currency. One published to require everyone to sign again keeps a day: from that day, in
- * the organization's time zone, a signature of an earlier version no longer counts, and the person is
- * current again once they sign that version or a later one (AGR-3).
+ * A person is current in an agreement at a moment when signatures of its versions from then or before
+ * still count: each one that has not run out, where the agreement's signatures run out. A person known
+ * to be under 18 needs two, in any order: a guardian's, and their own given while under 18, so neither
+ * counts from the eighteenth birthday. Anyone else needs one they gave themselves where the date of birth
+ * on record does not show them under 18 on the day they gave it (AGR-3, AGR-8, AGE-7). A new version
+ * published without a day ends nobody's currency. One published to require everyone to sign again keeps
+ * a day: from that day, in the organization's time zone, a signature of an earlier version no longer
+ * counts, and the person is current again once they sign that version or a later one (AGR-3).
  */
 interface Agreements
 {
@@ -69,9 +69,9 @@ interface Agreements
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` for a version that is not its
-     *                                    agreement's current one; `guardianNeeded` for a person known to be
-     *                                    under 18 signing for themselves, or a guardian who is not on record
-     *                                    for a person under 18.
+     *                                    agreement's current one; `guardianNeeded` for a guardian who is not
+     *                                    on record for a person under 18, or a person under 18 recorded on
+     *                                    paper with no guardian.
      *
      * @throws \LogicException When no transaction is open.
      * @throws RecordGone When the person or the guardian was merged into another record, which an

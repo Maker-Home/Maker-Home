@@ -30,8 +30,8 @@ use Tests\Support\Permissions\FixedScopeSubjects;
 
 /**
  * Signing an agreement and reading where a person stands in each (docs/design.md AGR-2, AGR-3, AGR-5,
- * AGR-8, AGE-7): a person signs the current version for themselves, a guardian on record signs for a
- * child and nobody else does, a version that is not the current one is refused, a repeat with the same
+ * AGR-8, AGE-7): a person signs the current version for themselves, a guardian on record and the child
+ * each sign their part and nobody else does, a version that is not the current one is refused, a repeat with the same
  * key signs once, and a signature rolled back leaves no row and no hook. Being current is derived: a
  * guardian's signature stops counting on the eighteenth birthday, and one that runs out stops counting
  * when it does.
@@ -47,8 +47,8 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
-        $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
+        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
+        $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person')->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
         $signatureId = (string) $response->json('id');
         $this->assertSame(1, $this->hooksWith('agreement.signed', 'signatureId', $signatureId));
         $entry = DB::table('audit_entries')->where('record_type', 'agreementSignature')->where('record_public_id', $signatureId)->sole();
@@ -57,8 +57,9 @@ final class SignAgreementTest extends AgreementsTestCase
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
         $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
-        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'signAgainBy', 'signatures'], array_keys($mine));
+        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'stillToSign', 'signAgainBy', 'signatures'], array_keys($mine));
         $this->assertTrue($mine['current']);
+        $this->assertSame([], $mine['stillToSign']);
         $this->assertSame($signatureId, $mine['signatures'][0]['id']);
         $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?detail=all", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);
     }
@@ -113,7 +114,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertSame(0, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
     }
 
-    public function test_a_guardian_signs_for_a_child_and_reaches_them_with_a_personal_token_too_and_nobody_else_does(): void
+    public function test_a_guardian_and_the_child_each_sign_their_part_a_guardians_personal_token_reaches_the_child_and_nobody_else_does(): void
     {
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
@@ -124,7 +125,6 @@ final class SignAgreementTest extends AgreementsTestCase
         $path = "/api/v1/people/{$minor->public_id}/agreementSignatures";
         $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'];
 
-        $this->callOperation('POST', $path, $body, $asMinor)->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
         $hidden = $this->callOperation('POST', $path, $body, $asStranger)->assertStatus(404);
         $this->assertSame($hidden->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/agreementSignatures', $body, $asStranger)->assertStatus(404)->getContent());
         $this->callOperation('POST', $path, ['undeclared' => true], $asStranger)->assertStatus(404);
@@ -136,13 +136,16 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $signed = $this->callOperation('POST', $path, $body, $asGuardian)->assertStatus(201);
 
-        $signed->assertJsonPath('personId', $minor->public_id)->assertJsonPath('guardianPersonId', $guardian->public_id);
+        $signed->assertJsonPath('personId', $minor->public_id)->assertJsonPath('guardianPersonId', $guardian->public_id)->assertJsonPath('signer', 'guardian');
         $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements?limit=200", headers: $asGuardian)->assertStatus(200);
+        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The child\'s own part is still to sign.');
+
+        $this->callOperation('POST', $path, [...$body, 'nameAsSigned' => 'Sample Minor'], $asMinor)->assertStatus(201)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person');
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
         $this->assertFalse($this->signatures->isCurrent($guardian, $agreement, $this->now()), 'Signing for a child signs nothing for the guardian.');
     }
 
-    public function test_on_a_handed_over_screen_an_adult_signs_with_their_own_hand_and_a_person_under_18_needs_a_guardian(): void
+    public function test_on_a_handed_over_screen_an_adult_signs_with_their_own_hand_and_a_person_under_18_signs_their_own_part(): void
     {
         $agreement = $this->agreement();
         $subjects = new FixedScopeSubjects;
@@ -171,8 +174,8 @@ final class SignAgreementTest extends AgreementsTestCase
         $signed->assertJsonPath('personId', $adult->public_id)->assertJsonPath('place', 'handOver')->assertJsonPath('guardianPersonId', null)->assertJsonPath('nameAsSigned', 'Sample Signer');
         $this->assertTrue($this->signatures->isCurrent($adult, $agreement, $this->now()));
         $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($adult))->assertStatus(404);
-        $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($minor))->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
-        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
+        $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($minor))->assertStatus(201)->assertJsonPath('place', 'handOver')->assertJsonPath('signer', 'person');
+        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'A guardian\'s part is still to sign.');
     }
 
     public function test_a_guardian_whose_token_carries_the_hand_over_scope_beside_another_signs_as_the_guardian(): void
@@ -198,7 +201,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $otherChild = $this->people->person(9);
         $version = $this->currentOf($agreement);
 
-        foreach ([[$adult, $guardian], [$otherChild, $guardian], [$otherChild, null]] as [$for, $by]) {
+        foreach ([[$adult, $guardian], [$otherChild, $guardian]] as [$for, $by]) {
             $answer = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $for, 'Sample Name', AgreementSigningPlace::Portal, $by)));
             $this->assertNotInstanceOf(AgreementSignature::class, $answer);
             $this->assertSame('guardianNeeded', $answer->code->value);
@@ -280,6 +283,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(17);
         $this->sign($agreement, $minor, $guardian);
+        $this->sign($agreement, $minor);
         ['lastBefore' => $lastBefore, 'first' => $first] = $this->eighteenthBirthday($minor);
         $version = $this->currentOf($agreement);
         $signs = fn (?Person $by): object => DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $minor, 'Sample Name', AgreementSigningPlace::Portal, $by)));
@@ -287,7 +291,6 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->travelTo($lastBefore);
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
         $this->assertNotContains($version->id, $this->versionsToSign($minor));
-        $this->assertSame('guardianNeeded', $this->refusalCodeOf($signs(null)), 'The day before, they do not sign for themselves.');
 
         $this->travelTo($first);
 
@@ -296,7 +299,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertSame('guardianNeeded', $this->refusalCodeOf($signs($guardian)), 'From the birthday the guardian signs for them no more.');
         $this->assertInstanceOf(AgreementSignature::class, $signs(null));
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'At 18 they sign for themselves.');
-        $this->assertSame(2, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count(), 'The guardian\'s signature stays on record.');
+        $this->assertSame(3, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count(), 'The signatures given as a minor stay on record.');
     }
 
     public function test_a_persons_own_signature_counts_only_where_the_date_of_birth_on_record_shows_them_18_that_day(): void

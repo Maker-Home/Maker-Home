@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * A person under 18 signed for at the door (docs/design.md AGR-6, AGR-8, AGE-7): the full set, since it
  * decides who is current in the waiver. Through a signature request a parent or guardian signs in the name
- * they type, with no guardian on record named, and the signature is marked so. It makes the person
- * current, so they are checked in, and stops counting on their eighteenth birthday as a guardian's does.
+ * they type, with no guardian on record named, and the signature is marked so. It is the guardian's part:
+ * once the person's own is signed too they are current, so they are checked in, and it stops counting on
+ * their eighteenth birthday as a guardian's does.
  * A minor with a guardian on record is signed for the same way, and the guardian's own signing is as it
  * was. The mark is refused from every other way of signing, and the day by which everyone signs again
  * holds for it as for any signature. While the column's migration is pending, signing and who is
@@ -41,9 +42,14 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
 
         $signature = $this->theirAtTheDoor($minor);
         $this->assertSame([null, true, 'Any Parent Typed'], [$signature->guardian_person_id, $signature->signed_by_guardian_not_on_record, $signature->name_as_signed]);
+        $this->assertFalse($this->isCurrent($minor), 'The guardian\'s part alone.');
+        $this->deliverSignatureHooks($minor);
+        $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Not checked in on the guardian\'s part alone.');
+
+        $this->signWaiver($minor);
         $this->assertTrue($this->isCurrent($minor));
         $this->deliverSignatureHooks($minor);
-        $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Checked in, as an adult is.');
+        $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Checked in once both have signed.');
     }
 
     public function test_the_signature_stops_counting_on_the_eighteenth_birthday(): void
@@ -52,6 +58,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $minor = $this->bornOn(CarbonImmutable::now()->addDays(8)->subYears(18));
         $at = $this->arrivedWaiting($minor);
         $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201))->assertStatus(200);
+        $this->signWaiver($minor);
         $this->assertTrue($this->isCurrent($minor));
 
         $this->travelTo(CarbonImmutable::now()->addDays(4));
@@ -67,11 +74,13 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['nameAsSigned' => 'Someone Else Typed'])->assertStatus(200);
         $signature = $this->theirAtTheDoor($minor);
         $this->assertSame([null, true], [$signature->guardian_person_id, $signature->signed_by_guardian_not_on_record], 'The typed name is compared with nobody on record.');
+        $this->signWaiver($minor);
         $this->assertTrue($this->isCurrent($minor));
 
         $this->newWaiver();
+        $this->signWaiver($minor);
         $this->signWaiver($minor, $guardian);
-        $own = $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->where('place', AgreementSigningPlace::Portal->value)->sole();
+        $own = $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->where('place', AgreementSigningPlace::Portal->value)->whereNotNull('guardian_person_id')->sole();
         $this->assertSame([$guardian->id, false], [$own->guardian_person_id, $own->signed_by_guardian_not_on_record]);
         $this->assertTrue($this->isCurrent($minor));
     }
@@ -112,6 +121,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15));
         $at = $this->arrivedWaiting($minor);
         $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201))->assertStatus(200);
+        $this->signWaiver($minor);
         $day = $this->app->make(MembershipDays::class)->dayOf(CarbonImmutable::now()->addDays(2));
         $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $day);
 
@@ -135,6 +145,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
 
             $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $adult, $adult->display_name, AgreementSigningPlace::Portal)));
             $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $minor->display_name, AgreementSigningPlace::Portal)));
             $now = CarbonImmutable::now()->toDateTimeImmutable();
             $this->assertTrue($signatures->isCurrent($adult, $this->waiver, $now));
             $this->assertTrue($signatures->isCurrent($minor, $this->waiver, $now));

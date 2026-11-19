@@ -22,8 +22,10 @@ use App\Support\Refusal;
 /**
  * Sign the current version of an agreement for a person (docs/design.md AGR-2, AGR-5, AGR-8): the person
  * for themselves, in the portal or on a screen handed over to them, or a guardian on record for a child
- * under 18, who is named on the signature. A person under 18 does not sign for themselves. The signature
- * is announced once it commits.
+ * under 18, who is named on the signature. A person under 18 signs their own part and a guardian signs
+ * theirs. A second signature of a part, of the version that part already counts by, is refused where the
+ * agreement's signatures never run out, since it would change nothing. The signature is announced once
+ * it commits.
  *
  * Who signs is read from the relationship through which the permission function says the caller reached
  * the person ({@see RecordReach}), never from the token's scopes by itself: through the subject of a
@@ -53,7 +55,10 @@ final readonly class SignAgreement
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `agreementKey` or
      *                                    `versionNumber` for an agreement or a version that is not on file;
      *                                    `versionNotCurrent` for a version that is not the current one;
-     *                                    `guardianNeeded` for a person under 18 signing for themselves.
+     *                                    `guardianNeeded` for a guardian not on record for the person;
+     *                                    `alreadySigned` for a part, the person's own or a guardian's,
+     *                                    that counts already by this version of an agreement whose
+     *                                    signatures never run out.
      *
      * @throws \LogicException When the caller reached the person through no relationship, which the
      *                         permission's catalogue row never lets through but for a key's grant.
@@ -84,7 +89,8 @@ final readonly class SignAgreement
         } else {
             throw new \LogicException('members.agreement.sign is reached through a relationship to the person alone.');
         }
-        $signature = $this->signatures->record(new SignatureToRecord($version, $personId, $request->nameAsSigned(), $place, $guardian));
+        $toRecord = new SignatureToRecord($version, $personId, $request->nameAsSigned(), $place, $guardian);
+        $signature = $this->signatures->alreadySigned($toRecord) ?? $this->signatures->record($toRecord);
         if ($signature instanceof Refusal) {
             return $signature;
         }

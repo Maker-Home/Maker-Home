@@ -81,7 +81,7 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

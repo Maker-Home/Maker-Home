@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Agreements;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
@@ -14,9 +15,9 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, where and when, the
- * name as signed, the guardian who signed for a child, whether it was voided, and whether its scan is
- * kept (AGR-7). It belongs to the person it is for, and is
+ * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
+ * where and when, the name as signed, the guardian who signed for a child, whether it was voided, and
+ * whether its scan is kept (AGR-7). It belongs to the person it is for, and is
  * given whole to a caller who may see that person's name, or not at all.
  */
 final readonly class AgreementSignature implements PersonRecordAnswer
@@ -26,7 +27,11 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  PublicId  $personId  Whom it is for.
      * @param  string  $agreementKey  The agreement's key.
      * @param  int  $versionNumber  The number of the version signed.
-     * @param  ?PublicId  $guardianPersonId  The guardian who signed for a child; null where the person signed.
+     * @param  ?PublicId  $guardianPersonId  The guardian on record who signed for a child; null where the
+     *                                       person signed, or a parent or guardian not on record did.
+     * @param  AgreementSigner  $signer  Who signed it: `person` for the person themselves, `guardian` for a
+     *                                   parent or guardian of a person under 18, on record or not. A person
+     *                                   under 18 is current only once both have signed.
      * @param  AgreementSigningPlace  $place  Where it was signed.
      * @param  string  $nameAsSigned  The name as typed by whoever signed.
      * @param  \DateTimeInterface  $signedAt  When it was signed.
@@ -43,6 +48,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $agreementKey,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $versionNumber,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PublicId $guardianPersonId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigner $signer,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
@@ -71,6 +77,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $agreementKey,
             $versionNumber,
             $signature->guardian_person_id === null ? null : self::idOf($people, $signature->guardian_person_id),
+            $signature->signer(),
             $signature->place,
             $signature->name_as_signed,
             $signature->signed_at,

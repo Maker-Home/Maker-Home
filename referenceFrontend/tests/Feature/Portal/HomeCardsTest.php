@@ -276,7 +276,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
         $page = '/portal/agreements/codeOfConduct/versions/1';
-        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false]);
+        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
@@ -479,6 +479,6 @@ final class HomeCardsTest extends PortalTestCase
      */
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signAgainBy' => null, 'signatures' => []];
+        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signAgainBy' => null, 'signatures' => []];
     }
 }

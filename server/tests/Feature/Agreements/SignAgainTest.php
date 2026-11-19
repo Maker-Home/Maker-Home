@@ -116,6 +116,7 @@ final class SignAgainTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $this->sign($agreement, $minor, $guardian);
+        $this->sign($agreement, $minor);
         $onPaper = $this->people->person();
         $day = $this->dayAhead(2);
         $this->book->publish($agreement, 'The second text.', $day);
@@ -125,10 +126,11 @@ final class SignAgainTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
 
-        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'A guardian\'s signature of the earlier version no longer counts.');
+        $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s and the child\'s signatures of the earlier version no longer count.');
         $this->assertFalse($this->signatures->isCurrent($onPaper, $agreement, $this->now()), 'Nor does one on paper recorded against the earlier version after the day.');
 
         $this->sign($agreement, $minor, $guardian);
+        $this->sign($agreement, $minor);
         $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 2, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'Signing the new version makes them current again.');
         $this->assertTrue($this->signatures->isCurrent($onPaper, $agreement, $this->now()));
@@ -237,6 +239,7 @@ final class SignAgainTest extends AgreementsTestCase
         $newer = $this->people->person();
         $this->sign($agreement, $earlier);
         $this->sign($agreement, $minor, $guardian);
+        $this->sign($agreement, $minor);
         $secondDay = $this->dayAhead(4);
         $this->book->publish($agreement, 'The second text.', $secondDay);
         $this->sign($agreement, $newer);

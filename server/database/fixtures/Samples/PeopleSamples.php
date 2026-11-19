@@ -364,8 +364,8 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * A person's signatures: the liability waiver, a guardian's for a young person, and the member
-     * agreement for a member who signed it. A young person with no guardian on record signs nothing.
+     * A person's signatures: the liability waiver, a guardian's and their own for a young person, and the
+     * member agreement for a member who signed it. A young person with no guardian on record signs nothing.
      *
      * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The person.
@@ -393,16 +393,20 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Sign the current version of an agreement, for oneself or as the guardian of a young person.
+     * Sign the current version of an agreement for oneself, or for a young person both as their guardian
+     * and as themselves, so they read as signed (AGR-8).
      *
      * @param  Agreement  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
-     * @param  ?Person  $guardian  The guardian who signs; null for the person themselves.
+     * @param  ?Person  $guardian  The guardian who signs beside a young person; null for an adult alone.
      */
     public function signNow(Agreement $agreement, Person $person, ?Person $guardian): void
     {
         $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
-        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, ($guardian ?? $person)->display_name, AgreementSigningPlace::Joining, $guardian)));
+        if ($guardian !== null) {
+            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+        }
+        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
     }
 
     /**
