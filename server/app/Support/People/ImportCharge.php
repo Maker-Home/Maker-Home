@@ -20,7 +20,7 @@ final class ImportCharge
     {
         return new Refusal(
             RefusalCode::InChargeElsewhere,
-            'The system being left is still in charge of this person\'s details, so they are read-only here.',
+            'You can\'t change this here yet. It is still kept in the old member system.',
             'While the import source keeps a person\'s details they are written only by the import (MIG-25).',
         );
     }

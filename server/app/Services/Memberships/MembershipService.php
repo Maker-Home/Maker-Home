@@ -1069,7 +1069,7 @@ final readonly class MembershipService implements Memberships
     {
         return $toImport
             ? new Refusal(RefusalCode::InChargeElsewhere, 'This system is in charge of this membership, so the import does not write it.', 'The import writes only a membership the import source bills (MIG-25).')
-            : new Refusal(RefusalCode::InChargeElsewhere, 'The system being left is still in charge of this membership, so it is read-only here.', 'While the import source bills a membership its dates are written only by the import (MIG-14, MIG-25).');
+            : new Refusal(RefusalCode::InChargeElsewhere, 'You can\'t change this membership here yet. It is still billed in the old member system.', 'While the import source bills a membership its dates are written only by the import (MIG-14, MIG-25).');
     }
 
     /**

@@ -570,7 +570,7 @@ final readonly class MembershipPlanChanges
      */
     private static function inChargeElsewhere(): Refusal
     {
-        return new Refusal(RefusalCode::InChargeElsewhere, 'The system being left is still in charge of this membership, so its plan is changed there.', 'While the import source bills a membership, its plan is not changed here (MIG-25).');
+        return new Refusal(RefusalCode::InChargeElsewhere, 'You can\'t change this membership\'s plan here yet. It is still billed in the old member system, so change the plan there.', 'While the import source bills a membership, its plan is not changed here (MIG-25).');
     }
 
     /**
