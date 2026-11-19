@@ -17,6 +17,12 @@ use App\Support\Refusal;
 final readonly class DocumentReferenceHolder implements PersonReferenceHolder
 {
     /**
+     * @param  DocumentInMenuColumn  $properties  Whether the versions still keep the audience, asked before a
+     *                                            version is moved, so its save declares what it holds.
+     */
+    public function __construct(private DocumentInMenuColumn $properties) {}
+
+    /**
      * Nothing of documents stands in a merge's way.
      *
      * @param  PersonMerge  $merge  The merge.
@@ -35,6 +41,7 @@ final readonly class DocumentReferenceHolder implements PersonReferenceHolder
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {
+        $this->properties->isThere();
         foreach (DocumentVersion::query()->where('made_by_person_id', $merge->from->id)->orderBy('id')->get() as $version) {
             $version->moveMaker($merge->to->id);
         }

@@ -22,7 +22,7 @@ final class MemberPagesTest extends PortalTestCase
      */
     private static function page(string $body): array
     {
-        return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'recordId' => null],
+        return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true,
             'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
                 ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
@@ -31,7 +31,7 @@ final class MemberPagesTest extends PortalTestCase
     public function test_the_list_shows_the_pages_the_person_may_read_from_one_call(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'title' => 'Sample shop rules', 'audience' => null, 'version' => 1,
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'version' => 1,
             'changedAt' => A::MOMENT, 'retiredAt' => null]]));
 
         $page = $this->get('/portal/pages');

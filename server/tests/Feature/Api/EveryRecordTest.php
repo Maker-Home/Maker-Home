@@ -110,7 +110,7 @@ final class EveryRecordTest extends ApiTestCase
         $operations = $this->app->make(OperationDeclarations::class);
         $callers = $this->app->make(CallerFixture::class);
         $actors = $this->app->make(ActorContext::class);
-        $this->assertInstanceOf(Document::class, $actors->actingAs(FakeActorContext::person(), fn (): Document|Refusal => $this->app->make(DocumentBook::class)->create(new DocumentWriting('A page for a set', "Read me.\n", new PeopleSetChoice(PeopleSetKey::GoodStanding)), null)));
+        $this->assertInstanceOf(Document::class, $actors->actingAs(FakeActorContext::person(), fn (): Document|Refusal => $this->app->make(DocumentBook::class)->create(new DocumentWriting('A page for a set', "Read me.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), true, null)));
         $this->assertInstanceOf(Course::class, $actors->actingAs(FakeActorContext::person(), fn (): Course => $this->app->make(CourseFixture::class)->forMembers()));
         $report = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($report);

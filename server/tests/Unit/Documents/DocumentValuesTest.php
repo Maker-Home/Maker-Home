@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Documents;
 
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Services\Contract\SchemaValidator;
-use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentFileName;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Documents\PlainDocumentText;
-use App\Support\PeopleSets\PeopleSetChoice;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -87,19 +84,12 @@ final class DocumentValuesTest extends TestCase
         new DocumentFileName('../up');
     }
 
-    public function test_a_change_applies_what_it_sends_and_nothing_else(): void
+    public function test_a_text_is_the_same_only_where_its_title_and_body_are(): void
     {
-        $members = new PeopleSetChoice(PeopleSetKey::GoodStanding);
-        $now = new DocumentWriting('Title', 'Body', $members);
+        $now = new DocumentWriting('Title', 'Body');
 
-        $this->assertTrue((new DocumentChange)->applyTo($now)->sameAs($now));
-        $this->assertTrue((new DocumentChange(body: 'Body'))->applyTo($now)->sameAs($now), 'The same words are the same page.');
-        $everyone = (new DocumentChange(setsAudience: true))->applyTo($now);
-        $this->assertNull($everyone->audience);
-        $this->assertSame(['Title', 'Body'], [$everyone->title, $everyone->body]);
-        $this->assertFalse($everyone->sameAs($now));
-        $plan = (new DocumentChange(title: 'New', setsAudience: true, audience: new PeopleSetChoice(PeopleSetKey::OnPlan, 'a1b2c3d4e5f6g7h8i9j0k1')))->applyTo($now);
-        $this->assertSame(['New', 'Body', PeopleSetKey::OnPlan, 'a1b2c3d4e5f6g7h8i9j0k1'], [$plan->title, $plan->body, $plan->audience?->key, $plan->audience?->recordId]);
-        $this->assertFalse($plan->sameAs(new DocumentWriting('New', 'Body', new PeopleSetChoice(PeopleSetKey::OnPlan, 'z1b2c3d4e5f6g7h8i9j0k1'))), 'Another plan is another audience.');
+        $this->assertTrue((new DocumentWriting('Title', 'Body'))->sameAs($now), 'The same words are the same text.');
+        $this->assertFalse((new DocumentWriting('Title', 'Body '))->sameAs($now));
+        $this->assertFalse((new DocumentWriting('Other', 'Body'))->sameAs($now));
     }
 }

@@ -38,7 +38,7 @@ final readonly class PageForm
      * @param  ?DocumentContent  $page  The page changed, as it stands; null for a new one.
      * @param  PageInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it.
-     * @param  ?string  $idempotencyKey  The key a new page's form sends; null for a change.
+     * @param  ?string  $idempotencyKey  The key the form sends: a new page's, or a change's new version's.
      * @param  ?int  $fromVersion  The version a change's form was drawn from; null for a new page.
      */
     public function draw(?DocumentContent $page, PageInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response

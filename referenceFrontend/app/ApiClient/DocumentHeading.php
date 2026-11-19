@@ -16,7 +16,8 @@ final readonly class DocumentHeading
      *
      * @param  string  $id  The document's id.
      * @param  string  $title  Its title.
-     * @param  DocumentAudience|null  $audience  Who it is shown to; null for everyone.
+     * @param  DocumentAudience|null  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version.
+     * @param  bool  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. True for a document made without it.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is shown.
@@ -25,6 +26,7 @@ final readonly class DocumentHeading
         public string $id,
         public string $title,
         public ?DocumentAudience $audience,
+        public bool $inMenu,
         public int $version,
         public \DateTimeImmutable $changedAt,
         public ?\DateTimeImmutable $retiredAt,
@@ -43,6 +45,7 @@ final readonly class DocumentHeading
             id: Decode::asString(Decode::field($data, 'id')),
             title: Decode::asString(Decode::field($data, 'title')),
             audience: (Decode::field($data, 'audience')) === null ? null : DocumentAudience::fromArray(Decode::asObject(Decode::field($data, 'audience'))),
+            inMenu: Decode::asBool(Decode::field($data, 'inMenu')),
             version: Decode::asInt(Decode::field($data, 'version')),
             changedAt: Decode::asMoment(Decode::field($data, 'changedAt')),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
@@ -60,6 +63,7 @@ final readonly class DocumentHeading
         $fields['id'] = $this->id;
         $fields['title'] = $this->title;
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
+        $fields['inMenu'] = $this->inMenu;
         $fields['version'] = $this->version;
         $fields['changedAt'] = Decode::moment($this->changedAt);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);

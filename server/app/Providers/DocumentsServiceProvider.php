@@ -11,6 +11,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Services\Documents\DocumentFileNamePathResolver;
 use App\Services\Documents\DocumentFilePathResolver;
 use App\Services\Documents\DocumentFiles;
+use App\Services\Documents\DocumentInMenuColumn;
 use App\Services\Documents\DocumentPathResolver;
 use App\Services\Documents\DocumentReferenceHolder;
 use App\Services\Documents\DocumentSearchSource;
@@ -30,10 +31,20 @@ use Illuminate\Support\ServiceProvider;
  * It declares the purpose a document's files are kept for, so the files part keeps them for their document and
  * refuses to delete a document that holds one; resolves the path parameters `documentId`, `documentFileId` and
  * `documentVersionNumber`, which name its records, and `documentFileName`, the name a file is put at, declaring
- * the two that are not ids; and registers its holder of references to people for a merge.
+ * the two that are not ids; and registers its holder of references to people for a merge. Whether a document
+ * keeps its own audience yet is asked of the database once for the life of the process, until it does.
  */
 final class DocumentsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind the question of whether a document keeps its own audience yet, so it is asked once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(DocumentInMenuColumn::class);
+    }
+
     /**
      * Declare the file purpose, the path parameters and the holder.
      */

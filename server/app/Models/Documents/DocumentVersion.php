@@ -7,15 +7,14 @@ namespace App\Models\Documents;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
-use App\Support\PeopleSets\PeopleSetChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -23,8 +22,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One numbered version of a document (docs/design.md CNT-1, CNT-4): its title, its body of plain text with
- * marks as the admin wrote it, its audience and who made it. Every change to a document is a new version, one
+ * One numbered version of a document (docs/design.md CNT-4, CNT-7): its title, its body of plain text with
+ * marks as the admin wrote it, and who made it. Who may read the document is the document's and no version's
+ * ({@see Document}), but for a database whose migration that moves it there is pending, where each version
+ * still keeps `audience_set` and `audience_record` and is written carrying them ({@see DocumentInMenuColumn}).
+ * Every change to a document is a new version, one
  * more than the last, and the newest is the document as it stands. A version is never changed and never
  * removed, but for a merge of two people moving the person who made it to the person kept (MEM-14).
  * Written only through {@see DocumentBook}.
@@ -35,14 +37,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $number From 1, one more than the version before.
  * @property string $title
  * @property string $body Plain text with marks, its lines ended by a line feed.
- * @property ?string $audience_set The set of people it is for, a value of {@see PeopleSetKey}; null for everyone.
- * @property ?string $audience_record The public id of the plan or role the set names; null for a set that names none.
  * @property ?int $made_by_person_id The person who made it; null where an integration key did.
  * @property CarbonImmutable $created_at When it was made.
  * @property CarbonImmutable $updated_at
  */
 #[Table('document_versions')]
-#[Fillable(['document_id', 'number', 'title', 'body', 'audience_set', 'audience_record', 'made_by_person_id'])]
+#[Fillable(['document_id', 'number', 'title', 'body', 'made_by_person_id'])]
 final class DocumentVersion extends Model implements AuditedRecord
 {
     use Audited;
@@ -53,21 +53,33 @@ final class DocumentVersion extends Model implements AuditedRecord
     private bool $movingMaker = false;
 
     /**
-     * Each column's audit class: nothing of a version is a person's.
+     * Whether the versions still keep the audience, as the database was last found by
+     * {@see DocumentInMenuColumn}: true only while the migration that moves it onto the document is pending.
+     */
+    private static bool $keepsAudience = false;
+
+    /**
+     * Each column's audit class: nothing of a version is a person's. While the migration that moves the
+     * audience onto the document is pending, the two columns of the audience a version still keeps are
+     * declared too.
      *
      * @return array<string, AuditClass>
      */
     #[\Override]
     public static function auditClasses(): array
     {
+        $pending = self::$keepsAudience ? [
+            'audience_set' => AuditClass::Ordinary,
+            'audience_record' => AuditClass::Ordinary,
+        ] : [];
+
         return [
+            ...$pending,
             'public_id' => AuditClass::Ordinary,
             'document_id' => AuditClass::Ordinary,
             'number' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
-            'audience_set' => AuditClass::Ordinary,
-            'audience_record' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -89,13 +101,14 @@ final class DocumentVersion extends Model implements AuditedRecord
     }
 
     /**
-     * The audience the version names: the set and the record it names, or null for everyone.
+     * Say whether the versions still keep the audience, as {@see DocumentInMenuColumn} finds the database, so
+     * that a version written while the migration is pending declares the two columns it is written with.
      *
-     * @throws \ValueError When the stored set is not one the catalogue holds, which no write here makes.
+     * @param  bool  $keeps  Whether they keep it.
      */
-    public function audience(): ?PeopleSetChoice
+    public static function keepsAudience(bool $keeps): void
     {
-        return $this->audience_set === null ? null : new PeopleSetChoice(PeopleSetKey::from($this->audience_set), $this->audience_record);
+        self::$keepsAudience = $keeps;
     }
 
     /**

@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Documents;
+
+use App\Http\Requests\Documents\PublishDocumentVersionRequest;
+use App\Http\Resources\Documents\DocumentContent;
+use App\Models\Documents\Document;
+use App\Services\Documents\DocumentAnswers;
+use App\Services\Documents\DocumentAuthors;
+use App\Services\Documents\DocumentBook;
+use App\Support\Documents\DocumentForAudience;
+use App\Support\Refusal;
+
+/**
+ * Publish a version of a document (docs/design.md CNT-4, CNT-7): its whole text, kept as its next version with
+ * the document's files as they stand, under the person who wrote it. The version before is kept as it was, and
+ * a text that is the current version's again writes nothing. The idempotency key is required, so a version
+ * sent twice is written once.
+ */
+final readonly class PublishDocumentVersion
+{
+    /**
+     * @param  DocumentBook  $book  The documents.
+     * @param  DocumentAuthors  $authors  Who is publishing it.
+     * @param  DocumentAnswers  $answers  The answer.
+     */
+    public function __construct(
+        private DocumentBook $book,
+        private DocumentAuthors $authors,
+        private DocumentAnswers $answers,
+    ) {}
+
+    /**
+     * Publish it.
+     *
+     * @param  PublishDocumentVersionRequest  $request  The text, and the request, which names the caller.
+     * @param  Document|DocumentForAudience  $documentId  The document the path names.
+     * @return DocumentContent|Refusal A refusal with code `documentRetired` for a retired document, or
+     *                                 `documentChangedSince` for a text written from a version the document
+     *                                 has moved past.
+     */
+    public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentContent|Refusal
+    {
+        $document = DocumentForAudience::documentOf($documentId);
+        $current = $this->book->publish($document, $request->writing(), $request->fromVersion(), $this->authors->of($request));
+
+        return $current instanceof Refusal ? $current : $this->answers->content($document, $current);
+    }
+}

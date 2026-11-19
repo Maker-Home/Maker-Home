@@ -10,6 +10,7 @@ use App\ApiClient\DocumentAudience;
 use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
+use App\ApiClient\PublishDocumentVersionRequest;
 use App\ApiClient\StoredFileType;
 use App\Http\Controllers\Admin\Pages\AddPageFile;
 use App\Http\Controllers\Admin\Pages\PageInput;
@@ -37,7 +38,7 @@ final class PageInputTest extends TestCase
      */
     private static function page(?array $audience): DocumentContent
     {
-        return DocumentContent::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience,
+        return DocumentContent::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true,
             'version' => 4, 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'files' => []]);
     }
 
@@ -83,22 +84,23 @@ final class PageInputTest extends TestCase
         $this->assertSame('malformed', $none->code);
     }
 
-    public function test_a_change_sends_only_what_differs_with_its_version(): void
+    public function test_a_change_sends_a_new_text_whole_as_a_version_and_a_new_audience_apart(): void
     {
         $page = self::page(['set' => 'roleHolders', 'recordId' => 'RoleRoleRoleRoleRole01']);
+        $same = self::sent(['title' => 'Rules', 'body' => "Line one.\r\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
+        $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
+        $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone']);
 
-        $same = self::sent(['title' => 'Rules', 'body' => "Line one.\r\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01'])->toChange($page, 4);
-        $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01'])->toChange($page, 3);
-        $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone'])->toChange($page, 4);
-
-        $this->assertNull($same, 'Nothing differs, so nothing is sent.');
-        $this->assertInstanceOf(ChangeDocumentRequest::class, $title);
-        $this->assertSame('New rules', $title->title);
-        $this->assertSame(Omitted::Field, $title->body);
-        $this->assertSame(Omitted::Field, $title->audience, 'An audience left as it was is not sent again.');
-        $this->assertSame(3, $title->fromVersion);
-        $this->assertInstanceOf(ChangeDocumentRequest::class, $audience);
-        $this->assertNull($audience->audience, 'Everyone is sent as no audience.');
+        $this->assertNull($same->toVersion($page, 4), 'Nothing differs, so no version is sent.');
+        $this->assertNull($same->toChange($page));
+        $version = $title->toVersion($page, 3);
+        $this->assertInstanceOf(PublishDocumentVersionRequest::class, $version);
+        $this->assertSame(['New rules', "Line one.\nLine two.", 3], [$version->title, $version->body, $version->fromVersion], 'A version is sent whole.');
+        $this->assertNull($title->toChange($page), 'An audience left as it was is not sent again.');
+        $this->assertNull($audience->toVersion($page, 4));
+        $change = $audience->toChange($page);
+        $this->assertInstanceOf(ChangeDocumentRequest::class, $change);
+        $this->assertNull($change->audience, 'Everyone is sent as no audience.');
     }
 
     public function test_the_form_starts_from_the_page_as_it_stands(): void

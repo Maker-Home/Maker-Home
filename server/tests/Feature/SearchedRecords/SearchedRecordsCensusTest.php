@@ -86,7 +86,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
         $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, $person);
         $this->assertInstanceOf(Payment::class, $payment);
-        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Census page', 'Made by a person.', null), $person);
+        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Census page', 'Made by a person.'), null, true, $person);
         $this->assertInstanceOf(Document::class, $document);
         $key = $this->app->make(IntegrationKeyService::class)->make('Census key', [Permission::MembersPlanView], null, null, $person->publicId());
         $client = $this->app->make(ClientService::class)->register('Census client', ['https://census.example.org/back']);
@@ -123,7 +123,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             $invoice = $this->rows()->invoice($payer, [500]);
             $made['invoices'][] = $invoice->public_id;
             $made['payments'][] = $this->rows()->pay($invoice)->public_id;
-            $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Cost page '.$index, 'A page.', null), null);
+            $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Cost page '.$index, 'A page.'), null, true, null);
             $this->assertInstanceOf(Document::class, $document);
             $made['documents'][] = $document->public_id;
             $made['plans'][] = $this->fixture->plan()->public_id;

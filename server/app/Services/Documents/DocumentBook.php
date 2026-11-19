@@ -27,20 +27,21 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The documents and their versions (docs/design.md CNT-1, CNT-2, CNT-4, CNT-6): the one place a document is made,
- * changed, retired, found and listed. Who may do so is the permission function's; each change is audited.
- * The documents there were before are entered by hand through the same operations, since the system they come
- * from gives no way to read them (CNT-6).
+ * The documents and their versions (docs/design.md CNT-1, CNT-2, CNT-4, CNT-6, CNT-7): the one place a document
+ * is made, published, changed, retired, found and listed. Who may do so is the permission function's; each
+ * change is audited. The documents there were before are entered by hand through the same operations, since
+ * the system they come from gives no way to read them (CNT-6).
  *
  * A document is made with its first version, so every document has one: the newest is the document as it stands. A
- * change writes a new version holding the whole document as it is after the change, with who made it, and a
- * change that changes nothing writes nothing ({@see DocumentVersions}). A version is written under a lock on
- * its document, the one its files and its retirement take, so two changes at once are numbered one after the
- * other and neither is lost; a change that names the version it was made from is refused once the document
- * has moved past it, so an admin who edited a document that changed meanwhile is told, and overwrites nothing.
- * An audience names a set of people from the registry of sets ({@see PeopleSets}), with the plan or role
- * the set names, which the set must say can be chosen when it is chosen; a document with no set is for
- * everyone.
+ * new title or body is published as a new version holding them and the document's files as they stand, with
+ * who made it, and a text that is the current one again writes nothing ({@see DocumentVersions}). A version is
+ * written under a lock on its document, the one its files and its retirement take, so two at once are numbered
+ * one after the other and neither is lost; one that names the version it was made from is refused once the
+ * document has moved past it, so an admin who edited a document that changed meanwhile is told, and
+ * overwrites nothing. Who may read a document and whether it is listed in the menu are properties of the
+ * document, changed under the same lock and in no version. An audience names a set of people from the registry
+ * of sets ({@see PeopleSets}), with the plan or role the set names, which the set must say can be chosen when it
+ * is chosen; a document with no set is for everyone.
  *
  * Retiring a document removes its files and keeps the document and every version of it: it is shown to nobody
  * then but the admins who manage documents, and is changed no more. Where it held files, taking them off is a
@@ -56,7 +57,7 @@ final readonly class DocumentBook
      * @param  CursorPager  $pager  Documents the lists.
      * @param  PeopleSets  $sets  The sets an audience may name.
      * @param  DocumentFiles  $files  Removes a retired document's files, and lists a document's files for a version.
-     * @param  DocumentVersions  $versions  Writes and reads the versions.
+     * @param  DocumentVersions  $versions  Writes and reads the versions, and reads who may read a document.
      * @param  ClockInterface  $clock  The time a document is retired.
      */
     public function __construct(
@@ -71,61 +72,105 @@ final readonly class DocumentBook
     /**
      * Make a document with its first version.
      *
-     * @param  DocumentWriting  $writing  What it says and who it is for.
+     * @param  DocumentWriting  $writing  What it says.
+     * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
+     * @param  bool  $inMenu  Whether it is listed on the portal's Documents list; every document is while the
+     *                        migration that keeps it is pending.
      * @param  ?Person  $by  The person making it; null for an integration key.
      * @return Document|Refusal A refusal with code `unknownReference` naming `audience` for a set nobody
      *                          answers, or a plan or role that is not on record.
      */
-    public function create(DocumentWriting $writing, ?Person $by): Document|Refusal
+    public function create(DocumentWriting $writing, ?PeopleSetChoice $audience, bool $inMenu, ?Person $by): Document|Refusal
     {
-        $refused = $this->refusalOfAudience($writing->audience);
+        $refused = $this->refusalOfAudience($audience);
         if ($refused !== null) {
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($writing, $by): Document {
+        return $this->database->transaction(function () use ($writing, $audience, $inMenu, $by): Document {
             $document = new Document(['retired_at' => null]);
+            if ($this->versions->keptOnDocument()) {
+                $document->fill(['audience_set' => $audience?->key->value, 'audience_record' => $audience?->recordId, 'in_menu' => $inMenu]);
+            }
             $document->save();
-            $this->versions->write($document, $writing, 1, $by, []);
+            $this->versions->write($document, $writing, 1, $by, [], $audience);
 
             return $document;
         });
     }
 
     /**
-     * Change a document: a new version, holding the document as it is after the change, where it changes anything.
+     * Publish a new text of a document: the next version, holding the title and the body given and the
+     * document's files as they stand, under the person who wrote it. A text that is the current one again
+     * writes nothing.
      *
      * @param  Document  $document  The document.
-     * @param  DocumentChange  $change  What changes.
-     * @param  ?Person  $by  The person changing it; null for an integration key.
-     * @return DocumentVersion|Refusal The version the document stands at after the change; a refusal with code
-     *                                 `documentRetired` for a retired document, `documentChangedSince` for a change made
-     *                                 from a version the document has moved past, or `unknownReference` naming
-     *                                 `audience` as {@see create()} refuses it.
+     * @param  DocumentWriting  $writing  The whole text.
+     * @param  ?int  $fromVersion  The number of the version it was written from; null where none was named.
+     * @param  ?Person  $by  The person publishing it; null for an integration key.
+     * @return DocumentVersion|Refusal The version the document stands at after it; a refusal with code
+     *                                 `documentRetired` for a retired document, or `documentChangedSince` for a
+     *                                 text written from a version the document has moved past.
      */
-    public function change(Document $document, DocumentChange $change, ?Person $by): DocumentVersion|Refusal
+    public function publish(Document $document, DocumentWriting $writing, ?int $fromVersion, ?Person $by): DocumentVersion|Refusal
     {
-        $refused = $change->setsAudience ? $this->refusalOfAudience($change->audience) : null;
-        if ($refused !== null) {
-            return $refused;
-        }
-
-        return $this->database->transaction(function () use ($document, $change, $by): DocumentVersion|Refusal {
+        return $this->database->transaction(function () use ($document, $writing, $fromVersion, $by): DocumentVersion|Refusal {
             $locked = DocumentFiles::lock($document);
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
             }
             $current = $this->versions->current($locked);
-            if ($change->fromVersion !== null && $change->fromVersion !== $current->number) {
+            if ($fromVersion !== null && $fromVersion !== $current->number) {
                 return self::changedSince($current->number);
             }
-            $now = DocumentVersions::writingOf($current);
-            $after = $change->applyTo($now);
-            if ($after->sameAs($now)) {
+            if ($writing->sameAs(DocumentVersions::writingOf($current))) {
                 return $current;
             }
 
-            return $this->versions->write($locked, $after, $current->number + 1, $by, $this->files->of($locked));
+            return $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current));
+        });
+    }
+
+    /**
+     * Change a document's properties, who may read it and whether it is listed, each sent and nothing else,
+     * through the document's own audit path. No version is written.
+     *
+     * @param  Document  $document  The document; it is given the stored values after the change.
+     * @param  DocumentChange  $change  What changes.
+     * @return Document|Refusal The document; a refusal with code `documentRetired` for a retired document, or
+     *                          `unknownReference` naming `audience` as {@see create()} refuses it.
+     *
+     * @throws \LogicException While the migration that keeps the properties on the document is pending, which
+     *                         the operation refuses before it comes here.
+     */
+    public function change(Document $document, DocumentChange $change): Document|Refusal
+    {
+        if (! $this->versions->keptOnDocument()) {
+            throw new \LogicException('A document\'s properties are changed once they are kept on the document.');
+        }
+        $refused = $change->setsAudience ? $this->refusalOfAudience($change->audience) : null;
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        return $this->database->transaction(function () use ($document, $change): Document|Refusal {
+            $locked = DocumentFiles::lock($document);
+            if ($locked->retired_at !== null) {
+                return DocumentFiles::retired();
+            }
+            if ($change->setsAudience) {
+                $locked->audience_set = $change->audience?->key->value;
+                $locked->audience_record = $change->audience?->recordId;
+            }
+            if ($change->inMenu !== null) {
+                $locked->in_menu = $change->inMenu;
+            }
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
+            $document->setRawAttributes($locked->getAttributes(), true);
+
+            return $document;
         });
     }
 
@@ -175,7 +220,7 @@ final readonly class DocumentBook
             return $document;
         }
         $current = $this->versions->current($document);
-        $audience = $current->audience();
+        $audience = $this->versions->audienceOf($document, $current);
 
         return $audience === null ? $document : new DocumentForAudience($document, $current, $audience);
     }
@@ -296,7 +341,7 @@ final readonly class DocumentBook
             $read += count($rows);
             $current = $this->currentOf($rows);
             foreach ($rows as $index => $document) {
-                $audience = $current[$document->id]->audience();
+                $audience = $this->versions->audienceOf($document, $current[$document->id]);
                 if ($audience === null) {
                     continue;
                 }
@@ -373,14 +418,21 @@ final readonly class DocumentBook
     }
 
     /**
-     * The documents that are shown, for everyone or for a set of people as asked: not retired, and standing
-     * at a version that names no set, or that names one.
+     * The documents that are shown, for everyone or for a set of people as asked: not retired, and naming no
+     * set, or naming one; while the migration that keeps the audience on the document is pending, standing at
+     * a version that names none, or one.
      *
      * @param  bool  $forEveryone  Whether the documents for everyone are asked, or those for a set.
      * @return Builder<Document>
      */
     private function shownStanding(bool $forEveryone): Builder
     {
+        if ($this->versions->keptOnDocument()) {
+            $query = Document::query()->whereNull('retired_at');
+
+            return $forEveryone ? $query->whereNull('audience_set') : $query->whereNotNull('audience_set');
+        }
+
         return Document::query()->whereNull('retired_at')->whereExists(static function (QueryBuilder $versions) use ($forEveryone): void {
             $versions->from('document_versions')->whereColumn('document_versions.document_id', 'documents.id');
             DocumentVersions::newest($versions);

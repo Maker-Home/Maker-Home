@@ -35,7 +35,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         $this->assertSame([1, 2, 3, 4, 5], array_column((array) $versions->json('items'), 'number'));
         $this->assertSame([null, $admin->public_id, $admin->public_id, $admin->public_id, $admin->public_id], array_column((array) $versions->json('items'), 'madeByPersonId'));
         foreach ((array) $versions->json('items') as $version) {
-            $this->assertSame(["The words.\n", 'goodStanding'], [((array) $version)['body'], ((array) ((array) $version)['audience'])['set']], 'A change of a file keeps what the page says.');
+            $this->assertSame("The words.\n", ((array) $version)['body'], 'A change of a file keeps what the page says.');
         }
         $files = array_map(static fn (mixed $version): array => array_map(static fn (mixed $file): array => [((array) $file)['name'], ((array) $file)['sizeBytes'], ((array) $file)['bytesKept']], (array) ((array) $version)['files']), (array) $versions->json('items'));
         $this->assertSame([

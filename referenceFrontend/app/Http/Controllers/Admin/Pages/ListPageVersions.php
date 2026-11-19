@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\DocumentAudience;
-use App\ApiClient\DocumentVersion;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -17,21 +15,18 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/pages/{pageId}/versions`: every version of a page, the first first, a page of the API's
  * list at a time (docs/design.md CNT-4, listDocumentVersions), deleted pages' versions included. Each row
- * is a link to the version, read only, with its title, who it showed the page to, how many files it
- * held, who made it and when. The page's title heads the list, from the page as it stands
+ * is a link to the version, read only, with its title, how many files it held, who made it and when. The page's title heads the list, from the page as it stands
  * (readManagedDocument).
  */
 final readonly class ListPageVersions
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PageAudiences  $audiences  The names of the plans and roles the versions name.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private PageAudiences $audiences,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -58,7 +53,6 @@ final readonly class ListPageVersions
             'page' => $page,
             'versions' => $versions,
             'cursor' => $cursor,
-            'names' => $this->audiences->names(array_map(static fn (DocumentVersion $version): ?DocumentAudience => $version->audience, $versions->items)),
         ])->render());
     }
 }

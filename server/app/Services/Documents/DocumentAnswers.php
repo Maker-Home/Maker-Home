@@ -15,17 +15,20 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Models\People\Person;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicId;
 
 /**
- * The answers of the documents tag (docs/design.md CNT-1, CNT-4), built in one place from the records.
+ * The answers of the documents tag (docs/design.md CNT-1, CNT-4, CNT-7), built in one place from the records:
+ * the title and the body of the version a document stands at, and who may read it and whether it is listed
+ * from the document.
  */
 final readonly class DocumentAnswers
 {
     /**
      * @param  DocumentBook  $book  The documents and their versions.
      * @param  DocumentFiles  $files  The documents' files.
-     * @param  DocumentVersions  $versions  The files each version held.
+     * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
      */
     public function __construct(
         private DocumentBook $book,
@@ -47,7 +50,7 @@ final readonly class DocumentAnswers
             $files[] = DocumentFile::of($file, $stored);
         }
 
-        return new DocumentContent($document->publicId(), $current->title, $current->body, DocumentAudience::of($current->audience()), $current->number, $current->created_at, $document->retired_at, $files);
+        return new DocumentContent($document->publicId(), $current->title, $current->body, DocumentAudience::of($this->versions->audienceOf($document, $current)), $this->versions->inMenuOf($document), $current->number, $current->created_at, $document->retired_at, $files);
     }
 
     /**
@@ -60,10 +63,11 @@ final readonly class DocumentAnswers
     {
         $current = $this->book->currentOf($documents);
 
-        return array_map(static fn (Document $document): DocumentHeading => new DocumentHeading(
+        return array_map(fn (Document $document): DocumentHeading => new DocumentHeading(
             $document->publicId(),
             $current[$document->id]->title,
-            DocumentAudience::of($current[$document->id]->audience()),
+            DocumentAudience::of($this->versions->audienceOf($document, $current[$document->id])),
+            $this->versions->inMenuOf($document),
             $current[$document->id]->number,
             $current[$document->id]->created_at,
             $document->retired_at,
@@ -80,17 +84,20 @@ final readonly class DocumentAnswers
     public function managedHeadings(array $documents): array
     {
         $current = $this->book->currentOf($documents);
+        $audiences = [];
         $inUse = [];
-        foreach ($current as $version) {
-            $audience = $version->audience();
-            $inUse[$version->audience_set.'/'.$version->audience_record] ??= $this->book->audienceInUse($audience);
+        foreach ($documents as $document) {
+            $audience = $this->versions->audienceOf($document, $current[$document->id]);
+            $audiences[$document->id] = $audience;
+            $inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience);
         }
 
-        return array_map(static fn (Document $document): ManagedDocumentHeading => new ManagedDocumentHeading(
+        return array_map(fn (Document $document): ManagedDocumentHeading => new ManagedDocumentHeading(
             $document->publicId(),
             $current[$document->id]->title,
-            DocumentAudience::of($current[$document->id]->audience()),
-            $inUse[$current[$document->id]->audience_set.'/'.$current[$document->id]->audience_record],
+            DocumentAudience::of($audiences[$document->id]),
+            $inUse[self::keyOf($audiences[$document->id])],
+            $this->versions->inMenuOf($document),
             $current[$document->id]->number,
             $current[$document->id]->created_at,
             $document->retired_at,
@@ -131,12 +138,21 @@ final readonly class DocumentAnswers
                 $version->number,
                 $version->title,
                 $version->body,
-                DocumentAudience::of($version->audience()),
                 $files,
                 $maker === null ? null : self::publicId($maker),
                 $version->created_at,
             );
         }, $versions);
+    }
+
+    /**
+     * What tells one audience from another: the set's key and the record it names; empty for everyone.
+     *
+     * @param  ?PeopleSetChoice  $audience  The audience; null for everyone.
+     */
+    private static function keyOf(?PeopleSetChoice $audience): string
+    {
+        return $audience === null ? '' : $audience->key->value.'/'.($audience->recordId ?? '');
     }
 
     /**

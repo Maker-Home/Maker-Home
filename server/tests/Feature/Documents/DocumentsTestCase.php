@@ -8,8 +8,12 @@ use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Documents\AddDocumentFileRequest;
 use App\Http\Requests\Documents\ChangeDocumentRequest;
 use App\Http\Requests\Documents\CreateDocumentRequest;
+use App\Http\Requests\Documents\PublishDocumentVersionRequest;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Documents\DocumentBook;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -34,7 +38,7 @@ use Tests\Support\FakeActorContext;
 abstract class DocumentsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateDocumentRequest::class, ChangeDocumentRequest::class, AddDocumentFileRequest::class];
+    private const array FORM_REQUESTS = [CreateDocumentRequest::class, ChangeDocumentRequest::class, PublishDocumentVersionRequest::class, AddDocumentFileRequest::class];
 
     protected DocumentFixture $documents;
 
@@ -62,6 +66,29 @@ abstract class DocumentsTestCase extends MembershipsTestCase
         $this->forgetFormRequests();
 
         return $response;
+    }
+
+    /**
+     * Publish a version of a document through the operation, under an idempotency key of its own.
+     *
+     * @param  string  $documentPath  The document's path, `/api/v1/documents/{id}`.
+     * @param  array<string, mixed>  $body  The text, and the version it was written from where one is named.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    protected function publish(string $documentPath, array $body, array $headers): TestResponse
+    {
+        return $this->callOperation('POST', $documentPath.'/versions', $body, [...$headers, 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
+    }
+
+    /**
+     * The version a document stands at.
+     *
+     * @param  Document  $document  The document.
+     */
+    protected function current(Document $document): DocumentVersion
+    {
+        return $this->app->make(DocumentBook::class)->current($document);
     }
 
     /**

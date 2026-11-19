@@ -34,7 +34,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     private static function page(array $fields = []): array
     {
         return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
 
@@ -62,7 +62,7 @@ final class PagesScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
-        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, ...$fields];
+        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, ...$fields];
     }
 
     /**
@@ -87,8 +87,20 @@ final class PagesScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'audience' => null,
+        return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
             'files' => [], 'madeByPersonId' => A::id('writer'), 'createdAt' => A::MOMENT, ...$fields];
+    }
+
+    /**
+     * The methods of the calls that write a page, in the order they were made.
+     *
+     * @return list<string>
+     */
+    private function writes(): array
+    {
+        $paths = ['/api/v1/documents/'.A::id('page'), '/api/v1/documents/'.A::id('page').'/versions'];
+
+        return array_values(array_map(static fn (array $call): string => $call['method'], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET' && in_array($call['path'], $paths, true))));
     }
 
     /** Answer the two lists the page form chooses from. */
@@ -307,29 +319,31 @@ final class PagesScreensTest extends AdminScreenTestCase
         $form->assertSee('name="audience" value="roleHolders" checked', false);
         $form->assertSee('<option value="'.A::id('goneRole').'" selected>The role it is for now</option>', false);
         $form->assertSee('[rules.pdf](file:'.A::id('rulesFile').')')->assertSee('![map.png](file:'.A::id('mapFile').')');
-        $form->assertDontSee('name="idempotencyKey"', false);
+        $form->assertSee('name="idempotencyKey"', false);
     }
 
-    public function test_a_change_sends_only_what_differs_with_the_version_it_was_drawn_from(): void
+    public function test_a_new_text_is_published_whole_as_a_version_with_the_version_it_was_drawn_from_and_the_key(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4]));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
 
         $sent = $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\r\nRead *all* of it, twice.", 'audience' => 'roleHolders',
-            'roleId' => A::id('goneRole'), 'fromVersion' => '3']);
+            'roleId' => A::id('goneRole'), 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)]);
 
         $sent->assertRedirect('/admin/pages/'.A::id('page'));
-        $this->assertSame(['body' => "# Before you start\nRead *all* of it, twice.", 'fromVersion' => 3], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'))[0]['body'],
-            'The title and the audience left as they were are not sent, so a role since retired is not refused.');
+        $call = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')[0];
+        $this->assertSame(['title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it, twice.", 'fromVersion' => 3], $call['body']);
+        $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The audience left as it was is not sent, so a role since retired is not refused.');
         $this->assertSame('The page was saved as version 4.', session('admin.done'));
     }
 
-    public function test_a_new_audience_is_sent_and_nothing_changed_sends_nothing(): void
+    public function test_a_new_audience_alone_is_changed_with_no_version_and_nothing_changed_sends_nothing(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4, 'audience' => null]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => null]));
 
         $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n", 'audience' => 'goodStanding', 'fromVersion' => '3'])
             ->assertRedirect('/admin/pages/'.A::id('page'));
@@ -337,7 +351,60 @@ final class PagesScreensTest extends AdminScreenTestCase
         $this->assertCount(0, $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
 
         $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.", 'audience' => 'everyone', 'fromVersion' => '3']);
-        $this->assertSame(['audience' => null, 'fromVersion' => 3], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'))[0]['body']);
+        $this->assertSame(['audience' => null], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'))[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
+        $this->assertSame('The page was saved.', session('admin.done'));
+    }
+
+    public function test_a_version_published_and_its_audience_then_refused_says_both(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That audience names nothing on record.'));
+
+        $sent = $this->patch('/admin/pages/'.A::id('page'), ['title' => 'New title', 'body' => 'Text.', 'audience' => 'everyone', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)]);
+
+        $sent->assertRedirect('/admin/pages/'.A::id('page'));
+        $this->assertSame('The page was saved as version 4. Who can read it was not changed.', session('admin.done'));
+        $this->assertNotNull(session('admin.refusal'));
+    }
+
+    public function test_a_narrower_audience_refused_with_a_new_text_publishes_nothing_and_goes_back_to_the_form(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => null]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That audience names nothing on record.'));
+
+        $this->assertBackWithRefusal($this->patch('/admin/pages/'.A::id('page'), ['title' => 'Stewards only', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)]),
+            '/admin/pages/'.A::id('page').'/edit', 'The page was not saved. That audience names nothing on record.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'The new text is not published to the wider audience.');
+    }
+
+    public function test_a_narrower_audience_is_set_before_the_new_text(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => null]));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4]));
+
+        $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Members only', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)])
+            ->assertRedirect('/admin/pages/'.A::id('page'));
+        $this->assertSame(['PATCH', 'POST'], $this->writes(), 'Narrowing: who can read it first, then the text.');
+        $this->assertSame('The page was saved as version 4.', session('admin.done'));
+    }
+
+    public function test_a_wider_audience_is_set_after_the_new_text(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4, 'audience' => null]));
+
+        $this->patch('/admin/pages/'.A::id('page'), ['title' => 'For everyone', 'body' => 'Text.', 'audience' => 'everyone', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('j', 32)])
+            ->assertRedirect('/admin/pages/'.A::id('page'));
+        $this->assertSame(['POST', 'PATCH'], $this->writes(), 'Widening: the text first, then who can read it.');
     }
 
     public function test_a_change_saved_meanwhile_by_someone_else_goes_back_to_the_form_in_the_apis_words(): void
@@ -345,9 +412,9 @@ final class PagesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
         $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 409, A::refusal('documentChangedSince', 'Someone saved this page since you opened it. Open it again to see their change.'));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 409, A::refusal('documentChangedSince', 'Someone saved this page since you opened it. Open it again to see their change.'));
 
-        $this->assertBackWithRefusal($this->patch('/admin/pages/'.A::id('page'), ['title' => 'New title', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '2']),
+        $this->assertBackWithRefusal($this->patch('/admin/pages/'.A::id('page'), ['title' => 'New title', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '2', 'idempotencyKey' => str_repeat('k', 32)]),
             '/admin/pages/'.A::id('page').'/edit', 'Someone saved this page since you opened it. Open it again to see their change.');
     }
 
@@ -362,6 +429,7 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page->assertOk()->assertSee('<img class="img-fluid rounded" src="'.url('/admin/pages/'.A::id('page').'/files/'.A::id('mapFile')).'" alt="map">', false);
         $page->assertSee('name="fromVersion" value="2"', false);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
     public function test_deleting_a_page_retires_it_and_goes_back_to_the_list(): void
@@ -466,14 +534,15 @@ final class PagesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
             self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => false]]]),
-            self::version(2, ['madeByPersonId' => null, 'audience' => ['set' => 'goodStanding', 'recordId' => null]]),
+            self::version(2, ['madeByPersonId' => null]),
         ], 'moreVersions'));
 
         $page = $this->get('/admin/pages/'.A::id('page').'/versions');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Versions of Sample shop rules', 'The page stands at version 3.', 'Version', 'Title', 'Who could see it', 'Files', 'Made by', 'Saved']);
-        $page->assertSeeInOrder(['Version 1', 'Sample shop rules', 'Everyone', '1', 'Who made it', 'Version 2', 'Members in good standing', '0', 'An integration key']);
+        $page->assertSeeInOrder(['Versions of Sample shop rules', 'The page stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved']);
+        $page->assertSeeInOrder(['Version 1', 'Sample shop rules', '1', 'Who made it', 'Version 2', '0', 'An integration key']);
+        $page->assertDontSee('Who could see it');
         $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/versions/1').'"', false);
         $page->assertSee('href="'.url('/admin/people/'.A::id('writer')).'"', false);
         $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/versions?cursor=moreVersions').'"', false);
@@ -492,7 +561,8 @@ final class PagesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['Sample shop rules, version 2', 'Saved', 'the person who made it', 'Shown to: Everyone']);
+        $page->assertSeeInOrder(['Sample shop rules, version 2', 'Saved', 'the person who made it']);
+        $page->assertDontSee('Shown to');
         $this->assertStringContainsString('![old map](file:'.A::id('mapFile').')', $html, 'A picture whose bytes are not kept shows as typed.');
         $this->assertStringContainsString('<a href="'.url('/admin/pages/'.A::id('page').'/files/'.A::id('rulesFile')).'" download>rules</a>', $html);
         $page->assertSeeInOrder(['rules.pdf', 'PDF document', '900 bytes', 'map.png', 'Not kept: it was replaced or removed since.', 'PNG picture', '2.5 MB']);

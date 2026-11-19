@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Documents\CountingPermissionAnswer;
 
 /**
- * The operations on documents (docs/design.md CNT-1 to CNT-4): making and changing a document keeps every version
- * with who made it; a document for a set of people is read by the people in it and refused to anyone else
+ * The operations on documents (docs/design.md CNT-1 to CNT-4): making a document and publishing its text keeps
+ * every version with who made it; a document for a set of people is read by the people in it and refused to anyone else
  * with its audience named, and its files with it; a document for everyone is read by anyone at its public
  * address; each answered as it declares, refusing a field it does not declare and an id it does not know,
  * never stored along the way.
@@ -39,9 +39,9 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'title', 'body', 'audience', 'version', 'changedAt', 'retiredAt', 'files'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'title', 'body', 'audience', 'inMenu', 'version', 'changedAt', 'retiredAt', 'files'], array_keys((array) $response->json()));
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
-            ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', []);
+            ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', []);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'document')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createDocument'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -63,18 +63,19 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertSame(1, DB::table('document_versions')->where('title', $body['title'])->count());
     }
 
-    public function test_a_change_keeps_the_version_before_it_and_a_change_that_changes_nothing_makes_none(): void
+    public function test_a_published_version_keeps_the_version_before_it_and_the_same_text_again_makes_none(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), "The first words.\n");
         $path = '/api/v1/documents/'.$document->public_id;
+        $title = $this->current($document)->title;
 
-        $this->callOperation('PATCH', $path, ['body' => "The second words.\r\nAnd a line.", 'audience' => null], $as)->assertStatus(200)
-            ->assertJsonPath('version', 2)->assertJsonPath('body', "The second words.\nAnd a line.")->assertJsonPath('audience', null);
-        $this->callOperation('PATCH', $path, ['body' => "The second words.\nAnd a line."], $as)->assertStatus(200)->assertJsonPath('version', 2);
+        $this->publish($path, ['title' => $title, 'body' => "The second words.\r\nAnd a line."], $as)->assertStatus(201)
+            ->assertJsonPath('version', 2)->assertJsonPath('body', "The second words.\nAnd a line.")->assertJsonPath('audience.set', 'goodStanding');
+        $this->publish($path, ['title' => $title, 'body' => "The second words.\nAnd a line."], $as)->assertStatus(201)->assertJsonPath('version', 2);
 
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200)
-            ->assertJsonPath('body', "The first words.\n")->assertJsonPath('audience.set', 'goodStanding')->assertJsonPath('madeByPersonId', null);
+            ->assertJsonPath('body', "The first words.\n")->assertJsonPath('madeByPersonId', null)->assertJsonMissingPath('audience');
         $this->callOperation('GET', $path.'/versions/2', headers: $as)->assertStatus(200)
             ->assertJsonPath('body', "The second words.\nAnd a line.")->assertJsonPath('madeByPersonId', $admin->public_id);
         $this->callOperation('GET', $path.'/versions', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items')
@@ -264,7 +265,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('GET', '/api/v1/publicDocuments/'.$open->public_id)->assertStatus(404);
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
         $this->assertNotContains($open->public_id, $this->listed('/api/v1/publicDocuments', []));
-        $this->callOperation('PATCH', $path, ['title' => 'Back again'], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
+        $this->callOperation('PATCH', $path, ['inMenu' => false], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
+        $this->publish($path, ['title' => 'Back again', 'body' => ''], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->putFile($path.'/fileNames/late.png', $this->picture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200);
         $this->assertContains($document->public_id, $this->listed('/api/v1/managedDocuments', $as));
@@ -280,7 +282,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
         $this->callOperation('POST', '/api/v1/documents', $create, [...$member, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/documents', $create, [...$personal, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['title' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['inMenu' => false], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/managedDocuments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
@@ -301,7 +303,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
             $this->callOperation('GET', $path)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
         $this->callOperation('GET', '/api/v1/documents/'.$unknown, headers: $good)->assertStatus(404);
-        $this->callOperation('PATCH', '/api/v1/documents/'.$unknown, ['title' => 'No page'], $as)->assertStatus(404);
+        $this->callOperation('PATCH', '/api/v1/documents/'.$unknown, ['inMenu' => false], $as)->assertStatus(404);
+        $this->publish('/api/v1/documents/'.$unknown, ['title' => 'No page', 'body' => ''], $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions/2', headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions/0', headers: $as)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id.'/files/'.$unknown, headers: $as)->assertStatus(404);
@@ -377,10 +380,11 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Only files', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('body', '');
-        $this->callOperation('PATCH', '/api/v1/documents/'.$made->json('id'), ['body' => "Some words.\n"], $as)->assertStatus(200)->assertJsonPath('version', 2);
-        $this->callOperation('PATCH', '/api/v1/documents/'.$made->json('id'), ['body' => '   '], $as)->assertStatus(200)->assertJsonPath('body', '   ')->assertJsonPath('version', 3);
-        $this->callOperation('PATCH', '/api/v1/documents/'.$made->json('id'), ['body' => ''], $as)->assertStatus(200)->assertJsonPath('body', '')->assertJsonPath('version', 4);
-        $this->callOperation('PATCH', '/api/v1/documents/'.$made->json('id'), ['title' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
+        $path = '/api/v1/documents/'.$made->json('id');
+        $this->publish($path, ['title' => 'Only files', 'body' => "Some words.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2);
+        $this->publish($path, ['title' => 'Only files', 'body' => '   '], $as)->assertStatus(201)->assertJsonPath('body', '   ')->assertJsonPath('version', 3);
+        $this->publish($path, ['title' => 'Only files', 'body' => ''], $as)->assertStatus(201)->assertJsonPath('body', '')->assertJsonPath('version', 4);
+        $this->publish($path, ['title' => '', 'body' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
     }
 
     public function test_a_title_that_ends_in_a_line_feed_or_holds_a_control_of_direction_is_refused_through_the_operation(): void
@@ -397,24 +401,25 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertSame($before, DB::table('documents')->count());
     }
 
-    public function test_a_change_made_from_a_version_the_document_has_moved_past_is_refused_and_changes_nothing(): void
+    public function test_a_version_written_from_a_version_the_document_has_moved_past_is_refused_and_changes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
         $document = $this->documents->document(null, "The first words.\n");
         $path = '/api/v1/documents/'.$document->public_id;
+        $text = static fn (string $body, mixed $from): array => ['title' => 'Two admins', 'body' => $body, 'fromVersion' => $from];
 
-        $this->callOperation('PATCH', $path, ['body' => "One admin's words.\n", 'fromVersion' => 1], $as)->assertStatus(200)->assertJsonPath('version', 2);
-        $refused = $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 1], $as)
+        $this->publish($path, $text("One admin's words.\n", 1), $as)->assertStatus(201)->assertJsonPath('version', 2);
+        $refused = $this->publish($path, $text("Another admin's words.\n", 1), $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince')->assertJsonStructure(['error' => ['fields' => ['fromVersion']]]);
         $this->assertStringNotContainsString('version 2', (string) $refused->json('error.message'));
-        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 3], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
-        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => '2'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fromVersion']]]);
+        $this->publish($path, $text("Another admin's words.\n", 3), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
+        $this->publish($path, $text("Another admin's words.\n", '2'), $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fromVersion']]]);
         $this->putFile($path.'/fileNames/plan.png', $this->picture(), $as)->assertStatus(200);
-        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 2], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
+        $this->publish($path, $text("Another admin's words.\n", 2), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
 
         $this->assertSame(3, $this->rowsOf('document_versions', $document->id));
         $this->assertSame("One admin's words.\n", $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->json('body'));
-        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 3], $as)->assertStatus(200)->assertJsonPath('version', 4);
+        $this->publish($path, $text("Another admin's words.\n", 3), $as)->assertStatus(201)->assertJsonPath('version', 4);
     }
 
     public function test_a_refusal_that_a_document_is_for_another_set_is_not_counted_as_a_refused_permission(): void

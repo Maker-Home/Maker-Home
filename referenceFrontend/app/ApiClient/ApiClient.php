@@ -6400,7 +6400,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a document.
+     * Change a document's properties.
      *
      * `PATCH /api/v1/documents/{documentId}`, permission messages.document.manage.
      *
@@ -6527,6 +6527,29 @@ final readonly class ApiClient
         }
 
         return DocumentVersionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Publish a version of a document.
+     *
+     * `POST /api/v1/documents/{documentId}/versions`, permission messages.document.manage.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  PublishDocumentVersionRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function publishDocumentVersion(string $documentId, PublishDocumentVersionRequest $body, string $idempotencyKey): DocumentContent|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/documents/{documentId}/versions', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**

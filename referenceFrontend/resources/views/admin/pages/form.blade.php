@@ -5,9 +5,9 @@
     plan or the role for one that names one ($choices: each list by id, or its refusal; formFits.js shows
     only the list the choice takes, and with script off both show). A page changed lists its files, each
     with the mark that puts it in the text. Preview sends the form to be drawn again with $preview, the
-    text as members will see it (admin.pages.body), above the fields. A new page's form carries
-    $idempotencyKey, so a second press creates no second page; a change carries $fromVersion, the version
-    it was drawn from. A form's own page (<x-modal-page>), which the list or the page opens in a modal.
+    text as members will see it (admin.pages.body), above the fields. The form carries $idempotencyKey,
+    so a second press creates no second page and publishes no second version; a change carries
+    $fromVersion, the version it was drawn from. A form's own page (<x-modal-page>), which the list or the page opens in a modal.
 --}}
 @use('App\Http\Controllers\Admin\Pages\PageForm')
 @use('App\Http\Controllers\Admin\Pages\PageInput')

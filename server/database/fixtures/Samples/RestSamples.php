@@ -29,7 +29,6 @@ use App\Services\Reports\SavedViews;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
-use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\ItemTake;
@@ -161,7 +160,7 @@ final readonly class RestSamples implements SampleChapter
                 continue;
             }
             $actions[] = new SampleAction($context->at(0.02), $this->key(), function () use ($context, $key, $title, $body, $audience, &$made): int {
-                $made[$key] = self::accepted($this->documents->create(new DocumentWriting($title, $body, $this->audience($context, $audience)), $context->admin()));
+                $made[$key] = self::accepted($this->documents->create(new DocumentWriting($title, $body), $this->audience($context, $audience), true, $context->admin()));
 
                 return 1;
             });
@@ -174,7 +173,8 @@ final readonly class RestSamples implements SampleChapter
             }
             if ($key === 'shopRules') {
                 $actions[] = new SampleAction($context->at(0.3), $this->key(), function () use ($context, &$made): int {
-                    self::accepted($this->documents->change($made['shopRules'], new DocumentChange(body: SampleSetWords::SHOP_RULES_SECOND), $context->admin()));
+                    $current = $this->documents->current($made['shopRules']);
+                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), $current->number, $context->admin()));
 
                     return 0;
                 });

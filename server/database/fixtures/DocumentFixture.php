@@ -51,7 +51,7 @@ final readonly class DocumentFixture
      */
     public function document(?PeopleSetChoice $audience = null, string $body = "# Sample\n\nA sample page.", ?Person $by = null): Document
     {
-        $document = $this->book->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body, $audience), $by);
+        $document = $this->book->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body), $audience, true, $by);
         if ($document instanceof Refusal) {
             throw new \LogicException("The sample page was refused: {$document->devMessage}");
         }

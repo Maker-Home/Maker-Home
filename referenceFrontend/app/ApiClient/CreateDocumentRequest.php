@@ -14,12 +14,14 @@ final readonly class CreateDocumentRequest
      *
      * @param  string  $title  What the document is called, one line.
      * @param  string  $body  The document's text: plain text with a fixed set of marks, which a client draws as markup of its own. A line that begins with one to three # and a space is a heading. A line that begins with "- " is an item of a list. *text* is emphasis. [text](address) is a link. [text](file:<pageFileId>) is a file of the document, and the same with ! before it, ![text](file:<pageFileId>), is a picture. A client shows everything else exactly as it was typed, markup included, and never as markup of its own; it makes a link only of an address that begins http:, https: or mailto:, and draws a file or a picture only for an id among the document's own files. No control character is taken but a tab and the end of a line, which is kept as a line feed; nor are the two line separators or the characters that override, embed or isolate the direction of text, though the two marks that set its direction are. A body may be empty, for a document that is a title and its files.
-     * @param  CreateDocumentRequestAudience|null  $audience  Who the document is shown to: a set of people, or null for everyone, who read it at its public address.
+     * @param  CreateDocumentRequestAudience|null  $audience  Who may read the document: a set of people, or null for everyone, who read it at its public address. It belongs to the document, so changing it writes no version.
+     * @param  bool|Omitted  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. True where it is left out. False is refused until the server's update that keeps it on the document finishes.
      */
     public function __construct(
         public string $title,
         public string $body,
         public ?CreateDocumentRequestAudience $audience,
+        public bool|Omitted $inMenu = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class CreateDocumentRequest
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
             audience: (Decode::field($data, 'audience')) === null ? null : CreateDocumentRequestAudience::fromArray(Decode::asObject(Decode::field($data, 'audience'))),
+            inMenu: array_key_exists('inMenu', $data) ? (Decode::asBool($data['inMenu'])) : Omitted::Field,
         );
     }
 
@@ -49,6 +52,9 @@ final readonly class CreateDocumentRequest
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
+        if ($this->inMenu !== Omitted::Field) {
+            $fields['inMenu'] = $this->inMenu;
+        }
 
         return $fields;
     }

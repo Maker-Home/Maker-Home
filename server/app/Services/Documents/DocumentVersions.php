@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Models\Documents\DocumentVersion;
@@ -12,13 +13,17 @@ use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentWriting;
+use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The numbered versions of a document (docs/design.md CNT-4): the one place a version is written and the
- * files it held are read. Every change to a document is a version, with who made it: a change to its words or
- * its audience, and a file put on it, replaced or taken off, each write one holding the whole document as it
- * is after the change, its files included by name, type and size. The bytes of a file are kept only while
+ * The numbered versions of a document (docs/design.md CNT-4, CNT-7): the one place a version is written and the
+ * files it held are read. A new text of a document is a version, with who made it, and so is a file put on it,
+ * replaced or taken off, each holding the document's title, body and files as they are after the change, its
+ * files by name, type and size. Who may read the document and whether it is listed are the document's and in
+ * no version, and are read here too, so that a database whose migration that moves the audience onto the
+ * document is pending is read as it was: there the audience is the newest version's, each new version carries
+ * it on, and every document is listed ({@see DocumentInMenuColumn}). The bytes of a file are kept only while
  * the document as it stands holds them, so a version that lists a file since replaced or removed says that
  * its bytes are not kept. A version is written by the document's own writers, {@see DocumentBook} and
  * {@see DocumentFiles}, under the lock on its document that each takes, so two changes at once are numbered one
@@ -26,6 +31,51 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class DocumentVersions
 {
+    /**
+     * @param  DocumentInMenuColumn  $properties  Whether a document keeps its own audience yet.
+     */
+    public function __construct(private DocumentInMenuColumn $properties) {}
+
+    /**
+     * Whether the audience and the place in the menu are kept on the document: false while the migration
+     * that moves them there is pending.
+     */
+    public function keptOnDocument(): bool
+    {
+        return $this->properties->isThere();
+    }
+
+    /**
+     * Who may read a document: the set it names, or null for everyone. While the migration is pending, the
+     * set its newest version names.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentVersion  $current  The version it stands at.
+     *
+     * @throws \ValueError When the stored set is not one the catalogue holds, which no write here makes.
+     */
+    public function audienceOf(Document $document, DocumentVersion $current): ?PeopleSetChoice
+    {
+        if ($this->properties->isThere()) {
+            return $document->audience();
+        }
+        $set = $current->getAttribute('audience_set');
+        $record = $current->getAttribute('audience_record');
+
+        return is_string($set) ? new PeopleSetChoice(PeopleSetKey::from($set), is_string($record) ? $record : null) : null;
+    }
+
+    /**
+     * Whether a document is listed on the portal's Documents list; every document is while the migration is
+     * pending.
+     *
+     * @param  Document  $document  The document.
+     */
+    public function inMenuOf(Document $document): bool
+    {
+        return ! $this->properties->isThere() || $document->in_menu;
+    }
+
     /**
      * The version a document stands at: its newest.
      *
@@ -51,29 +101,34 @@ final readonly class DocumentVersions
     {
         $current = $this->current($document);
 
-        return $this->write($document, self::writingOf($current), $current->number + 1, $by, $files);
+        return $this->write($document, self::writingOf($current), $current->number + 1, $by, $files, $this->audienceOf($document, $current));
     }
 
     /**
      * Write a version of a document, with the files it holds.
      *
      * @param  Document  $document  The document, locked or new in this transaction.
-     * @param  DocumentWriting  $writing  What it says and who it is for.
+     * @param  DocumentWriting  $writing  What it says.
      * @param  int  $number  Its number.
      * @param  ?Person  $by  The person making it; null for an integration key.
      * @param  list<array{0: DocumentFile, 1: StoredFile}>  $files  The files the document holds as the version stands.
+     * @param  ?PeopleSetChoice  $audience  Who may read the document, which the version carries only while the
+     *                                      migration that moves the audience onto the document is pending, so no
+     *                                      document becomes readable by everyone; null for everyone.
      */
-    public function write(Document $document, DocumentWriting $writing, int $number, ?Person $by, array $files): DocumentVersion
+    public function write(Document $document, DocumentWriting $writing, int $number, ?Person $by, array $files, ?PeopleSetChoice $audience): DocumentVersion
     {
         $version = new DocumentVersion([
             'document_id' => $document->id,
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
-            'audience_set' => $writing->audience?->key->value,
-            'audience_record' => $writing->audience?->recordId,
             'made_by_person_id' => $by?->id,
         ]);
+        if (! $this->properties->isThere()) {
+            $version->setAttribute('audience_set', $audience?->key->value);
+            $version->setAttribute('audience_record', $audience?->recordId);
+        }
         $version->save();
         foreach ($files as [$file, $stored]) {
             (new DocumentVersionFile([
@@ -112,13 +167,13 @@ final readonly class DocumentVersions
     }
 
     /**
-     * What a version says and who it is for.
+     * What a version says.
      *
      * @param  DocumentVersion  $version  The version.
      */
     public static function writingOf(DocumentVersion $version): DocumentWriting
     {
-        return new DocumentWriting($version->title, $version->body, $version->audience());
+        return new DocumentWriting($version->title, $version->body);
     }
 
     /**
@@ -153,11 +208,37 @@ final readonly class DocumentVersions
     /**
      * One document for each set of people a document is shown to now, with the version it stands at: so whether a
      * caller is in each such set can be asked once for each set, as the list of a caller's documents asks it.
-     * Two statements, however many documents there are.
+     * Three statements at most, however many documents there are.
      *
      * @return list<DocumentForAudience>
      */
     public function oneForEachAudience(): array
+    {
+        if (! $this->properties->isThere()) {
+            return $this->oneForEachAudienceOfVersions();
+        }
+        $documents = Document::query()->whereNull('retired_at')->whereNotNull('audience_set')
+            ->selectRaw('distinct on (audience_set, audience_record) documents.*')
+            ->orderBy('audience_set')->orderBy('audience_record')->orderBy('id')->get()->all();
+        $current = $this->currentOf(array_values($documents));
+        $named = [];
+        foreach ($documents as $document) {
+            $audience = $document->audience();
+            if ($audience !== null) {
+                $named[] = new DocumentForAudience($document, $current[$document->id], $audience);
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * One document for each set of people, as {@see oneForEachAudience()}, while the newest version of each still
+     * names its set.
+     *
+     * @return list<DocumentForAudience>
+     */
+    private function oneForEachAudienceOfVersions(): array
     {
         $query = DocumentVersion::query()->join('documents', 'documents.id', '=', 'document_versions.document_id')
             ->whereNull('documents.retired_at')->whereNotNull('document_versions.audience_set')
@@ -169,8 +250,11 @@ final readonly class DocumentVersions
         $named = [];
         foreach ($versions as $version) {
             $document = $documents->get($version->document_id);
-            $audience = $version->audience();
-            if ($document instanceof Document && $audience !== null) {
+            if (! $document instanceof Document) {
+                continue;
+            }
+            $audience = $this->audienceOf($document, $version);
+            if ($audience !== null) {
                 $named[] = new DocumentForAudience($document, $version, $audience);
             }
         }

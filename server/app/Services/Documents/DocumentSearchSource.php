@@ -26,9 +26,9 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Documents, for search (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2): found by the title and the text of the
- * version each stands at. A search document holds those two, whether the document is retired and the set of people
- * it is shown to, recorded facts all, and never a file.
+ * Documents, for search (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
+ * the version each stands at. A search document holds those two, whether the document is retired and the set of
+ * people it is shown to, which is the document's own, recorded facts all, and never a file.
  *
  * An admin who may see every document asks for every document, a retired one among them, which is past. Anyone
  * else signed in asks only for the documents that are not retired and are shown to everyone or to a set the
@@ -42,7 +42,7 @@ final readonly class DocumentSearchSource implements SearchSource
     public const string EVERYONE = 'everyone';
 
     /**
-     * @param  DocumentVersions  $versions  The version each document stands at.
+     * @param  DocumentVersions  $versions  The version each document stands at, and who may read it.
      * @param  PermissionAnswer  $permissions  Who may see every document, and who is in a document's set of people.
      */
     public function __construct(
@@ -140,7 +140,7 @@ final readonly class DocumentSearchSource implements SearchSource
                 'title' => $version->title,
                 'body' => $version->body,
                 'retired' => $document->retired_at !== null,
-                'audience' => self::audienceKey($version->audience()),
+                'audience' => self::audienceKey($this->versions->audienceOf($document, $version)),
             ]);
         }
 
@@ -209,7 +209,7 @@ final readonly class DocumentSearchSource implements SearchSource
             }
             $version = $current[$document->id];
             $retired = $document->retired_at !== null;
-            $audience = $version->audience();
+            $audience = $this->versions->audienceOf($document, $version);
             $seen = $all || (! $retired && ($audience === null
                 || ($reached[self::audienceKey($audience)] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $version, $audience)) === true)));
             if ($seen) {

@@ -297,6 +297,7 @@ final class OperationReauthentications
         'readDocumentFile' => Reauthentication::None,
         'removeDocumentFile' => Reauthentication::None,
         'listDocumentVersions' => Reauthentication::None,
+        'publishDocumentVersion' => Reauthentication::None,
         'readDocumentVersion' => Reauthentication::None,
         'listManagedDocuments' => Reauthentication::None,
         'readManagedDocument' => Reauthentication::None,

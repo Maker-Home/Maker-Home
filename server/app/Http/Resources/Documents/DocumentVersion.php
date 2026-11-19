@@ -7,8 +7,9 @@ namespace App\Http\Resources\Documents;
 use App\Support\PublicId;
 
 /**
- * One version of a document, as the API gives it (docs/design.md CNT-4): the whole document as that change left
- * it, its files included, and who made the change. A version is never changed. A change to the document's
+ * One version of a document, as the API gives it (docs/design.md CNT-4, CNT-7): the document's title, body and
+ * files as that change left them, and who made the change. Who may read the document is the document's, in no
+ * version. A version is never changed. A change to the document's
  * files is a version too: it says what the version before it says, and lists the files after the change.
  */
 final readonly class DocumentVersion
@@ -18,7 +19,6 @@ final readonly class DocumentVersion
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
      * @param  string  $body  The body it gave the document: plain text with marks, exactly as written.
-     * @param  ?DocumentAudience  $audience  Who it showed the document to; null for everyone.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
      *                                            order they were first put, each saying whether its bytes are
      *                                            still kept.
@@ -30,7 +30,6 @@ final readonly class DocumentVersion
         public int $number,
         public string $title,
         public string $body,
-        public ?DocumentAudience $audience,
         public array $files,
         public ?PublicId $madeByPersonId,
         public \DateTimeInterface $createdAt,

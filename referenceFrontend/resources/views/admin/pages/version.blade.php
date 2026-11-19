@@ -1,6 +1,6 @@
 {{--
     One version of a page, read only (App\Http\Controllers\Admin\Pages\ShowPageVersion, CNT-4): the title
-    it gave the page, who it showed the page to ($names, by id), who made it and when, its text as members
+    it gave the page, who made it and when, its text as members
     saw it ($blocks, admin.pages.body), and every file the page held then, by name, type and size. A file
     whose bytes are still kept ($files, by id) is a link that saves it, and its picture is drawn; one whose
     bytes are not kept says so. A link leads to the version before.
@@ -18,7 +18,6 @@
         @else
             by an integration key.
         @endif
-        Shown to: {{ PageWords::audience($version->audience, $names) }}.
     </x-page-header>
     <x-card title="As members saw it" id="versionBodyTitle" testid="versionBody">
         @include('admin.pages.body', ['blocks' => $blocks, 'files' => $files, 'address' => $address])

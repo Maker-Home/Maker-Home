@@ -8,9 +8,11 @@ use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\ChangeDocumentRequestAudience;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\CreateDocumentRequestAudience;
+use App\ApiClient\DocumentAudience;
 use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
+use App\ApiClient\PublishDocumentVersionRequest;
 use App\ApiClient\RefusalCode;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -21,8 +23,9 @@ use Illuminate\Http\Request;
  * from the audiences the form offers ({@see PageWords::AUDIENCES}) with the plan or the role that a
  * choice of one names. The text's line ends are sent as line feeds. A choice of one plan or one role with
  * none chosen cannot be sent at all, so it is answered here as the API answers a malformed field, on that
- * field; the API judges everything else. A change sends only what differs from the page as it stands, so
- * an audience left as it was is not sent again, even where it names a role since retired.
+ * field; the API judges everything else. A change sends only what differs from the page as it stands: a
+ * new title or text as a new version, whole, and an audience apart from it, so an audience left as it was is
+ * not sent again, even where it names a role since retired.
  */
 final readonly class PageInput
 {
@@ -129,35 +132,57 @@ final readonly class PageInput
     }
 
     /**
-     * The change to a page, as changeDocument takes it: each of the title, the text and the audience that
-     * differs from the page as it stands, and the version the form was drawn from, so that a change made
+     * The new version of a page, as publishDocumentVersion takes it: the title and the text whole, where either
+     * differs from the page as it stands, and the version the form was drawn from, so that a version saved
      * meanwhile by someone else is refused and not overwritten.
      *
      * @param  DocumentContent  $page  The page as it stands.
      * @param  int  $fromVersion  The version the form was drawn from.
-     * @return ChangeDocumentRequest|ShownRefusal|null Null where nothing differs; `malformed`, on the plan or
+     * @return ?PublishDocumentVersionRequest Null where neither differs.
+     */
+    public function toVersion(DocumentContent $page, int $fromVersion): ?PublishDocumentVersionRequest
+    {
+        if ($this->title === $page->title && rtrim($this->body, "\n") === rtrim($page->body, "\n")) {
+            return null;
+        }
+
+        return new PublishDocumentVersionRequest($this->title, $this->body, $fromVersion);
+    }
+
+    /**
+     * The change of who can see a page, as changeDocument takes it, where the audience chosen differs from the
+     * page's.
+     *
+     * @param  DocumentContent  $page  The page as it stands.
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where it does not differ; `malformed`, on the plan or
      *                                                 the role, for one of them chosen with none named.
      */
-    public function toChange(DocumentContent $page, int $fromVersion): ChangeDocumentRequest|ShownRefusal|null
+    public function toChange(DocumentContent $page): ChangeDocumentRequest|ShownRefusal|null
     {
         $audience = $this->audience();
         if ($audience instanceof ShownRefusal) {
             return $audience;
         }
         $now = $page->audience === null ? null : [$page->audience->set, $page->audience->recordId];
-        $title = $this->title !== $page->title ? $this->title : Omitted::Field;
-        $body = rtrim($this->body, "\n") !== rtrim($page->body, "\n") ? $this->body : Omitted::Field;
         $sameAudience = $audience === null ? $now === null : $now !== null && $now[0] === $audience[0] && $now[1] === ($audience[1] ?? null);
-        if ($title === Omitted::Field && $body === Omitted::Field && $sameAudience) {
+        if ($sameAudience) {
             return null;
         }
 
-        return new ChangeDocumentRequest(
-            $title,
-            $body,
-            $sameAudience ? Omitted::Field : ($audience === null ? null : new ChangeDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field)),
-            $fromVersion,
-        );
+        return new ChangeDocumentRequest($audience === null ? null : new ChangeDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field));
+    }
+
+    /**
+     * Whether a new audience plainly widens a page's: it holds everyone the old one holds. The form knows this
+     * only of everyone, which holds every set; of two sets it cannot tell, since who is in each is the server's
+     * to say, so no other change counts as widening.
+     *
+     * @param  ?DocumentAudience  $now  The page's audience; null for everyone.
+     * @param  ChangeDocumentRequestAudience|null|Omitted  $new  The audience sent; null for everyone.
+     */
+    public static function widens(?DocumentAudience $now, ChangeDocumentRequestAudience|null|Omitted $new): bool
+    {
+        return $new === null && $now !== null;
     }
 
     /**

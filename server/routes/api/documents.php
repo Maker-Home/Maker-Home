@@ -1,11 +1,12 @@
 <?php
 
 /*
- * The operations of the documents tag (docs/design.md CNT-1 to CNT-6): the documents for everyone and their files,
+ * The operations of the documents tag (docs/design.md CNT-1 to CNT-7): the documents for everyone and their files,
  * which anyone may read; the documents for a set of people and their files, read by the people in the set and
  * refused to anyone else with the set named; and every document with its versions and files, which the admins
- * who manage documents read, make, change, retire and attach files to. A personal token reads no document for a
- * set: it carries none of its person's roles (API-18), and a document for everyone needs no token at all.
+ * who manage documents read, make, publish versions of, change, retire and attach files to. A personal token
+ * reads no document for a set: it carries none of its person's roles (API-18), and a document for everyone
+ * needs no token at all.
  * Loaded under /api/v1 in the api group.
  */
 
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\Documents\ListDocuments;
 use App\Http\Controllers\Api\Documents\ListDocumentVersions;
 use App\Http\Controllers\Api\Documents\ListManagedDocuments;
 use App\Http\Controllers\Api\Documents\ListPublicDocuments;
+use App\Http\Controllers\Api\Documents\PublishDocumentVersion;
 use App\Http\Controllers\Api\Documents\ReadDocument;
 use App\Http\Controllers\Api\Documents\ReadDocumentFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
@@ -89,7 +91,7 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
@@ -142,6 +144,17 @@ Route::get('/documents/{documentId}/versions', [ListDocumentVersions::class, '__
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesDocumentManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince),
+    KeepIdempotency::class,
+    // A version sent twice by a person's hand is written once (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
 ]);
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentViewAll),

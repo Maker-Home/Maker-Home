@@ -12,8 +12,8 @@ use App\Services\Documents\DocumentBook;
 use App\Support\Refusal;
 
 /**
- * Make a document (docs/design.md CNT-1, CNT-4, CNT-6): its title, its body and who it is shown to, kept as its
- * first version under the person who made it. A document that was kept before is entered this way, by hand.
+ * Make a document (docs/design.md CNT-1, CNT-4, CNT-6, CNT-7): its title and its body, kept as its first version
+ * under the person who made it, and who may read it and whether it is listed in the menu, kept on the document. A document that was kept before is entered this way, by hand.
  * The idempotency key is required, so a document sent twice is made once.
  */
 final readonly class CreateDocument
@@ -38,7 +38,7 @@ final readonly class CreateDocument
      */
     public function __invoke(CreateDocumentRequest $request): DocumentContent|Refusal
     {
-        $document = $this->book->create($request->writing(), $this->authors->of($request));
+        $document = $this->book->create($request->writing(), $request->audience(), $request->inMenu(), $this->authors->of($request));
 
         return $document instanceof Refusal ? $document : $this->answers->content($document);
     }

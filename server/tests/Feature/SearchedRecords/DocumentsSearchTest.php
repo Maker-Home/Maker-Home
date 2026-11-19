@@ -80,7 +80,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->rebuilt(SearchGroup::Documents);
         $after = $this->word('Gable');
 
-        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['title' => 'Sign up '.$after], $admin)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/documents/'.$document->public_id.'/versions', ['title' => 'Sign up '.$after, 'body' => 'How to join.'], [...$admin, 'Idempotency-Key' => 'version-'.$after])->assertStatus(201);
 
         $this->assertSame('Sign up '.$before, $this->held(SearchGroup::Documents, $document->public_id)?->fields['title'] ?? null, 'Nothing reaches the engine inside the change.');
         $this->drain();
@@ -88,6 +88,29 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->assertSame('Sign up '.$after, $this->held(SearchGroup::Documents, $document->public_id)?->fields['title'] ?? null);
         $this->assertFindsNothing(SearchGroup::Documents, $before, $admin, 'The old title finds nothing.');
         $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $after, $admin), 'id'));
+    }
+
+    public function test_an_audience_changed_through_the_api_moves_the_search_line_to_its_new_readers_once_the_queue_is_drained(): void
+    {
+        $before = $this->role();
+        $role = $this->role();
+        [$holder, $holderHeaders] = $this->signedIn();
+        $this->hold($holder, $role);
+        [$member, $memberHeaders] = $this->signedIn();
+        $this->hold($member, $before);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentManage]);
+        $word = $this->word('Corbel');
+        $document = $this->document('Stewards '.$word, 'For one role.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $before->public_id));
+        $this->rebuilt(SearchGroup::Documents);
+        $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $word, $memberHeaders), 'id'), 'Before, a holder of the first role finds it.');
+
+        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $admin)->assertStatus(200);
+        $this->drain();
+
+        $this->assertHeldAsRebuilt(SearchGroup::Documents, $document->public_id);
+        $this->assertSame('roleHolders/'.$role->public_id, $this->held(SearchGroup::Documents, $document->public_id)?->fields['audience'] ?? null, 'The copy holds the document\'s new audience.');
+        $this->assertFindsNothing(SearchGroup::Documents, $word, $memberHeaders, 'One outside the new role finds nothing of it now.');
+        $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $word, $holderHeaders), 'id'), 'The holder of the role finds it.');
     }
 
     /**
@@ -99,7 +122,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
      */
     private function document(string $title, string $body, ?PeopleSetChoice $audience = null): Document
     {
-        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, $body, $audience), null);
+        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, $body), $audience, true, null);
         $this->assertInstanceOf(Document::class, $document);
 
         return $document;

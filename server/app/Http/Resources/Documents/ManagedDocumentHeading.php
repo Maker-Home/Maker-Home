@@ -16,10 +16,14 @@ final readonly class ManagedDocumentHeading
     /**
      * @param  PublicId  $id  The document's id.
      * @param  string  $title  Its title.
-     * @param  ?DocumentAudience  $audience  Who it is shown to; null for everyone.
+     * @param  ?DocumentAudience  $audience  Who may read the document: a set of people, or null for everyone. It
+     *                                       belongs to the document, so changing it writes no version.
      * @param  bool  $audienceInUse  Whether its audience can still be chosen: false where it names a role
      *                               since retired or a plan no longer on record, so the document is shown to
      *                               nobody until its audience is changed.
+     * @param  bool  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu
+     *                        opens, for the people who may read it. A document not listed is still read at
+     *                        its address. True for a document made without it.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeInterface  $changedAt  When that version was made.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is shown.
@@ -29,6 +33,7 @@ final readonly class ManagedDocumentHeading
         public string $title,
         public ?DocumentAudience $audience,
         public bool $audienceInUse,
+        public bool $inMenu,
         public int $version,
         public \DateTimeInterface $changedAt,
         public ?\DateTimeInterface $retiredAt,

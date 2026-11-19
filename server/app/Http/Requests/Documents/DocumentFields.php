@@ -6,6 +6,7 @@ namespace App\Http\Requests\Documents;
 
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
+use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -13,9 +14,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The rules the documents part's form requests share (docs/design.md CNT-1): a title, a body, and an
- * audience, which is an object naming a set of people and, for a set that names one, the plan or role,
- * or null for everyone. A body may be empty, for a document that is a title and its files, so it is one of
+ * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7): a title and a body, which a
+ * version holds; an audience, which is an object naming a set of people and, for a set that names one, the
+ * plan or role, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
  * the fields whose whole value is the caller's own ({@see OWN_VALUES}).
  */
 final class DocumentFields
@@ -26,34 +27,58 @@ final class DocumentFields
     /** What a plan's or a role's id is. */
     private const string RECORD_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
+    /** What a pending migration's refusal of a property says. */
+    public const string PENDING = 'You can\'t change who can read it or where it is listed until the update finishes.';
+
     /**
-     * The rules of the three fields.
+     * The rules of the text, both required.
      *
-     * @param  bool  $required  Whether each must be sent, as for a new document; otherwise each may be left out.
      * @return array<string, list<mixed>>
      */
-    public static function rules(bool $required): array
+    public static function textRules(): array
     {
         return [
-            'title' => [$required ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
-            'body' => [$required ? 'present' : 'sometimes', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
-            'audience' => [$required ? 'present' : 'sometimes', 'nullable', 'array', 'min:1'],
-            'audience.set' => ['required_with:audience', Rule::enum(PeopleSetKey::class)],
-            'audience.recordId' => ['sometimes', 'string', self::RECORD_ID_PATTERN],
+            'title' => ['required', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
+            'body' => ['present', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
         ];
     }
 
     /**
-     * The checks the rules cannot state: a title sent is not empty, and an audience names a plan or a
-     * role exactly where its set is one that names a record.
+     * The rules of the properties: the audience and whether it is listed in the menu.
+     *
+     * @param  bool  $audienceRequired  Whether an audience must be sent, as for a new document; otherwise it
+     *                                  may be left out. Whether it is listed may always be left out.
+     * @return array<string, list<mixed>>
+     */
+    public static function propertyRules(bool $audienceRequired): array
+    {
+        return [
+            'audience' => [$audienceRequired ? 'present' : 'sometimes', 'nullable', 'array', 'min:1'],
+            'audience.set' => ['required_with:audience', Rule::enum(PeopleSetKey::class)],
+            'audience.recordId' => ['sometimes', 'string', self::RECORD_ID_PATTERN],
+            'inMenu' => ['sometimes', 'boolean:strict'],
+        ];
+    }
+
+    /**
+     * Whether the document is listed, as validated: true where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function inMenu(ApiRequest $request): bool
+    {
+        return $request->validated('inMenu') !== false;
+    }
+
+    /**
+     * The check of the title the rules cannot state: a title sent is not empty.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
-     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     * @return array<string, \Closure(Validator): void> The check by the field it can fail.
      */
-    public static function after(ApiRequest $request): array
+    public static function titleCheck(ApiRequest $request): array
     {
         $title = $request->input('title');
-        $audience = $request->input('audience');
 
         return [
             'title' => static function (Validator $validator) use ($title): void {
@@ -61,13 +86,45 @@ final class DocumentFields
                     $validator->errors()->add('title', 'A document has a title.');
                 }
             },
-            'audience' => static function (Validator $validator) use ($audience): void {
+        ];
+    }
+
+    /**
+     * The checks of the properties the rules cannot state: an audience names a plan or a role exactly where
+     * its set is one that names a record; and, while the migration that keeps the properties on the document is
+     * pending, a property is refused where it would be lost: each sent, for a change, and a document not
+     * listed, for a new one.
+     *
+     * @param  ApiRequest  $request  The request, its input as sent.
+     * @param  DocumentInMenuColumn  $column  Whether the migration has run, asked only when a check is made.
+     * @param  bool  $change  Whether the request changes a document; otherwise it makes one.
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public static function propertyChecks(ApiRequest $request, DocumentInMenuColumn $column, bool $change): array
+    {
+        $input = $request->all();
+        $audience = $input['audience'] ?? null;
+        $audienceGuarded = $change && array_key_exists('audience', $input);
+        $inMenuGuarded = array_key_exists('inMenu', $input) && ($change || $input['inMenu'] === false);
+
+        return [
+            'audience' => static function (Validator $validator) use ($audience, $audienceGuarded, $column): void {
+                if ($audienceGuarded && ! $column->isThere()) {
+                    $validator->errors()->add('audience', self::PENDING);
+
+                    return;
+                }
                 if (! is_array($audience) || ! is_string($audience['set'] ?? null)) {
                     return;
                 }
                 $set = PeopleSetKey::tryFrom($audience['set']);
                 if ($set !== null && $set->namesRecord() !== array_key_exists('recordId', $audience)) {
                     $validator->errors()->add('audience', $set->namesRecord() ? 'This set names a plan or a role: send its id as recordId.' : 'This set names no plan or role: send no recordId.');
+                }
+            },
+            'inMenu' => static function (Validator $validator) use ($inMenuGuarded, $column): void {
+                if ($inMenuGuarded && ! $column->isThere()) {
+                    $validator->errors()->add('inMenu', self::PENDING);
                 }
             },
         ];
