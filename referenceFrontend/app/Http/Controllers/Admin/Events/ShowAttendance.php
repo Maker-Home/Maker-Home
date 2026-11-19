@@ -45,7 +45,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * shown at the top, in the server's words; a check-in answered as too early opens the kit's confirm box
  * with the server's words and one button that sends it again confirmed ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that counts
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
- * for that costs the page one call, made only where Submit is drawn.
+ * for that costs the page one call, made only where Submit is drawn and can be pressed.
  *
  * While the event is not canceled and its attendance not submitted, a person waiting on the waiver has
  * Show code to sign on their row, under the line of where their newest link went, and Email the link on
@@ -58,8 +58,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
  * controls only for an admin the API says may manage events, and are words alone for anyone else.
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
- * Submit is drawn only where attendance can be submitted now, once the last meeting has started; for a
- * timed class it reads Submit attendance and end class, since submitting ends it.
+ * Submit is drawn only where attendance can be submitted now, once the last meeting has started, and is
+ * drawn disabled where the server says the admin may not take the attendance; for a timed class it reads
+ * Submit attendance and end class, since submitting ends it.
  */
 final readonly class ShowAttendance
 {
@@ -141,7 +142,8 @@ final readonly class ShowAttendance
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable,
             'submitted' => $submitted,
-            'submit' => $mayTake && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
+            'submit' => is_array($lines) && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null, $managed->mayTakeAttendance === true) : null,
+            'submitPermitted' => $managed->mayTakeAttendance === true,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
             'early' => $meeting === null ? null : EarlyCheckIns::box(FormFaults::fromSession($this->session), fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
@@ -239,23 +241,25 @@ final readonly class ShowAttendance
     /**
      * Submit attendance: where it goes, its key, what its button reads, the words that count what is
      * about to be submitted, and the line that says where a walk-in is still paying, read from the
-     * event's walk-in codes.
+     * event's walk-in codes. For an admin the server says may not take the attendance, the button is
+     * drawn disabled, so neither the key nor the walk-in codes are read.
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which the browser comes back to.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, as the Class time card's entries show, so submitting also ends it.
+     * @param  bool  $permitted  Whether the server says the admin may take the attendance.
      * @return array{action: string, key: string, label: string, words: string, paying: ?string}
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed): array
+    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, bool $permitted): array
     {
         return [
             'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
-            'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
+            'key' => $permitted ? $this->keys->forForm($request, RosterActions::SUBMIT_FORM) : '',
             'words' => RosterActions::counts($lines),
-            'paying' => RosterActions::stillPaying($this->walkIns->payingAt($event->id)),
+            'paying' => $permitted ? RosterActions::stillPaying($this->walkIns->payingAt($event->id)) : null,
         ];
     }
 }

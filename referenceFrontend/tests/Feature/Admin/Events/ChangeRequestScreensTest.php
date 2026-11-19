@@ -63,7 +63,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_a_move_waiting_shows_its_meetings_and_area_now_and_asked_side_by_side_with_approve_and_decline(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
         $this->scriptPage(self::request());
 
         $page = $this->get(self::page());
@@ -75,6 +75,21 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
             'New meeting', self::shown(self::at(self::NEW_START)), 'Area', 'Area one', 'Laser lab']);
         $page->assertSee('data-testid="approve">Approve</button>', false)->assertSee('href="'.self::page('/decline').'" data-mh-modal data-testid="decline">Decline</a>', false);
         $page->assertDontSee('data-testid="approveAnyway"', false)->assertDontSee('data-testid="requestDecided"', false);
+    }
+
+    public function test_approve_and_decline_are_drawn_disabled_for_an_admin_who_may_not_decide_requests(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsChangeRequestView);
+        $this->scriptPage(self::request());
+
+        $page = $this->get(self::page())->assertOk();
+
+        self::assertControlDisabled($page, 'approve');
+        self::assertControlDisabled($page, 'decline');
+        $page->assertDontSee('href="'.self::page('/decline').'"', false);
+        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::EventsEventViewAll, PermissionKey::EventsChangeRequestView], function (): void {
+            $this->scriptPage(self::request());
+        });
     }
 
     public function test_a_cancel_says_so_in_words(): void
@@ -116,7 +131,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_an_approval_that_double_books_warns_and_approve_anyway_allows_it(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
         $clash = 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.';
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 409, self::refused('areaClash', $clash));
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, self::request(['state' => 'approved']));

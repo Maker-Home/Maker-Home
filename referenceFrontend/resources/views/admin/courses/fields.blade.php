@@ -8,9 +8,10 @@
     course, the form also carries what each field was drawn with, so that only what is chosen otherwise is
     sent. A price left empty is not set: it is never sent as zero, which is free. Under who can come stand
     its certifications, ticked as the categories are, over those the admin may see ($certifications, a
-    ShownRefusal, or null for an admin who may see none, who is given neither group): what completing a
-    class of it grants, only where $mayGrant, and what a person must hold to register. A refusal is shown
-    at its group.
+    ShownRefusal, or null for an admin who may see none): what completing a class of it grants, and what a
+    person must hold to register. A refusal is shown at its group. A group the admin may not change is
+    drawn with the kit's sentence and never sent: Grants with its boxes disabled where $mayGrant is false,
+    and each group with its heading and no box where the admin may see no certification.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Admin\MoneyAmount')
@@ -29,16 +30,15 @@
         CourseInput::WAIVER => $course->waiverAsked ? '1' : '0',
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->id, $named);
-    $certificationGroups = [];
-    if ($certifications !== null) {
-        if ($mayGrant) {
-            $certificationGroups[CourseInput::GRANTED] = ['Grants', 'Completing a class of it grants these.', $course?->grantedCertifications ?? [], 'courseGrants'];
-        }
-        $certificationGroups[CourseInput::REQUIRED] = ['Required before registering', 'A person must hold these to register.', $course?->requiredCertifications ?? [], 'courseRequires'];
-    }
+    $certificationGroups = [
+        CourseInput::GRANTED => ['Grants', 'Completing a class of it grants these.', $course?->grantedCertifications ?? [], 'courseGrants', $certifications !== null && $mayGrant],
+        CourseInput::REQUIRED => ['Required before registering', 'A person must hold these to register.', $course?->requiredCertifications ?? [], 'courseRequires', $certifications !== null],
+    ];
     if ($drawn !== null) {
-        foreach ($certificationGroups as $field => [, , $named]) {
-            $drawn[$field] = implode(' ', $certificationIds($named));
+        foreach ($certificationGroups as $field => [, , $named, , $sent]) {
+            if ($sent) {
+                $drawn[$field] = implode(' ', $certificationIds($named));
+            }
         }
     }
     $refused = $faults->form === $form;
@@ -85,10 +85,10 @@
     @endif
 </fieldset>
 <x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
-@foreach ($certificationGroups as $field => [$legend, $hint, $named, $testid])
+@foreach ($certificationGroups as $field => [$legend, $hint, $named, $testid, $sent])
     @php
         $offeredCertifications = [];
-        foreach ($certifications instanceof \App\Support\Api\ShownRefusal ? [] : $certifications as $certification) {
+        foreach ($certifications instanceof \App\Support\Api\ShownRefusal || $certifications === null ? [] : $certifications as $certification) {
             $offeredCertifications[$certification->id] = $certification->name;
         }
         foreach ($named as $certification) {
@@ -97,20 +97,22 @@
         $tickedCertifications = $refused ? array_values(array_filter((array) old($field, []), 'is_string')) : $certificationIds($named);
         $certificationFault = $faults->fieldFor($form, $field);
     @endphp
-    <fieldset class="mb-3" data-testid="{{ $testid }}">
+    <fieldset class="mb-3" data-testid="{{ $testid }}" @disabled(! $sent)>
         <legend class="form-label">{{ $legend }}</legend>
-        @forelse ($offeredCertifications as $certificationId => $certificationName)
-            <label class="form-check">
-                <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
-                <span class="form-check-label">{{ $certificationName }}</span>
-            </label>
-        @empty
-            <p class="text-secondary mb-1">No certification is set up yet.</p>
-        @endforelse
+        @if ($certifications !== null)
+            @forelse ($offeredCertifications as $certificationId => $certificationName)
+                <label class="form-check">
+                    <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
+                    <span class="form-check-label">{{ $certificationName }}</span>
+                </label>
+            @empty
+                <p class="text-secondary mb-1">No certification is set up yet.</p>
+            @endforelse
+        @endif
         @if ($certificationFault !== null)
             <div class="invalid-feedback d-block">{{ $certificationFault }}</div>
         @endif
-        <div class="form-hint">{{ $hint }}</div>
+        <div class="form-hint">{{ $sent ? $hint : \App\Support\Kit\NoPermission::WORDS }}</div>
         @if ($certifications instanceof \App\Support\Api\ShownRefusal)
             <x-refusal :refusal="$certifications" />
         @endif

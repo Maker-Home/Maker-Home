@@ -17,10 +17,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the arrangement in one line ({@see PayArrangementWords}), whether a class follows its course, and, for
  * a class taught by more than one, each instructor's percent and whether they are equal parts. It is drawn
  * only where the answer the page already read carries the arrangement, which the API gives only to a person
- * who may read the pay of instructors, and on an event only for a class. Edit, the form's address, is given
- * to a person who may set the arrangement; on a class it is not given once the class is canceled or its
- * attendance submitted, and neither is the address of Use the course's, which is given only where a class of a
- * course has an arrangement of its own.
+ * who may read the pay of instructors, and on an event only for a class. Edit, the form's address, is not
+ * given on a class once the class is canceled or its attendance submitted, and neither is the address of
+ * Use the course's, which is given only where a class of a course has an arrangement of its own. Each is
+ * drawn disabled for a person who may not set the arrangement (`mayChange`).
  */
 final readonly class InstructorPayCard
 {
@@ -40,7 +40,7 @@ final readonly class InstructorPayCard
      * The card of a course's page.
      *
      * @param  Course  $course  The course, as readCourse answered it.
-     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string} Null where the card is not drawn.
+     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool} Null where the card is not drawn.
      */
     public function ofCourse(Course $course): ?array
     {
@@ -53,8 +53,9 @@ final readonly class InstructorPayCard
             'fromCourse' => false,
             'shares' => [],
             'sharesEqual' => false,
-            'edit' => $this->access->holds(PermissionKey::MoneyPayArrangementSet) ? $this->urls->route('admin.courses.payArrangement.edit', ['courseId' => $course->id]) : null,
+            'edit' => $this->urls->route('admin.courses.payArrangement.edit', ['courseId' => $course->id]),
             'clear' => null,
+            'mayChange' => $this->access->holds(PermissionKey::MoneyPayArrangementSet),
         ];
     }
 
@@ -62,7 +63,7 @@ final readonly class InstructorPayCard
      * The card of an event's page.
      *
      * @param  ManagedEvent  $managed  The event, as readManagedEvent answered it.
-     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string} Null where the card is not drawn.
+     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool} Null where the card is not drawn.
      */
     public function ofEvent(ManagedEvent $managed): ?array
     {
@@ -71,7 +72,7 @@ final readonly class InstructorPayCard
         if ($arrangement === null || $event->type !== EventType::ClassValue) {
             return null;
         }
-        $changes = $this->access->holds(PermissionKey::MoneyPayArrangementSet) && $event->cancellation === null && $event->attendanceSubmittedAt === null;
+        $changes = $event->cancellation === null && $event->attendanceSubmittedAt === null;
         $several = count($arrangement->shares) > 1;
 
         return [
@@ -81,6 +82,7 @@ final readonly class InstructorPayCard
             'sharesEqual' => $several && $arrangement->sharesEqual,
             'edit' => $changes ? $this->urls->route('admin.events.payArrangement.edit', ['eventId' => $event->id]) : null,
             'clear' => $changes && $event->course !== null && $arrangement->type !== null && ! $arrangement->fromCourse ? $this->urls->route('admin.events.payArrangement.clear', ['eventId' => $event->id]) : null,
+            'mayChange' => $this->access->holds(PermissionKey::MoneyPayArrangementSet),
         ];
     }
 }

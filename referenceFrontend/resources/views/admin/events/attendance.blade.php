@@ -4,7 +4,8 @@
     by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
     (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
-    that counts what is about to be submitted ($submit). Once attendance is submitted ($submitted) the
+    that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
+    may not take the attendance ($submitPermitted false). Once attendance is submitted ($submitted) the
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
     words; a check-in answered as too early ($early) draws in its place the kit's confirm box with the
@@ -75,13 +76,15 @@
 
     @if ($submit !== null)
         <div class="mt-4" data-testid="submitAttendance">
-            <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
-                              :action="$submit['action']" testid="submitBox">
-                <x-slot:fields>
-                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
-                </x-slot:fields>
-                <p class="mb-0" data-testid="submitCounts">{{ $submit['words'] }}@if ($submit['paying'] !== null)<br><span data-testid="submitPaying">{{ $submit['paying'] }}</span>@endif</p>
-            </x-confirm-action>
+            <x-permitted-action :when="$submitPermitted" :label="$submit['label']" testid="submitBox">
+                <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
+                                  :action="$submit['action']" testid="submitBox">
+                    <x-slot:fields>
+                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
+                    </x-slot:fields>
+                    <p class="mb-0" data-testid="submitCounts">{{ $submit['words'] }}@if ($submit['paying'] !== null)<br><span data-testid="submitPaying">{{ $submit['paying'] }}</span>@endif</p>
+                </x-confirm-action>
+            </x-permitted-action>
         </div>
     @endif
 

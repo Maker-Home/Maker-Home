@@ -19,7 +19,7 @@ use Tests\Support\CalendarAnswers;
  */
 final class RegistrantsScreensTest extends EventsScreenTestCase
 {
-    public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_waiver_and_no_action(): void
+    public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_waiver_and_the_actions_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
         $this->scriptPage();
@@ -28,7 +28,14 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Who is registered', 'Guests', 'Sample Member', 'Registered', '2', 'Signed', 'Second Person', 'Waiting for payment', 'Not signed', 'Gone Person', 'Canceled', 'Not required']);
-        $page->assertDontSee('Add a person')->assertDontSee('data-testid="cancelRegistrant"', false);
+        self::assertControlDisabled($page, 'addRegistrant');
+        self::assertControlDisabled($page, 'cancelRegistrant');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="cancelRegistrant"'), 'A canceled registration draws no cancel.');
+        $page->assertDontSee('/registrations/people', false)->assertDontSee('/cancellation"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
+            $this->scriptPage();
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+        });
         $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations')[0]['query']['limit']);
     }
 

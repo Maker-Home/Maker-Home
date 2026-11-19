@@ -191,7 +191,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/closures?cursor=nextClosures"', false);
     }
 
-    public function test_an_empty_list_says_no_closures_and_offers_nothing_to_who_may_not_declare(): void
+    public function test_an_empty_list_says_no_closures_and_draws_declare_disabled_for_who_may_not_declare(): void
     {
         $this->holding(PermissionKey::EventsClosureView);
         $this->api->answer('GET', self::CLOSURES, 200, A::list([]));
@@ -199,7 +199,19 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/closures');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="noClosures"', false)->assertSee('No closures')->assertDontSee('Declare a closure')->assertDontSee('<table', false);
+        $page->assertSee('data-testid="noClosures"', false)->assertSee('No closures')->assertDontSee('/admin/closures/new', false)->assertDontSee('<table', false);
+        self::assertControlDisabled($page, 'declareClosure');
+    }
+
+    public function test_the_pages_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/closures', [PermissionKey::EventsClosureView], function (): void {
+            $this->api->answer('GET', self::CLOSURES, 200, A::list([self::closure()]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/closures/'.A::id('closure'), [PermissionKey::EventsClosureView], function (): void {
+            $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+            $this->api->answer('GET', self::EVENTS, 200, A::list([]));
+        });
     }
 
     public function test_the_period_page_asks_from_until_reason_and_announcement_and_continues_to_the_events(): void
@@ -382,7 +394,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertDontSee('Lifted by');
     }
 
-    public function test_an_ended_closure_offers_no_lift_to_who_may_not_declare(): void
+    public function test_an_ended_closure_draws_lift_disabled_for_who_may_not_declare(): void
     {
         $this->holding(PermissionKey::EventsClosureView);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('ended', ['declaredBy' => null]));
@@ -392,7 +404,9 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="state">Ended</span>', false)->assertSee('No events in this period');
-        $page->assertDontSee('Declared by')->assertDontSee('>Lift the closure</button>', false)->assertDontSee('/reopening"', false);
+        $page->assertDontSee('Declared by')->assertDontSee('>Lift the closure</button>', false);
+        self::assertControlDisabled($page, 'liftClosure');
+        $this->assertMatchesRegularExpression('/<textarea [^>]*name="announcement"[^>]*disabled/', (string) $page->getContent());
     }
 
     public function test_a_lifted_closure_shows_when_by_whom_and_the_reopening_announcement_and_no_form(): void

@@ -41,21 +41,15 @@ final class EventActionsTest extends TestCase
         $this->assertSame([false, false, false, false, true, true, true], self::offered(self::actions('draft', over: true)));
     }
 
-    public function test_nothing_is_offered_to_a_person_who_may_not_manage_events(): void
-    {
-        $this->assertFalse(self::actions('draft', manage: false)->any());
-    }
-
     /**
      * What an event's page offers.
      *
      * @param  string  $state  The state the API answers.
      * @param  bool  $over  Whether its last meeting has ended.
-     * @param  bool  $manage  Whether the person may manage events.
      */
-    private static function actions(string $state, bool $over = false, bool $manage = true): EventActions
+    private static function actions(string $state, bool $over = false): EventActions
     {
-        return new EventActions(ManagedEvent::fromArray(Answers::managed(['state' => $state], ['over' => $over])), $manage);
+        return new EventActions(ManagedEvent::fromArray(Answers::managed(['state' => $state], ['over' => $over])));
     }
 
     /**

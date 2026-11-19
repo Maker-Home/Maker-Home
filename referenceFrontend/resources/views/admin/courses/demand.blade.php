@@ -3,7 +3,8 @@
     readCourse answers it ($demand): the numbers Class demand shows in the kit's facts, "Certifications
     expiring" among them only while the setting that counts them is on ($expiring, ExpiringDemand), its
     status, and the people interested and its open offers to teach counted, each leading to its tab of Class demand narrowed
-    to the course, where the person may open that tab ($mayOpenRequests, $mayOpenOffers).
+    to the course where the page gives the tab's address ($requestsLink, $offersLink: null where the
+    person may not open it).
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 @use('App\Http\Controllers\Admin\ClassDemand\ExpiringDemand')
@@ -25,15 +26,15 @@
     </x-facts>
     <ul class="list-inline mb-0 mt-3">
         <li class="list-inline-item" data-testid="demandRequests">
-            @if ($mayOpenRequests)
-                <a href="{{ route('admin.classDemand.requests', ['courseId' => $course->id]) }}">{{ $counted($demand->requestCount, 'person interested', 'people interested') }}</a>
+            @if ($requestsLink !== null)
+                <a href="{{ $requestsLink }}">{{ $counted($demand->requestCount, 'person interested', 'people interested') }}</a>
             @else
                 {{ $counted($demand->requestCount, 'person interested', 'people interested') }}
             @endif
         </li>
         <li class="list-inline-item" data-testid="demandOffers">
-            @if ($mayOpenOffers)
-                <a href="{{ route('admin.classDemand.offers', ['courseId' => $course->id]) }}">{{ $counted($demand->openOfferCount, 'open offer to teach', 'open offers to teach') }}</a>
+            @if ($offersLink !== null)
+                <a href="{{ $offersLink }}">{{ $counted($demand->openOfferCount, 'open offer to teach', 'open offers to teach') }}</a>
             @else
                 {{ $counted($demand->openOfferCount, 'open offer to teach', 'open offers to teach') }}
             @endif

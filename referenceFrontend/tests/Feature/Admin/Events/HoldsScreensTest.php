@@ -17,7 +17,7 @@ use Tests\Support\CalendarAnswers as C;
  */
 final class HoldsScreensTest extends EventsScreenTestCase
 {
-    public function test_an_admin_who_may_see_registrations_sees_each_hold_and_no_action(): void
+    public function test_an_admin_who_may_see_registrations_sees_each_hold_with_release_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
         $this->scriptPage();
@@ -25,7 +25,12 @@ final class HoldsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $page->assertSeeInOrder(['Seats being held', 'Seats', 'Since', 'Until', 'Paying', '3', 'No', '1', 'Yes']);
-        $page->assertDontSee('data-testid="letHoldGo"', false);
+        self::assertControlDisabled($page, 'letHoldGo');
+        $page->assertDontSee('/purchases/', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
+            $this->scriptPage();
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+        });
         $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/purchases')[0]['query']['limit']);
     }
 

@@ -14,6 +14,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,12 +22,13 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/courses/{courseId}`: one course (docs/design.md EVT-1, EVT-5, AGE-4, R570, readCourse),
- * retired or not, leading with what can be done to it for a person who may manage courses: Edit, in a
- * modal, and Retire, behind a box that asks first. It shows what it is and its rules, its categories, who
+ * retired or not, leading with what can be done to it, drawn disabled for a person who may not manage
+ * courses: Edit, in a modal, and Retire, behind a box that asks first. It shows what it is and its rules, its categories, who
  * can come and the waiver, and its prices, materials fee, duration and seats, which every class of it
  * follows, a price not set told apart from zero. Under them stand its coming classes, each a link to its
- * page (listManagedEvents for the course, from today), for a person who may see every event, and, for one
- * who may manage events, Schedule a class, which opens the event form with the course chosen. Under its
+ * page (listManagedEvents for the course, from today), for a person who may see every event, and, on a
+ * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
+ * for one who may not manage events. Under its
  * certifications stand its instructors ({@see CourseInstructorCard}), and, for a person who may read the pay
  * of instructors, how they are paid ({@see InstructorPayCard}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
@@ -47,6 +49,7 @@ final readonly class ShowCourse
      * @param  CourseInstructorCard  $instructors  The Instructors card.
      * @param  InstructorPayCard  $pay  The Instructor pay card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
+     * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
      */
     public function __construct(
         private ApiClient $api,
@@ -59,6 +62,7 @@ final readonly class ShowCourse
         private CourseInstructorCard $instructors,
         private InstructorPayCard $pay,
         private ExpiringDemand $expiring,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -91,9 +95,9 @@ final readonly class ShowCourse
             'classes' => $classes,
             'instructors' => $this->instructors->of($courseId, FormInput::query($request, CourseInstructorCard::CURSOR)),
             'pay' => $this->pay->ofCourse($course),
-            'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage) && $course->retiredAt === null,
-            'mayOpenRequests' => $this->access->holds(PermissionKey::EventsClassRequestView),
-            'mayOpenOffers' => $this->access->holds(PermissionKey::EventsTeachingOfferView),
+            'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage),
+            'requestsLink' => $this->access->holds(PermissionKey::EventsClassRequestView) ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,
+            'offersLink' => $this->access->holds(PermissionKey::EventsTeachingOfferView) ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
         ])->render());
     }

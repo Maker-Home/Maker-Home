@@ -1,17 +1,15 @@
 {{--
     The closures (App\Http\Controllers\Admin\Closures\ListClosures, EVT-27): $closures is a page of
     listClosures, newest first, a table of From, Until, Reason and Status that stacks on a phone, each row
-    a link to its closure. Declare a closure is offered where $mayDeclare says the API lets the person
-    declare one; it opens its own page, never the modal.
+    a link to its closure. Declare a closure opens its own page, never the modal, and is drawn disabled
+    where $mayDeclare says the person may not declare one.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
 <x-layouts.admin title="Closures">
     <x-page-header title="Closures">
-        @if ($mayDeclare)
-            <x-slot:actions>
-                <a class="btn btn-primary" href="{{ route('admin.closures.new') }}" data-testid="declareClosure">Declare a closure</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$mayDeclare" label="Declare a closure" testid="declareClosure"><a class="btn btn-primary" href="{{ route('admin.closures.new') }}" data-testid="declareClosure">Declare a closure</a></x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
 
     @include('admin.shared.done')

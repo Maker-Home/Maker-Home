@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * `GET /admin/events/{eventId}`: one event as readManagedEvent answers it, a draft or a private one
  * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
  * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
- * each offered only for a state that takes it ({@see EventActions}) and to a person the API says may
- * manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
+ * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person the
+ * API does not say may manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
  * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
@@ -99,7 +99,8 @@ final readonly class ShowEvent
             'managed' => $event,
             'event' => $event->event,
             'steps' => $steps,
-            'actions' => new EventActions($event, $this->person->holds(PermissionKey::EventsEventManage)),
+            'actions' => new EventActions($event),
+            'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $registrants,

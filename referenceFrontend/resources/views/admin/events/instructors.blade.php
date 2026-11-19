@@ -1,12 +1,13 @@
 {{--
     Who teaches an event, on the admins' page of it (admin/events/show.blade.php, EVT-11), as $instructors
     says (App\Http\Controllers\Admin\Events\EventInstructorCard): each instructor by name, in the order the
-    server answers them, a link to their page where the admin may see people, with Remove behind a box that
+    server answers them, a link to their page where the card gives one, with Remove behind a box that
     asks first; "No instructors yet" for none. While fewer than eight are named, Add an instructor: for a
     class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
     offer, a link to the course's page; for an event with no course, a link to the page that finds a
-    person. The controls are drawn only for an admin who may manage the event, and never on a canceled
-    one. A refusal of a change is drawn at the card in the server's words. Every form works with script off.
+    person. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
+    sentence, for an admin who may not manage the event. A refusal of a change is drawn at the card in the
+    server's words. Every form works with script off.
 --}}
 @use('App\Http\Controllers\Admin\Events\AddEventInstructor')
 @use('App\Http\Controllers\Admin\Events\EventInstructorCard')
@@ -16,8 +17,12 @@
 <section class="card mt-3" aria-labelledby="eventInstructorsTitle" data-testid="instructors">
     <div class="card-header">
         <h2 class="card-title" id="eventInstructorsTitle">Instructors</h2>
-        @if ($instructors['mayFind'])
-            <div class="card-actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-testid="findInstructor">Add an instructor</a></div>
+        @if ($instructors['room'] && $event->course === null)
+            <div class="card-actions">
+                <x-permitted-action :when="$instructors['mayFind']" label="Add an instructor" testid="findInstructor" small>
+                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-testid="findInstructor">Add an instructor</a>
+                </x-permitted-action>
+            </div>
         @endif
     </div>
     @if ($instructorsRefused !== null)
@@ -26,44 +31,48 @@
     @if ($instructors['names'] === [])
         <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
     @else
-        <x-table label="Instructors" :headings="$instructors['mayManage'] ? ['Name', 'Remove'] : ['Name']" :actions="$instructors['mayManage']">
+        <x-table label="Instructors" :headings="$instructors['open'] ? ['Name', 'Remove'] : ['Name']" :actions="$instructors['open']">
             @foreach ($instructors['names'] as $instructor)
                 <tr data-testid="instructor">
                     <td>
-                        @if ($instructors['mayOpen'])
-                            <a href="{{ route('admin.people.show', ['personId' => $instructor->id]) }}">{{ $instructor->name }}</a>
+                        @if (isset($instructors['links'][$instructor->id]))
+                            <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
                         @else
                             {{ $instructor->name }}
                         @endif
                     </td>
-                    @if ($instructors['mayManage'])
+                    @if ($instructors['open'])
                         <td>
-                            <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                              :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" />
+                            <x-permitted-action :when="$instructors['mayManage']" label="Remove" testid="removeInstructor" small>
+                                <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" />
+                            </x-permitted-action>
                         </td>
                     @endif
                 </tr>
             @endforeach
         </x-table>
     @endif
-    @if ($instructors['mayAdd'] && $event->course !== null)
+    @if ($instructors['room'] && $event->course !== null)
         <div class="card-footer" data-testid="addInstructor">
-            @if ($instructors['offered'] === [])
-                <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="courseInstructors">Course instructors</a>
-            @else
-                <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0">
-                    @csrf
-                    <label class="form-label" for="addInstructorChoice">Add an instructor</label>
-                    <div class="input-group">
-                        <select class="form-select" id="addInstructorChoice" name="{{ AddEventInstructor::PERSON }}">
-                            @foreach ($instructors['offered'] as $person)
-                                <option value="{{ $person->id }}">{{ $person->name }}</option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="btn btn-outline-primary" data-testid="addChosenInstructor">Add</button>
-                    </div>
-                </form>
-            @endif
+            <x-permitted-action :when="$instructors['mayManage']" label="Add an instructor" testid="addChosenInstructor">
+                @if ($instructors['offered'] === [])
+                    <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="courseInstructors">Course instructors</a>
+                @else
+                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0">
+                        @csrf
+                        <label class="form-label" for="addInstructorChoice">Add an instructor</label>
+                        <div class="input-group">
+                            <select class="form-select" id="addInstructorChoice" name="{{ AddEventInstructor::PERSON }}">
+                                @foreach ($instructors['offered'] as $person)
+                                    <option value="{{ $person->id }}">{{ $person->name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary" data-testid="addChosenInstructor">Add</button>
+                        </div>
+                    </form>
+                @endif
+            </x-permitted-action>
         </div>
     @endif
 </section>

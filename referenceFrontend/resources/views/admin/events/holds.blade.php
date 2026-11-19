@@ -3,8 +3,8 @@
     drawn only for an admin the API says may see every registration ($holds['shown'],
     App\Http\Controllers\Admin\Events\EventHolds): each open purchase of seats with its seats, the guests
     it brings among them, since and
-    until when, and whether it is being paid, the newest first. It names nobody. For an admin who may
-    manage registrations, "Let go" on each, an "are you sure" box. A refusal of the list or of letting one
+    until when, and whether it is being paid, the newest first. It names nobody. "Let go" on each, an
+    "are you sure" box, drawn disabled for an admin who may not manage registrations. A refusal of the list or of letting one
     go is drawn in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\Events\LetHoldGo')
@@ -24,22 +24,22 @@
         @elseif ($holds['list']->items === [])
             <div class="card-body"><x-empty icon="calendar-event" testid="noHolds">No seats are being held.</x-empty></div>
         @else
-            <x-table label="Seats being held" :headings="$holds['manage'] ? ['Seats', 'Since', 'Until', 'Paying', 'Release'] : ['Seats', 'Since', 'Until', 'Paying']" :actions="$holds['manage']">
+            <x-table label="Seats being held" :headings="['Seats', 'Since', 'Until', 'Paying', 'Release']" :actions="true">
                 @foreach ($holds['list']->items as $hold)
                     <tr data-testid="hold">
                         <td>{{ $hold->quantity }}</td>
                         <td><x-moment :at="$hold->createdAt" /></td>
                         <td><x-moment :at="$hold->expiresAt" /></td>
                         <td>{{ $hold->paymentUnderWay ? 'Yes' : 'No' }}</td>
-                        @if ($holds['manage'])
-                            <td>
+                        <td>
+                            <x-permitted-action :when="$holds['mayManage']" label="Release" testid="letHoldGo" small>
                                 <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
                                                   confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                   :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])">
                                     <p>The seats are free immediately for someone else. Whoever held them is not told.</p>
                                 </x-confirm-action>
-                            </td>
-                        @endif
+                            </x-permitted-action>
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

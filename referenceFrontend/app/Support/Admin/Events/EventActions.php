@@ -10,8 +10,8 @@ use App\ApiClient\ManagedEvent;
 /**
  * What an event's page offers, from the state the API answers and whether its last meeting has ended
  * (docs/design.md W-39, W-54, EVT-8, EVT-15; decisions 2, 16, 17 and 25 of the events plan). The state
- * is the server's and is never worked out here from the event's moments. Nothing is offered to a person
- * the API does not say may manage events.
+ * is the server's and is never worked out here from the event's moments. It asks no permission: the
+ * page draws each action it offers disabled for a person the API does not say may manage events.
  *
  * A draft is published, given its times and place, canceled or repeated. A published event is moved,
  * with a reason, canceled or repeated, and never made private or taken back. A private event is given
@@ -44,12 +44,11 @@ final readonly class EventActions
 
     /**
      * @param  ManagedEvent  $event  The event, as readManagedEvent answers it.
-     * @param  bool  $mayManage  Whether the API says the person may manage events.
      */
-    public function __construct(ManagedEvent $event, bool $mayManage)
+    public function __construct(ManagedEvent $event)
     {
         $state = $event->state instanceof EventState ? $event->state : null;
-        $open = $mayManage && $state !== null && $state !== EventState::Canceled;
+        $open = $state !== null && $state !== EventState::Canceled;
         $running = $open && ! $event->event->over;
         $this->edit = $open;
         $this->publish = $running && $state === EventState::Draft;

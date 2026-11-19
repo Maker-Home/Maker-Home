@@ -216,15 +216,33 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="addInstructor">/', $html);
     }
 
-    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control_of_the_instructors(): void
+    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        // Left out here and not by the Instructors card: the header's Edit, still to be swept, and Schedule a
-        // class, which goes with the upcoming classes, a card the view permission alone is not shown.
+        // Schedule a class goes with the upcoming classes, a card the view permission alone is not shown.
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
             $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
             $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
             $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
-        }, ['editCourse', 'scheduleClass']);
+        }, ['scheduleClass']);
+    }
+
+    public function test_the_list_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        foreach ([[self::course('members')], []] as $courses) {
+            $this->assertControlsDisabledNotLeftOut('/admin/courses', [PermissionKey::EventsCourseView], function () use ($courses): void {
+                $this->api->answer('GET', '/api/v1/courses', 200, A::list($courses));
+            });
+        }
+    }
+
+    public function test_schedule_a_class_is_drawn_disabled_for_who_may_see_every_event_but_not_manage_them(): void
+    {
+        $this->signInHolding([self::VIEW, 'events.event.viewAll']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+
+        self::assertControlDisabled($this->get('/admin/courses/'.A::id('members'))->assertOk(), 'scheduleClass');
     }
 
     public function test_a_retired_course_draws_no_add_an_instructor(): void
@@ -354,9 +372,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $course = $this->get('/admin/courses/'.A::id('members'));
 
         self::assertAdminPage($list);
-        $list->assertSee('Safety class one')->assertDontSee('New course');
+        $list->assertSee('Safety class one')->assertDontSee('admin/courses/create', false);
+        self::assertControlDisabled($list, 'newCourse');
         self::assertAdminPage($course);
-        $course->assertDontSee('data-testid="editCourse"', false)->assertDontSee('data-testid="retireCourse"', false)->assertDontSee('data-testid="ageLinesForm"', false);
+        self::assertControlDisabled($course, 'editCourse');
+        self::assertControlDisabled($course, 'retireCourse');
+        $course->assertDontSee('data-testid="ageLinesForm"', false)->assertDontSee('/edit"', false);
         $course->assertSee('<dt class="col-6">13 to 17</dt>', false)->assertSee('<dd class="col-6">With a guardian</dd>', false);
         $course->assertSee('<dt class="col-6">Under 13</dt>', false)->assertSee('<dd class="col-6">Not at all</dd>', false);
     }
@@ -511,7 +532,27 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame([['requiredCertificationIds' => [A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
 
-    public function test_an_admin_who_may_not_manage_certifications_is_not_offered_what_a_course_grants_and_a_refusal_is_shown_at_its_group(): void
+    public function test_an_admin_who_may_see_no_certification_is_drawn_both_groups_disabled_with_no_box(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter']]]));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
+
+        foreach (['courseGrants', 'courseRequires'] as $testid) {
+            $start = (int) strpos($html, 'data-testid="'.$testid.'"');
+            $this->assertGreaterThan(0, $start, $testid.' is drawn.');
+            $group = substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start);
+            $this->assertStringStartsWith('data-testid="'.$testid.'" disabled', $group);
+            $this->assertStringContainsString(NoPermission::WORDS, $group);
+            $this->assertStringNotContainsString('type="checkbox"', $group);
+        }
+        $this->assertStringNotContainsString('Laser cutter', $html);
+        $this->assertStringNotContainsString('name="drawn[grantedCertificationIds]"', $html);
+        $this->assertStringNotContainsString('name="drawn[requiredCertificationIds]"', $html);
+    }
+
+    public function test_an_admin_who_may_not_manage_certifications_has_what_a_course_grants_disabled_and_a_refusal_is_shown_at_its_group(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.certification.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
@@ -521,7 +562,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->from('/admin/courses/'.A::id('members').'/edit')->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
         $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->getContent();
 
-        $this->assertStringNotContainsString('data-testid="courseGrants"', $html);
+        $grants = (int) strpos($html, 'data-testid="courseGrants"');
+        $this->assertGreaterThan(0, $grants);
+        $group = substr($html, $grants, (int) strpos($html, '</fieldset>', $grants) - $grants);
+        $this->assertStringStartsWith('data-testid="courseGrants" disabled', $group);
+        $this->assertStringContainsString(NoPermission::WORDS, $group);
+        $this->assertStringContainsString('name="grantedCertificationIds[]"', $group);
+        $this->assertStringNotContainsString('name="drawn[grantedCertificationIds]"', $html);
         $start = (int) strpos($html, 'data-testid="courseRequires"');
         $this->assertStringContainsString('A course does not require a certification it grants.', substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start));
     }

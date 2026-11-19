@@ -5,8 +5,8 @@
     Views, with the built-in views alone, since the list has no report; then one form with Status, Category
     and Meets, the rest under Add filter, sent by its one Apply; then Clear all. $filtered says whether a
     filter is set, and $kept and $cursor are the address's filters and page, for the pager. New event and
-    Book an area open their form in a modal, offered where $mayManage says the API lets the person manage
-    events. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
+    Book an area open their form in a modal, and are drawn disabled where $mayManage says the person may
+    not manage events. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
     that page steps through this list. A table that stacks on a phone.
 --}}
 @use('App\Support\Admin\Events\EventWords')
@@ -20,12 +20,14 @@
     </x-slot:scripts>
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
-        @if ($mayManage)
-            <x-slot:actions>
-                <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal>New event</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal>Book an area</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="New event" testid="newEvent">
+                <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-testid="newEvent">New event</a>
+            </x-permitted-action>
+            <x-permitted-action :when="$mayManage" label="Book an area" testid="bookArea">
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal data-testid="bookArea">Book an area</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
 
     @include('admin.shared.done')
@@ -42,9 +44,11 @@
             @else
                 <x-empty icon="calendar-event" testid="noEvents">
                     No event yet. A new event starts as a draft, which nobody else sees until it is published.
-                    @if ($mayManage)
-                        <x-slot:action><a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal>New event</a></x-slot:action>
-                    @endif
+                    <x-slot:action>
+                        <x-permitted-action :when="$mayManage" label="New event" testid="newEventEmpty">
+                            <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-testid="newEventEmpty">New event</a>
+                        </x-permitted-action>
+                    </x-slot:action>
                 </x-empty>
             @endif
             <x-admin.pager footer :first="$firstPage" label="Pages of the events" />

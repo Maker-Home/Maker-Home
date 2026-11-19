@@ -44,7 +44,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->get('/admin/events')->assertOk()->assertSee('No event yet.')->assertSee('data-testid="noEvents"', false);
     }
 
-    public function test_a_person_who_may_only_view_sees_the_list_and_an_event_with_no_action(): void
+    public function test_a_person_who_may_only_view_sees_the_list_and_an_event_with_each_action_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
@@ -56,10 +56,36 @@ final class EventPagesTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $list->assertDontSee('/admin/events/new', false);
-        foreach (['publishBox', 'cancelBox', '/meetings', '/repeats/new', '?from=', '/edit'] as $action) {
+        self::assertControlDisabled($list, 'newEvent');
+        self::assertControlDisabled($list, 'bookArea');
+        foreach (['/meetings', '/repeats/new', '?from=', '/edit', 'action="http://localhost/admin/events/'.self::EVENT.'/'] as $action) {
             $page->assertDontSee($action, false);
         }
+        foreach (['publishBox', 'setMeetings', 'editEvent', 'repeatEvent', 'duplicateEvent', 'cancelBox'] as $testid) {
+            self::assertControlDisabled($page, $testid);
+        }
         $page->assertSee('Safety class one')->assertSee('data-testid="state">Draft', false);
+    }
+
+    public function test_the_list_and_an_event_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        foreach ([[self::managed()], []] as $events) {
+            $this->assertControlsDisabledNotLeftOut('/admin/events', [PermissionKey::EventsEventViewAll], function () use ($events): void {
+                $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list($events));
+                $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+            });
+        }
+        foreach ([self::managed(), self::managed([], ['meetings' => []])] as $event) {
+            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
+                $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
+                $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
+            });
+        }
     }
 
     public function test_a_draft_offers_publish_times_and_place_change_repeat_start_from_and_cancel(): void
@@ -72,7 +98,7 @@ final class EventPagesTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="publishBox"', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('>Times and location</a>', false)->assertSee('>Edit</a>', false)->assertSee('>Repeat</a>', false);
-        $page->assertSee('href="http://localhost/admin/events/new?from='.self::EVENT.'" data-mh-modal>Duplicate', false);
+        $page->assertSee('href="http://localhost/admin/events/new?from='.self::EVENT.'" data-mh-modal data-testid="duplicateEvent">Duplicate', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('6 left of 6')->assertSee('You sign the liability waiver.');
         $page->assertSee('From 0 to 17: attends with a guardian')->assertSee('A first line.<br>', false);
         $page->assertSee(self::shown(self::at('+2 days')))->assertSee(self::shown(self::at('+2 days +2 hours')));

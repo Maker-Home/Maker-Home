@@ -1,7 +1,8 @@
 {{--
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
-    answers it, retired or not. It leads with its actions for a person who may manage courses ($mayManage):
-    Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a box that asks first.
+    answers it, retired or not. It leads with its actions, drawn disabled for a person who may not manage
+    courses ($mayManage): Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a
+    box that asks first, which a retired course does not draw.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its certifications:
@@ -9,14 +10,15 @@
     a link to the certification's page, of those the admin may see. Above its rules, where the API gives
     it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
     App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
-    admin may see people, its Status, Active or Not active, and its actions: Mark not active or Mark active,
+    card gives one, its Status, Active or Not active, and its actions: Mark not active or Mark active,
     one press that asks nothing, and Remove behind a box that asks first. Add an instructor heads the card,
     except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
     admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
     "Needs more instructors" where the API says the course does, which a retired course never does. Then,
     where $pay is given, how they are paid (admin/instructorPay/card.blade.php). Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
-    its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
+    its page, and, on a course not retired, Schedule a class, which opens the event form with the course
+    chosen, drawn disabled where the person may not manage events ($maySchedule).
 --}}
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
@@ -36,17 +38,19 @@
             @endif
             What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Edit" testid="editCourse">
                 <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-testid="editCourse">Edit</a>
-                @if ($course->retiredAt === null)
+            </x-permitted-action>
+            @if ($course->retiredAt === null)
+                <x-permitted-action :when="$mayManage" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
                                       :action="route('admin.courses.retire', ['courseId' => $course->id])">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>
                     </x-confirm-action>
-                @endif
-            </x-slot:actions>
-        @endif
+                </x-permitted-action>
+            @endif
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'retire'])
@@ -119,8 +123,8 @@
                         @php($instructor = $row->person)
                         <tr data-testid="instructor">
                             <td>
-                                @if ($instructors['mayOpen'])
-                                    <a href="{{ route('admin.people.show', ['personId' => $instructor->id]) }}">{{ $instructor->name }}</a>
+                                @if (isset($instructors['links'][$instructor->id]))
+                                    <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
                                 @else
                                     {{ $instructor->name }}
                                 @endif
@@ -171,8 +175,10 @@
                         @endforeach
                     </ul>
                 @endif
-                @if ($maySchedule)
-                    <p class="mb-0 mt-3"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-testid="scheduleClass">Schedule a class</a></p>
+                @if ($course->retiredAt === null)
+                    <p class="mb-0 mt-3">
+                        <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
+                    </p>
                 @endif
             </x-card>
         @endif

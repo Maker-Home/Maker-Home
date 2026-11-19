@@ -2,8 +2,9 @@
     One closure (App\Http\Controllers\Admin\Closures\ShowClosure, EVT-27): $closure's facts, From, Until,
     Status, Reason, Announcement, Declared by where the answer gives a name, and, once lifted, Lifted,
     Lifted by and the reopening announcement; $events, the events of its period as they now stand, each a
-    link to its page with its state, or $eventsRefusal where they could not be listed; and, where $mayLift,
-    the form that lifts it, with Announcement and $idempotencyKey, which may ask to confirm it is you.
+    link to its page with its state, or $eventsRefusal where they could not be listed; and, while it is
+    $liftable, the form that lifts it, with Announcement and $idempotencyKey, which may ask to confirm it is
+    you, drawn disabled where the person may not lift it ($mayLift).
 --}}
 @use('App\Http\Controllers\Admin\Closures\LiftClosure')
 @use('App\Support\Admin\Closures\ClosureWords')
@@ -65,14 +66,14 @@
                 </x-table>
             @endif
         </x-card>
-        @if ($mayLift)
+        @if ($liftable)
             <x-card title="Lift the closure" id="closureLift" testid="closureLift">
                 @include('admin.shared.formRefusal', ['form' => LiftClosure::FORM])
                 <form method="post" action="{{ route('admin.closures.lift', ['closureId' => $closure->id]) }}" data-testid="liftForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                    @include('admin.shared.field', ['form' => LiftClosure::FORM, 'field' => 'announcement', 'name' => 'announcement', 'label' => 'Announcement', 'type' => 'textarea', 'rows' => 5, 'required' => true, 'hint' => ClosureWords::SENT_TO])
-                    <button type="submit" class="btn btn-primary">Lift the closure</button>
+                    @include('admin.shared.field', ['form' => LiftClosure::FORM, 'field' => 'announcement', 'name' => 'announcement', 'label' => 'Announcement', 'type' => 'textarea', 'rows' => 5, 'required' => true, 'hint' => ClosureWords::SENT_TO, 'noPermission' => ! $mayLift])
+                    <x-permitted-action :when="$mayLift" label="Lift the closure" testid="liftClosure"><button type="submit" class="btn btn-primary" data-testid="liftClosure">Lift the closure</button></x-permitted-action>
                 </form>
             </x-card>
         @endif

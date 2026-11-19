@@ -3,7 +3,8 @@
     EVT-11): the class by its title ($event), linked to its page; who asked, the day and the reason
     ($asked); what is asked, a move as $rows side by side (each meeting and the area as they stand and as
     asked), a cancel in words. While it waits, Approve, a form with its idempotency key ($approveKey), and
-    Decline, which opens its form in the modal. A double booking answered to Approve is drawn as the
+    Decline, which opens its form in the modal, each drawn disabled where $mayDecide says the admin may not
+    decide requests. A double booking answered to Approve is drawn as the
     event's forms draw it (admin.events.doubleBooking), with Approve anyway beside Approve, which sends the
     double booking allowed; any other refusal is drawn at the top in the server's words. A request decided
     or withdrawn says how it stands, by whom and when, with the admin's words where it was declined, and
@@ -32,11 +33,17 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $approveKey }}">
                     @if ($doubleBooked)
-                        <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="approveAnyway">Approve anyway</button>
+                        <x-permitted-action :when="$mayDecide" label="Approve anyway" testid="approveAnyway">
+                            <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="approveAnyway">Approve anyway</button>
+                        </x-permitted-action>
                     @endif
-                    <button type="submit" class="btn btn-primary" data-testid="approve">Approve</button>
+                    <x-permitted-action :when="$mayDecide" label="Approve" testid="approve">
+                        <button type="submit" class="btn btn-primary" data-testid="approve">Approve</button>
+                    </x-permitted-action>
                 </form>
-                <a class="btn btn-outline-danger" href="{{ route('admin.events.changeRequests.decline', $at) }}" data-mh-modal data-testid="decline">Decline</a>
+                <x-permitted-action :when="$mayDecide" label="Decline" testid="decline">
+                    <a class="btn btn-outline-danger" href="{{ route('admin.events.changeRequests.decline', $at) }}" data-mh-modal data-testid="decline">Decline</a>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>

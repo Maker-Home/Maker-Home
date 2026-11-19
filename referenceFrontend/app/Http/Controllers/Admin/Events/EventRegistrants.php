@@ -19,7 +19,7 @@ use App\Support\Api\ShownRefusal;
  * `listEventRegistrations`): each person by name, how their registration stands and whether they are
  * current in the waiver the event asks, the first registered first, canceled ones included, a page at a
  * time. It is read only for a person the API says may see every registration; Add a person and Cancel are
- * offered only to one it says may manage them. The server leaves out a person the admin may not be given.
+ * drawn disabled for one it says may not manage them. The server leaves out a person the admin may not be given.
  */
 final readonly class EventRegistrants
 {
@@ -41,25 +41,22 @@ final readonly class EventRegistrants
     ) {}
 
     /**
-     * The list for the page, where the admin may see it.
+     * The list for the page, where the admin may see it; `shown` is false where the card is not drawn.
      *
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
-     * @return array{shown: bool, manage: bool, list: ?RegistrantList, refused: ?ShownRefusal} `shown` is
-     *                                                                                         false where
-     *                                                                                         the card is
-     *                                                                                         not drawn.
+     * @return array{shown: bool, mayManage: bool, list: ?RegistrantList, refused: ?ShownRefusal}
      */
     public function of(string $eventId, ?string $cursor): array
     {
         if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
-            return ['shown' => false, 'manage' => false, 'list' => null, 'refused' => null];
+            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'list' => null, 'refused' => null];
         }
         $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
 
         return [
             'shown' => true,
-            'manage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
+            'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,
         ];

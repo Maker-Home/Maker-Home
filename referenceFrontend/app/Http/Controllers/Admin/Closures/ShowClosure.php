@@ -22,8 +22,8 @@ use Illuminate\Http\Response;
  * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27): its facts, who
  * declared it where the answer gives a name, and, once lifted, when, by whom and the reopening
  * announcement; the events of its period as they now stand, published or canceled, each a link to its
- * page; and, while it is not lifted and the person may declare closures, the form that lifts it, which
- * carries an idempotency key and leads to the reauthentication.
+ * page; and, while it is not lifted, the form that lifts it, which carries an idempotency key and leads
+ * to the reauthentication, drawn disabled where the person may not declare closures.
  */
 final readonly class ShowClosure
 {
@@ -59,14 +59,15 @@ final readonly class ShowClosure
             return $this->answers->refusedPage($closure, 'readClosure', 'Closure');
         }
         $events = $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
-        $mayLift = $closure->state !== ClosureState::Lifted && $this->person->holds(PermissionKey::EventsClosureDeclare);
+        $liftable = $closure->state !== ClosureState::Lifted;
 
         return new Response($this->views->make('admin.closures.show', [
             'closure' => $closure,
             'events' => $events instanceof Refusal ? [] : $events,
             'eventsRefusal' => $events instanceof Refusal ? $this->refusals->forPerson($events, 'listManagedEvents') : null,
-            'mayLift' => $mayLift,
-            'idempotencyKey' => $mayLift ? $this->keys->forForm($request, LiftClosure::FORM) : null,
+            'liftable' => $liftable,
+            'mayLift' => $this->person->holds(PermissionKey::EventsClosureDeclare),
+            'idempotencyKey' => $liftable && $this->person->holds(PermissionKey::EventsClosureDeclare) ? $this->keys->forForm($request, LiftClosure::FORM) : null,
         ])->render());
     }
 }

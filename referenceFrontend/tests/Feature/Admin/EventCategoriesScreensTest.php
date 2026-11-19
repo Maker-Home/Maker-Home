@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
@@ -14,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The admin screens for the categories of event (docs/design.md EVT-29): the list, a table that
  * stacks on a phone, with an empty state that says what to do; New and Rename, each a form's own page
  * that the list opens in a modal; Retire behind the "are you sure" box; the API's refusals in its words;
- * and nothing that changes a category offered to a person who does not manage them, though the list is
+ * and what changes a category drawn disabled for a person who does not manage them, though the list is
  * public and anyone signed in reads it.
  */
 final class EventCategoriesScreensTest extends AdminScreenTestCase
@@ -75,7 +76,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample category one', 'Sample category two']);
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-testid="newCategory">New category</a>', false);
-        $page->assertSee('href="http://localhost/admin/eventCategories/'.A::id('first').'/rename" data-mh-modal="">Rename</a>', false);
+        $page->assertSee('href="http://localhost/admin/eventCategories/'.A::id('first').'/rename" data-mh-modal="" data-testid="renameCategory">Rename</a>', false);
         $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', false);
         $page->assertSee('Delete Sample category two?')->assertSee('It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.');
         $page->assertSee('action="http://localhost/admin/eventCategories/'.A::id('second').'"', false)->assertSee('name="_method" value="DELETE"', false);
@@ -83,7 +84,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page->assertDontSee('apacity');
     }
 
-    public function test_a_person_who_does_not_manage_the_categories_reads_the_public_list_and_nothing_that_changes_one(): void
+    public function test_a_person_who_does_not_manage_the_categories_reads_the_public_list_with_what_changes_one_disabled(): void
     {
         $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
@@ -94,8 +95,19 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Courses');
         self::assertMenuDisables($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
-        $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
+        foreach (['newCategory', 'renameCategory', 'retireCategory'] as $testid) {
+            self::assertControlDisabled($page, $testid);
+        }
         $page->assertDontSee('data-mh-modal=""', false)->assertDontSee('href="http://localhost/admin/eventCategories/new"', false)->assertDontSee('data-mh-confirm-action', false);
+    }
+
+    public function test_the_list_drawn_without_the_permission_to_manage_leaves_out_no_control(): void
+    {
+        foreach ([[self::heading('first', 'Sample category one')], []] as $categories) {
+            $this->assertControlsDisabledNotLeftOut('/admin/eventCategories', [PermissionKey::EventsCourseView], function () use ($categories): void {
+                $this->api->answer('GET', self::CATEGORIES, 200, A::list($categories));
+            });
+        }
     }
 
     public function test_an_empty_list_tells_a_person_who_manages_categories_to_add_the_first(): void
@@ -107,11 +119,11 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="noCategories"', false)->assertSee('No category yet. Add the first one, and events can be put in it.');
-        $page->assertSee('<div class="mh-empty__action"><a class="btn btn-primary" href="http://localhost/admin/eventCategories/new" data-mh-modal>New category</a></div>', false);
+        $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-testid="newCategoryEmpty">New category</a>', false);
         $page->assertDontSee('<table', false);
     }
 
-    public function test_an_empty_list_tells_a_person_who_does_not_manage_them_who_adds_the_categories(): void
+    public function test_an_empty_list_draws_new_category_disabled_for_a_person_who_does_not_manage_them(): void
     {
         $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
@@ -119,7 +131,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/eventCategories');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="noCategories"', false)->assertSee('No category yet. An admin who keeps the categories adds them here.')->assertDontSee('New category');
+        $page->assertSee('data-testid="noCategories"', false)->assertSee('No category yet. Add the first one, and events can be put in it.');
+        self::assertControlDisabled($page, 'newCategoryEmpty');
     }
 
     public function test_the_new_categorys_form_is_a_modals_page_that_asks_the_name_alone_and_carries_a_key(): void

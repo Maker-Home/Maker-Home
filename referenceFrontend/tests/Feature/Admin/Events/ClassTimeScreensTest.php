@@ -119,9 +119,18 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
             $day, 'Cara Corrected', 'Corrected', '6:00 pm to 8:00 pm', '6:04 pm', '8:10 pm']);
         $page->assertSee('data-testid="classTimeCorrected"', false);
         $page->assertDontSeeText('the button was pressed late');
-        $page->assertDontSee('data-testid="editClassTime"', false);
+        self::assertControlDisabled($page, 'editClassTime');
+        $page->assertDontSee('/timeEntries/', false);
         $page->assertSeeTextInOrder(['Submit attendance and end class', 'Submit attendance and end class?', 'Submit attendance and end class']);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/timeEntries'));
+    }
+
+    public function test_the_card_drawn_without_the_permission_to_correct_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut(self::roster(), [PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView], function (): void {
+            $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
+            $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/signatureRequests', 200, A::list([]));
+        });
     }
 
     public function test_no_card_is_drawn_where_the_list_gives_no_entry_and_submit_reads_submit_attendance(): void

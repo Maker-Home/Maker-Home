@@ -172,13 +172,31 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $following->assertSee('From the course.')->assertSee('data-testid="editInstructorPay"', false)->assertDontSee('data-testid="useCoursePay"', false);
     }
 
-    public function test_an_admin_who_may_read_the_pay_but_not_set_it_is_offered_nothing_to_press(): void
+    public function test_an_admin_who_may_read_the_pay_but_not_set_it_is_drawn_edit_and_use_the_courses_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::MoneyInstructorPayView);
         $this->scriptEvent(self::eventArrangement(self::flat()));
 
         $plain = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $plain->assertSee('data-testid="instructorPay"', false)->assertDontSee('data-testid="editInstructorPay"', false)->assertDontSee('data-testid="useCoursePay"', false);
+        $plain->assertSee('data-testid="instructorPay"', false)->assertDontSee('/payArrangement"', false);
+        self::assertControlDisabled($plain, 'editInstructorPay');
+        self::assertControlDisabled($plain, 'useCoursePay');
+    }
+
+    public function test_the_card_drawn_without_the_permission_to_set_the_pay_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::MoneyInstructorPayView], function (): void {
+            $this->scriptEvent(self::eventArrangement(self::flat()));
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            foreach (['registrations', 'purchases', 'waitlistEntries'] as $list) {
+                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/'.$list, 200, A::list([]));
+            }
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/courses/'.self::COURSE, [PermissionKey::EventsCourseView, PermissionKey::MoneyInstructorPayView], function (): void {
+            $this->scriptCourse(self::arrangement(self::flat()));
+            $this->api->fallback('GET', self::COURSE_PATH.'/instructors', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        }, ['scheduleClass']);
     }
 
     public function test_nothing_is_offered_once_the_class_is_canceled_or_its_attendance_submitted(): void

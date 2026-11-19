@@ -60,7 +60,7 @@ final readonly class ClassTimeCard
      * card is drawn.
      *
      * @param  string  $eventId  The class.
-     * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: ?string}>, mayCorrect: bool, refused: ?ShownRefusal}
+     * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, mayCorrect: bool, refused: ?ShownRefusal}
      */
     public function of(string $eventId): ?array
     {
@@ -69,19 +69,18 @@ final readonly class ClassTimeCard
         }
         $entries = $this->entries($eventId, null);
         if ($entries instanceof Refusal) {
-            return ['rows' => [], 'mayCorrect' => false, 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
+            return ['rows' => [], 'mayCorrect' => $this->access->holds(PermissionKey::MoneyTimeEntryCorrect), 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
         }
         if ($entries === []) {
             return null;
         }
-        $mayCorrect = $this->access->holds(PermissionKey::MoneyTimeEntryCorrect);
         $zone = $this->organization->zone();
 
         return ['rows' => array_map(fn (TimeEntry $entry): array => [
             ...self::shown($entry, $zone),
             'corrected' => $entry->correction !== null,
-            'edit' => $mayCorrect ? $this->urls->route('admin.events.attendance.timeEntry', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id]) : null,
-        ], $entries), 'mayCorrect' => $mayCorrect, 'refused' => null];
+            'edit' => $this->urls->route('admin.events.attendance.timeEntry', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id]),
+        ], $entries), 'mayCorrect' => $this->access->holds(PermissionKey::MoneyTimeEntryCorrect), 'refused' => null];
     }
 
     /**

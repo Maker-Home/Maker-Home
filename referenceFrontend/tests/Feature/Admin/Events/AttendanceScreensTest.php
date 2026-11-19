@@ -287,12 +287,38 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'The admins\' read is the one read.');
     }
 
-    public function test_an_admin_the_server_does_not_let_take_attendance_is_not_offered_the_link(): void
+    public function test_an_admin_the_server_does_not_let_take_attendance_is_drawn_the_link_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRosterView);
         $this->scriptPage([self::registrant('amy', 'Amy Arrived')], self::readable(false));
 
-        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSeeText('Who is registered')->assertDontSee('data-testid="takeAttendance"', false);
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSeeText('Who is registered');
+
+        self::assertControlDisabled($page, 'takeAttendance');
+        $page->assertDontSee('/attendance"', false);
+    }
+
+    public function test_an_admin_the_server_does_not_let_take_attendance_is_drawn_submit_disabled_and_nothing_more_is_read(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView);
+        $this->scriptRoster(self::readable(false, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
+
+        self::assertControlDisabled($page, 'submitBox');
+        $page->assertDontSee('/attendance/meetings/'.self::MEETING.'/attendanceSubmission', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes'));
+    }
+
+    public function test_the_roster_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT.'/attendance', [PermissionKey::EventsRosterView], function (): void {
+            $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [
+                self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']),
+                self::registrant('bob', 'Bob Absent'),
+            ], [self::checkIn('amy', 'Amy Arrived')]);
+            $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([]));
+        });
     }
 
     public function test_the_list_of_registrations_says_checked_in_with_the_time_completed_and_no_show(): void

@@ -3,7 +3,8 @@
     (App\Http\Controllers\Admin\InstructorPay\InstructorPayCard): the arrangement in one line, "From the
     course." on a class that follows its course, and for a class taught by more than one each instructor
     with their percent, and "Equal parts" where they are. Edit opens the form in a modal, and Use the
-    course's is a box that asks first; each is drawn only where $pay gives its address. A refusal of Use the
+    course's is a box that asks first; each is drawn only where $pay gives its address, and disabled where
+    the person may not set the arrangement ($pay['mayChange']). A refusal of Use the
     course's is drawn at the card in the server's words. Every part works with script off.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayCard')
@@ -16,12 +17,16 @@
         @if ($pay['edit'] !== null || $pay['clear'] !== null)
             <div class="card-actions btn-list">
                 @if ($pay['edit'] !== null)
-                    <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-testid="editInstructorPay">Edit</a>
+                    <x-permitted-action :when="$pay['mayChange']" label="Edit" testid="editInstructorPay" small>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-testid="editInstructorPay">Edit</a>
+                    </x-permitted-action>
                 @endif
                 @if ($pay['clear'] !== null)
-                    <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']">
-                        <p class="mb-0">This class's own instructor pay is removed.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$pay['mayChange']" label="Use the course's" testid="useCoursePay" small>
+                        <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']">
+                            <p class="mb-0">This class's own instructor pay is removed.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
             </div>
         @endif

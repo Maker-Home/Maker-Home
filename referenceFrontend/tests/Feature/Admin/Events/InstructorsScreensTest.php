@@ -130,7 +130,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page->assertSee('Avery Example')->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add an instructor');
     }
 
-    public function test_an_admin_who_may_not_manage_the_event_sees_the_names_alone(): void
+    public function test_an_admin_who_may_not_manage_the_event_sees_the_names_with_remove_and_add_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
@@ -138,7 +138,34 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $page->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false);
-        $page->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add an instructor');
+        self::assertControlDisabled($page, 'removeInstructor');
+        self::assertControlDisabled($page, 'addChosenInstructor');
+        $page->assertDontSee('/instructors/'.A::id('avery').'"', false)->assertDontSee('<select', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
+    }
+
+    public function test_add_an_instructor_of_an_event_with_no_course_is_drawn_disabled_for_who_may_not_search_the_roll(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        self::assertControlDisabled($page, 'findInstructor');
+        $page->assertDontSee('/instructors/new', false);
+    }
+
+    public function test_the_card_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        foreach ([[], ['type' => 'generalEvent', 'course' => null]] as $event) {
+            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
+                $this->scriptEvent([self::named('avery', 'Avery Example')], $event);
+                $this->api->fallback('GET', self::COURSE_LIST, 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+                foreach (['registrations', 'purchases', 'waitlistEntries'] as $list) {
+                    $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/'.$list, 200, A::list([]));
+                }
+            });
+        }
     }
 
     /**

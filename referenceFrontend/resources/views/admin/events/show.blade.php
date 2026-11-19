@@ -3,8 +3,9 @@
     Above its head stands the way back to the list (<x-stepping>, $steps): opened from the list of events,
     Back, Previous and Next through that list, with its place, or that it is no longer in the list; opened
     any other way, Back alone, to the list with nothing set. The page is led by its actions as $actions
-    offers them (App\Support\Admin\Events\EventActions): Publish and Cancel are "are you sure" boxes,
-    Cancel with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
+    offers them for the event's state (App\Support\Admin\Events\EventActions), each drawn disabled where
+    $mayManage says the person may not manage events: Publish and Cancel are "are you sure" boxes, Cancel
+    with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
     they are paid (admin/instructorPay/card.blade.php), place and what it asks, every word from what
     readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
@@ -37,34 +38,46 @@
         {{ EventWords::type($event) }}
         <x-slot:actions>
             @if ($actions->publish)
-                <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here">
-                    <x-slot:fields>
-                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $publishKey }}">
-                    </x-slot:fields>
-                    <p class="mb-2">It goes on the calendar for {{ strtolower(EventWords::audience($event->whoCanCome->audience)) }}.</p>
-                    <p class="mb-0">A published event is never taken back: from then on it can only be canceled.</p>
-                </x-confirm-action>
+                <x-permitted-action :when="$mayManage" label="Publish" testid="publishBox">
+                    <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here">
+                        <x-slot:fields>
+                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $publishKey }}">
+                        </x-slot:fields>
+                        <p class="mb-2">It goes on the calendar for {{ strtolower(EventWords::audience($event->whoCanCome->audience)) }}.</p>
+                        <p class="mb-0">A published event is never taken back: from then on it can only be canceled.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
             @endif
             @if ($actions->meetings)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal>{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
+                <x-permitted-action :when="$mayManage" :label="$actions->isMove ? 'Move' : 'Times and location'" testid="setMeetings">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="setMeetings">{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
+                </x-permitted-action>
             @endif
             @if ($actions->edit)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal>Edit</a>
+                <x-permitted-action :when="$mayManage" label="Edit" testid="editEvent">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-testid="editEvent">Edit</a>
+                </x-permitted-action>
             @endif
             @if ($actions->repeat)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal>Repeat</a>
+                <x-permitted-action :when="$mayManage" label="Repeat" testid="repeatEvent">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal data-testid="repeatEvent">Repeat</a>
+                </x-permitted-action>
             @endif
             @if ($actions->startFrom)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal>Duplicate</a>
+                <x-permitted-action :when="$mayManage" label="Duplicate" testid="duplicateEvent">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal data-testid="duplicateEvent">Duplicate</a>
+                </x-permitted-action>
             @endif
             @if ($actions->cancel)
-                <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :open="$cancelRefusal !== null">
-                    <x-slot:fields>
-                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
-                    </x-slot:fields>
-                    <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
-                    @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
-                </x-confirm-action>
+                <x-permitted-action :when="$mayManage" label="Cancel the event" testid="cancelBox">
+                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :open="$cancelRefusal !== null">
+                        <x-slot:fields>
+                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
+                        </x-slot:fields>
+                        <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
+                        @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
+                    </x-confirm-action>
+                </x-permitted-action>
             @endif
         </x-slot:actions>
     </x-page-header>
@@ -149,7 +162,11 @@
                 <x-empty icon="calendar-event" testid="noMeetings">
                     It has no meeting yet.
                     @if ($actions->meetings)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal>Give it a time</a></x-slot:action>
+                        <x-slot:action>
+                            <x-permitted-action :when="$mayManage" label="Give it a time" testid="giveTime">
+                                <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="giveTime">Give it a time</a>
+                            </x-permitted-action>
+                        </x-slot:action>
                     @endif
                 </x-empty>
             @else
