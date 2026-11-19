@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePathResolver;
 use App\Services\Hardware\HardwareReferenceHolder;
@@ -25,13 +26,14 @@ use Illuminate\Support\ServiceProvider;
 final class HardwareServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's services.
+     * Bind the part's services, and whether a piece keeps what it reads, asked once a process.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(HardwareService::class);
         $this->app->singleton(HardwareAnswers::class);
+        $this->app->singleton(CredentialTypesColumn::class);
     }
 
     /**

@@ -410,6 +410,7 @@ final class OperationReauthentications
         'readHardware' => Reauthentication::None,
         'changeHardware' => Reauthentication::None,
         'retireHardware' => Reauthentication::Recent,
+        'setHardwareCredentialTypes' => Reauthentication::Recent,
         'setHardwareDemonstration' => Reauthentication::Recent,
         'clearHardwareDemonstration' => Reauthentication::None,
         'revokeHardwareKey' => Reauthentication::Recent,

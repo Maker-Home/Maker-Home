@@ -68,7 +68,7 @@ final readonly class PersonIdentifications
         }
 
         return $this->database->transaction(function () use ($caller, $presented): Person|Refusal {
-            $scanned = $this->scan->scan($presented, $this->clock->now(), false);
+            $scanned = $this->scan->scan($presented, $this->clock->now(), false, [AccessCredentialType::Badge]);
             if ($scanned->person === null || $scanned->type !== AccessCredentialType::Badge) {
                 $this->unknown->countUnknownCode(RateLimitClass::CheckIn, $caller);
 

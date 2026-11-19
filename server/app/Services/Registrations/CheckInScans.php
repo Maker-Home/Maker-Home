@@ -106,7 +106,7 @@ final readonly class CheckInScans
         }
 
         return $this->database->transaction(function () use ($caller, $event, $presented): ScannedRegistration|Refusal {
-            $scanned = $this->scan->scan($presented, $this->days->now(), false);
+            $scanned = $this->scan->scan($presented, $this->days->now(), false, self::TAKEN);
             if ($scanned->person === null || ! in_array($scanned->type, self::TAKEN, true)) {
                 $this->unknown->countUnknownCode(RateLimitClass::CheckIn, $caller);
 

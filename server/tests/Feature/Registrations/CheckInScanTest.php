@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Access\CredentialResolver;
 use App\Contracts\People\PersonMerger;
-use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
@@ -18,7 +16,6 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Access\CredentialResolvers;
 use App\Services\Access\CredentialScan;
 use App\Services\Audit\WorkingStore;
 use App\Services\Badges\BadgeEnrollments;
@@ -30,12 +27,12 @@ use App\Support\ActedBy;
 use App\Support\Events\EventsSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AccessCardFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Access\FakeCredentialResolver;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\LimiterStore;
@@ -242,14 +239,14 @@ final class CheckInScanTest extends AttendanceTestCase
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
         $this->registered($event, $person);
-        $card = new FakeCredentialResolver(AccessCredentialType::AccessCard);
-        $card->holds('a card number', $person->publicId());
-        $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::AccessCard, static fn (): CredentialResolver => $card);
+        $cards = $this->app->make(AccessCardFixture::class);
+        $number = $cards->newNumber();
+        $cards->assign($person, $number);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->scan($event, 'a card number', $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
+        $this->scan($event, $number, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
 
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Nobody is checked in.');
         $this->scan($event, 'guess one', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');

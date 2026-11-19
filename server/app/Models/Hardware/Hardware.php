@@ -6,6 +6,7 @@ namespace App\Models\Hardware;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HardwareType;
 use App\Models\Areas\Area;
@@ -38,6 +39,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
  * record only.
  *
+ * What it reads is a fact on its own record (ACC-24): the types of credential it reads, one or more, in the
+ * order of their cases, which its type starts it from and an admin sets. A credential of another type
+ * shown to it is nobody's.
+ *
  * It is located at one tool or one area, or nowhere (HW-5). The area it belongs to is worked out when
  * asked and kept nowhere (P6): the area it is located at, or its tool's area; none where it is located
  * nowhere. It is under the limits of that area and every area above it (ACC-29, D126, D284, D285).
@@ -56,6 +61,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
  * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
+ * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
  * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (docs/design.md P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
@@ -66,7 +72,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -97,6 +103,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'screen_values' => AuditClass::Ordinary,
             'demonstration_name' => AuditClass::Ordinary,
             'demonstration_ends_at' => AuditClass::Ordinary,
+            'credential_types' => AuditClass::Ordinary,
             'added_for_area_id' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
@@ -167,6 +174,34 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     public function typeOf(): HardwareType
     {
         return HardwareType::tryFrom($this->type) ?? throw new \LogicException('A piece of hardware is of a type the catalogue holds.');
+    }
+
+    /**
+     * The types of credential it reads, in the order of their cases. A piece read while the migration
+     * that adds the column is pending reads the codes a camera reads, which the migration gives every
+     * piece on file.
+     *
+     * @return list<AccessCredentialType>
+     *
+     * @throws \LogicException When the column holds a type the catalogue does not, which nothing writes.
+     */
+    public function credentialTypes(): array
+    {
+        if ($this->credential_types === null) {
+            return AccessCredentialType::codes();
+        }
+
+        return AccessCredentialType::inOrder(array_map(static fn (string $type): AccessCredentialType => AccessCredentialType::tryFrom($type) ?? throw new \LogicException('A piece of hardware reads types the catalogue holds.'), $this->credential_types));
+    }
+
+    /**
+     * Read these types of credential, each once, in the order of their cases.
+     *
+     * @param  list<AccessCredentialType>  $types  The types, in any order.
+     */
+    public function readCredentialTypes(array $types): void
+    {
+        $this->credential_types = array_map(static fn (AccessCredentialType $type): string => $type->value, AccessCredentialType::inOrder($types));
     }
 
     /**
@@ -254,6 +289,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'tool_id' => 'integer',
             'area_id' => 'integer',
             'screen_values' => 'array',
+            'credential_types' => 'array',
             'set_up_expires_at' => 'immutable_datetime',
             'demonstration_ends_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',

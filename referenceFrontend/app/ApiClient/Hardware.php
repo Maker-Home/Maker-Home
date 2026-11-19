@@ -18,6 +18,7 @@ final readonly class Hardware
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
      * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
+     * @param  list<AccessCredentialType|string>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
      * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
@@ -37,6 +38,7 @@ final readonly class Hardware
         public string $name,
         public \DateTimeImmutable $createdAt,
         public HardwareType|string $type,
+        public array $credentialTypes,
         public ?HardwareLocation $location,
         public ?AreaSummary $area,
         public bool $inService,
@@ -66,6 +68,7 @@ final readonly class Hardware
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             type: Decode::caseOrValue(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
+            credentialTypes: array_map(static fn (mixed $item): AccessCredentialType|string => Decode::caseOrValue(AccessCredentialType::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'credentialTypes'))),
             location: (Decode::field($data, 'location')) === null ? null : HardwareLocation::fromArray(Decode::asObject(Decode::field($data, 'location'))),
             area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
@@ -94,6 +97,7 @@ final readonly class Hardware
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['type'] = ($this->type instanceof HardwareType ? $this->type->value : $this->type);
+        $fields['credentialTypes'] = array_map(static fn (AccessCredentialType|string $item): string => ($item instanceof AccessCredentialType ? $item->value : $item), $this->credentialTypes);
         $fields['location'] = $this->location === null ? null : $this->location->toArray();
         $fields['area'] = $this->area === null ? null : $this->area->toArray();
         $fields['inService'] = $this->inService;

@@ -9310,6 +9310,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the types of credential a piece of hardware reads.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/credentialTypes`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareCredentialTypesRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareCredentialTypes(string $hardwareId, SetHardwareCredentialTypesRequest $body): Hardware|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/credentialTypes', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Put a piece of hardware in a demonstration.
      *
      * `PUT /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.

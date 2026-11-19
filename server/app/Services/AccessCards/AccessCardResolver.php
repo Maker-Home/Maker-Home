@@ -17,8 +17,10 @@ use App\Support\Access\ResolvedCredential;
  * an unassigned card are told apart by nothing. A card is the same every time it is shown, so using it
  * writes nothing. It writes nothing and logs nothing of the text.
  *
- * It is not yet added to the registry of resolvers, so no reader reads a card: the access part adds it,
- * under {@see AccessCredentialType::AccessCard}, once a reader can be told which types it reads.
+ * The access cards part adds it to the registry of resolvers under {@see AccessCredentialType::AccessCard}.
+ * It is asked at every scan, as every resolver is, and what it found is used only where the reader's record
+ * says it reads cards (ACC-24). The number is matched exactly as it was typed when the card was assigned:
+ * how a scanned number is compared is {@see AccessCardNumbers::digestOf()} alone.
  */
 final readonly class AccessCardResolver implements CredentialResolver
 {

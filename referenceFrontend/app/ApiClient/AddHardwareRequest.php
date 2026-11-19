@@ -15,11 +15,13 @@ final readonly class AddHardwareRequest
      * @param  string  $name  What the hardware is called, as people there know it.
      * @param  HardwareType  $type  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
      * @param  AddHardwareRequestLocation|Omitted  $location  Where it is located, a tool or an area its type allows, which the caller must reach. The area it belongs to follows from it: the area itself, or the tool's area. Left out for nowhere, which makes it a system admin's alone.
+     * @param  list<AccessCredentialType>|Omitted  $credentialTypes  The types of credential it reads, one or more, each once: what its maker says it reads. A credential of another type shown to it is answered as one that belongs to nobody. Left out for what its type starts from, which for a reader is every type but the access card.
      */
     public function __construct(
         public string $name,
         public HardwareType $type,
         public AddHardwareRequestLocation|Omitted $location = Omitted::Field,
+        public array|Omitted $credentialTypes = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class AddHardwareRequest
             name: Decode::asString(Decode::field($data, 'name')),
             type: Decode::case(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
             location: array_key_exists('location', $data) ? (AddHardwareRequestLocation::fromArray(Decode::asObject($data['location']))) : Omitted::Field,
+            credentialTypes: array_key_exists('credentialTypes', $data) ? (array_map(static fn (mixed $item): AccessCredentialType => Decode::case(AccessCredentialType::class, Decode::asString($item)), Decode::asList($data['credentialTypes']))) : Omitted::Field,
         );
     }
 
@@ -50,6 +53,9 @@ final readonly class AddHardwareRequest
         $fields['type'] = $this->type->value;
         if ($this->location !== Omitted::Field) {
             $fields['location'] = $this->location->toArray();
+        }
+        if ($this->credentialTypes !== Omitted::Field) {
+            $fields['credentialTypes'] = array_map(static fn (AccessCredentialType $item): string => $item->value, $this->credentialTypes);
         }
 
         return $fields;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareLocationType;
@@ -19,7 +20,7 @@ use App\Support\PublicId;
 /**
  * A piece of hardware, as the API gives it (docs/design.md D38, R586, R519, R576, INT-14): one shape for
  * its read, a row of its list, every write to it, and its own read of itself through the key in use.
- * Never with a key's text or a set-up code. Where it stands, online and offline among them, is worked
+ * What it reads is said beside its type. Never with a key's text or a set-up code. Where it stands, online and offline among them, is worked
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
  * and the software it said it runs, are shown as they were typed and stated.
  */
@@ -30,6 +31,7 @@ final readonly class Hardware
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeInterface  $createdAt  When it was added.
      * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
+     * @param  list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
      * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
@@ -49,6 +51,7 @@ final readonly class Hardware
         public string $name,
         public \DateTimeInterface $createdAt,
         public HardwareType $type,
+        public array $credentialTypes,
         public ?HardwareLocation $location,
         public ?AreaSummary $area,
         public bool $inService,
@@ -76,7 +79,7 @@ final readonly class Hardware
      * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
-     * @throws \LogicException When its type is not in the catalogue.
+     * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
     public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null): self
     {
@@ -94,6 +97,7 @@ final readonly class Hardware
             $hardware->name,
             $hardware->created_at,
             $hardware->typeOf(),
+            $hardware->credentialTypes(),
             $location,
             AreaSummary::of($chain->areas[0] ?? null),
             $mark === null,

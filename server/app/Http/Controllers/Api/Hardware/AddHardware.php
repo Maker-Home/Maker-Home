@@ -17,8 +17,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Add a piece of hardware (docs/design.md D38, R586, SEC-59, HW-5): its name and its type, and where it
- * is located if wanted, with a set-up code, behind a recent reauthentication. The area it belongs to
+ * Add a piece of hardware (docs/design.md D38, R586, SEC-59, HW-5, ACC-24): its name and its type, where it
+ * is located if wanted, and the types of credential it reads, its type's starting list where none are
+ * chosen, with a set-up code, behind a recent reauthentication. The area it belongs to
  * follows from where it is located (P6). An admin presses Add on the Hardware page, or Add hardware here
  * on a tool's or an area's page. An area's steward adds hardware in their own area alone: a place they
  * may not reach is answered as one that does not exist, and hardware located nowhere is a system admin's
@@ -55,7 +56,7 @@ final readonly class AddHardware
      *                               allow, `unknownReference` for a place not found, `permissionMissing`
      *                               for none, from a caller who may add hardware only in some areas, or
      *                               `locationFull` for a place with eight pieces, or `unavailable` for a
-     *                               key while the update that keeps it has not run.
+     *                               key, or for types chosen, while the update that keeps it has not run.
      */
     public function __invoke(AddHardwareRequest $request): AddedHardware|Refusal
     {
@@ -74,7 +75,7 @@ final readonly class AddHardware
         if ($location instanceof Refusal) {
             return $location;
         }
-        $added = $this->hardware->add($request->name(), $request->type(), $by, $location === true ? null : $location);
+        $added = $this->hardware->add($request->name(), $request->type(), $by, $location === true ? null : $location, $request->credentialTypes());
         if ($added instanceof Refusal) {
             return $added;
         }

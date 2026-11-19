@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\AccessCards;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\EnvironmentName;
 use App\Models\AccessCards\AccessCard;
+use App\Models\Hardware\Hardware;
 use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCardResolver;
 use App\Services\PrintedCodes\PrintedCodes;
@@ -15,7 +17,8 @@ use Database\Fixtures\AccessBenchFixture;
 /**
  * The sample cards (docs/design.md ACC-6, D209): the bench's samples give each sample person a card of a
  * number the samples name, the same person their code is of; making the samples again assigns none twice;
- * and production assigns none.
+ * the bench reader reads every type, so a sample card opens it, and a key made for no hardware reads no
+ * card; and production assigns none.
  */
 final class AccessCardSamplesTest extends AccessCardsTestCase
 {
@@ -37,6 +40,17 @@ final class AccessCardSamplesTest extends AccessCardsTestCase
         foreach (AccessBenchFixture::CARDS as $number) {
             $this->assertSame(1, $this->stored(AccessCard::class)->where('number_digest', $numbers->digestOf($number))->count(), "{$number} is assigned once.");
         }
+    }
+
+    public function test_the_bench_reader_reads_every_type_so_a_sample_card_opens_it_and_no_other_reader(): void
+    {
+        $this->app->make(AccessBenchFixture::class)->bench();
+        $reader = $this->stored(Hardware::class)->where('name', AccessBenchFixture::KEY_NAME)->orderByDesc('id')->first();
+        $card = AccessBenchFixture::CARDS[AccessBenchFixture::GOOD_STANDING];
+
+        $this->assertSame(AccessCredentialType::cases(), $reader?->credentialTypes());
+        $this->check($card, ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($card, $this->reader())->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
     }
 
     public function test_production_assigns_no_sample_card(): void

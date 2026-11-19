@@ -40,10 +40,15 @@ use Psr\Log\LoggerInterface;
  * not asked, and no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
  * type, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
  *
- * Nobody's is one answer. Text that is no credential, a credential nobody holds and a credential of a
- * person no longer on record (one merged into another) each leave by the same path: the scan does the
- * same work for each, and the same record, the same log line and the same answer follow, with no person
- * and no type.
+ * The scan reads the types of credential the hardware's record says it reads (ACC-24); a caller with no
+ * hardware, a person's token or a key made for no hardware, reads the codes a camera reads
+ * ({@see AccessCredentialType::codes()}), so no card's number is read but from a reader whose record says it
+ * reads cards, and a card's number shown as a QR code opens nothing.
+ *
+ * Nobody's is one answer. Text that is no credential, a credential nobody holds, a credential of a type
+ * the hardware does not read and a credential of a person no longer on record (one merged into another)
+ * each leave by the same path: the scan does the same work for each, and the same record, the same log
+ * line and the same answer follow, with no person and no type.
  *
  * The hardware's location is asked whether it is in service, and a place out of service refuses after a
  * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
@@ -110,7 +115,7 @@ final readonly class AccessCheck
         if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
-            $scanned = $this->scan->scan($presented, $at);
+            $scanned = $this->scan->scan($presented, $at, true, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
             $person = $scanned->person;
             $type = $scanned->type;
             $notice = $scanned->notice;

@@ -14,8 +14,9 @@ use Tests\Support\Access\FakeCredentialResolver;
 use Tests\TestCase;
 
 /**
- * The registry of types of credential (docs/design.md ACC-4, SEC-10, LOG-3): it answers nobody while it
- * is empty, asks every resolver every time and answers the first that found a person, makes a resolver
+ * The registry of types of credential (docs/design.md ACC-4, ACC-24, SEC-10, LOG-3): it answers nobody while it
+ * is empty, asks every resolver every time and answers the first that found a person among the types the
+ * caller reads, a credential of another type being nobody's though its resolver is still asked, makes a resolver
  * once and only when a credential is first resolved, refuses a type added twice and a text that is
  * empty, and leaves the text shown out of every exception's trace. The container gives one per process.
  */
@@ -71,6 +72,34 @@ final class CredentialResolversTest extends TestCase
         $this->assertNotNull($registry->resolve(self::TEXT, $this->at));
 
         $this->assertSame(3, $fake->timesAsked(), 'Asked for somebody\'s text and for nobody\'s alike, and again each time.');
+    }
+
+    public function test_only_the_types_read_are_answered_and_the_resolvers_of_the_others_are_still_asked(): void
+    {
+        $codeHolder = $this->personId("\x03");
+        $cardHolder = $this->personId("\x04");
+        $codes = new FakeCredentialResolver;
+        $codes->holds(self::TEXT, $codeHolder);
+        $cards = new FakeCredentialResolver(AccessCredentialType::AccessCard);
+        $cards->holds(self::TEXT, $cardHolder);
+        $cards->holds('0004213377', $cardHolder);
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialType::AccessCard, static fn (): CredentialResolver => $cards);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => $codes);
+
+        $this->assertSame($codeHolder->value, $registry->resolve(self::TEXT, $this->at)?->personId->value, 'Every type read: the first in the order of the cases.');
+        $this->assertSame($codeHolder->value, $registry->resolve(self::TEXT, $this->at, AccessCredentialType::cases())?->personId->value);
+        $this->assertSame($cardHolder->value, $registry->resolve(self::TEXT, $this->at, [AccessCredentialType::AccessCard])?->personId->value, 'The first among the types read.');
+        $this->assertNull($registry->resolve('0004213377', $this->at, AccessCredentialType::codes()), 'A card where only codes are read is nobody\'s.');
+        $this->assertNull($registry->resolve(self::TEXT, $this->at, [AccessCredentialType::Badge]), 'Somebody\'s of a type not read is nobody\'s.');
+        $this->assertNull($registry->resolve(self::TEXT, $this->at, []), 'Nothing read, nobody\'s.');
+        $this->assertSame([6, 6], [$codes->timesAsked(), $cards->timesAsked()], 'Both resolvers were asked every time, whichever types were read.');
+    }
+
+    public function test_the_codes_are_every_type_but_the_access_card_in_the_order_of_the_cases(): void
+    {
+        $this->assertSame([AccessCredentialType::PrintedCode, AccessCredentialType::Badge, AccessCredentialType::ClassPass], AccessCredentialType::codes());
+        $this->assertSame([AccessCredentialType::Badge, AccessCredentialType::AccessCard], AccessCredentialType::inOrder([AccessCredentialType::AccessCard, AccessCredentialType::Badge, AccessCredentialType::AccessCard]));
     }
 
     public function test_a_resolver_is_made_the_first_time_a_text_is_resolved_and_only_once(): void
@@ -166,9 +195,9 @@ final class CredentialResolversTest extends TestCase
 
         $this->assertSame($first, $this->app->make(CredentialResolvers::class));
         $this->assertSame(
-            [AccessCredentialType::PrintedCode, AccessCredentialType::Badge, AccessCredentialType::ClassPass],
+            AccessCredentialType::cases(),
             $this->app->make(CredentialResolvers::class)->types(),
-            'What the parts added at boot is kept, a type for every case but the access card, whose resolver is not added until a reader can be told which types it reads.',
+            'What the parts added at boot is kept, a type for every case.',
         );
 
         $this->expectException(\LogicException::class);

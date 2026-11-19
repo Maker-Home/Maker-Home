@@ -56,7 +56,10 @@ final readonly class AccessCardNumbers implements ReencryptableStore
     }
 
     /**
-     * The digest of any text, so a scanned text of any shape costs the same to look for.
+     * The digest of any text, so a scanned text of any shape costs the same to look for. This is the one
+     * place a scanned number is matched to a card: the text is compared exactly as it was typed when the
+     * card was assigned, character for character, and a change to how two readers that write one card
+     * differently are matched is made here.
      *
      * @param  string  $text  The text.
      */

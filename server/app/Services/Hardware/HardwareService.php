@@ -6,6 +6,7 @@ namespace App\Services\Hardware;
 
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Hardware\HardwareState;
@@ -94,6 +95,7 @@ final readonly class HardwareService
      * @param  KeyHealth  $health  When each key last called, and what it said of itself.
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
      * @param  KeyColumns  $keyColumns  Writes who added a piece and who started its set-up.
+     * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -104,6 +106,7 @@ final readonly class HardwareService
         private KeyHealth $health,
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
+        private CredentialTypesColumn $credentialTypesColumn,
     ) {}
 
     /**
@@ -115,12 +118,18 @@ final readonly class HardwareService
      * @param  HardwareType  $type  Its type.
      * @param  ActedBy  $by  Who adds it: a person, or an integration key, who also starts its set-up.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
+     * @param  ?list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more;
+     *                                                        null for its type's starting list.
      * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
-     *                              as much hardware as it may.
+     *                              as much hardware as it may, or `unavailable` for types chosen while
+     *                              the update that keeps them has not run.
      */
-    public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null, ?array $credentialTypes = null): SetUpStarted|Refusal
     {
-        return $this->database->transaction(function () use ($name, $type, $by, $location): SetUpStarted|Refusal {
+        return $this->database->transaction(function () use ($name, $type, $by, $location, $credentialTypes): SetUpStarted|Refusal {
+            if ($credentialTypes !== null && ! $this->credentialTypesColumn->isThere()) {
+                return self::credentialTypesPending();
+            }
             if ($location !== null && $this->isFull($location)) {
                 return self::locationFull();
             }
@@ -139,6 +148,7 @@ final readonly class HardwareService
                 'demonstration_ends_at' => null,
                 'retired_at' => null,
             ]);
+            $this->readsAtFirst($hardware, $type, $credentialTypes);
 
             return $this->withCode($hardware, $by);
         });
@@ -152,12 +162,14 @@ final readonly class HardwareService
      * @param  HardwareType  $type  Its type.
      * @param  KeyText  $text  Its key's text.
      * @param  Person  $by  Who adds it.
+     * @param  ?list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more;
+     *                                                        null for its type's starting list.
      *
      * @throws \LogicException In production, where every key's text comes from the random source.
      */
-    public function addKnown(string $name, HardwareType $type, #[\SensitiveParameter] KeyText $text, Person $by): HardwareKeyMade
+    public function addKnown(string $name, HardwareType $type, #[\SensitiveParameter] KeyText $text, Person $by, ?array $credentialTypes = null): HardwareKeyMade
     {
-        return $this->database->transaction(function () use ($name, $type, $text, $by): HardwareKeyMade {
+        return $this->database->transaction(function () use ($name, $type, $text, $by, $credentialTypes): HardwareKeyMade {
             $hardware = new Hardware([
                 'name' => $name,
                 'type' => $type->value,
@@ -174,6 +186,7 @@ final readonly class HardwareService
                 'area_id' => null,
                 'retired_at' => null,
             ]);
+            $this->readsAtFirst($hardware, $type, $credentialTypes);
             $hardware->save();
             $key = $this->keys->makeKnown($text, $name, $type->permissions(), $by->publicId(), null, $hardware->id);
 
@@ -337,6 +350,35 @@ final readonly class HardwareService
     {
         return $this->act($hardware, static function (Hardware $locked) use ($screen): Hardware {
             $locked->showOnScreen($screen);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Set the types of credential a piece reads, in place of those it read (docs/design.md ACC-24): one or
+     * more, kept each once in the order of their cases, so the same types in another order change nothing
+     * and write nothing. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  list<AccessCredentialType>  $types  The types it is to read, one or more.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or `unavailable` while the
+     *                          update that keeps the types has not run.
+     *
+     * @throws \InvalidArgumentException When no type is given.
+     */
+    public function setCredentialTypes(Hardware $hardware, array $types): Hardware|Refusal
+    {
+        if ($types === []) {
+            throw new \InvalidArgumentException('A piece of hardware reads one type of credential at least.');
+        }
+        if (! $this->credentialTypesColumn->isThere()) {
+            return self::credentialTypesPending();
+        }
+
+        return $this->act($hardware, static function (Hardware $locked) use ($types): Hardware {
+            $locked->readCredentialTypes($types);
 
             return $locked;
         });
@@ -723,6 +765,29 @@ final readonly class HardwareService
     private function isFull(Tool|Area $location): bool
     {
         return Hardware::query()->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id)->whereNull('retired_at')->count() >= PlaceAnswers::MOST_HARDWARE;
+    }
+
+    /**
+     * The refusal of a choice of what a piece reads while the update that keeps it has not run.
+     */
+    private static function credentialTypesPending(): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, 'You can\'t choose what hardware reads until the update finishes.', 'The migration that adds hardware.credential_types has not run.');
+    }
+
+    /**
+     * Give a new piece the types of credential it reads at first, where the column is there: those
+     * chosen, or its type's starting list.
+     *
+     * @param  Hardware  $hardware  The piece, not saved yet.
+     * @param  HardwareType  $type  Its type.
+     * @param  ?list<AccessCredentialType>  $chosen  The types chosen, one or more; null for none chosen.
+     */
+    private function readsAtFirst(Hardware $hardware, HardwareType $type, ?array $chosen): void
+    {
+        if ($this->credentialTypesColumn->isThere()) {
+            $hardware->readCredentialTypes($chosen ?? $type->startingCredentialTypes());
+        }
     }
 
     /**

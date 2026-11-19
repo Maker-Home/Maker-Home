@@ -10,6 +10,7 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
@@ -55,8 +56,10 @@ use Psr\Clock\ClockInterface;
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209, D38): a reader, which is
  * hardware with a key of a known text, and one sample person in each standing the check answers for a
  * person, each with one printed code of a known text, and one more code that is revoked, and each with
- * one access card of a known number ({@see CARDS}). `mh db load-samples` makes them. No reader reads a
- * card yet, so the cards are there for when one does.
+ * one access card of a known number ({@see CARDS}). `mh db load-samples` makes them. The bench reader
+ * reads every type of credential, the access card included, so the reader's team can try the sample cards
+ * as well as the codes; it is given them as it is added, so what an admin sets later is kept. Every other
+ * reader starts from the codes alone.
  *
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
  * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
@@ -284,7 +287,7 @@ final readonly class AccessBenchFixture
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
             if ($this->keys->withShortId(self::KEY_SHORT_ID) === null) {
-                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $admin);
+                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $admin, AccessCredentialType::cases());
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
             $this->places();

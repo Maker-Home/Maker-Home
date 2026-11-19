@@ -2,7 +2,7 @@
 
 /*
  * The operations of the hardware tag (docs/design.md D38, R586, R519, R576, INT-14): what the organization
- * attaches or places, where it is located, its set-up code, the key the hardware is given for it, what it shows and its
+ * attaches or places, where it is located, what it reads, its set-up code, the key the hardware is given for it, what it shows and its
  * demonstration. Loaded under /api/v1 in the api group. The hand-in of a set-up code is at
  * /hardwareKeys, the collection of what it makes, and takes no credential.
  */
@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
 use App\Http\Controllers\Api\Hardware\RevokeHardwareKey;
+use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
 use App\Http\Controllers\Api\Hardware\SetHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
@@ -89,6 +90,13 @@ Route::put('/hardware/{hardwareId}/location', [SetHardwareLocation::class, '__in
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull),
+]);
+Route::put('/hardware/{hardwareId}/credentialTypes', [SetHardwareCredentialTypes::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::delete('/hardware/{hardwareId}/location', [ClearHardwareLocation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),

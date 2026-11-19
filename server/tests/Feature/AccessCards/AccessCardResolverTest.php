@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The resolver of the access card (docs/design.md ACC-6, SEC-10, LOG-3, P5): a number of a card assigned
  * at the moment asked about resolves to its person, and every other text to nobody, each by the same one
- * read, so the answer and its cost tell them apart by nothing; using a card writes nothing. It is not in
- * the registry of credentials yet, so a reader shown a card's number is answered as for a code nobody
- * holds, and the access check and its decider are unchanged.
+ * read, so the answer and its cost tell them apart by nothing; using a card writes nothing. It is in the
+ * registry of credentials, and a card is read for its person only where the caller reads cards: a key
+ * made for no hardware reads none, so there a card's number is answered as for a code nobody holds.
  */
 final class AccessCardResolverTest extends AccessCardsTestCase
 {
@@ -93,15 +93,16 @@ final class AccessCardResolverTest extends AccessCardsTestCase
         $this->assertThrows(fn (): mixed => $this->app->make(AccessCardResolver::class)->resolve('', now()->toDateTimeImmutable()), \InvalidArgumentException::class);
     }
 
-    public function test_the_card_is_not_yet_a_type_a_reader_is_asked_about_so_a_cards_number_at_a_reader_is_nobodys(): void
+    public function test_the_card_is_a_type_the_registry_asks_and_a_key_made_for_no_hardware_reads_no_card(): void
     {
         $member = $this->states->inGoodStanding();
         $number = $this->newNumber();
         $this->cardOf($member, $number);
         $reader = $this->reader();
 
-        $this->assertNotContains(AccessCredentialType::AccessCard, $this->app->make(CredentialResolvers::class)->types());
-        $this->assertNull($this->app->make(CredentialResolvers::class)->resolve($number, now()->toDateTimeImmutable()));
+        $this->assertContains(AccessCredentialType::AccessCard, $this->app->make(CredentialResolvers::class)->types());
+        $this->assertSame($member->public_id, $this->app->make(CredentialResolvers::class)->resolve($number, now()->toDateTimeImmutable())?->personId->value);
+        $this->assertNull($this->app->make(CredentialResolvers::class)->resolve($number, now()->toDateTimeImmutable(), AccessCredentialType::codes()));
         $this->check($number, $reader)->assertStatus(200)->assertJsonPath('allowed', false)->assertJsonPath('reason', 'credentialUnknown');
         $this->check($this->codeOf($member), $reader)->assertStatus(200)->assertJsonPath('allowed', true);
     }

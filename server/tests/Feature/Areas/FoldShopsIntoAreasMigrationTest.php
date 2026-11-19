@@ -69,8 +69,8 @@ final class FoldShopsIntoAreasMigrationTest extends AreasTestCase
                 $made['lone'] = $row('tools', ['name' => 'Drill', 'shop_id' => null, 'area_id' => null]);
                 $made['astray'] = $row('tools', ['name' => 'Planer', 'shop_id' => $made['retiredShop'], 'area_id' => $made['room']]);
                 $made['atDoor'] = $row('tools', ['name' => 'Jointer', 'shop_id' => $made['shop'], 'area_id' => $made['door']]);
-                $made['spare'] = $row('hardware', ['name' => 'Spare reader', 'type' => 'reader', 'shop_id' => $made['shop']]);
-                $made['placed'] = $row('hardware', ['name' => 'Door reader', 'type' => 'reader', 'shop_id' => null, 'area_id' => $made['door']]);
+                $made['spare'] = $row('hardware', ['name' => 'Spare reader', 'type' => 'reader', 'credential_types' => '["printedCode","badge","classPass"]', 'shop_id' => $made['shop']]);
+                $made['placed'] = $row('hardware', ['name' => 'Door reader', 'type' => 'reader', 'credential_types' => '["printedCode","badge","classPass"]', 'shop_id' => null, 'area_id' => $made['door']]);
                 $shopPublicId = (string) DB::table('shops')->where('id', $made['shop'])->value('public_id');
                 $made['grant'] = $row('role_grants', ['person_id' => $admin['person']->id, 'role_id' => $role->id, 'limit_type' => 'shop', 'limit_record' => $shopPublicId]);
                 DB::table('role_permissions_apart')->insert(['public_id' => $this->ids->next()->value, 'role_id' => $role->id, 'permission' => 'access.shop.manage', 'created_at' => $now, 'updated_at' => $now]);

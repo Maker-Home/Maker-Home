@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\Access\CredentialResolver;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -18,7 +16,6 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Access\CredentialResolvers;
 use App\Services\Access\CredentialScan;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -29,12 +26,12 @@ use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
+use Database\Fixtures\AccessCardFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
-use Tests\Support\Access\FakeCredentialResolver;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
@@ -183,16 +180,16 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 2);
         $person = $this->member(null);
-        $card = new FakeCredentialResolver(AccessCredentialType::AccessCard);
-        $card->holds('a card number', $person->publicId());
-        $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::AccessCard, static fn (): CredentialResolver => $card);
+        $cards = $this->app->make(AccessCardFixture::class);
+        $number = $cards->newNumber();
+        $cards->assign($person, $number);
         $guest = $this->registrations->registered($this->eventWithAgeLines([], $this->at(3)), $this->people->person(name: 'Sample Guest One'))->registrations[0];
         $pass = $this->app->make(ClassPasses::class)->issue($guest)->text();
         $phone = $this->phoneOf($person);
         $as = $this->holding(StartingRoles::MEMBERSHIP);
 
         $this->refused($this->identify($pass, $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
-        $this->refused($this->identify('a card number', $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
+        $this->refused($this->identify($number, $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
         $paused = $this->identify($this->codeOf($phone, $person), $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit')
             ->assertJsonPath('error.message', 'Scanning is paused for a while, since too many codes scanned were not known. Find the person by name.');
 

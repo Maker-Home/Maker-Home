@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Access\AccessCredentialType;
 use App\Support\Access\ScannedCredential;
 use App\Support\PublicIdGenerator;
 
@@ -18,7 +19,8 @@ use App\Support\PublicIdGenerator;
  * The work is the same whatever the text is. Every resolver is asked every time, and the people part is
  * asked for a person by an id each time: for a text that is nobody's, a fresh random id that names
  * nobody, so the same read is made. A text that is nobody's, a credential nobody holds and a credential
- * of a person merged into another all answer nobody alike.
+ * of a person merged into another all answer nobody alike, and so does a credential of a type the caller
+ * does not read (ACC-24), which is not used.
  *
  * What a caller gets is whose the credential is and whether the credential itself works, never whether
  * the person may do anything: it decides nothing, writes no record and logs nothing. A caller must
@@ -57,12 +59,14 @@ final readonly class CredentialScan
      * @param  bool  $tellsNotice  Whether a notice the use tells is told now: true at a reader, whose display
      *                             shows it; false for a caller that shows none, as a check-in at a class,
      *                             so the notice stays owed to the next scan at a reader.
+     * @param  ?list<AccessCredentialType>  $types  The types the caller reads, a credential of any other
+     *                                              type answered as nobody's and not used; null for every type.
      *
      * @throws \InvalidArgumentException When no text is given.
      */
-    public function scan(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, bool $tellsNotice = true): ScannedCredential
+    public function scan(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, bool $tellsNotice = true, ?array $types = null): ScannedCredential
     {
-        $resolved = $this->resolvers->resolve($presented, $at);
+        $resolved = $this->resolvers->resolve($presented, $at, $types);
         $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
         if ($person === null || $resolved === null) {
             return ScannedCredential::nobody();

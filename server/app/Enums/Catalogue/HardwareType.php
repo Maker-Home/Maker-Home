@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
 
 /**
@@ -11,7 +12,7 @@ use App\Enums\Hardware\HardwareLocationType;
  *
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
  * place its facts are said: its shape, which is the permissions its key holds and no other; the types of
- * thing it may be located at; its pace, how often it is expected to call at least; and that it works
+ * thing it may be located at; the types of credential a new piece reads; its pace, how often it is expected to call at least; and that it works
  * only from the building's own network. An operation never names a type, so a type added here is served by every operation as it is.
  */
 enum HardwareType: string
@@ -67,6 +68,19 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => true,
+        };
+    }
+
+    /**
+     * The types of credential a piece of this type reads where it is added with none chosen (ACC-24): a
+     * reader starts from the codes a camera reads, and reads cards once an admin says it does.
+     *
+     * @return list<AccessCredentialType>
+     */
+    public function startingCredentialTypes(): array
+    {
+        return match ($this) {
+            self::Reader => AccessCredentialType::codes(),
         };
     }
 
