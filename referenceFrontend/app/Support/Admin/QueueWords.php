@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\QueueItemInstructorEarning;
 use App\ApiClient\QueueItemRefundNotMade;
 use App\ApiClient\QueueKey;
 use App\ApiClient\RefundNotMadeCause;
@@ -14,6 +16,7 @@ use App\ApiClient\RefundNotMadeCause;
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
  * words ({@see Words::of()}). An item about a course or a class is called by what its queue says of it.
  * A payment's item whose refund for a canceled event was not made says why, with the amount owed back.
+ * An item of instructor pay says whose pay it is, how much, for which class, and where it stands.
  */
 final class QueueWords
 {
@@ -91,6 +94,25 @@ final class QueueWords
             RefundNotMadeCause::PaidOutside => "{$amount} was paid outside this site for a canceled event. Give it back, then record a refund made outside.",
             RefundNotMadeCause::RefundRefused => "{$amount} for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.",
             default => "{$amount} for a canceled event is not refunded yet. Refund it, or record a refund made outside.",
+        };
+    }
+
+    /**
+     * What an item of the queue of instructor pay says (docs/design.md INS-5, INS-6, QUE-3): the
+     * instructor, the line's amount and its class, and whether it waits for approval, is approved and
+     * not paid yet, or is paid.
+     *
+     * @param  QueueItemInstructorEarning  $earning  The item's line.
+     * @param  ?string  $instructor  The instructor's name; null where the item names nobody the person may see.
+     */
+    public static function instructorEarning(QueueItemInstructorEarning $earning, ?string $instructor): string
+    {
+        $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->eventTitle;
+
+        return $line.match ($earning->status) {
+            InstructorEarningStatus::Approved => ', approved, not paid',
+            InstructorEarningStatus::Paid => ', paid',
+            default => ', waiting for approval',
         };
     }
 

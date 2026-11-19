@@ -15,12 +15,23 @@
     /** The forms sent, each with the buttons this file switched off. */
     const sent = new WeakMap();
 
+    /**
+     * A form's own method, read from its attribute: a field named `method` hides the property.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @returns {string} `post`, `dialog` or `get`.
+     */
+    const methodOf = (form) => {
+        const method = (form.getAttribute('method') || '').toLowerCase();
+        return method === 'post' || method === 'dialog' ? method : 'get';
+    };
+
     const submitButtons = (form) => Array.from(form.elements).filter((element) =>
         (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) && element.type === 'submit');
 
     document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || event.defaultPrevented) {
+        if (!(form instanceof HTMLFormElement) || methodOf(form) !== 'post' || event.defaultPrevented) {
             return;
         }
         if (sent.has(form)) {

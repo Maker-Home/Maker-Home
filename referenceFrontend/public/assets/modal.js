@@ -7,7 +7,8 @@
 // answer as a document, takes the element marked data-mh-modal-body and moves its nodes into the dialog.
 // Nothing is built from text: nodes are adopted from the parsed answer, never written as markup, and a
 // script in it never runs. An answer with no such element (a sign-in page, a refusal, a fault) sends the
-// browser to the link's page instead.
+// browser to the link's page instead. A form sent with GET and marked data-mh-modal opens the same way,
+// at the address its fields make (lines chosen by their boxes), so with script off it is that page.
 //
 // Send. Save sends the form with the header MH-Modal, its buttons switched off, so a double press sends
 // once. A form that holds a password field is never sent here: it is left to the browser, as an ordinary
@@ -438,13 +439,14 @@
     /**
      * Open a form's page in the dialog.
      *
-     * @param {HTMLAnchorElement} link The link to it.
+     * @param {HTMLElement} link The link to it, or the form sent with GET that asks it.
+     * @param {string} address The page's address: the link's, or the one the form makes.
      */
-    const openPage = async (link) => {
+    const openPage = async (link, address) => {
         busy = true;
         let page = null;
         try {
-            const answer = await fetch(link.href, { headers: { [MODAL_HEADER]: '1', Accept: 'text/html' }, credentials: 'same-origin' });
+            const answer = await fetch(address, { headers: { [MODAL_HEADER]: '1', Accept: 'text/html' }, credentials: 'same-origin' });
             page = answer.status === 200 ? await pageOf(answer) : null;
         } catch {
             page = null;
@@ -452,17 +454,17 @@
         busy = false;
         const body = page ? page.querySelector('[data-mh-modal-body]') : null;
         if (!body) {
-            window.location.assign(link.href);
+            window.location.assign(address);
             return;
         }
-        home = body.hasAttribute('data-mh-modal-stays') ? link.href : null;
+        home = body.hasAttribute('data-mh-modal-stays') ? address : null;
         current = home;
         targets = targetsOf(link);
         under = window.location.href;
-        openedAt = link.href;
+        openedAt = address;
         saved = false;
         nameOpener(link);
-        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? link.href : null);
+        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? address : null);
     };
 
     /**
@@ -494,6 +496,25 @@
     };
 
     /**
+     * A form's own method, read from its attribute: a field named `method` hides the property.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @returns {string} `post`, `dialog` or `get`.
+     */
+    const methodOf = (form) => {
+        const method = (form.getAttribute('method') || '').toLowerCase();
+        return method === 'post' || method === 'dialog' ? method : 'get';
+    };
+
+    /**
+     * A form's own address, whole, read from its attribute: a field named `action` hides the property.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @returns {string}
+     */
+    const actionOf = (form) => new URL(form.getAttribute('action') || window.location.href, document.baseURI).href;
+
+    /**
      * The address a search of the dialog asks: its form's address, with what the form holds as the query.
      *
      * @param {HTMLFormElement} form The form, sent with GET.
@@ -507,7 +528,7 @@
         } catch {
             data = new FormData(form);
         }
-        const address = new URL(form.action, window.location.href);
+        const address = new URL(actionOf(form));
         address.search = new URLSearchParams(Array.from(data, ([name, value]) => [name, typeof value === 'string' ? value : ''])).toString();
         return address.href;
     };
@@ -535,7 +556,7 @@
         const multipart = form.enctype === 'multipart/form-data';
         let answer;
         try {
-            answer = await fetch(form.action, {
+            answer = await fetch(actionOf(form), {
                 method: 'POST',
                 headers: { [MODAL_HEADER]: '1', Accept: 'text/html' },
                 body: multipart ? data : new URLSearchParams(data),
@@ -585,7 +606,7 @@
             showAnswer(page);
             return;
         }
-        window.location.assign(answer.url || form.action);
+        window.location.assign(answer.url || actionOf(form));
     };
 
     /**
@@ -642,7 +663,7 @@
         if (link instanceof HTMLAnchorElement && ownAddress(link.href)) {
             event.preventDefault();
             if (!busy) {
-                openPage(link);
+                openPage(link, link.href);
             }
             return;
         }
@@ -657,17 +678,24 @@
     // leaves alone a sending this one has taken.
     document.addEventListener('submit', (event) => {
         const form = event.target;
+        if (form instanceof HTMLFormElement && methodOf(form) === 'get' && form.hasAttribute('data-mh-modal') && !dialog.open && !confirming() && ownAddress(actionOf(form))) {
+            event.preventDefault();
+            if (!busy) {
+                openPage(form, searched(form, event.submitter instanceof HTMLElement ? event.submitter : null));
+            }
+            return;
+        }
         if (!(form instanceof HTMLFormElement) || !dialog.open || !frame.contains(form) || shown !== 'page') {
             return;
         }
-        if (form.method === 'get' && staysHere(form.action)) {
+        if (methodOf(form) === 'get' && staysHere(actionOf(form))) {
             event.preventDefault();
             if (!busy) {
                 readInto(searched(form, event.submitter instanceof HTMLElement ? event.submitter : null));
             }
             return;
         }
-        if (form.method !== 'post' || form.querySelector('input[type="password"]') || form.hasAttribute('data-mh-shown-once') || !ownAddress(form.action)) {
+        if (methodOf(form) !== 'post' || form.querySelector('input[type="password"]') || form.hasAttribute('data-mh-shown-once') || !ownAddress(actionOf(form))) {
             return;
         }
         event.preventDefault();

@@ -1,0 +1,75 @@
+{{--
+    The Approved tab of the treasurer's page of instructor pay
+    (App\Http\Controllers\Admin\InstructorPay\ShowApprovedEarnings, INS-6): one card for each instructor and
+    currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor,
+    leading to their admin page, and the amount the server answers. Each line is its own anchor
+    (`earning-` and its id), so a queue's item leads to it: its class, leading to the class's page, what it
+    was worked from (EarningWords) and its amount. Where the server says the total can be paid, each line
+    has a box, ticked to start with, and Record payment opens the payment's form in a modal with the lines
+    ticked: the boxes belong to its form, which is sent with GET, so with script off it is the form's own
+    page. The figure owed in all under the lines is the server's and does not follow the boxes. Where the total cannot
+    be paid, the card says what the lines come to and offers nothing. Record payment and the boxes are
+    drawn disabled, with the kit's sentence, for a person who may not manage instructor pay
+    ($mayManage). The cards are the part #approvedList, which a payment recorded redraws in place.
+--}}
+@use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
+@use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')
+@use('App\Support\Admin\MoneyAmount')
+@php
+    $boxesOff = ! $mayManage;
+@endphp
+<x-layouts.admin :title="InstructorPayTabs::TITLE">
+    @include('admin.instructorPay.head')
+
+    <x-tab-panel>
+        @include('admin.shared.done')
+        <div id="approvedList" data-mh-part data-testid="approved">
+            <h2 class="visually-hidden" id="approvedTitle">Approved</h2>
+            @if ($due === [])
+                <div class="card"><x-empty icon="inbox" testid="nobodyOwed">Nobody is owed anything.</x-empty></div>
+            @else
+                @foreach ($due as $owed)
+                    @php
+                        $key = $owed->instructor->id.'-'.$owed->amount->currency;
+                        $total = MoneyAmount::shown($owed->amount->amount, $owed->amount->currency);
+                        $headings = $owed->payable ? ['Pay', 'Class', 'Worked from', 'Amount'] : ['Class', 'Worked from', 'Amount'];
+                    @endphp
+                    <section class="card mb-3" id="due-{{ $key }}" aria-labelledby="due-{{ $key }}-title" data-testid="dueCard">
+                        <div class="card-header">
+                            <h3 class="card-title" id="due-{{ $key }}-title"><a href="{{ route('admin.people.show', ['personId' => $owed->instructor->id]) }}" data-testid="dueInstructor">{{ $owed->instructor->name }}</a>: <span data-testid="dueAmount">{{ $total }}</span></h3>
+                        </div>
+                        <x-table :label="'Pay approved for '.$owed->instructor->name" :headings="$headings">
+                            @foreach ($owed->earnings as $line)
+                                <tr id="earning-{{ $line->id }}" data-testid="dueLine">
+                                    @if ($owed->payable)
+                                        <td>
+                                            <input class="form-check-input" type="checkbox" name="earnings[]" value="{{ $line->id }}" checked
+                                                   form="pay-{{ $key }}" @disabled($boxesOff)
+                                                   aria-label="Pay {{ $line->event->title }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
+                                        </td>
+                                    @endif
+                                    <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->title }}</a></td>
+                                    <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
+                                    <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                        <div class="card-body">
+                            @if ($owed->payable)
+                                <p class="mb-1"><strong>Owed in all:</strong> <span data-testid="dueTotal">{{ $total }}</span></p>
+                                <p class="text-secondary">The payment is the total of the lines ticked.</p>
+                                <x-permitted-action :when="$mayManage" label="Record payment" testid="recordPayment">
+                                    <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->instructor->id]) }}" id="pay-{{ $key }}" data-mh-modal data-mh-target="approvedList">
+                                        <button type="submit" class="btn btn-primary" data-testid="recordPayment">Record payment<span class="visually-hidden"> to {{ $owed->instructor->name }}</span></button>
+                                    </form>
+                                </x-permitted-action>
+                            @else
+                                <p class="mb-0" data-testid="nothingToPay">Nothing to pay: the lines come to {{ $total }}.</p>
+                            @endif
+                        </div>
+                    </section>
+                @endforeach
+            @endif
+        </div>
+    </x-tab-panel>
+</x-layouts.admin>

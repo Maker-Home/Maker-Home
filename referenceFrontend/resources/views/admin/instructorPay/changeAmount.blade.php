@@ -7,7 +7,6 @@
     tab it was opened from ($cursor). A fault of the amount or of its
     currency (`amount.amount`, `amount.currency`) is drawn beside Amount.
 --}}
-@use('App\ApiClient\InstructorEarningStatus')
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')
 @use('App\Http\Controllers\Admin\InstructorPay\ShowChangeEarningAmount')
@@ -31,7 +30,7 @@
         <h2 class="h4">{{ $name }}'s lines for this class</h2>
         <ul class="list-unstyled mb-3" data-testid="theirLines">
             @foreach ($theirs as $their)
-                <li data-testid="theirLine">{{ EarningWords::type($their, $read) }}: {{ EarningWords::amount($their) }}, {{ match ($their->status) { InstructorEarningStatus::Approved => 'approved', InstructorEarningStatus::Waiting => 'waiting', default => strtolower(\App\Support\Admin\Words::of($their->status)) } }}</li>
+                <li data-testid="theirLine">{{ EarningWords::type($their, $read) }}: {{ EarningWords::amount($their) }}, {{ EarningWords::status($their) }}</li>
             @endforeach
         </ul>
         @if ($more)

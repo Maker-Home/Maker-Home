@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
+use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueKey;
@@ -25,7 +26,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
  * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
- * the Waiting tab of instructor pay.
+ * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved;
+ * a paid line to the Paid tab, filtered to its instructor where the item names them.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -52,6 +54,8 @@ final readonly class RecordLinks
         'noShowAppeal' => ['admin.noShows.appeal', PermissionKey::EventsRegistrationBlockView, 'The appeal'],
         'instructorApplication' => ['admin.classDemand.applications', PermissionKey::EventsInstructorApplicationView, 'The application'],
         'instructorEarning' => ['admin.instructorPay.index', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
+        'instructorEarningApproved' => ['admin.instructorPay.approved', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
+        'instructorEarningPaid' => ['admin.instructorPay.paid', PermissionKey::MoneyInstructorPayView, 'The instructor\'s payments'],
     ];
 
     /**
@@ -92,6 +96,8 @@ final readonly class RecordLinks
             $type === 'course' && $queue === QueueKey::ClassDemand->value => 'courseNotMeetingDemand',
             $type === 'course' && $queue === QueueKey::NeedsTeacher->value => 'courseNeedsTeacher',
             $type === 'event' && $queue === QueueKey::NeedsTeacher->value => 'classNeedsTeacher',
+            $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Approved => 'instructorEarningApproved',
+            $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Paid => 'instructorEarningPaid',
             default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;
@@ -114,6 +120,7 @@ final readonly class RecordLinks
             'classNeedsTeacher' => ['eventId' => $id],
             'registrationBlock' => ['registrationBlockId' => $id],
             'noShowAppeal' => ['noShowAppealId' => $id],
+            'instructorEarningPaid' => $item->person === null ? [] : ['personId' => $item->person->id],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);
@@ -121,7 +128,7 @@ final readonly class RecordLinks
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
-            'instructorEarning' => '#earning-'.$id,
+            'instructorEarning', 'instructorEarningApproved' => '#earning-'.$id,
             default => '',
         };
 

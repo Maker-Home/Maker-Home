@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -24,9 +25,6 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
     /** The list's path on the API. */
     private const string LIST = '/api/v1/instructorEarnings';
-
-    /** What the words say of a button a person may not press. */
-    private const string ONLY_TREASURER = 'Only the treasurer approves pay.';
 
     /**
      * A line as the API answers it.
@@ -155,7 +153,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('href="http://localhost'.$form.'" data-mh-modal="" data-mh-target="waitingList"', false);
         $shown = $this->get($form);
         $shown->assertSee('Sample Instructor&#039;s pay for Laser cutter basics', false)->assertSeeInOrder(['Amount', 'What Sample Instructor is to get for this class in all', 'Reason', 'Save']);
-        $shown->assertSeeInOrder(['Sample Instructor&#039;s lines for this class', 'Pay: $50.00, waiting', 'Correction of the pay of $50.00: -$15.00, waiting'], false)->assertDontSee('$99.00');
+        $shown->assertSeeInOrder(['Sample Instructor&#039;s lines for this class', 'Pay: $50.00, Waiting', 'Correction of the pay of $50.00: -$15.00, Waiting'], false)->assertDontSee('$99.00');
         $this->assertMatchesRegularExpression('/id="changeAmount-amount" name="amount"\s+value=""/', (string) $shown->getContent(), 'Amount is left empty: the page adds nothing up.');
         $shown->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
         $this->assertSame(['eventId' => A::id('laser'), 'limit' => '200'], $this->api->callsTo('GET', self::LIST)[1]['query']);
@@ -236,7 +234,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $page = $this->get('/admin/instructorPay');
 
         foreach (['approve', 'changeAmount'] as $testid) {
-            $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(self::ONLY_TREASURER, '#').'" data-testid="'.$testid.'">#', (string) $page->getContent());
+            $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="'.$testid.'">#', (string) $page->getContent());
         }
         $page->assertDontSee('/approval"', false)->assertDontSee('/amount"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/instructorPay', [PermissionKey::MoneyInstructorPayView], function (): void {

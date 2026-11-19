@@ -252,6 +252,25 @@
     };
 
     /**
+     * A form's own method, read from its attribute: a field named `method` hides the property.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @returns {string} `post`, `dialog` or `get`.
+     */
+    const methodOf = (form) => {
+        const method = (form.getAttribute('method') || '').toLowerCase();
+        return method === 'post' || method === 'dialog' ? method : 'get';
+    };
+
+    /**
+     * A form's own address, whole, read from its attribute: a field named `action` hides the property.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @returns {string}
+     */
+    const actionOf = (form) => new URL(form.getAttribute('action') || window.location.href, document.baseURI).href;
+
+    /**
      * Where a press sends its form, and how: the pressed button's own address, method and encoding where
      * it names them (formaction, formmethod, formenctype), else the form's.
      *
@@ -262,8 +281,8 @@
     const sendingOf = (form, submitter) => {
         const button = submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement ? submitter : null;
         return {
-            action: button !== null && button.hasAttribute('formaction') ? button.formAction : form.action,
-            method: button !== null && button.hasAttribute('formmethod') ? button.formMethod : form.method,
+            action: button !== null && button.hasAttribute('formaction') ? button.formAction : actionOf(form),
+            method: button !== null && button.hasAttribute('formmethod') ? button.formMethod : methodOf(form),
             enctype: button !== null && button.hasAttribute('formenctype') ? button.formEnctype : form.enctype,
         };
     };
@@ -308,8 +327,8 @@
      * @param {{action: string, method: string, enctype: string}} sending Where the press goes, and how.
      */
     const sendPlain = (form, submitter, sending) => {
-        form.action = sending.action;
-        form.method = sending.method;
+        form.setAttribute('action', sending.action);
+        form.setAttribute('method', sending.method);
         form.enctype = sending.enctype;
         if ((submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) && submitter.name) {
             const carried = document.createElement('input');
