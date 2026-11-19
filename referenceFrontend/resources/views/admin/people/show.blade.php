@@ -71,7 +71,6 @@
                     @include('admin.people.householdCard')
                     @include('admin.people.guardiansCard')
                     @include('admin.people.importCard')
-                    @include('admin.people.historyCard')
                 </x-grid>
             </div>
         </x-split>

@@ -1,5 +1,5 @@
 {{--
-    The History card of a person's page (ADM-2, AUD-7): two links to the trail's screen, the changes made to
+    The History card of a person's Activity tab (ADM-2, AUD-7), under the Activity card: two links to the trail's screen, the changes made to
     this person and the changes this person made, each drawn disabled for a caller who may not read the
     audit trail ($mayViewAudit). The trail is
     read on that screen, when it is opened, so the page reads no entry of it (R582).

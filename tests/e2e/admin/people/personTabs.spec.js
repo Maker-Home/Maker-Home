@@ -20,6 +20,7 @@ const TABS = [
     { name: 'Access', path: '/access' },
     { name: 'Registrations', path: '/registrations' },
     { name: 'Messages', path: '/messages' },
+    { name: 'Activity', path: '/activity' },
     { name: 'Overview', path: '' },
 ];
 

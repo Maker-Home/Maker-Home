@@ -5,8 +5,8 @@
  * person, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
  * (MEM-21), a chat account tied and untied by hand (SLK-2), an access card unbound and a phone's badge revoked
- * (ACC-6, ACC-18), the events the person registered for (EVT-7), and the person brought up to date from the
- * import source (MIG-29).
+ * (ACC-6, ACC-18), the events the person registered for (EVT-7), the person's activity in time order (ADM-2),
+ * and the person brought up to date from the import source (MIG-29).
  */
 
 declare(strict_types=1);
@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\People\ShowLinkChatAccount;
 use App\Http\Controllers\Admin\People\ShowMerge;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Controllers\Admin\People\ShowPersonAccess;
+use App\Http\Controllers\Admin\People\ShowPersonActivity;
 use App\Http\Controllers\Admin\People\ShowPersonMessages;
 use App\Http\Controllers\Admin\People\ShowPersonRegistrations;
 use App\Http\Controllers\Admin\People\SuspendPerson;
@@ -50,6 +51,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::post('/{personId}/badgeEnrollments/{badgeEnrollmentId}/revocation', RevokeBadgeEnrollment::class)->name('badgeEnrollments.revoke');
     Route::get('/{personId}/registrations', ShowPersonRegistrations::class)->name('registrations');
     Route::get('/{personId}/messages', ShowPersonMessages::class)->name('messages');
+    Route::get('/{personId}/activity', ShowPersonActivity::class)->name('activity');
     Route::get('/{personId}/details/edit', ShowEditDetails::class)->name('details.edit');
     Route::post('/{personId}/details', ChangePerson::class)->name('details');
     Route::post('/{personId}/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');

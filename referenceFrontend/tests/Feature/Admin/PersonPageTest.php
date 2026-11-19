@@ -73,14 +73,14 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
 
-        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
+        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"'], false);
+        $page->assertDontSee('data-testid="history"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change sign-in email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-mh-modal data-mh-target="personGuardians" data-testid="addGuardian">Add guardian</a>', false);
-        $page->assertSee('Import now')->assertSee('Changes to this person')->assertSee('Changes by this person');
-        $page->assertSee('href="http://localhost/admin/audit?aboutPersonId='.self::OTHER.'"', false)->assertSee('href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'"', false);
+        $page->assertSee('Import now')->assertDontSee('Changes to this person')->assertDontSee('Changes by this person');
         $page->assertSeeInOrder(['Payer', 'The Payer', 'Plan', 'Sample plan', 'People', 'Sample Person']);
         $page->assertSee('Resend confirmation email')->assertSee('data-testid="imported">Imported</span>', false);
         $this->assertMatchesRegularExpression('#<h1 class="page-title">Sample Person</h1>.*aria-label="Pages of Sample Person".*>Overview</a>.*>Billing</a>.*>Access</a>.*>Messages</a>#s', $html);
@@ -101,7 +101,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['editDetails', 'changeSignIn', 'addGuardian', 'importNow', 'changesToPerson', 'changesByPerson', 'emailLink', 'suspend', 'merge'] as $disabled) {
+        foreach (['editDetails', 'changeSignIn', 'addGuardian', 'importNow', 'emailLink', 'suspend', 'merge'] as $disabled) {
             self::assertControlDisabled($page, $disabled);
         }
         $page->assertDontSee('Unlink')->assertDontSee('Reset second factor');

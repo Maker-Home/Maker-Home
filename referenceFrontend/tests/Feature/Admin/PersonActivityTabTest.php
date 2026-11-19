@@ -1,0 +1,370 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPersonActivity;
+use App\Support\Kit\NoPermission;
+
+/**
+ * The Activity tab of a person's page as an admin reads it (docs/design.md ADM-2, SEC-8, AUD-7): one list
+ * in time order of what the person did and what happened to them, fifty lines at a time, each line its
+ * moment, its sentence and, where the admin may open it, a link to its record; the types the server
+ * offered as links that narrow the list; the scans' wait for the caller to confirm it is them; and under
+ * it the History card, moved here from the Overview. The tab is drawn disabled for an admin who may not
+ * read a person's activity.
+ */
+final class PersonActivityTabTest extends AdminTestCase
+{
+    private const string PERSON = '/api/v1/people/'.self::OTHER;
+
+    private const string ACTIVITY = self::PERSON.'/activity';
+
+    private const string PAGE = '/admin/people/'.self::OTHER;
+
+    private const string TAB = '/admin/people/'.self::OTHER.'/activity';
+
+    public function test_the_strip_draws_the_tab_last(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['id="tabStrip"', '>Messages<', 'href="http://localhost'.self::TAB.'"', '>Activity</a>', '</nav>'], false);
+    }
+
+    public function test_the_strip_draws_the_tab_disabled_for_an_admin_who_may_read_neither_activity_nor_the_trail(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Activity<span class="visually-hidden">, '.NoPermission::WORDS.'</span></a>', $html);
+        $this->assertStringNotContainsString('href="http://localhost'.self::TAB.'"', $html);
+    }
+
+    public function test_the_tab_opened_by_its_address_by_an_admin_who_may_read_neither_says_so_in_its_panel(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        $page->assertSeeInOrder(['id="tabStrip"', '>Activity<', 'id="tabPanel"', 'data-testid="noPermission"', NoPermission::WORDS], false);
+        $page->assertDontSee('data-testid="history"', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::ACTIVITY), 'Nothing of the tab is read.');
+    }
+
+    public function test_an_admin_who_may_read_the_trail_but_not_activity_opens_the_tab_to_the_history_card(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('href="http://localhost'.self::TAB.'"', false);
+        $page = $this->get(self::TAB)->assertOk();
+
+        $page->assertSeeInOrder(['id="tabPanel"', 'data-testid="activityNoPermission"', NoPermission::WORDS, 'data-testid="history"',
+            'href="http://localhost/admin/audit?aboutPersonId='.self::OTHER.'" data-testid="changesToPerson"'], false);
+        $page->assertDontSee('data-testid="activity"', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::ACTIVITY), 'The activity is not read.');
+    }
+
+    public function test_each_value_is_drawn_in_its_sentence_under_its_moment(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
+            self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
+            self::line('scan', 'allowed', ['credentialType' => 'printedCode', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
+            self::line('scan', 'refused', ['credentialType' => 'badge', 'reason' => 'membershipLapsed', 'tool' => 'Lathe']),
+            self::line('scan', 'refused', ['reason' => 'credentialUnknown']),
+            self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
+            self::line('message', 'sent', ['channel' => 'text', 'status' => 'failed', 'test' => 'true']),
+            self::line('invoice', 'raised', ['reference' => 'INV-1001', 'invoiceType' => 'membership', 'total' => '5000', 'currency' => 'USD']),
+            self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash', 'receivedOn' => self::on('-1 day')]),
+            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001']),
+            self::line('membership', 'started', ['membershipId' => 'MembershipMembership01', 'planId' => 'PlanPlanPlanPlanPlan01', 'plan' => 'Standard']),
+            self::line('membership', 'planChanged', ['plan' => 'Family', 'fromPlan' => 'Standard', 'toPlan' => 'Family']),
+            self::line('membership', 'canceled', ['plan' => 'Family']),
+            self::line('membership', 'ended', ['plan' => 'Family']),
+            self::line('membership', 'lapsed', ['plan' => 'Standard']),
+            self::line('membership', 'suspended', []),
+            self::line('membership', 'reinstated', []),
+            self::line('agreement', 'signed', ['agreement' => 'Shop waiver', 'version' => '3', 'signer' => 'person', 'place' => 'online']),
+            self::line('agreement', 'signed', ['agreement' => 'Shop waiver', 'version' => '2', 'signer' => 'guardian', 'place' => 'paper', 'voided' => 'true']),
+            self::line('change', 'created', ['fields' => 'displayName,legalName,createdAt,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'postalLine1,postalCity,emergencyContactName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt'], null, 'KeyKeyKeyKeyKeyKeyKey1'),
+            self::line('change', 'changed', ['fields' => 'updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
+            self::line('change', 'merged', ['fields' => 'mergedIntoPersonId', 'byPersonId' => 'ByByByByByByByByByBy02']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter', 'method' => 'checkout']),
+            self::line('certification', 'renewed', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
+            self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
+            self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'canceled', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'attended', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics', 'meetingId' => 'MeetingMeetingMeeting1']),
+            self::line('registration', 'completed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'missed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Wood shop safety']),
+        ]));
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        $this->assertSame(['limit' => '50'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
+        $page->assertSeeInOrder([
+            'id="tabPanel"', 'data-testid="activity"', '<time',
+            'Let in at Laser cutter with badge.',
+            'Let in at Wood shop with printed code.',
+            'Turned away at Lathe: Membership lapsed.',
+            'Turned away at a reader: Unknown credential.',
+            'Events: reminder, by email: Delivered.',
+            'Blast, by text message: Failed. Test.',
+            'Invoice INV-1001 raised for $50.00.',
+            'Payment PAY-2001 of $25.00 received by cash.',
+            'Refund of $10.00 on payment PAY-2001.',
+            'Membership started: Standard.',
+            'Plan changed from Standard to Family.',
+            'Membership canceled: Family.',
+            'Membership ended: Family.',
+            'Membership lapsed: Standard.',
+            'Suspended.',
+            'Reinstated.',
+            'Signed Shop waiver, version 3.',
+            'A parent or guardian signed Shop waiver, version 2. It no longer counts.',
+            'Record created by Sample Admin.',
+            'Record changed by Sample Admin: address, emergency contact.',
+            'Record changed by an integration key: display name.',
+            'Record changed by Sample Admin.',
+            'Another record was merged into this one.',
+            'Certified on Laser cutter.',
+            'Certification renewed: Laser cutter.',
+            'Certification revoked: Laser cutter.',
+            'Registered for Welding basics.',
+            'Registration canceled: Welding basics.',
+            'Checked in at Welding basics.',
+            'Completed Welding basics.',
+            'Missed Wood shop safety.',
+            'data-testid="history"',
+        ], false);
+        $this->assertSame(31, substr_count((string) $page->getContent(), 'data-testid="activityLine"'));
+        $page->assertDontSee('membershipLapsed')->assertDontSee('events.reminder')->assertDontSee('updated at')->assertDontSee('created at');
+        $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
+        self::assertNothingInline($page);
+    }
+
+    public function test_a_value_with_no_sentence_is_said_in_general_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('payment', 'disputed', ['amount' => '2500', 'currency' => 'USD'])]));
+
+        $this->get(self::TAB)->assertOk()->assertSee('Payments: something this page cannot describe yet.')->assertDontSee('disputed');
+    }
+
+    public function test_a_line_links_to_its_record_where_the_caller_may_open_it(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView, PermissionKey::MoneyInvoiceView, PermissionKey::MoneyPaymentView, PermissionKey::CertificationsCertificationView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::linkedLines());
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        $page->assertSeeInOrder([
+            'href="http://localhost/admin/invoices/InvoiceInvoiceInvoice1" data-testid="activityLink">View invoice</a>',
+            'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
+            'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
+            'href="http://localhost/admin/events/EventEventEventEvent01" data-testid="activityLink">View event</a>',
+            'href="http://localhost/admin/certifications/CertCertCertCertCert01" data-testid="activityLink">View certification</a>',
+            'href="http://localhost/admin/people/ByByByByByByByByByBy01" data-testid="activityLink">View person</a>',
+        ], false);
+        $this->assertSame(6, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line with no admin page of its own, or whose maker is not named, has no link.');
+    }
+
+    public function test_a_line_has_no_link_where_the_caller_may_not_open_its_record(): void
+    {
+        $this->holding(PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::linkedLines());
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'Only the event, which every admin reads, is linked.');
+        $page->assertSee('href="http://localhost/admin/events/EventEventEventEvent01" data-testid="activityLink">View event</a>', false);
+        $page->assertDontSee('aria-disabled="true">View', false);
+    }
+
+    public function test_the_types_offered_are_links_that_each_send_their_type(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([], null, ['message', 'payment', 'registration']));
+
+        $page = $this->get(self::TAB.'?types=payment&activityCursor=old')->assertOk();
+
+        $this->assertSame(['types' => 'payment', 'cursor' => 'old', 'limit' => '50'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
+        $target = 'data-mh-target="'.ShowPersonActivity::PART.'"';
+        $page->assertSeeInOrder([
+            'data-testid="activityTypes"',
+            'href="http://localhost'.self::TAB.'" '.$target.' >All</a>',
+            'href="http://localhost'.self::TAB.'?types=message" '.$target.' >Messages</a>',
+            'href="http://localhost'.self::TAB.'?types=payment" '.$target.'  aria-current="true" >Payments</a>',
+            'href="http://localhost'.self::TAB.'?types=registration" '.$target.' >Registrations</a>',
+        ], false);
+    }
+
+    public function test_older_sends_the_cursor_and_keeps_the_type(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])], 'activityTwo', ['membership']));
+
+        $page = $this->get(self::TAB.'?types=membership')->assertOk();
+
+        $page->assertSee('href="http://localhost'.self::TAB.'?types=membership&amp;activityCursor=activityTwo" rel="next" data-mh-target="'.ShowPersonActivity::PART.'" data-testid="activityOlder">Older</a>', false);
+    }
+
+    public function test_older_is_drawn_only_where_there_is_a_later_page(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])]));
+
+        $this->get(self::TAB)->assertOk()->assertSee('Suspended.')->assertDontSee('data-testid="activityOlder"', false);
+    }
+
+    public function test_scans_held_back_until_the_caller_confirms_it_is_them_say_so(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([self::line('membership', 'suspended', [])], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
+
+        $this->get(self::TAB)->assertOk()->assertSeeInOrder(['data-testid="activityTypes"', 'data-testid="activityWaiting"', 'Scans at doors and machines are shown once you confirm it is you.', 'Suspended.'], false);
+    }
+
+    public function test_narrowed_to_held_back_scans_the_list_does_not_say_nothing_yet(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
+
+        $this->get(self::TAB.'?types=scan')->assertOk()->assertSee('Scans at doors and machines are shown once you confirm it is you.')->assertDontSee('Nothing yet.');
+    }
+
+    public function test_any_type_held_back_is_named_in_its_own_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['scan', 'payment', 'membership']), 'waitingOnReauthentication' => ['scan', 'payment']]);
+
+        $this->get(self::TAB)->assertOk()->assertSeeInOrder(['Scans at doors and machines are shown once you confirm it is you.', 'Lines of the type Payments are shown once you confirm it is you.', 'Nothing yet.']);
+    }
+
+    public function test_nothing_is_said_of_the_scans_where_none_are_held_back(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('scan', 'allowed', ['tool' => 'Lathe'])], null, ['scan']));
+
+        $this->get(self::TAB)->assertOk()->assertSee('Let in at Lathe.')->assertDontSee('data-testid="activityWaiting"', false);
+    }
+
+    public function test_no_activity_says_so(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
+
+        $this->get(self::TAB)->assertOk()->assertSeeInOrder(['data-testid="activity"', 'Nothing yet.'], false);
+    }
+
+    public function test_a_refused_read_is_drawn_in_the_card_in_the_apis_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 400, self::refusal('malformed', 'That page of the activity cannot be read.', ['cursor' => 'The cursor is not one this list gave.']));
+
+        $this->get(self::TAB.'?activityCursor=bad')->assertOk()->assertSeeInOrder(['data-testid="activity"', 'That page of the activity cannot be read.', 'data-testid="history"'], false);
+    }
+
+    public function test_the_history_card_is_under_the_activity(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView, PermissionKey::SystemAuditView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
+
+        $this->get(self::TAB)->assertOk()->assertSeeInOrder(['data-testid="activity"', 'data-testid="history"',
+            'href="http://localhost/admin/audit?aboutPersonId='.self::OTHER.'" data-testid="changesToPerson"',
+            'href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'" data-testid="changesByPerson"'], false);
+    }
+
+    public function test_the_history_cards_links_are_disabled_without_the_permission_to_read_the_trail(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        self::assertControlDisabled($page, 'changesToPerson');
+        self::assertControlDisabled($page, 'changesByPerson');
+    }
+
+    public function test_the_tab_of_a_person_the_caller_may_not_see_is_the_apis_refusal(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->api->always('GET', self::PERSON, 404, self::refusal('notFound', 'That was not found.'));
+
+        $this->get(self::TAB)->assertNotFound()->assertSee('That was not found.');
+        $this->assertSame([], $this->api->callsTo('GET', self::ACTIVITY));
+    }
+
+    /**
+     * A page of the person's activity as the API answers it.
+     *
+     * @param  list<array<string, mixed>>  $items  The lines.
+     * @param  ?string  $nextCursor  The cursor of the next page.
+     * @param  list<string>  $offered  The types offered.
+     * @return array<string, mixed>
+     */
+    private static function activity(array $items, ?string $nextCursor = null, array $offered = ['scan', 'message', 'invoice', 'payment', 'membership', 'agreement', 'change', 'certification', 'registration']): array
+    {
+        return [...self::page($items, $nextCursor), 'offeredTypes' => $offered, 'waitingOnReauthentication' => []];
+    }
+
+    /**
+     * One line of the person's activity as the API answers it, an hour ago.
+     *
+     * @param  string  $type  Its type.
+     * @param  string  $what  What happened.
+     * @param  array<string, string>  $facts  Its facts.
+     * @param  ?string  $place  Its area.
+     * @param  ?string  $byKey  The integration key that asked.
+     * @param  string  $recordId  Its record.
+     * @return array<string, mixed>
+     */
+    private static function line(string $type, string $what, array $facts, ?string $place = null, ?string $byKey = null, string $recordId = 'RecordRecordRecordRec1'): array
+    {
+        return ['type' => $type, 'what' => $what, 'at' => self::at('-1 hour'), 'recordId' => $recordId, 'facts' => $facts === [] ? new \stdClass : $facts, 'place' => $place, 'byKey' => $byKey];
+    }
+
+    /**
+     * A page of lines, each of a record the admin has a page of, beside two that have none: a message, and
+     * a change whose maker the caller may not see named.
+     *
+     * @return array<string, mixed>
+     */
+    private static function linkedLines(): array
+    {
+        return self::activity([
+            self::line('invoice', 'raised', ['reference' => 'INV-1001', 'total' => '5000', 'currency' => 'USD'], null, null, 'InvoiceInvoiceInvoice1'),
+            self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash'], null, null, 'PaymentPaymentPayment1'),
+            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001'], null, null, 'RefundRefundRefundRef1'),
+            self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy02']),
+            self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
+        ]);
+    }
+}

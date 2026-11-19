@@ -43,9 +43,9 @@ use Illuminate\Http\Response;
  * and the caller may end a person's sign-ins and revoke their tokens (`members.signIn.revoke`, with the
  * reach to see the person), the first page of where the person is signed in and of their personal tokens
  * is read ({@see PersonSignIns}), and the card is drawn disabled where the API answers that the caller is
- * not shown the person's sign-in. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the chat
+ * not shown the person's sign-in. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
- * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
+ * guardian and that merge. A part the API refuses
  * shows its refusal in its place.
  *
  * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
@@ -256,7 +256,6 @@ final readonly class ShowPerson
             'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
             'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),
-            'mayViewAudit' => $this->access->holds(PermissionKey::SystemAuditView),
         ];
     }
 

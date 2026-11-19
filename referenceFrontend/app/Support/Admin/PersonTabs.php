@@ -20,7 +20,9 @@ use App\Support\Kit\NoPermission;
  * registered for and their no-shows, disabled for a caller who may read neither. Messages is the messages sent to the
  * person and the channels that reach them, disabled where the read gave the caller neither: the contact
  * points, of the profile class, nor the chat accounts untied by hand, which the read gives exactly where
- * the caller may see the record of the person's messages. The tabs are made from the person's record as
+ * the caller may see the record of the person's messages. Activity is one list in time order of what the
+ * person did and what happened to them, with the ways to their history in the audit trail under it,
+ * disabled for a caller who may read neither. The tabs are made from the person's record as
  * it was read for the page and from the caller's permissions, so they ask the API for nothing.
  */
 final readonly class PersonTabs
@@ -40,6 +42,9 @@ final readonly class PersonTabs
     /** The route of the Messages tab, the messages sent to the person and their channels. */
     public const string MESSAGES = 'admin.people.messages';
 
+    /** The route of the Activity tab, one list in time order of what the person did and what happened to them. */
+    public const string ACTIVITY = 'admin.people.activity';
+
     /** The word of the Billing tab's flag. */
     public const string OVERDUE = 'Overdue';
 
@@ -55,6 +60,12 @@ final readonly class PersonTabs
     private const array REGISTRATIONS_PERMISSIONS = [
         PermissionKey::EventsRegistrationView,
         PermissionKey::EventsRegistrationBlockView,
+    ];
+
+    /** The permissions of what the Activity tab shows, the activity and the ways to the audit trail: the caller may open it holding either. */
+    private const array ACTIVITY_PERMISSIONS = [
+        PermissionKey::MembersActivityView,
+        PermissionKey::SystemAuditView,
     ];
 
     /**
@@ -84,6 +95,7 @@ final readonly class PersonTabs
             self::ACCESS => 'Access',
             self::REGISTRATIONS => 'Registrations',
             self::MESSAGES => 'Messages',
+            self::ACTIVITY => 'Activity',
         ];
         $flags = [];
         if ($person->balance !== null && $person->balance->overdue->amount > 0) {
@@ -101,6 +113,9 @@ final readonly class PersonTabs
         }
         if ($person->contactPoints === null && $person->untiedChatAccounts === null) {
             $disabled[self::MESSAGES] = NoPermission::WORDS;
+        }
+        if (array_filter(self::ACTIVITY_PERMISSIONS, $caller->holds(...)) === []) {
+            $disabled[self::ACTIVITY] = NoPermission::WORDS;
         }
 
         return new self($tabs, $flags, ['personId' => $person->id], $disabled);

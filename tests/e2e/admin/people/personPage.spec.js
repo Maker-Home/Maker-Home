@@ -1,6 +1,6 @@
 // A person's page (docs/design.md ADM-2, AUD-7, MEM-21, MSG-8, SEC-14), on a desktop: the Overview's cards
 // read, and each opens its own form; a change made in Edit details shows in the history the History card
-// leads to; a sign-in address is given from the Sign-in card's form after a photo ID is checked, through a
+// of the Activity tab leads to; a sign-in address is given from the Sign-in card's form after a photo ID is checked, through a
 // reauthentication given in the dialog over the page, with the check read back from the audit trail; the
 // link that confirms an email address is sent again from the Details card, Edit details and the link each
 // acting in place, with no load of the page; and the Messages tab shows the
@@ -11,7 +11,7 @@ import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
-test('a change made in edit details shows in the history the history card leads to', async ({ page, request }) => {
+test('a change made in edit details shows in the history the activity tab\'s history card leads to', async ({ page, request }) => {
     await signInAsAdmin(page, request);
     const name = ownWord('Recorded');
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
@@ -34,6 +34,8 @@ test('a change made in edit details shows in the history the history card leads 
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('details').getByTestId('postalAddress')).toContainText(`1 ${name} Street`);
 
+    await page.locator('#tabStrip').getByRole('link', { name: 'Activity' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}/activity$`));
     await page.getByTestId('history').getByRole('link', { name: 'Changes to this person' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/audit\\?aboutPersonId=${person.publicId}$`));
     await expect(page.getByLabel('About the person')).toHaveValue(person.publicId);
