@@ -13,6 +13,8 @@ use App\Http\Controllers\Admin\Places\ListPlaces;
 use App\Http\Controllers\Admin\Places\MarkPlace;
 use App\Http\Controllers\Admin\Places\PlaceAct;
 use App\Http\Controllers\Admin\Places\SavePlace;
+use App\Http\Controllers\Admin\Places\SetAgeLines;
+use App\Http\Controllers\Admin\Places\ShowAgeLines;
 use App\Http\Controllers\Admin\Places\ShowMarkPlace;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ShowPlaceForm;
@@ -34,5 +36,7 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
         Route::get('/{placeId}/outOfService', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
         Route::put('/{placeId}/outOfService', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');
         Route::delete('/{placeId}/outOfService', PlaceAct::class)->defaults('type', $type)->defaults('act', 'returnToService')->where('placeId', $id)->name('returnToService');
+        Route::get('/{placeId}/ageLines/edit', ShowAgeLines::class)->defaults('type', $type)->where('placeId', $id)->name('ageLines.edit');
+        Route::put('/{placeId}/ageLines', SetAgeLines::class)->defaults('type', $type)->where('placeId', $id)->name('ageLines.set');
     });
 }

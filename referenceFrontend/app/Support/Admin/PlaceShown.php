@@ -8,6 +8,7 @@ use App\ApiClient\AccessArea;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\PlaceAgeLine;
 use App\ApiClient\PlaceRequirement;
 use App\ApiClient\PostalAddress;
 use App\ApiClient\Tool;
@@ -17,7 +18,9 @@ use App\ApiClient\Tool;
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
  * and its address. A value taken from an area above names that area. Its requirements are the
- * certifications it lists or has attached, and those an area above marks as required (CERT-2).
+ * certifications it lists or has attached, and those an area above marks as required (CERT-2). Its age
+ * lines are its own line for each band and the line in force there, with the area above that sets it
+ * (AGE-4).
  */
 final readonly class PlaceShown
 {
@@ -35,6 +38,7 @@ final readonly class PlaceShown
      * @param  ?list<Hardware>  $hardware  The hardware located there, where the API gave it; null otherwise.
      * @param  bool  $retired  Whether it is retired.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
+     * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every age band, youngest first, where the API gave them; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -50,6 +54,7 @@ final readonly class PlaceShown
         public ?array $hardware,
         public bool $retired,
         public ?array $requirements = null,
+        public ?array $ageLines = null,
     ) {}
 
     /**
@@ -59,7 +64,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements));
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines));
     }
 
     /**
@@ -69,7 +74,7 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements));
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines));
     }
 
     /**
@@ -108,5 +113,16 @@ final readonly class PlaceShown
     private static function requirements(?array $requirements): ?array
     {
         return $requirements === null ? null : array_values(array_filter($requirements, static fn (mixed $one): bool => $one instanceof PlaceRequirement));
+    }
+
+    /**
+     * The age lines the API gave, each of its type.
+     *
+     * @param  ?array<mixed>  $lines  As the client read them; null where they were left out.
+     * @return ?list<PlaceAgeLine>
+     */
+    private static function ageLines(?array $lines): ?array
+    {
+        return $lines === null ? null : array_values(array_filter($lines, static fn (mixed $one): bool => $one instanceof PlaceAgeLine));
     }
 }

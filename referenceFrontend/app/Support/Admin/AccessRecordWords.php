@@ -24,6 +24,16 @@ final readonly class AccessRecordWords
         'membershipLapsed' => 'Membership lapsed',
         'keyInDemonstration' => 'Hardware in demonstration mode',
         'outOfService' => 'Out of service',
+        'passNotValidNow' => 'Pass not valid now',
+        'passNotValidHere' => 'Pass not valid here',
+        'registrationCanceled' => 'Registration canceled',
+        'addressNotConfirmed' => 'Email not confirmed',
+        'instructorNotPresent' => 'Instructor not present',
+        'agreementMissing' => 'Waiver not signed',
+        'ageLimit' => 'Age limit',
+        'guardianRequired' => 'Guardian needed',
+        'certificationMissing' => 'Certification missing',
+        'certificationExpired' => 'Certification expired',
     ];
 
     /** The type of a credential, in words, by the type's value. */

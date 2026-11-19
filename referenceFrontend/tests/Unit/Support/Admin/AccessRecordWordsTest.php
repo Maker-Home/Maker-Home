@@ -40,7 +40,7 @@ final class AccessRecordWordsTest extends TestCase
     public function test_a_value_the_list_does_not_know_reads_as_plain_words(): void
     {
         $this->assertSame('Access card', AccessRecordWords::credentialType('accessCard'));
-        $this->assertSame('Guardian required', AccessRecordWords::reason('guardianRequired'));
+        $this->assertSame('Reader busy', AccessRecordWords::reason('readerBusy'));
     }
 
     public function test_nothing_is_said_where_the_api_gave_nothing(): void

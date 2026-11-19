@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\AccessArea;
+use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeAreaRequest;
 use App\ApiClient\ChangeToolRequest;
@@ -16,6 +17,10 @@ use App\ApiClient\Omitted;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetAreaAgeLinesRequest;
+use App\ApiClient\SetAreaAgeLinesRequestAgeLines;
+use App\ApiClient\SetToolAgeLinesRequest;
+use App\ApiClient\SetToolAgeLinesRequestAgeLines;
 use App\ApiClient\TakeAreaOutOfServiceRequest;
 use App\ApiClient\TakeToolOutOfServiceRequest;
 use App\ApiClient\Tool;
@@ -215,9 +220,28 @@ final readonly class Places
     }
 
     /**
+     * Set a tool's or an area's line for each age band, sent whole (AGE-4, setToolAgeLines,
+     * setAreaAgeLines): a band left out reads alone.
+     *
+     * @param  HardwareLocationType  $type  A tool or an area.
+     * @param  string  $id  Its id.
+     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The line for each band, by the age the band starts at.
+     */
+    public function setAgeLines(HardwareLocationType $type, string $id, array $lines): PlaceShown|Refusal
+    {
+        if ($type === HardwareLocationType::Tool) {
+            return self::answered($this->api->setToolAgeLines($id, new SetToolAgeLinesRequest(array_map(
+                static fn (array $line): SetToolAgeLinesRequestAgeLines => new SetToolAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines))));
+        }
+
+        return self::answered($this->api->setAreaAgeLines($id, new SetAreaAgeLinesRequest(array_map(
+            static fn (array $line): SetAreaAgeLinesRequestAgeLines => new SetAreaAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines))));
+    }
+
+    /**
      * The operation's id of an act on a type, for the log and a refusal's words: `changeTool`, `retireArea`.
      *
-     * @param  string  $verb  The verb: `list`, `read`, `create`, `change`, `retire`, `take…OutOfService` as `takeOutOfService`, or `returnToService`.
+     * @param  string  $verb  The verb: `list`, `read`, `create`, `change`, `retire`, `take…OutOfService` as `takeOutOfService`, `returnToService`, or `set…AgeLines` as `setAgeLines`.
      * @param  HardwareLocationType  $type  A tool or an area.
      */
     public static function operation(string $verb, HardwareLocationType $type): string
@@ -228,6 +252,7 @@ final readonly class Places
             'list' => 'list'.$noun.'s',
             'takeOutOfService' => 'take'.$noun.'OutOfService',
             'returnToService' => 'return'.$noun.'ToService',
+            'setAgeLines' => 'set'.$noun.'AgeLines',
             default => $verb.$noun,
         };
     }

@@ -9,7 +9,7 @@
     hardware here where $mayAddHardware says they may not add hardware, Edit where $mayManage says they may
     not manage it, and Take out of service, or Return to service for a mark of its own, where $mayMark says
     they may not mark it. $now is the moment each piece's last seen is counted from. The Requires card is
-    admin.certifications.requiresCard's.
+    admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
@@ -77,6 +77,7 @@
             </dl>
         </x-card>
         @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
+        @include('admin.places.ageRulesCard', ['place' => $place, 'mayManage' => $mayManage])
         @if (! $tools)
             <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">
                 @if ($inside === [])
