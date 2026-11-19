@@ -6,7 +6,6 @@
     the caller may set it ($maySet); for a caller who may not, each is drawn disabled and says so in a few
     words. Nothing removes the photo, so no Remove is drawn.
 --}}
-@use('App\Support\Kit\NoPermission')
 @use('App\Support\Api\ShownRefusal')
 @if ($photo !== null)
     <section class="card" aria-labelledby="orientationPhotoTitle" data-testid="orientationPhoto">
@@ -14,11 +13,7 @@
             <h2 class="card-title" id="orientationPhotoTitle">Orientation photo</h2>
             @if (is_string($photo))
                 <div class="card-actions">
-                    @if ($maySet)
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="replaceOrientationPhoto">Replace</a>
-                    @else
-                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ NoPermission::WORDS }}" data-testid="replaceOrientationPhoto">Replace<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
-                    @endif
+                    <x-permitted-action :when="$maySet" label="Replace" testid="replaceOrientationPhoto" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="replaceOrientationPhoto">Replace</a></x-permitted-action>
                 </div>
             @endif
         </div>
@@ -32,11 +27,7 @@
             <x-empty icon="user" testid="noOrientationPhoto">
                 No orientation photo
                 <x-slot:action>
-                    @if ($maySet)
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="addOrientationPhoto">Add a photo</a>
-                    @else
-                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ NoPermission::WORDS }}" data-testid="addOrientationPhoto">Add a photo<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
-                    @endif
+                    <x-permitted-action :when="$maySet" label="Add a photo" testid="addOrientationPhoto" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="addOrientationPhoto">Add a photo</a></x-permitted-action>
                 </x-slot:action>
             </x-empty>
         @endif

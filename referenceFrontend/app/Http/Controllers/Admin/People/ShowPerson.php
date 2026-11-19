@@ -48,8 +48,8 @@ use Illuminate\Http\Response;
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
  * shows its refusal in its place.
  *
- * Each card reads, and its one button opens a form of its own; each act is offered as the caller's
- * permissions allow, and the API still answers each. The run a refresh from the import source started
+ * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
+ * for is drawn disabled, and the API still answers each (docs/codingStandards.md, Pages). The run a refresh from the import source started
  * (`refreshRun`) is read where the caller may refresh people. The button that sends the confirming link
  * again carries an idempotency key ({@see IdempotencyKeys}), so a press repeated after an unsure answer is
  * answered with the first. Times are shown in the organization's time zone.
@@ -105,11 +105,15 @@ final readonly class ShowPerson
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
+        $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
         $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
-            'may' => $this->may(),
+            ...$this->may(),
+            'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersPersonViewAge),
+            'signInShown' => $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
+            'agreementsShown' => $agreements !== null || $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'cursors' => $cursors,
             'looksLike' => self::looksLike($request),
             'allMemberships' => $allMemberships,
@@ -121,7 +125,7 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
             'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
                 ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
-            'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
+            'agreements' => $agreements,
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -171,18 +175,35 @@ final readonly class ShowPerson
     }
 
     /**
-     * Whether the caller holds each permission, by its key.
+     * Whether the caller holds the permission of each act the page draws, under the name the page's
+     * partials read it by.
      *
      * @return array<string, bool>
      */
     private function may(): array
     {
-        $may = [];
-        foreach (PermissionKey::cases() as $permission) {
-            $may[$permission->value] = $this->access->holds($permission);
-        }
-
-        return $may;
+        return [
+            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyAccountView),
+            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
+            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
+            'mayReviewMerge' => $this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn),
+            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect),
+            'mayUpdate' => $this->access->holds(PermissionKey::MembersPersonUpdate),
+            'maySetPhoto' => $this->access->holds(PermissionKey::MembersOrientationPhotoSet),
+            'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
+            'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
+            'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
+            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
+            'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
+            'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
+            'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
+            'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
+            'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),
+            'mayViewAudit' => $this->access->holds(PermissionKey::SystemAuditView),
+        ];
     }
 
     /**

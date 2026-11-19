@@ -21,21 +21,9 @@ use Tests\TestCase;
  *   person holds a permission, or several joined by `&&` or `||`, with no state of a record joined in.
  * - No page asks a permission the read of who is calling never lists: one that no role and no standing
  *   gives, only a relationship to one record, so that it is held by nobody the page asks of.
- *
- * Two lists name what is still to be swept: each only shrinks, since an entry with nothing left to find
- * fails the check, and the last sweep removes both.
  */
 final class DisabledControlsTest extends TestCase
 {
-    /** @var list<string> Each folder that directly holds a view or a class the first two checks still find. */
-    private const array NOT_YET_SWEPT = [
-        'app/Http/Controllers/Admin/People',
-        'resources/views/admin/people',
-    ];
-
-    /** @var array<string, string> Each file that names a permission the read of who is calling never lists, with that permission. */
-    private const array NEVER_LISTED_STILL_ASKED = [];
-
     /** @var ?array<string, string> The permissions the read of who is calling never lists, once read ({@see neverListed()}). */
     private static ?array $neverListed = null;
 
@@ -47,9 +35,7 @@ final class DisabledControlsTest extends TestCase
         $found = [];
         foreach ($this->files(['resources/views']) as $path => $php) {
             foreach (self::hidingConditions($php) as $condition) {
-                if (! in_array(dirname($path), self::NOT_YET_SWEPT, true)) {
-                    $found[] = $path.': '.$condition;
-                }
+                $found[] = $path.': '.$condition;
             }
         }
 
@@ -61,9 +47,7 @@ final class DisabledControlsTest extends TestCase
         $found = [];
         foreach ($this->files(['app']) as $path => $php) {
             foreach (self::keysBesidePermissions($php) as $key) {
-                if (! in_array(dirname($path), self::NOT_YET_SWEPT, true)) {
-                    $found[] = $path.': '.$key;
-                }
+                $found[] = $path.': '.$key;
             }
         }
 
@@ -75,39 +59,11 @@ final class DisabledControlsTest extends TestCase
         $found = [];
         foreach ($this->files(['app', 'resources/views', 'routes']) as $path => $php) {
             foreach (self::neverListedNamed($php) as $permission) {
-                if (array_intersect_assoc([$path => $permission], self::NEVER_LISTED_STILL_ASKED) === []) {
-                    $found[] = $path.': '.$permission;
-                }
+                $found[] = $path.': '.$permission;
             }
         }
 
         $this->assertSame([], $found, 'Each of these asks a permission no role and no standing gives, so it is held by nobody and its control is drawn disabled for everyone.');
-    }
-
-    public function test_each_entry_of_the_two_lists_still_has_something_to_find(): void
-    {
-        $views = $this->files(['resources/views']);
-        $classes = $this->files(['app']);
-        $unswept = [];
-        foreach ($views as $path => $php) {
-            if (self::hidingConditions($php) !== []) {
-                $unswept[dirname($path)] = true;
-            }
-        }
-        foreach ($classes as $path => $php) {
-            if (self::keysBesidePermissions($php) !== []) {
-                $unswept[dirname($path)] = true;
-            }
-        }
-        $asked = [];
-        foreach ($this->files(['app', 'resources/views', 'routes']) as $path => $php) {
-            foreach (self::neverListedNamed($php) as $permission) {
-                $asked[$path] = $permission;
-            }
-        }
-
-        $this->assertSame([], array_values(array_filter(self::NOT_YET_SWEPT, static fn (string $folder): bool => ! isset($unswept[$folder]))), 'These folders are swept: take them off the list.');
-        $this->assertSame([], array_diff_assoc(self::NEVER_LISTED_STILL_ASKED, $asked), 'These files no longer ask the permission listed: take them off the list.');
     }
 
     public function test_the_check_of_views_finds_a_control_hidden_for_a_permission_and_passes_one_hidden_by_state(): void

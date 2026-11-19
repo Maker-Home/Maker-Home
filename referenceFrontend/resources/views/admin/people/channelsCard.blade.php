@@ -1,9 +1,9 @@
 {{--
     The Channels card of a person's Messages tab (SLK-2): each way the person can be reached, drawn where
     the API answered the contact points (of the profile class): the channel, or the chat service for a chat
-    account, the address, Working or Not working with the reason, and how a chat account was linked. For a
-    caller who may link chat accounts, Link chat account opens its form in a modal, and each chat account's
-    row has Unlink, behind an "are you sure".
+    account, the address, Working or Not working with the reason, and how a chat account was linked. Link
+    chat account opens its form in a modal, and each chat account's row has Unlink, behind an "are you
+    sure"; each is drawn disabled for a caller who may not link chat accounts ($mayLink).
 --}}
 @use('App\ApiClient\TiedBy')
 @use('App\Support\Admin\Words')
@@ -19,15 +19,12 @@
         'complained' => 'marked as spam',
         default => strtolower(Words::of($reason)),
     };
-    $mayLink = $may['messages.chatAccount.tie'];
 @endphp
 @if ($person->contactPoints !== null)
     <section class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            @if ($mayLink)
-                <div class="card-actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.chatAccounts.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="linkChatAccount">Link chat account</a></div>
-            @endif
+            <div class="card-actions"><x-permitted-action :when="$mayLink" label="Link chat account" testid="linkChatAccount" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.chatAccounts.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="linkChatAccount">Link chat account</a></x-permitted-action></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>
@@ -47,12 +44,14 @@
                         @if ($point->tiedBy instanceof TiedBy)
                             <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Linked by an admin', TiedBy::Match => 'Matched by email', TiedBy::Import => 'Imported' } }}</span>
                         @endif
-                        @if ($point->pluginId !== null && $mayLink)
-                            <x-confirm-action :id="'untieChat-'.$point->pluginId" label="Unlink" confirm="Unlink" small level="3"
-                                              :title="'Unlink '.$point->address.'?'"
-                                              :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])">
-                                <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
-                            </x-confirm-action>
+                        @if ($point->pluginId !== null)
+                            <x-permitted-action :when="$mayLink" label="Unlink" testid="untieChat" small>
+                                <x-confirm-action :id="'untieChat-'.$point->pluginId" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
+                                                  :title="'Unlink '.$point->address.'?'"
+                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])">
+                                    <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
                         @endif
                     </li>
                 @endforeach

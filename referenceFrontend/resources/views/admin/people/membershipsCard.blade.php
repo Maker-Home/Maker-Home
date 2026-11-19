@@ -4,8 +4,9 @@
     $allMemberships, every membership ever held ($memberships, read from listPersonMemberships a page at a
     time by $cursors['memberships'], a ShownRefusal where it was refused). Each row is the plan, linked to
     the membership, its standing and its days; under a plan another person pays, who pays it. Assign
-    membership opens the assigned membership's form in a modal, for a caller who may assign one. The foot
-    shows the ended ones, or pages through them.
+    membership opens the assigned membership's form in a modal, drawn disabled for a caller who may not
+    assign one ($mayAssignMembership). The foot shows the ended ones, drawn disabled for a caller who may
+    not list a person's memberships ($mayViewMemberships), or pages through them.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\MembershipWords')
@@ -24,9 +25,7 @@
     <section class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
         <div class="card-header">
             <h2 class="card-title" id="membershipsTitle">Memberships</h2>
-            @if ($may['members.membership.assign'])
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="assignMembership">Assign membership</a></div>
-            @endif
+            <div class="card-actions"><x-permitted-action :when="$mayAssignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
         </div>
         @if ($memberships instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$memberships" /></div>
@@ -52,8 +51,8 @@
         @endif
         @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
             <x-admin.pager footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
-        @elseif (! $allMemberships && $may['members.membership.view'])
-            <div class="card-footer"><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show ended memberships</a></div>
+        @elseif (! $allMemberships)
+            <div class="card-footer"><x-permitted-action :when="$mayViewMemberships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif
     </section>
 @endif

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Person;
+use App\Support\Kit\NoPermission;
 
 /**
  * The tabs under the head of the admin's pages for one person (docs/design.md ADM-2, PAY-32): each a page
- * of the person, offered where the caller may open it and its page exists. Overview is the person's page
- * itself, which the caller already reads. Billing is the payer's billing, offered to a caller who may see
- * a person's money, and flagged "Overdue" while the person's balance has an amount past its due day.
+ * of the person, offered where its page exists. Overview is the person's page itself, which the caller
+ * already reads. Billing is the payer's billing, drawn disabled with the kit's sentence for a caller who
+ * may not see a person's money (docs/codingStandards.md, Pages), and flagged "Overdue" while the person's
+ * balance has an amount past its due day.
  * Messages is the messages sent to the person and the channels that reach them, offered where the read
  * gave the caller either: the contact points, of the profile class, or the chat accounts untied by hand,
  * which the read gives exactly where the caller may see the record of the person's messages. The tabs
@@ -34,11 +36,13 @@ final readonly class PersonTabs
      * @param  array<string, string>  $tabs  Each tab's route name and what it says, in order.
      * @param  array<string, string>  $flags  The word drawn beside a tab that needs attention, by its route name.
      * @param  array<string, string>  $parameters  The route parameters every tab takes: the person's id.
+     * @param  array<string, string>  $disabled  Each tab the caller may not open, by its route name, with the kit's sentence, as `<x-tabs :disabled>` takes them.
      */
     private function __construct(
         public array $tabs,
         public array $flags,
         public array $parameters,
+        public array $disabled,
     ) {}
 
     /**
@@ -51,17 +55,16 @@ final readonly class PersonTabs
     {
         $tabs = [self::OVERVIEW => 'Overview'];
         $flags = [];
-        if ($mayOpenBilling) {
-            $tabs[self::BILLING] = 'Billing';
-            if ($person->balance !== null && $person->balance->overdue->amount > 0) {
-                $flags[self::BILLING] = self::OVERDUE;
-            }
+        $tabs[self::BILLING] = 'Billing';
+        if ($person->balance !== null && $person->balance->overdue->amount > 0) {
+            $flags[self::BILLING] = self::OVERDUE;
         }
+        $disabled = $mayOpenBilling ? [] : [self::BILLING => NoPermission::WORDS];
         if ($person->contactPoints !== null || $person->untiedChatAccounts !== null) {
             $tabs[self::MESSAGES] = 'Messages';
         }
 
-        return new self($tabs, $flags, ['personId' => $person->id]);
+        return new self($tabs, $flags, ['personId' => $person->id], $disabled);
     }
 
     /**

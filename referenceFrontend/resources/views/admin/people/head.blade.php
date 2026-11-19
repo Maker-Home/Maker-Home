@@ -3,16 +3,16 @@
     back to People above it, the display name, under it "Legal name:" and the legal name where the read gave
     it and the two differ (MEM-13), and a line with the standing, "Suspended" while they are, and the plan with
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
-    the whole person, each an "are you sure" box: Suspend or Reinstate where $maySuspend, and Reset second
-    factor where $mayReset. Merge, where $mayMerge, leads to Merge records, the search for the record to merge
-    into this one. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
+    the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
+    are suspended, and Reset second factor where it answered that one is set up. Merge leads to Merge
+    records, the search for the record to merge into this one. Each is drawn disabled for a caller without
+    its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
     more than one. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
     the list of people, $steps (an App\Support\Admin\Lists\Steps) draws Back with the way to step
     through it; otherwise Back alone leads to People with nothing set. It reads nothing but $person, the
     record the page already read, and $steps where the page gave them.
 --}}
 @php
-    $mayMerge ??= false;
     $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
 @endphp
@@ -33,15 +33,17 @@
     @if ($person->suspension !== null)
         <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}</span>
     @endif
-    @if ($maySuspend || $mayReset || $mayMerge)
-        <x-slot:actions>
-            @if ($maySuspend && $person->suspended)
+    <x-slot:actions>
+        @if ($person->suspended === true)
+            <x-permitted-action :when="$maySuspend" label="Reinstate" testid="reinstate">
                 <x-confirm-action id="reinstate" testid="reinstate" label="Reinstate" tone="primary" confirm="Reinstate"
                                   :title="'Reinstate '.$person->displayName.'?'"
                                   :action="route('admin.people.reinstate', ['personId' => $person->id])">
                     <p class="mb-0">Their standing returns to what their payments give.</p>
                 </x-confirm-action>
-            @elseif ($maySuspend)
+            </x-permitted-action>
+        @elseif ($person->suspended === false)
+            <x-permitted-action :when="$maySuspend" label="Suspend" testid="suspend">
                 <x-confirm-action id="suspend" testid="suspend" label="Suspend" confirm="Suspend"
                                   :title="'Suspend '.$person->displayName.'?'"
                                   :action="route('admin.people.suspend', ['personId' => $person->id])"
@@ -49,20 +51,22 @@
                     <p>They lose access now and are signed out everywhere.</p>
                     @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
                 </x-confirm-action>
-            @endif
-            @if ($mayMerge)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-testid="merge">Merge</a>
-            @endif
-            @if ($mayReset)
+            </x-permitted-action>
+        @endif
+        <x-permitted-action :when="$mayMerge" label="Merge" testid="merge">
+            <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-testid="merge">Merge</a>
+        </x-permitted-action>
+        @if ($person->secondFactorSetUp === true)
+            <x-permitted-action :when="$mayReset" label="Reset second factor" testid="resetSecondFactor">
                 <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"
                                   :title="'Reset '.$person->displayName.'\'s second factor?'"
                                   :action="route('admin.sessions.reset', ['personId' => $person->id])">
                     <p class="mb-0">They are signed out everywhere and set up a new one at their next sign-in.</p>
                 </x-confirm-action>
-            @endif
-        </x-slot:actions>
-    @endif
+            </x-permitted-action>
+        @endif
+    </x-slot:actions>
 </x-page-header>
 @if ($tabs->drawn())
-    <x-tabs :label="'Pages of '.$person->displayName" class="mb-3" :tabs="$tabs->tabs" :parameters="$tabs->parameters" :flags="$tabs->flags" />
+    <x-tabs :label="'Pages of '.$person->displayName" class="mb-3" :tabs="$tabs->tabs" :parameters="$tabs->parameters" :flags="$tabs->flags" :disabled="$tabs->disabled" />
 @endif

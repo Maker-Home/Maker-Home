@@ -78,7 +78,9 @@ final class PersonAgreementsTest extends AdminTestCase
         $reader = $this->get(self::PAGE)->assertOk();
         $none = $this->get(self::PAGE)->assertOk();
 
-        $reader->assertSee('data-testid="agreements"', false)->assertSee('Liability waiver')->assertDontSee('Record a paper waiver')->assertDontSee('Attach the scan');
+        $reader->assertSee('data-testid="agreements"', false)->assertSee('Liability waiver');
+        self::assertControlDisabled($reader, 'recordPaper');
+        self::assertControlDisabled($reader, 'attachScan');
         $none->assertDontSee('data-testid="agreements"', false)->assertDontSee('Record a paper waiver');
     }
 

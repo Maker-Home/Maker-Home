@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * page of its own with script off. It holds the legal name, which only a caller who may correct a person
  * changes and which is drawn disabled for anyone else (D312); the display name, which a caller who may
  * change a person's details changes and which is drawn disabled for anyone else; the date of birth where
- * the caller may correct it and see it; and the contact details and the emergency contact where they may
- * change them and the read gave them. What the import source is in charge of (the legal name, the date of
+ * the caller may see it, drawn disabled for a caller who may not correct it; and the contact details and
+ * the emergency contact where the read gave them, drawn disabled for a caller who may not change them. What the import source is in charge of (the legal name, the date of
  * birth, the email address and the phone) is drawn disabled and marked Imported, so it is not sent
  * (MIG-25). The person is read for the values the form starts from, which it also carries as
  * drawn, so a save sends only what was typed otherwise ({@see ChangePerson}).
@@ -53,14 +53,14 @@ final readonly class ShowEditDetails
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $mayCorrect = $this->access->holds(PermissionKey::MembersPersonCorrect);
 
         return new Response($this->views->make('admin.people.editDetails', [
             'person' => $person,
-            'mayCorrectName' => $mayCorrect,
+            'mayCorrectName' => $this->access->holds(PermissionKey::MembersPersonCorrect),
             'mayChangeName' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'mayCorrectBirth' => $mayCorrect && $this->access->holds(PermissionKey::MembersPersonViewAge),
-            'mayChangeContact' => $person->contactPoints !== null && $this->access->holds(PermissionKey::MembersPersonUpdate),
+            'mayCorrectBirth' => $this->access->holds(PermissionKey::MembersPersonCorrect),
+            'birthShown' => $this->access->holds(PermissionKey::MembersPersonViewAge),
+            'mayChangeContact' => $this->access->holds(PermissionKey::MembersPersonUpdate),
         ])->render());
     }
 }

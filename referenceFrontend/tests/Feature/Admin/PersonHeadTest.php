@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 
 /**
  * The head of the admin's pages for one person and its tabs (docs/design.md ADM-2, PAY-32): the name, the
@@ -46,15 +47,15 @@ final class PersonHeadTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('aria-label="Pages of', false)->assertSee('>Billing</a>', false)->assertDontSee('Overdue');
     }
 
-    public function test_no_tabs_are_drawn_for_a_caller_who_may_see_neither_money_nor_messages_and_a_plan_not_paid_for_shows_no_day(): void
+    public function test_billing_is_drawn_disabled_for_a_caller_who_may_not_see_money_and_a_plan_not_paid_for_shows_no_day(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $person = self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => null]);
         unset($person['contactPoints']);
         $this->api->answer('GET', self::PERSON, 200, $person);
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('aria-label="Pages of', false)->assertDontSee('>Billing</a>', false)
-            ->assertSee('data-testid="planLine">Sample plan</span>', false)->assertDontSee('paid through');
+        $this->get(self::PAGE)->assertOk()->assertSee('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Billing<span class="visually-hidden">', false)
+            ->assertDontSee('>Messages</a>', false)->assertSee('data-testid="planLine">Sample plan</span>', false)->assertDontSee('paid through');
     }
 
     public function test_a_suspended_person_shows_when_and_why_and_is_reinstated_from_the_head(): void
@@ -110,20 +111,20 @@ final class PersonHeadTest extends AdminTestCase
         }
     }
 
-    public function test_merge_is_not_offered_to_a_caller_who_may_not_merge_or_may_not_search_the_roll(): void
+    public function test_merge_is_drawn_disabled_for_a_caller_who_may_not_search_the_roll(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonMerge);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="merge"', false)->assertDontSee('mh-page-header__actions', false);
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'merge');
     }
 
-    public function test_merge_is_not_offered_to_a_caller_who_may_search_the_roll_but_not_merge(): void
+    public function test_merge_is_drawn_disabled_for_a_caller_who_may_search_the_roll_but_not_merge(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="merge"', false);
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'merge');
     }
 
     public function test_each_tab_that_opens_a_form_in_a_modal_loads_the_script_that_fits_its_fields(): void

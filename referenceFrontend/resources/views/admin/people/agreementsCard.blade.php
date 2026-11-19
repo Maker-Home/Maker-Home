@@ -2,12 +2,12 @@
     A person's agreements, on their page (App\Http\Controllers\Admin\People\ShowPerson, AGR-2, AGR-3, AGR-7):
     $agreements is the include `agreements` of the person's read, the first page of where they stand in
     each agreement: null where the admin may not be given it, which draws the card's head alone where
-    they may still record a paper waiver, and no card otherwise; an IncludeStatus where it waits or could not
+    they may still record a paper waiver, and no card otherwise ($shown says which); an IncludeStatus where it waits or could not
     be read, and otherwise the page. Each agreement is a row with its status, and each of its signatures a
     row under it, the newest first, with its version, the day it was signed, where, and a paper one's
     scan to download; an agreement never signed says so. A signature is never changed or removed, so no
-    row offers either. $mayRecord draws Record a paper waiver, which opens its form in a modal, and, for a
-    paper signature without its scan, Attach the scan. A scan the API refused when the paper was recorded
+    row offers either. Record a paper waiver opens its form in a modal, and, for a paper signature without
+    its scan, Attach the scan opens its own; each is drawn disabled without $mayRecord. A scan the API refused when the paper was recorded
     is shown here, in its words. $zone is the organization's time zone, which the days are in.
 --}}
 @use('App\ApiClient\AgreementSigningPlace')
@@ -25,13 +25,11 @@
     };
     $scanRefused = $faults->refusalFor(RecordPaperSignature::CARD);
 @endphp
-@if ($agreements !== null || $mayRecord)
+@if ($shown)
     <section class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
         <div class="card-header">
             <h2 class="card-title" id="agreementsTitle">Agreements</h2>
-            @if ($mayRecord)
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-testid="recordPaper">Record a paper waiver</a></div>
-            @endif
+            <div class="card-actions"><x-permitted-action :when="$mayRecord" label="Record a paper waiver" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-testid="recordPaper">Record a paper waiver</a></x-permitted-action></div>
         </div>
         @if ($scanRefused !== null)
             <div class="card-body" data-testid="scanNotAttached">
@@ -63,8 +61,8 @@
                             <td>
                                 @if ($signature->hasScan)
                                     <a href="{{ route('admin.people.signatureScan', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-testid="downloadScan">Download</a>
-                                @elseif ($signature->place === AgreementSigningPlace::Paper && $mayRecord)
-                                    <a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-mh-modal data-testid="attachScan">Attach the scan</a>
+                                @elseif ($signature->place === AgreementSigningPlace::Paper)
+                                    <x-permitted-action :when="$mayRecord" label="Attach the scan" testid="attachScan" small><a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-mh-modal data-testid="attachScan">Attach the scan</a></x-permitted-action>
                                 @else
                                     —
                                 @endif

@@ -1,8 +1,9 @@
 {{--
-    The Import card of a person's page (MIG-25, MIG-29), for a caller who may refresh people and a person the
-    import source keeps, their details or a membership not ended: when the details were last imported, when
+    The Import card of a person's page (MIG-25, MIG-29), for a person the import source keeps, their details
+    or a membership not ended: when the details were last imported, when
     each such membership was, and the state of the run a refresh just started ($refreshRun, read only where
-    the page names it, a ShownRefusal where it was refused). Import now, in its head, starts a refresh.
+    the page names it, a ShownRefusal where it was refused). Import now, in its head, starts a refresh; it
+    is drawn disabled for a caller who may not refresh people ($mayRefresh).
 --}}
 @use('App\ApiClient\ImportRunState')
 @use('App\Support\Admin\Words')
@@ -11,15 +12,17 @@
     $imported = $person->inChargeElsewhere === true;
     $importedMemberships = array_values(array_filter($person->memberships ?? [], static fn ($membership): bool => $membership->inChargeElsewhere === true));
 @endphp
-@if ($may['members.person.refresh'] && ($imported || $importedMemberships !== []))
+@if ($imported || $importedMemberships !== [])
     <section class="card" aria-labelledby="importTitle" data-testid="importRefresh">
         <div class="card-header">
             <h2 class="card-title" id="importTitle">Import</h2>
             <div class="card-actions">
-                <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-primary btn-sm">Import now</button>
-                </form>
+                <x-permitted-action :when="$mayRefresh" label="Import now" testid="importNow" small>
+                    <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}" data-testid="importNow">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Import now</button>
+                    </form>
+                </x-permitted-action>
             </div>
         </div>
         <div class="card-body">

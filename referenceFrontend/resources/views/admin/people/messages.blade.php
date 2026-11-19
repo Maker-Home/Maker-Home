@@ -1,8 +1,8 @@
 {{--
     The Messages tab of one person's page (App\Http\Controllers\Admin\People\ShowPersonMessages, ADM-2,
     MSG-8, SLK-2), under the person's head and tabs: the messages sent to them, and the channels that reach
-    them. $messages is the include as the read answered it, or a later page of it ($cursor); $may holds each
-    permission the caller has.
+    them. $messages is the include as the read answered it, or a later page of it ($cursor); each flag named
+    may… holds whether the caller has the permission of one act the page draws.
 --}}
 @use('App\Support\Admin\PersonTabs')
 <x-layouts.admin :title="$person->displayName">
@@ -10,10 +10,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.people.head', [
-        'tabs' => PersonTabs::of($person, $may['money.account.view']),
-        'maySuspend' => $may['members.person.suspend'] && $person->suspended !== null,
-        'mayReset' => $person->secondFactorSetUp === true && $may['members.secondFactor.reset'],
-        'mayMerge' => $may['members.person.list'] && ($may['members.person.merge'] || $may['members.person.mergeWithSignIn']),
+        'tabs' => PersonTabs::of($person, $mayViewBilling),
     ])
 
     @include('admin.shared.done')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\CreatePerson;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
@@ -92,18 +93,86 @@ final class PersonPageTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
-    public function test_a_caller_who_may_only_view_the_person_is_offered_no_act_and_the_page_reads_nothing_else(): void
+    public function test_a_caller_who_may_only_view_the_person_is_drawn_each_act_disabled_and_the_page_reads_nothing_else(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'emailConfirmed' => false, 'contactPoints' => [self::chatPoint()]]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['data-testid="editDetails"', 'data-testid="changeSignIn"', 'data-testid="addGuardian"', 'data-testid="importRefresh"', 'data-testid="history"', 'Resend confirmation email', 'Unlink', 'Reset second factor', 'Suspend'] as $absent) {
-            $page->assertDontSee($absent, false);
+        foreach (['editDetails', 'changeSignIn', 'addGuardian', 'importNow', 'changesToPerson', 'changesByPerson', 'emailLink', 'suspend', 'merge'] as $disabled) {
+            self::assertControlDisabled($page, $disabled);
         }
+        $page->assertDontSee('Unlink')->assertDontSee('Reset second factor');
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
         $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/orientationPhoto', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+    }
+
+    public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
+    {
+        $agreements = ['agreements' => self::page([['personId' => self::OTHER, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'signAgainBy' => null,
+            'signatures' => [['id' => 'SignSignSignSignSign01', 'personId' => self::OTHER, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'paper', 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false]]]])];
+        foreach ([false, true] as $suspended) {
+            $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView], function () use ($agreements, $suspended): void {
+                $this->withSession([CreatePerson::LOOKS_LIKE_KEY => [['id' => self::THIRD, 'name' => 'Looks Alike']]]);
+                $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+                    'suspended' => $suspended, 'secondFactorSetUp' => true, 'inChargeElsewhere' => true, 'emailConfirmed' => false, 'roles' => [],
+                    'memberships' => [self::membership('MembMembMembMembMemb01')],
+                    'guardians' => [['id' => self::THIRD, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
+                    ...self::included($agreements),
+                ]));
+                $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+                $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([]));
+                $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
+                $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+            }, ['giveItem', 'grantCertification']);
+        }
+        $this->assertControlsDisabledNotLeftOut(self::MESSAGES, [PermissionKey::MembersPersonView], function (): void {
+            $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
+        });
+        $this->assertControlsDisabledNotLeftOut(self::PAGE.'/details/edit', [PermissionKey::MembersPersonView], function (): void {
+            $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        });
+    }
+
+    public function test_the_acts_behind_an_are_you_sure_box_are_drawn_disabled_for_a_caller_without_their_permission(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'guardians' => [['id' => self::THIRD, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $suspended = $this->get(self::PAGE)->assertOk();
+        $messages = $this->get(self::MESSAGES)->assertOk();
+
+        foreach (['suspend', 'resetSecondFactor', 'removeGuardian'] as $testid) {
+            self::assertControlDisabled($page, $testid);
+        }
+        self::assertControlDisabled($suspended, 'reinstate');
+        self::assertControlDisabled($messages, 'untieChat');
+        $page->assertDontSee('Suspend Sample Person?')->assertDontSee('Reinstate');
+    }
+
+    public function test_edit_details_draws_the_date_of_birth_and_the_contact_details_disabled_for_a_caller_who_may_not_change_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonViewAge);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+
+        foreach (['dateOfBirth', 'email', 'phone', 'postalAddress[city]', 'emergencyContact[name]'] as $field) {
+            $this->assertMatchesRegularExpression('/name="'.preg_quote($field, '/').'"[^>]* disabled/', $html, $field.' is drawn disabled.');
+        }
+        $this->assertStringNotContainsString('name="drawn[email]"', $html, 'The form sends nothing of the contact details it cannot change.');
+    }
+
+    public function test_edit_details_draws_no_date_of_birth_for_a_caller_who_may_not_see_it(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonCorrect);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE.'/details/edit')->assertOk()->assertDontSee('name="dateOfBirth"', false);
     }
 
     public function test_a_person_with_no_sign_in_is_offered_add_sign_in_email(): void
@@ -244,7 +313,8 @@ final class PersonPageTest extends AdminTestCase
 
         $waiting->assertSeeInOrder(['data-testid="messages"', 'Confirm it is you to see this.'], false);
         $failed->assertSeeInOrder(['data-testid="messages"', 'This could not be read just now.'], false);
-        $notOffered->assertDontSee('data-testid="messages"', false)->assertSee('data-testid="channels"', false)->assertDontSee('Link chat account');
+        $notOffered->assertDontSee('data-testid="messages"', false)->assertSee('data-testid="channels"', false);
+        self::assertControlDisabled($notOffered, 'linkChatAccount');
     }
 
     public function test_the_messages_tab_is_offered_only_where_the_read_gives_the_messages_or_the_channels(): void
@@ -476,12 +546,12 @@ final class PersonPageTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailConfirmed"', false)->assertDontSee('Resend confirmation email');
     }
 
-    public function test_no_link_is_offered_to_a_caller_who_may_not_change_the_details(): void
+    public function test_the_link_is_drawn_disabled_for_a_caller_who_may_not_change_the_details(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailNotConfirmed"', false)->assertDontSee('Resend confirmation email');
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailNotConfirmed"', false), 'emailLink');
     }
 
     public function test_a_second_factor_reset_refused_after_its_reauthentication_is_shown_on_the_persons_page_in_the_apis_words(): void

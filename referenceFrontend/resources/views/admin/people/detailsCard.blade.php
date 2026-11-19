@@ -3,26 +3,24 @@
     it is confirmed, the phone, the postal address, the date of birth, the emergency contact, and when the
     record was made and last changed, each drawn where the API answered it ($person->contactPoints, of the
     same class, says the contact details were given). What the import source is in charge of is marked
-    Imported (MIG-25). Edit opens the one form that changes them, Edit details, in a modal, for a caller who
-    may change the contact details or correct the name and date of birth. Beside an email address not
-    confirmed, for a caller who may change the details, one button sends the confirming link again, with
-    the idempotency key $emailLinkKey (SEC-14).
+    Imported (MIG-25); the date of birth is drawn where $birthShown. Edit opens the one form that changes
+    them, Edit details, in a modal, for a caller who may change the details or correct the name and date of
+    birth ($mayEdit). Beside an email address not confirmed, one button sends the confirming link again,
+    with the idempotency key $emailLinkKey (SEC-14), for a caller who may change the details ($mayUpdate).
+    Each is drawn disabled for a caller without its permission.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @php
     $profile = $person->contactPoints !== null;
     $imported = $person->inChargeElsewhere === true;
-    $mayEdit = ($profile && $may['members.person.update']) || $may['members.person.correct'];
     $address = $person->postalAddress;
     $contact = $person->emergencyContact;
 @endphp
 <section class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
         <h2 class="card-title" id="detailsTitle">Details</h2>
-        @if ($mayEdit)
-            <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="editDetails">Edit</a></div>
-        @endif
+        <div class="card-actions"><x-permitted-action :when="$mayEdit" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="editDetails">Edit</a></x-permitted-action></div>
     </div>
     <div class="card-body">
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
@@ -39,12 +37,16 @@
                     @if ($imported)
                         <span class="badge bg-secondary-lt" data-testid="imported">Imported</span>
                     @endif
-                    @if ($person->email !== null && $person->emailConfirmed === false && $may['members.person.update'])
-                        <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" class="mt-2" data-testid="emailLink">
-                            @csrf
-                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
-                            <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>
-                        </form>
+                    @if ($person->email !== null && $person->emailConfirmed === false)
+                        <div class="mt-2">
+                            <x-permitted-action :when="$mayUpdate" label="Resend confirmation email" testid="emailLink" small>
+                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-testid="emailLink">
+                                    @csrf
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>
+                                </form>
+                            </x-permitted-action>
+                        </div>
                     @endif
                 </dd>
                 <dt>Phone</dt>
@@ -65,7 +67,7 @@
                     @endif
                 </dd>
             @endif
-            @if ($person->dateOfBirth !== null || $may['members.person.viewAge'])
+            @if ($birthShown)
                 <dt>Date of birth</dt>
                 <dd data-testid="dateOfBirth">
                     {{ MembershipWords::day($person->dateOfBirth) }}

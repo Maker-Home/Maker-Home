@@ -68,14 +68,14 @@ final readonly class ShowPersonMessages
             $later = $this->api->listPersonMessages($personId, $cursor, self::PAGE);
             $messages = $later instanceof Refusal ? $this->refusals->forPerson($later, 'listPersonMessages') : $later;
         }
-        $may = [];
-        foreach (PermissionKey::cases() as $permission) {
-            $may[$permission->value] = $this->access->holds($permission);
-        }
 
         return new Response($this->views->make('admin.people.messages', [
             'person' => $person,
-            'may' => $may,
+            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyAccountView),
+            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
+            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
+            'mayLink' => $this->access->holds(PermissionKey::MessagesChatAccountTie),
             'messages' => $messages,
             'cursor' => $cursor,
         ])->render());

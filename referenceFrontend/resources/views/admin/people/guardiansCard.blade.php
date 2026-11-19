@@ -1,20 +1,16 @@
 {{--
     The Guardians card of a person's page (ADM-2, AGE-8): each guardian on record for the person, with
     their email address and phone where the API answered them, and the people the person is a guardian of,
-    drawn where the API answered both lists (of the profile class). For a caller who may manage guardians,
-    Add guardian leads to the search that finds one on the roll, where the caller may also list people, and
-    each guardian's row has Remove, behind an "are you sure".
+    drawn where the API answered both lists (of the profile class). Add guardian leads to the search that
+    finds one on the roll, for a caller who may manage guardians and list people ($mayAddGuardian), and
+    each guardian's row has Remove, behind an "are you sure", for one who may manage guardians
+    ($mayRemoveGuardian). Each is drawn disabled for a caller without its permission.
 --}}
-@php
-    $mayManage = $may['members.guardian.manage'];
-@endphp
 @if ($person->guardians !== null && $person->guardianOf !== null)
     <section class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
         <div class="card-header">
             <h2 class="card-title" id="guardiansTitle">Guardians</h2>
-            @if ($mayManage && $may['members.person.list'])
-                <div class="card-actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-testid="addGuardian">Add guardian</a></div>
-            @endif
+            <div class="card-actions"><x-permitted-action :when="$mayAddGuardian" label="Add guardian" testid="addGuardian" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-testid="addGuardian">Add guardian</a></x-permitted-action></div>
         </div>
         <div class="card-body">
             @include('admin.shared.formRefusal', ['form' => 'guardians'])
@@ -31,13 +27,13 @@
                             @if ($guardian->phone !== null)
                                 <span class="text-secondary" data-testid="guardianPhone">{{ $guardian->phone }}</span>
                             @endif
-                            @if ($mayManage)
-                                <x-confirm-action :id="'removeGuardian-'.$guardian->id" label="Remove" confirm="Remove" small level="3"
+                            <x-permitted-action :when="$mayRemoveGuardian" label="Remove" testid="removeGuardian" small>
+                                <x-confirm-action :id="'removeGuardian-'.$guardian->id" testid="removeGuardian" label="Remove" confirm="Remove" small level="3"
                                                   :title="'Remove '.$guardian->name.' as a guardian?'"
                                                   :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id])">
                                     <p class="mb-0">{{ $guardian->name }} is no longer {{ $person->displayName }}'s guardian.</p>
                                 </x-confirm-action>
-                            @endif
+                            </x-permitted-action>
                         </li>
                     @endforeach
                 </ul>

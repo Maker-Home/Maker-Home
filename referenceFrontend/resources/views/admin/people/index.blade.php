@@ -13,7 +13,8 @@
     day of the membership each member stands by, then the standing, each empty for a person no membership
     covers. Each row's link carries the list's address ($bar->from), so the person's page steps through
     the list as it stands. A person's page holds their membership. $people is null where the API refused,
-    with $refusal then. New person opens in a modal, and is a page of its own with script off.
+    with $refusal then. New person opens in a modal, and is a page of its own with script off; it and Add the
+    first person are drawn disabled for a person who may not add people.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @php
@@ -37,11 +38,9 @@
     <x-page-header title="People">
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" disabled-without />
+                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
             @endif
-            @if ($mayCreate)
-                <a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="newPerson">New person</a>
-            @endif
+            <x-permitted-action :when="$mayCreate" label="New person" testid="newPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="newPerson">New person</a></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
@@ -58,8 +57,8 @@
                 {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
                 @if ($filtered)
                     <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}">Show everyone</a></x-slot:action>
-                @elseif ($mayCreate)
-                    <x-slot:action><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal>Add the first person</a></x-slot:action>
+                @else
+                    <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
                 @endif
             </x-empty>
             <x-admin.pager footer :first="$firstPage" label="Pages of people" />

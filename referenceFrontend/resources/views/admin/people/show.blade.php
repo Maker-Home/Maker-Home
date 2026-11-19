@@ -6,8 +6,10 @@
 
     Each card is a partial of its own under admin.people, which reads only what the person's read and the
     page's other reads gave, and is drawn only where the API answered what it shows. A card reads: its head
-    holds its one button, which opens a form of its own, and a row's act is a confirm on the row. $may holds
-    each permission the caller has; $cursors the memberships' cursor; $allMemberships whether the ended ones
+    holds its one button, which opens a form of its own, and a row's act is a confirm on the row. Each act is
+    drawn disabled for a caller without its permission, which a flag named may… holds; $birthShown,
+    $signInShown and $agreementsShown say whether the date of birth, the Sign-in card and the Agreements card
+    are drawn; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
     $agreements and $certifications their own cards' reads, and $noShowHistory the No-shows card's; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
@@ -15,19 +17,13 @@
     form, which it opens in a modal.
 --}}
 @use('App\Support\Admin\PersonTabs')
-@php
-    $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
-@endphp
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.people.head', [
-        'tabs' => PersonTabs::of($person, $may['money.account.view']),
-        'maySuspend' => $may['members.person.suspend'] && $person->suspended !== null,
-        'mayReset' => $person->secondFactorSetUp === true && $may['members.secondFactor.reset'],
-        'mayMerge' => $may['members.person.list'] && ($may['members.person.merge'] || $may['members.person.mergeWithSignIn']),
+        'tabs' => PersonTabs::of($person, $mayViewBilling),
     ])
 
     @include('admin.shared.done')
@@ -40,9 +36,7 @@
                 @foreach ($looksLike as $other)
                     <li>
                         <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
-                        @if ($mayMerge)
-                            · <a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}">Review a merge</a>
-                        @endif
+                        · <x-permitted-action :when="$mayReviewMerge" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
                     </li>
                 @endforeach
             </ul>
@@ -53,16 +47,16 @@
         <x-slot:side>
             <div class="space-y">
                 @include('admin.people.detailsCard')
-                @include('admin.people.orientationPhotoCard', ['photo' => $orientationPhoto, 'maySet' => $may['members.orientationPhoto.set']])
+                @include('admin.people.orientationPhotoCard', ['photo' => $orientationPhoto, 'maySet' => $maySetPhoto])
             </div>
         </x-slot:side>
 
         <div class="space-y">
             @include('admin.people.membershipsCard')
-            @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $may['members.recurringItem.assign']])
-            @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $may['certifications.holding.grant'], 'mayRevoke' => $may['certifications.holding.revoke'], 'zone' => $zone])
-            @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $may['events.registrationBlock.decide'], 'zone' => $zone])
-            @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $may['members.agreement.recordPaper'], 'zone' => $zone])
+            @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
+            @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $mayGrant, 'mayRevoke' => $mayRevoke, 'zone' => $zone])
+            @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $mayDecide, 'zone' => $zone])
+            @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
 
             <x-grid>
                 @include('admin.people.signInCard')

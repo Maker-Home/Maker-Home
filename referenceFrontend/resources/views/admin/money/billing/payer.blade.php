@@ -20,8 +20,8 @@
 <x-layouts.admin :title="$person->displayName">
     @include('admin.people.head', [
         'tabs' => PersonTabs::of($person, $mayViewAccount),
-        'maySuspend' => $maySuspend && $person->suspended !== null,
-        'mayReset' => $person->secondFactorSetUp === true && $mayResetSecondFactor,
+        'maySuspend' => $maySuspend,
+        'mayReset' => $mayResetSecondFactor,
         'mayMerge' => $mayMerge,
     ])
 

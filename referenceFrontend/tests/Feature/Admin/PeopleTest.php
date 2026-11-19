@@ -96,7 +96,7 @@ final class PeopleTest extends AdminTestCase
         $none = $this->get('/admin/people')->assertOk();
 
         $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
-        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal>Add the first person</a>', false)->assertDontSee('Show everyone');
+        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
     }
 
     public function test_new_person_opens_in_a_modal_over_the_list_and_its_page_is_one_form_with_one_save(): void
@@ -181,6 +181,16 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }
 
+    public function test_the_list_draws_every_act_disabled_for_a_person_who_may_only_list_and_read_people(): void
+    {
+        foreach ([[self::person(self::OTHER)], []] as $people) {
+            $this->assertControlsDisabledNotLeftOut('/admin/people', [PermissionKey::MembersPersonList, PermissionKey::MembersPersonView], function () use ($people): void {
+                $this->api->answer('GET', self::PEOPLE, 200, self::page($people));
+                $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+            });
+        }
+    }
+
     public function test_the_list_is_not_offered_to_a_person_who_may_not_list_people_and_the_api_refuses_it(): void
     {
         $this->holding(PermissionKey::SystemQueueWork);
@@ -189,7 +199,8 @@ final class PeopleTest extends AdminTestCase
         $response = $this->get('/admin/people')->assertForbidden();
 
         $response->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">People</span>', false);
-        $response->assertSee('You may not list people.')->assertDontSee('New person');
+        $response->assertSee('You may not list people.');
+        self::assertControlDisabled($response, 'newPerson');
     }
 
     public function test_a_new_person_is_sent_as_typed_and_their_page_warns_of_the_people_they_look_like(): void
@@ -255,9 +266,10 @@ final class PeopleTest extends AdminTestCase
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Name Only')->assertSee('data-testid="details"', false);
-        foreach (['<dt>Email</dt>', 'data-testid="legalNameLine"', 'Date of birth', 'Sign-in email', 'Suspended', '<dt>Created</dt>', 'data-testid="guardians"', 'data-testid="editDetails"', 'aria-label="Pages of'] as $absent) {
+        foreach (['<dt>Email</dt>', 'data-testid="legalNameLine"', 'Date of birth', 'Sign-in email', 'Suspended', '<dt>Created</dt>', 'data-testid="guardians"', '>Messages</a>'] as $absent) {
             $page->assertDontSee($absent, false);
         }
+        self::assertControlDisabled($page, 'editDetails');
         $this->assertSame([self::PEOPLE.'/'.self::OTHER, '/api/v1/tokens/current', self::PEOPLE.'/'.self::OTHER.'/orientationPhoto', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record, its orientation photo and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');
     }
 
