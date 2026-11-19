@@ -34,8 +34,8 @@ final readonly class ItemWaitlistNotices
     /** An offer that ran out. */
     public const string PASSED = 'item.waitlistPassed';
 
-    /** The path of the portal's Items page, under the frontend's address. */
-    public const string ITEMS_PATH = '/portal/services';
+    /** The path of the portal's Store, under the frontend's address. */
+    public const string ITEMS_PATH = '/portal/store';
 
     /** The two keys. */
     private const array KEYS = [self::OFFERED, self::PASSED];
@@ -46,7 +46,7 @@ final readonly class ItemWaitlistNotices
         'organization' => 'Organization name',
         'service' => 'Sample service',
         'until' => 'Friday 3 May at 6:00 pm',
-        'link' => 'https://members.example.org/portal/services',
+        'link' => 'https://members.example.org/portal/store',
     ];
 
     /**
@@ -69,7 +69,7 @@ final readonly class ItemWaitlistNotices
     {
         return [
             self::entry(self::OFFERED, 'A unit of {service} is held for you',
-                'Hello {name}. A unit of {service} with {organization} is free and is held for you until {until}. Take it on your Services page: {link}'),
+                'Hello {name}. A unit of {service} with {organization} is free and is held for you until {until}. Take it in the Store: {link}'),
             self::entry(self::PASSED, 'The unit of {service} is no longer held for you',
                 'Hello {name}. The unit of {service} with {organization} offered to you is no longer held for you. You keep your place on the waitlist.'),
         ];
