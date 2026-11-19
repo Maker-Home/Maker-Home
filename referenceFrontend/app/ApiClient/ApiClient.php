@@ -10596,7 +10596,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Show code to sign.
+     * Show code to sign, or Email the link.
      *
      * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.attendance.take.
      *
@@ -11395,7 +11395,7 @@ final readonly class ApiClient
      * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.
      *
      * @param  string  $signatureRequestId  The signature request's id.
-     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller who reads the class's roster.
+     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the class's roster.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */

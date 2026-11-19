@@ -9,7 +9,9 @@ use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Events\Event;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -21,9 +23,10 @@ use App\Support\PublicId;
  * given every person, and only what taking attendance needs: when the registration was made, and what it
  * rests on and what rests on it, are left out. Who let the person in at the door with an event walk-in
  * code (EVT-40) is read from the code the registration names, never stored twice, and given to a caller
- * who sees who is registered for every event.
+ * who sees who is registered for the event. Where the link to sign the waiver would go, in part, is given
+ * to a caller who reads the event's roster (AGR-6).
  */
-final readonly class Registrant
+final readonly class Registrant implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The registration's id.
@@ -43,6 +46,9 @@ final readonly class Registrant
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  ?PersonSummary  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
+     * @param  ?string  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
+     * @param  ?bool  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
+     * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
      */
     public function __construct(
         public PublicId $id,
@@ -61,5 +67,17 @@ final readonly class Registrant
         #[MayBeLeftOut] public ?array $restsOn = null,
         #[MayBeLeftOut] public ?array $heldUp = null,
         #[ShownWith(Permission::EventsRegistrationViewAll)] public ?PersonSummary $walkInBy = null,
+        #[ShownWith(Permission::EventsRosterView)] public ?string $waiverAddressHint = null,
+        #[ShownWith(Permission::EventsRosterView)] public ?bool $waiverGuardianOnRecord = null,
+        private ?Event $record = null,
     ) {}
+
+    /**
+     * The event, whose roster the fields shown with a permission are asked of.
+     */
+    #[\Override]
+    public function shownFor(): ?Event
+    {
+        return $this->record;
+    }
 }

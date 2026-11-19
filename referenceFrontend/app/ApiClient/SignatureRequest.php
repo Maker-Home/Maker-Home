@@ -25,7 +25,8 @@ final readonly class SignatureRequest
      * @param  string|null  $eventCheckInId  The check-in that waits on the waiver.
      * @param  SignatureRequestDelivery|string|null  $delivery  How it reaches the person.
      * @param  PersonSummary|null  $createdBy  The instructor or admin who made it; null where the caller may not see their name.
-     * @param  string|null  $addressHint  The address an email went to, in part; null for a code.
+     * @param  \DateTimeImmutable|null  $createdAt  When it was made.
+     * @param  string|null  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  bool|null  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  \DateTimeImmutable|null  $signedAt  When the agreement was signed through it; null until it is.
      */
@@ -41,6 +42,7 @@ final readonly class SignatureRequest
         public ?string $eventCheckInId,
         public SignatureRequestDelivery|string|null $delivery,
         public ?PersonSummary $createdBy,
+        public ?\DateTimeImmutable $createdAt,
         public ?string $addressHint,
         public ?bool $addressTyped,
         public ?\DateTimeImmutable $signedAt,
@@ -67,6 +69,7 @@ final readonly class SignatureRequest
             eventCheckInId: ($data['eventCheckInId'] ?? null) === null ? null : Decode::asString($data['eventCheckInId'] ?? null),
             delivery: ($data['delivery'] ?? null) === null ? null : Decode::caseOrValue(SignatureRequestDelivery::class, Decode::asString($data['delivery'] ?? null)),
             createdBy: ($data['createdBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['createdBy'] ?? null)),
+            createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             addressHint: ($data['addressHint'] ?? null) === null ? null : Decode::asString($data['addressHint'] ?? null),
             addressTyped: ($data['addressTyped'] ?? null) === null ? null : Decode::asBool($data['addressTyped'] ?? null),
             signedAt: ($data['signedAt'] ?? null) === null ? null : Decode::asMoment($data['signedAt'] ?? null),
@@ -92,6 +95,7 @@ final readonly class SignatureRequest
         $fields['eventCheckInId'] = $this->eventCheckInId;
         $fields['delivery'] = $this->delivery === null ? null : ($this->delivery instanceof SignatureRequestDelivery ? $this->delivery->value : $this->delivery);
         $fields['createdBy'] = $this->createdBy === null ? null : $this->createdBy->toArray();
+        $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['addressHint'] = $this->addressHint;
         $fields['addressTyped'] = $this->addressTyped;
         $fields['signedAt'] = $this->signedAt === null ? null : Decode::moment($this->signedAt);

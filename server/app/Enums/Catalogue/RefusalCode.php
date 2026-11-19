@@ -652,6 +652,12 @@ enum RefusalCode: string
     case SignatureRequestRefused = 'signatureRequestRefused';
 
     /**
+     * The link to sign the waiver has no address to go to: none was typed, and neither the person nor, for
+     * a person under 18, a parent or guardian on record has one. Names the field `email` (AGR-6).
+     */
+    case EmailNeeded = 'emailNeeded';
+
+    /**
      * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
      * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
      * opened on the wrong day is caught. Send allowEarly to take it anyway.
@@ -1072,6 +1078,7 @@ enum RefusalCode: string
             self::PassNotIssued,
             self::WalkInCodeRefused,
             self::SignatureRequestRefused,
+            self::EmailNeeded,
             self::AgeLineExcludes => RefusalType::Rule,
             // The class requests part.
             self::ClassScheduled,

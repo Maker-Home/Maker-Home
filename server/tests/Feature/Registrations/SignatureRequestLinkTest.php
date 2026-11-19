@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Registrations\Registration;
+use App\Models\Registrations\SignatureRequest;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Registrations\SignatureRequestNotices;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\RateLimits\RateLimitSettings;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The emailed link to sign the waiver (docs/design.md AGR-6, API-19, API-24, SEC-32): the full set, as for
+ * a credential that signs a legal agreement. Its token reads and signs its own request with no secret, and
+ * is given none of the fields the roster's readers are; the signature names the request at the check-in,
+ * and the person is checked in. It reaches no other request and no other operation. Once signed, or once the
+ * request ends, the link no longer exchanges and its token stops.
+ */
+final class SignatureRequestLinkTest extends SignatureRequestsTestCase
+{
+    public function test_the_token_reads_and_signs_its_own_request_and_the_person_is_checked_in(): void
+    {
+        $at = $this->arrivedWaiting();
+        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $token = $this->exchanged($secret = $this->secretOf($this->mailTo($at['person']->id)));
+
+        $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->name);
+        $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
+        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'signer', 'event'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
+
+        $signed = $this->signByToken((string) $made->json('id'), $token)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $signed->assertJsonMissingPath('addressHint')->assertJsonMissingPath('createdAt');
+        $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
+        $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->sole();
+        $this->assertSame([$at['person']->id, AgreementSigningPlace::CheckIn], [$signature->person_id, $signature->place]);
+        $this->deliverSignatureHooks($at['person']);
+        $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
+
+        $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops once signed.');
+        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+    }
+
+    public function test_the_token_reaches_no_other_request_and_no_other_operation(): void
+    {
+        $second = $this->member(null);
+        $at = $this->arrivedWaiting(others: [$second]);
+        $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $mine = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $theirs = $this->email($secondCheckIn, $at['as'])->assertStatus(201);
+        $code = $this->press($secondCheckIn, $at['as'])->assertStatus(201);
+        $token = $this->exchanged($this->secretOf($this->mailTo($at['person']->id)));
+        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+
+        foreach ([$theirs, $code] as $made) {
+            $this->answered($this->read((string) $made->json('id'), null, $token), 404, 'another request read')->assertJsonPath('error.code', 'notFound');
+            $this->answered($this->signByToken((string) $made->json('id'), $token), 404, 'another request signed')->assertJsonPath('error.code', 'notFound');
+        }
+        // Counted as wrong secrets, the second of these would be over the limit of one.
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('signature_request_id', $this->stored(SignatureRequest::class)->whereIn('public_id', [$theirs->json('id'), $code->json('id')])->pluck('id'))->count());
+
+        $this->answered($this->callOperation('GET', '/api/v1/people/'.$at['person']->public_id, headers: $token), 403, 'readPerson')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->answered($this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/signatureRequests', headers: $token), 403, 'listEventSignatureRequests')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->answered($this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/registrations', headers: $token), 403, 'the roster')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->read((string) $mine->json('id'), null, $token)->assertStatus(200);
+    }
+
+    public function test_a_request_that_ended_stops_its_link_and_its_token(): void
+    {
+        $at = $this->arrivedWaiting();
+        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $secret = $this->secretOf($this->mailTo($at['person']->id));
+        $token = $this->exchanged($secret);
+        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
+
+        $this->assertSame('ended', $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->json('status'));
+        $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
+        $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());
+        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
+    }
+
+    public function test_a_guardians_link_goes_to_the_guardian_and_signs_for_the_person_under_18(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        $at = $this->arrivedWaiting($minor);
+        $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $guardians = $this->stored(SignatureRequest::class)->where('sent_to_person_id', $guardian->id)->sole();
+        $token = $this->exchanged($this->secretOf($this->mailTo($guardian->id)));
+
+        $this->read($guardians->public_id, null, $token)->assertStatus(200)->assertJsonPath('signer', 'guardian');
+        $this->signByToken($guardians->public_id, $token, 'Any Parent Typed')->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->assertTrue($this->stored(AgreementSignature::class)->where('signature_request_id', $guardians->id)->sole()->signed_by_guardian_not_on_record);
+    }
+
+    /**
+     * Sign the waiver through a request with a link's token and no secret.
+     *
+     * @param  string  $id  The request's id.
+     * @param  array<string, string>  $token  The token's headers.
+     * @param  string  $name  The name typed.
+     * @return TestResponse<Response>
+     */
+    private function signByToken(string $id, array $token, string $name = 'Sample Signer'): TestResponse
+    {
+        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
+
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', ['agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => $name], [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * The one mail of a request's link sent to a person, once the worker sent what is waiting.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    private function mailTo(int $personKey): NotificationTarget
+    {
+        $this->sendLinks();
+        $found = [];
+        foreach ($this->notifier->sent as $sent) {
+            if ($sent['key'] === SignatureRequestNotices::REQUESTED && $sent['target']->recipient->person?->id === $personKey) {
+                $found[] = $sent['target'];
+            }
+        }
+        $this->assertCount(1, $found);
+
+        return $found[0];
+    }
+}

@@ -61,6 +61,12 @@ final readonly class RegistrationSettings
     /** The fewest seconds a signature request's code is good for. */
     public const int LEAST_SIGNATURE_REQUEST_CODE_SECONDS = 60;
 
+    /** How many signature requests by email one person waiting at a check-in is sent, not counting those to a parent or guardian, 1 at least (AGR-6). */
+    public const string SIGNATURE_REQUEST_EMAILS_PER_PERSON = 'signatureRequestEmailsPerPerson';
+
+    /** How many signature requests by email one class sends in an hour, those to a parent or guardian among them, 1 at least (AGR-6). */
+    public const string SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR = 'signatureRequestEmailsPerEventPerHour';
+
     /** How many days after an event's last meeting ends its attendance is due, 1 at least (EVT-24). */
     public const string ATTENDANCE_DUE_DAYS = 'eventAttendanceDueDays';
 
@@ -99,6 +105,8 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::ATTENDANCE_DUE_DAYS, SettingType::Integer, self::DEFAULT_ATTENDANCE_DUE_DAYS),
             new SettingDeclaration(self::WALK_IN_CODE_SECONDS, SettingType::Integer, self::DEFAULT_WALK_IN_CODE_SECONDS),
             new SettingDeclaration(self::SIGNATURE_REQUEST_CODE_SECONDS, SettingType::Integer, self::DEFAULT_SIGNATURE_REQUEST_CODE_SECONDS),
+            new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingType::Integer, 3),
+            new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingType::Integer, 30),
         ];
     }
 

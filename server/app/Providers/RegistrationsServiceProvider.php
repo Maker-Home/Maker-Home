@@ -62,6 +62,9 @@ use App\Services\Registrations\RegistrationQuotes;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\RegistrationsReferenceHolder;
+use App\Services\Registrations\SentToPersonColumn;
+use App\Services\Registrations\SignatureRequestLinks;
+use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequestPathResolver;
 use App\Services\Registrations\SignatureRequestReferenceHolder;
 use App\Services\Registrations\WaitlistLinks;
@@ -138,6 +141,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(CheckInGuestsPresentColumn::class);
         $this->app->singleton(EventWalkInCodeColumns::class);
         $this->app->singleton(RegistrationFullRefundColumn::class);
+        $this->app->singleton(SentToPersonColumn::class);
     }
 
     /**
@@ -156,6 +160,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $linkTypes->own(SinglePurposeLinkType::ConfirmRegistrationAddress, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->confirmAddressStands($id));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventWaitlistEntry, fn (string $id): ?LinkSubject => $this->app->make(WaitlistLinks::class)->subject($id));
         $linkTypes->own(SinglePurposeLinkType::WaitlistEntry, fn (string $id): bool => $this->app->make(WaitlistLinks::class)->stands($id));
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::SignatureRequest, fn (string $id): ?LinkSubject => $this->app->make(SignatureRequestLinks::class)->subject($id));
+        $linkTypes->own(SinglePurposeLinkType::SignatureRequest, fn (string $id): bool => $this->app->make(SignatureRequestLinks::class)->stands($id));
         $things = $this->app->make(QuotableThings::class);
         $things->add(InvoiceLineType::ClassSeat, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->seat($ask));
         $things->add(InvoiceLineType::MaterialsFee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->materials($ask));
@@ -205,6 +211,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->lockFirst(RegistrationSettings::ATTENDANCE_DUE_DAYS, EventsSettings::ATTENDANCE_DAYS_LOCK);
         $checks->add(RegistrationSettings::WALK_IN_CODE_SECONDS, SettingChecks::atLeast(60));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS, SettingChecks::atLeast(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS));
+        $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingChecks::atLeast(1));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $listeners = $this->app->make(HookListeners::class);
@@ -215,7 +223,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::CertificationNotEarned, 'Certification not earned', [QueueKey::CertificationNotEarned->startingRole()], fn (): QueueReader => $this->app->make(CertificationNotEarnedQueue::class)));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries()] as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

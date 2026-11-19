@@ -68,6 +68,7 @@ final readonly class RegistrationAnswers
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      * @param  NoShows  $noShows  Where each no-show stands on the ladder.
+     * @param  WaiverAddressHints  $hints  Where the link to sign the waiver would go, in part.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -84,6 +85,7 @@ final readonly class RegistrationAnswers
         private OnItsWayAnswers $onItsWay,
         private EventWalkInCodeColumns $walkInColumns,
         private NoShows $noShows,
+        private WaiverAddressHints $hints,
     ) {}
 
     /**
@@ -239,7 +241,8 @@ final readonly class RegistrationAnswers
      * with an orientation photo or one they gave), whether they attended and when they were last checked in, their no-show marks, and their
      * mark of completion, with their identity check step where the class's course grants a certification
      * that requires one (CERT-15); and, to an admin who reads it whole, what each registration rests on and what
-     * rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40).
+     * rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
+     * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6).
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -267,8 +270,11 @@ final readonly class RegistrationAnswers
         $walkInBy = $whole && $this->walkInColumns->areThere() ? self::walkInBy($registrations) : [];
         $steps = $event->course_id === null || $registrations === [] ? null : $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
         $withOrientationPhoto = $steps === null ? [] : $this->photos->orientationHolders(array_keys($steps));
+        $registered = array_values(array_filter(array_map(static fn (Registration $registration): ?Person => $people[$registration->person_id] ?? null, $registrations)));
+        $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
+        $guardianOnRecord = $this->hints->guardianOnRecord($registered);
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy, $withOrientationPhoto): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy, $withOrientationPhoto, $hints, $guardianOnRecord): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -289,6 +295,9 @@ final readonly class RegistrationAnswers
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
                 $walkInBy[$registration->id] ?? null,
+                $hints[$registration->person_id] ?? null,
+                isset($guardianOnRecord[$registration->person_id]),
+                $event,
             );
         }, $registrations);
     }

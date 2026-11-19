@@ -19,6 +19,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Events\EventBook;
+use App\Support\People\MaskedEmail;
 
 /**
  * The answers of signature requests (docs/design.md AGR-6), for one or a page in a fixed number of
@@ -108,8 +109,8 @@ final readonly class SignatureRequestAnswers
                 $checkIn->publicId(),
                 $request->delivery,
                 $maker === null ? null : PersonSummary::of($maker),
-                // An email's address in part is shown by the way that sends it; a code has none.
-                null,
+                $request->created_at,
+                $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,
                 $signature?->signed_at,
                 $event,

@@ -30,4 +30,7 @@ enum SinglePurposeLinkSubject: string
 
     /** An invitation to take a place on a plan. */
     case MembershipInvitation = 'membershipInvitation';
+
+    /** A signature request for a person waiting on the waiver at a class's check-in. */
+    case SignatureRequest = 'signatureRequest';
 }

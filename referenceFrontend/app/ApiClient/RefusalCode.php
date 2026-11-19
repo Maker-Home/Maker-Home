@@ -166,6 +166,7 @@ enum RefusalCode: string
     case PriceChanged = 'priceChanged';
     case NotWaiting = 'notWaiting';
     case SignatureRequestRefused = 'signatureRequestRefused';
+    case EmailNeeded = 'emailNeeded';
     case TooEarly = 'tooEarly';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';

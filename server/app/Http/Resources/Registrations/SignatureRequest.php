@@ -18,8 +18,8 @@ use App\Support\PublicId;
 /**
  * A signature request, as the API gives it (docs/design.md AGR-6): where it stands, when it runs out, the
  * agreement it asks, whom it is for and who signs, and the class. Its secret is given once, by the press
- * that makes it, and never again. How it was sent, who made it and when it was signed are given only to a
- * caller who reads the class's roster.
+ * that makes it, and never again. How it was sent and to which address in part, who made it, when, and when
+ * it was signed are given only to a caller who reads the class's roster.
  */
 final readonly class SignatureRequest implements ShownForRecord
 {
@@ -35,7 +35,8 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  ?PublicId  $eventCheckInId  The check-in that waits on the waiver.
      * @param  ?SignatureRequestDelivery  $delivery  How it reaches the person.
      * @param  ?PersonSummary  $createdBy  The instructor or admin who made it; null where the caller may not see their name.
-     * @param  ?string  $addressHint  The address an email went to, in part; null for a code.
+     * @param  ?\DateTimeInterface  $createdAt  When it was made.
+     * @param  ?string  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  ?bool  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  ?\DateTimeInterface  $signedAt  When the agreement was signed through it; null until it is.
      * @param  ?Event  $record  The class, which the roster's fields are asked of; never written in the answer.
@@ -52,6 +53,7 @@ final readonly class SignatureRequest implements ShownForRecord
         #[ShownWith(Permission::EventsRosterView)] public ?PublicId $eventCheckInId = null,
         #[ShownWith(Permission::EventsRosterView)] public ?SignatureRequestDelivery $delivery = null,
         #[ShownWith(Permission::EventsRosterView)] public ?PersonSummary $createdBy = null,
+        #[ShownWith(Permission::EventsRosterView)] public ?\DateTimeInterface $createdAt = null,
         #[ShownWith(Permission::EventsRosterView)] public ?string $addressHint = null,
         #[ShownWith(Permission::EventsRosterView)] public ?bool $addressTyped = null,
         #[ShownWith(Permission::EventsRosterView)] public ?\DateTimeInterface $signedAt = null,

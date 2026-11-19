@@ -173,6 +173,7 @@ final class RefusalCodes
         'priceChanged' => 409,
         'notWaiting' => 409,
         'signatureRequestRefused' => 422,
+        'emailNeeded' => 422,
         'tooEarly' => 409,
         'ageLineExcludes' => 422,
         // The plugins part.

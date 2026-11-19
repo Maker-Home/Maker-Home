@@ -8,12 +8,14 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\Suspensions;
+use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Models\Agreements\AgreementSignature;
@@ -28,6 +30,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -35,6 +38,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Registrations\MadeSignatureRequest;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Registrations\WaitingCheckIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,6 +83,7 @@ final readonly class SignatureRequests
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
      * @param  PersonAges  $ages  Whether the person is under 18, signed for by a parent or guardian.
+     * @param  ScopeSubjects  $subjects  The request a link's token was issued for.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -96,6 +101,7 @@ final readonly class SignatureRequests
         private CursorPager $pager,
         private LoggerInterface $log,
         private PersonAges $ages,
+        private ScopeSubjects $subjects,
     ) {}
 
     /**
@@ -129,46 +135,23 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Make a code for a person who waits on the waiver, under the event's lock, taken as a check-in takes
-     * it: the event for share, then the registration and the check-in for update. Its maker is asked again
-     * to teach the class or to take every class's attendance, and the class to be neither canceled nor
-     * submitted, and the person to wait on the waiver still.
+     * Make a code for a person who waits on the waiver, under the event's lock ({@see waitingUnderLock()}).
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  Person  $by  The instructor or admin who pressed.
-     * @return MadeSignatureRequest|Refusal A refusal: `notFound` for a maker who no longer may, as the
-     *                                      permission step answers one; `eventCanceled`;
-     *                                      `attendanceSubmitted`; `agreementNeeded` for a waiver not set
-     *                                      up; `notWaiting` for a person checked in, or an event that asks
-     *                                      no waiver.
+     * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
     public function makeCode(EventCheckIn $checkIn, Person $by): MadeSignatureRequest|Refusal
     {
         return $this->database->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
-            $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
-            $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
-            $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
-            if ($stored === null || ! $this->mayTake($by->id, $event->id)) {
-                return StandardRefusals::notFound();
-            }
-            if ($event->canceled_at !== null) {
-                return EventBook::canceled();
-            }
-            if ($event->attendance_submitted_at !== null) {
-                return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs the waiver at its check-in.', 'The event\'s attendance is submitted.');
-            }
-            $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
-            $version = $this->checks->waiverVersion($event);
-            if ($version instanceof Refusal) {
-                return $version;
-            }
-            if ($version === null || $stored->checked_in_at !== null || $this->checkIns->waiverCurrent($event, $person) !== false) {
-                return new Refusal(RefusalCode::NotWaiting, "{$person->name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
+            $waiting = $this->waitingUnderLock($checkIn, $by);
+            if ($waiting instanceof Refusal) {
+                return $waiting;
             }
             $now = CarbonImmutable::instance($this->days->now());
             $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
             $request = new SignatureRequest([
-                'event_check_in_id' => $stored->id,
+                'event_check_in_id' => $waiting->checkIn->id,
                 'delivery' => SignatureRequestDelivery::Code,
                 'made_by_person_id' => $by->id,
                 'secret_fingerprint' => self::fingerprint($secret),
@@ -177,10 +160,50 @@ final readonly class SignatureRequests
                 'expires_at' => $now->addSeconds(max(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS))),
             ]);
             $request->save();
-            $this->log->info('A signature request was made', ['signatureRequestId' => $request->public_id, 'eventCheckInId' => $stored->public_id, 'eventId' => $event->public_id]);
+            $this->log->info('A signature request was made', ['signatureRequestId' => $request->public_id, 'eventCheckInId' => $waiting->checkIn->public_id, 'eventId' => $waiting->event->public_id]);
 
             return new MadeSignatureRequest($request, $secret);
         });
+    }
+
+    /**
+     * A check-in that still waits on the waiver, for a request to be made for it, under the event's lock,
+     * taken as a check-in takes it: the event for share, then the registration and the check-in for
+     * update. Its maker is asked again to teach the class or to take every class's attendance, and the
+     * class to be neither canceled nor submitted, and the person to wait on the waiver still. Called inside
+     * the transaction the request is made in.
+     *
+     * @param  EventCheckIn  $checkIn  The check-in the path names.
+     * @param  Person  $by  The instructor or admin who pressed.
+     * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
+     *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
+     *                                `agreementNeeded` for a waiver not set up; `notWaiting` for a person
+     *                                checked in, or an event that asks no waiver.
+     */
+    public function waitingUnderLock(EventCheckIn $checkIn, Person $by): WaitingCheckIn|Refusal
+    {
+        $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
+        $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
+        $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
+        if ($stored === null || ! $this->mayTake($by->id, $event->id)) {
+            return StandardRefusals::notFound();
+        }
+        if ($event->canceled_at !== null) {
+            return EventBook::canceled();
+        }
+        if ($event->attendance_submitted_at !== null) {
+            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs the waiver at its check-in.', 'The event\'s attendance is submitted.');
+        }
+        $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+        $version = $this->checks->waiverVersion($event);
+        if ($version instanceof Refusal) {
+            return $version;
+        }
+        if ($version === null || $stored->checked_in_at !== null || $this->checkIns->waiverCurrent($event, $person) !== false) {
+            return new Refusal(RefusalCode::NotWaiting, "{$person->name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
+        }
+
+        return new WaitingCheckIn($event, $stored, $person);
     }
 
     /**
@@ -201,6 +224,26 @@ final readonly class SignatureRequests
         $over = $this->refused->refusedCredential($callerAddress);
 
         return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+    }
+
+    /**
+     * Whether a caller who sent no secret holds the emailed link of this very request (SEC-32): true where
+     * the caller's token carries the scope `signatureRequestLink` and was issued for this request; the
+     * refusal `notFound`, exactly as for a request that does not exist and counted as nothing, for a token
+     * of that scope issued for another request or whose link no longer works; null for a caller whose token
+     * carries no such scope, whom the operation asks its own way.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  SignatureRequest  $request  The request its path names.
+     */
+    public function provenByLink(Caller $caller, SignatureRequest $request): true|Refusal|null
+    {
+        if (! in_array(TokenScope::SignatureRequestLink, $caller->scopes, true)) {
+            return null;
+        }
+        $subject = $this->subjects->subjectOf($caller);
+
+        return $subject instanceof SignatureRequest && $subject->id === $request->id ? true : StandardRefusals::notFound();
     }
 
     /**

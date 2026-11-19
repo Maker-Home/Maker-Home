@@ -52,6 +52,12 @@ enum TokenScope: string
     case MembershipInvitationLink = 'membershipInvitationLink';
 
     /**
+     * A link that reads one signature request for a person waiting on the waiver at a class's check-in,
+     * and signs the waiver through it, sent by email from the instructor's card (AGR-6).
+     */
+    case SignatureRequestLink = 'signatureRequestLink';
+
+    /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
      */
@@ -73,6 +79,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
+            self::SignatureRequestLink,
             self::HandOver => false,
         };
     }
@@ -94,6 +101,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
+            self::SignatureRequestLink,
             self::HandOver => false,
         };
     }
@@ -117,6 +125,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
+            self::SignatureRequestLink,
             self::HandOver => true,
         };
     }
@@ -146,6 +155,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
+            self::SignatureRequestLink,
             self::HandOver => false,
         };
     }

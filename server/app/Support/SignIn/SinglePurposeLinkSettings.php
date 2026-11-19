@@ -99,6 +99,8 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::WaitlistEntry => 31_536_000,
             // An invitation's link stops once it is answered, canceled or run out, which its owner answers; this is the most.
             SinglePurposeLinkType::MembershipInvitation => 2_592_000,
+            // A signature request's link stops once the request is signed or ended, which its owner answers; this is the most.
+            SinglePurposeLinkType::SignatureRequest => 86_400,
         };
     }
 }

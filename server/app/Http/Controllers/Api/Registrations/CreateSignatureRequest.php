@@ -5,51 +5,90 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Requests\Registrations\CreateSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\Registrations\EventCheckIn;
 use App\Services\Registrations\SignatureRequestAnswers;
+use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequests;
+use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Caller;
+use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Show code to sign: make a signature request for a person who waits on the waiver at a class's check-in
- * (docs/design.md AGR-6), a code the person scans with their own phone to sign the waiver there. The
- * answer carries the code's secret, this once. A new code for the same person ends the one before it.
+ * Show code to sign, or Email the link: make a signature request for a person who waits on the waiver at a
+ * class's check-in (docs/design.md AGR-6, AGR-8). A code is shown on the card for the person to scan with
+ * their own phone, and its answer carries the code's secret, this once; a new code for the same person ends
+ * the one before it. The link is sent by email to the person's address, or to one the instructor typed for
+ * this one message, and for a person under 18 to each parent or guardian on record as well; the answer is
+ * the last request made. A typed address is counted under the one count every message to a typed address
+ * shares (SEC-14).
  */
 final readonly class CreateSignatureRequest
 {
     /**
-     * @param  SignatureRequests  $requests  Makes the request.
+     * @param  SignatureRequests  $requests  Makes a code.
+     * @param  SignatureRequestEmails  $emails  Sends the link.
      * @param  SignatureRequestAnswers  $answers  The answer.
      * @param  PersonRecords  $people  Who presses.
+     * @param  TargetLimit  $targets  Counts the address typed.
+     * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      */
     public function __construct(
         private SignatureRequests $requests,
+        private SignatureRequestEmails $emails,
         private SignatureRequestAnswers $answers,
         private PersonRecords $people,
+        private TargetLimit $targets,
+        private AddressFingerprints $fingerprints,
     ) {}
 
     /**
      * Make it.
      *
-     * @param  CreateSignatureRequestRequest  $request  How it reaches the person: a code.
+     * @param  CreateSignatureRequestRequest  $request  How it reaches the person, and an address typed for the link.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits on the waiver.
-     * @return SignatureRequestAnswer|Refusal A refusal: `notWaiting` for a person checked in, or an event
-     *                                        that asks no waiver; `eventCanceled`; `attendanceSubmitted`;
-     *                                        `agreementNeeded` for a waiver not set up.
+     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `malformed` for an address sent with
+     *                                                        a code; `notWaiting` for a person checked in,
+     *                                                        or an event that asks no waiver;
+     *                                                        `eventCanceled`; `attendanceSubmitted`;
+     *                                                        `agreementNeeded` for a waiver not set up;
+     *                                                        `emailNeeded` where the link has no address
+     *                                                        to go to; `overLimit` past the count of the
+     *                                                        address typed, or the person's or the
+     *                                                        class's number of links.
      */
-    public function __invoke(CreateSignatureRequestRequest $request, EventCheckIn $eventCheckInId): SignatureRequestAnswer|Refusal
+    public function __invoke(CreateSignatureRequestRequest $request, EventCheckIn $eventCheckInId): SignatureRequestAnswer|Refusal|RefusalResponse
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
             return StandardRefusals::notFound();
         }
-        $made = $this->requests->makeCode($eventCheckInId, $by);
+        $email = $request->email();
+        if ($request->delivery() === SignatureRequestDelivery::Code) {
+            if ($email !== null) {
+                return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
+            }
+            $made = $this->requests->makeCode($eventCheckInId, $by);
 
-        return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
+            return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
+        }
+        if ($email !== null) {
+            // The class of the check-in counts no target; the count of a typed address is one, whatever class names it.
+            $over = $this->targets->limitTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            if ($over !== null) {
+                return $over;
+            }
+        }
+        $sent = $this->emails->send($eventCheckInId, $by, $email);
+
+        return $sent instanceof Refusal || $sent instanceof RefusalResponse ? $sent : $this->answers->one($sent);
     }
 }

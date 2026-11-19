@@ -340,7 +340,7 @@ final readonly class AnswerWriter
         foreach ($shownWith[0]->newInstance()->permissions as $permission) {
             $holds = ! $resource instanceof ShownForRecord
                 ? $this->permissions->holdsForEveryRecord($caller, $permission) === true
-                : $record !== null && ! $caller->isNobody() && $this->permissions->forRecord($caller, $permission, $record) === true;
+                : $record !== null && ! $caller->isNobody() && $this->seen->holds($record, $permission, fn (): bool => $this->permissions->forRecord($caller, $permission, $record) === true);
             if ($holds) {
                 return true;
             }

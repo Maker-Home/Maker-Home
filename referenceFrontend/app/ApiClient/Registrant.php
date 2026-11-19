@@ -30,6 +30,8 @@ final readonly class Registrant
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
+     * @param  string|null  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
+     * @param  bool|null  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
      */
     public function __construct(
         public string $id,
@@ -48,6 +50,8 @@ final readonly class Registrant
         public ?array $restsOn,
         public ?array $heldUp,
         public ?PersonSummary $walkInBy,
+        public ?string $waiverAddressHint,
+        public ?bool $waiverGuardianOnRecord,
     ) {}
 
     /**
@@ -76,6 +80,8 @@ final readonly class Registrant
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
             heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
+            waiverAddressHint: ($data['waiverAddressHint'] ?? null) === null ? null : Decode::asString($data['waiverAddressHint'] ?? null),
+            waiverGuardianOnRecord: ($data['waiverGuardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['waiverGuardianOnRecord'] ?? null),
         );
     }
 
@@ -103,6 +109,8 @@ final readonly class Registrant
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
         $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
+        $fields['waiverAddressHint'] = $this->waiverAddressHint;
+        $fields['waiverGuardianOnRecord'] = $this->waiverGuardianOnRecord;
 
         return $fields;
     }

@@ -346,17 +346,19 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-// Show code to sign: a code for one person who waits on the waiver, made by an instructor of the class
-// through the relationship or an admin who takes any class's attendance (AGR-6). A person the roster does
-// not give the caller is answered not found before the body is read.
+// Show code to sign, or Email the link: a code or links for one person who waits on the waiver, made by an
+// instructor of the class through the relationship or an admin who takes any class's attendance (AGR-6). A
+// person the roster does not give the caller is answered not found before the body is read. An address
+// typed is counted by the operation, as for joining a waitlist (SEC-14).
 Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatureRequest::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    // agreementNeeded: the event asks the waiver, and none is set up.
-    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::AgreementNeeded),
-    // A press sent twice with one key makes one request, and the secret the first answer gave stands (API-4).
+    // agreementNeeded: the event asks the waiver, and none is set up. overLimit: the address typed, or the
+    // person's or the class's number of links.
+    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::AgreementNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit),
+    // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
@@ -368,7 +370,9 @@ Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::c
     CheckScope::using(TokenScope::Everything),
 ]);
 // Anyone who holds a code reads its request with its secret; a wrong secret is counted as a refused
-// credential. A caller who reads the class's roster reads it without one.
+// credential. The emailed link's token reads its one request without one: the operation is public, so it
+// lists no scope, and checks the scope signatureRequestLink itself (SEC-32). A caller who reads the class's
+// roster reads it without one.
 Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
@@ -377,7 +381,8 @@ Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::cla
     // overLimit: an address past its number of refused credentials, each a wrong secret.
     DeclareRefusals::using(RefusalCode::OverLimit),
 ]);
-// Sign the waiver through a request with its code's secret, on the person's own phone.
+// Sign the waiver through a request with its code's secret, or the emailed link's token, which the
+// operation checks itself, on the person's own phone.
 Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [SignSignatureRequestAgreement::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),

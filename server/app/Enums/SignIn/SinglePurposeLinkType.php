@@ -38,6 +38,9 @@ enum SinglePurposeLinkType: string
     /** Reads one invitation to take a place on a plan, and accepts or declines it (MEM-2, D271). */
     case MembershipInvitation = 'membershipInvitation';
 
+    /** Reads one signature request, and signs the waiver through it, at a class's check-in (AGR-6). */
+    case SignatureRequest = 'signatureRequest';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -52,6 +55,7 @@ enum SinglePurposeLinkType: string
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
             self::WaitlistEntry => TokenScope::WaitlistEntryLink,
             self::MembershipInvitation => TokenScope::MembershipInvitationLink,
+            self::SignatureRequest => TokenScope::SignatureRequestLink,
         };
     }
 
@@ -69,6 +73,7 @@ enum SinglePurposeLinkType: string
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
             self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
             self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
+            self::SignatureRequest => SinglePurposeLinkSubject::SignatureRequest,
         };
     }
 }

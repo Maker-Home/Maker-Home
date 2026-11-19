@@ -12,16 +12,16 @@ final readonly class SignSignatureRequestAgreementRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
      * @param  string  $agreementKey  The key of the agreement signed, the one the request asks.
      * @param  int  $versionNumber  The version read and signed, which is the current one.
      * @param  string  $nameAsSigned  The name of whoever signs, as they typed it.
+     * @param  string|Omitted  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for.
      */
     public function __construct(
-        #[\SensitiveParameter] public string $secret,
         public string $agreementKey,
         public int $versionNumber,
         public string $nameAsSigned,
+        #[\SensitiveParameter] public string|Omitted $secret = Omitted::Field,
     ) {}
 
     /**
@@ -34,10 +34,10 @@ final readonly class SignSignatureRequestAgreementRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            secret: Decode::asString(Decode::field($data, 'secret')),
             agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
+            secret: array_key_exists('secret', $data) ? (Decode::asString($data['secret'])) : Omitted::Field,
         );
     }
 
@@ -49,10 +49,12 @@ final readonly class SignSignatureRequestAgreementRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['secret'] = $this->secret;
         $fields['agreementKey'] = $this->agreementKey;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['nameAsSigned'] = $this->nameAsSigned;
+        if ($this->secret !== Omitted::Field) {
+            $fields['secret'] = $this->secret;
+        }
 
         return $fields;
     }
