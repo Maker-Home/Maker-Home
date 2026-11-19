@@ -9,6 +9,10 @@
 // code of the time step now and of the one either side, each once, and the fixture's set-up used the
 // code of its own step, so a spec types the next step's code and then the current one, and once both
 // are used, a recovery code, each once. Nothing waits for the clock.
+//
+// The guided tour of a list's bar starts by itself the first time a browser opens a list with the bar,
+// and dims the page until it is closed. So an admin signed in here has it kept as taken, unless the spec
+// asks for it, as the tour's own spec does.
 
 import { authenticatorCode } from '../signIn/authenticatorCodes.js';
 import { runFixture } from '../helpers/fixtures.js';
@@ -18,6 +22,9 @@ import { expect } from '../helpers/watch.js';
 
 /** A password long enough for any account. */
 export const PASSWORD = 'a sample password long enough';
+
+/** What the browser keeps for the guided tour of a list's bar, and the version kept as taken. */
+const BAR_TOUR = { key: 'mhTour.listBar', version: '1' };
 
 /** The length of an authenticator's time step, in milliseconds. */
 const STEP_MILLISECONDS = 30_000;
@@ -146,13 +153,17 @@ export async function signIn(page, person, path = '/admin') {
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').APIRequestContext} request Playwright's request context.
- * @param {{ fixture?: string, method?: string, path?: string }} [options] The fixture and its method that
- *     make the admin (a system admin of the security screens' fixture by default), and the admin page to
- *     start from.
+ * @param {{ fixture?: string, method?: string, path?: string, barTour?: boolean }} [options] The fixture and
+ *     its method that make the admin (a system admin of the security screens' fixture by default), the
+ *     admin page to start from, and whether the guided tour of a list's bar is left to start by itself
+ *     (kept as taken by default).
  * @returns {Promise<{ person: { type: string, publicId: string }, address: string, authenticatorSecret: string, recoveryCodes: string[] }>} The admin.
  */
-export async function signInAsAdmin(page, request, { fixture = 'securityScreens', method = 'systemAdmin', path = '/admin' } = {}) {
+export async function signInAsAdmin(page, request, { fixture = 'securityScreens', method = 'systemAdmin', path = '/admin', barTour = false } = {}) {
     const admin = await makeAdmin(request, fixture, method);
+    if (!barTour) {
+        await page.addInitScript(({ key, version }) => window.localStorage.setItem(key, version), BAR_TOUR);
+    }
     await signIn(page, admin, path);
     return admin;
 }

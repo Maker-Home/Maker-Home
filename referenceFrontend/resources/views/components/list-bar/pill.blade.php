@@ -3,10 +3,11 @@
     says the filter's label, or its label and what it is set to, and whose menu holds its fields, which
     belong to the bar's form and are sent by Apply. A filter that was added and is set carries "Remove
     filter", a link to the list's address without it. `testid` names it for the tests, `pill-` and its
-    field unless given.
+    field unless given. `tourTarget`, where given, names it as a control of the bar's guided tour
+    (App\Support\Admin\Lists\ListBarTour).
 --}}
-@props(['pill', 'testid' => null])
-<details class="mh-bar__menu" data-testid="{{ $testid ?? 'pill-'.$pill->field }}" data-mh-pill data-field="{{ $pill->field }}" data-label="{{ $pill->label }}">
+@props(['pill', 'testid' => null, 'tourTarget' => null])
+<details class="mh-bar__menu" data-testid="{{ $testid ?? 'pill-'.$pill->field }}"@if ($tourTarget !== null) data-mh-tour-target="{{ $tourTarget }}"@endif data-mh-pill data-field="{{ $pill->field }}" data-label="{{ $pill->label }}">
     <summary @class(['mh-pill', 'mh-pill--set' => $pill->set]) @if ($pill->set) aria-current="true" @endif>{{ $pill->text }}<x-icon name="chevron-down" /></summary>
     <div class="mh-bar__list">
         <x-list-bar.choices :pill="$pill" />

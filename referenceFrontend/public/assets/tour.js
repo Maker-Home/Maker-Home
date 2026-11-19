@@ -2,7 +2,8 @@
 // and tour/offer). It knows no page: it reads the tour from the page's hidden list, marked
 // data-mh-tour with the tour's name and version, each item a step with its title, its text and, where
 // it has one, the name of the control it lights. A control says it is that one with
-// data-mh-tour-target. A step whose target is not on the page is left out; one with no target stands
+// data-mh-tour-target. A step whose target is not on the page is left out, and so is one whose target
+// is in the page and not displayed (folded away, or inside a closed menu); one with no target stands
 // in the middle of the page. The committed library, vendor/driver.js, dims the page, lights the control
 // and holds the keys and the focus; each popover is filled with textContent alone, and reads Back, Next
 // or Done and "2 of 7". During a tour only the tour's own buttons act: the lit control cannot be
@@ -100,7 +101,8 @@
         }
 
         /**
-         * The steps to show, as the page stands now: a step whose target is not on the page is left out.
+         * The steps to show, as the page stands now: a step whose target is not on the page, or is in it
+         * and not displayed (it has no box), is left out.
          *
          * @returns {{element: (Element|undefined), title: string, text: string}[]}
          */
@@ -109,7 +111,7 @@
             for (const item of list.querySelectorAll('li[data-mh-tour-step]')) {
                 const target = item.getAttribute('data-mh-tour-for');
                 const element = target === null ? undefined : document.querySelector('[data-mh-tour-target="' + CSS.escape(target) + '"]');
-                if (element === null) {
+                if (element === null || (element !== undefined && element.getClientRects().length === 0)) {
                     continue;
                 }
                 shown.push({

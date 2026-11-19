@@ -12,8 +12,9 @@ use Illuminate\Contracts\View\View;
 
 /**
  * `GET /components/tour`: the guided tour's parts (<x-tour>, <x-tour.start>), in the member's layout,
- * over the kit's sample form: a sample tour of five steps, one with no target, three on the form's
- * controls and one whose target is not on the page, so the tour shows four. It starts by itself the
+ * over the kit's sample form: a sample tour of six steps, one with no target, three on the form's
+ * controls, one whose target is not on the page and one whose target is drawn hidden, so the tour
+ * shows four. It starts by itself the
  * first time a browser opens the page, and Take the tour starts it again. Its version is 2, so a browser
  * that took version 1 is offered it again. The form sends to the kit's sample form, which keeps
  * nothing. So the tour can be seen at a phone's width and a desktop's, and held by the browser tests to
@@ -49,6 +50,7 @@ final readonly class ShowTourParts
             new TourStep('sampleKept', 'How long it is kept', 'Choose a week, a month or a year.'),
             new TourStep('sampleNotes', 'Notes', 'Add a note for the next person.'),
             new TourStep('sampleSave', 'Save', 'Press Save when you are done.'),
+            new TourStep('sampleReset', 'Reset', 'Press Reset to start again.'),
         ]);
     }
 

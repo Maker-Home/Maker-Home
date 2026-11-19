@@ -49,8 +49,8 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'Nothing narrows the list that its address does not say.');
         $bar = self::part($page, 'bar');
         $this->assertSame(1, substr_count($bar, '<form method="get"'), 'The filters, the search and the sort are one form.');
-        $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-testid="apply">Apply</button>'));
-        $this->assertSame(1, substr_count($bar, 'Apply'), 'No pill has an Apply of its own.');
+        $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>'));
+        $this->assertSame(1, substr_count($bar, '>Apply<'), 'No pill has an Apply of its own.');
         $this->assertStringNotContainsString('Find', $bar);
         $this->assertMatchesRegularExpression('#<input type="search" class="form-control" id="bar-search" name="search" value="" placeholder="Name or email"#', $bar, 'The search is a field of the form, with no button of its own.');
         $this->assertStringContainsString('<label class="visually-hidden" for="bar-search">Name or email</label>', $bar);
@@ -125,7 +125,7 @@ final class PeopleListBarTest extends AdminTestCase
         $sortedOnly = (string) $this->get('/admin/people?sort=name')->assertOk()->getContent();
         $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=name" data-testid="clearAll">Clear all</a>', $page);
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=name" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>', $page);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
         $this->assertStringNotContainsString('Clear filters', $page);
@@ -375,7 +375,7 @@ final class PeopleListBarTest extends AdminTestCase
     }
 
     /**
-     * One part of the page: the bar, its row of pills, or the stepping part.
+     * One part of the page: the bar up to its guided tour, its row of pills, or the stepping part.
      *
      * @param  string  $html  The page.
      * @param  string  $part  `bar`, `pills` or `stepping`.
@@ -383,7 +383,7 @@ final class PeopleListBarTest extends AdminTestCase
     private static function part(string $html, string $part): string
     {
         $pattern = match ($part) {
-            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar" data-mh-list-bar>.*?<div class="card">#s',
+            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar" data-mh-list-bar>.*?(?=<ol class="mh-tour")#s',
             'pills' => '#<div class="mh-bar__pills".*?(?=<div class="card">)#s',
             default => '#<nav class="mh-steps[^"]*"[^>]*data-testid="stepping">.*?</nav>#s',
         };
@@ -412,7 +412,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function views(string $html): string
     {
-        return self::between($html, '<details class="mh-bar__menu" data-testid="views">', '<form method="get"');
+        return self::between($html, '<details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">', '<form method="get"');
     }
 
     /**

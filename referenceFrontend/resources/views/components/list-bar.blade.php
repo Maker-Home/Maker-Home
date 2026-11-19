@@ -29,6 +29,10 @@
     assets/menu.js closes an open menu on Escape or a press elsewhere. On a phone the pills fold under
     "Filters", a link to their own id, which the stylesheet shows as the address's target; while a filter
     is set they are drawn open. `label` names the list, for the search field and the form.
+    Last in the row stands Take the tour (<x-tour.start>), and under the row the bar's guided tour
+    (<x-tour auto>, App\Support\Admin\Lists\ListBarTour), the same for every list with the bar, so it
+    starts by itself the first time a person opens any of them. Each control the tour lights says so with
+    `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out.
 --}}
 @props(['bar', 'label'])
 @php
@@ -38,7 +42,7 @@
 <div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" data-mh-list-bar>
     <div class="mh-bar__row">
         @if ($bar->views !== [] || $bar->saved !== [] || $bar->saveAsNew !== null)
-            <details class="mh-bar__menu" data-testid="views">
+            <details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">
                 <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
                 <div class="mh-bar__list">
                     @foreach ($bar->views as $view)
@@ -91,14 +95,14 @@
                 <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
             @endif
             @if ($bar->search !== null)
-                <div class="mh-bar__search" data-testid="listSearch">
+                <div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">
                     <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}</label>
                     <input type="search" class="form-control" id="bar-{{ $bar->search->name }}" name="{{ $bar->search->name }}" value="{{ $bar->search->value }}" placeholder="{{ $bar->search->label }}" autocomplete="off">
                 </div>
             @endif
             @if ($bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
                 <div @class(['mh-bar__filters', 'mh-bar__filters--open' => $bar->set > 0]) id="listBarFilters">
-                    <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen">
+                    <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen" data-mh-tour-target="barFilters">
                         <x-icon name="filter" />
                         Filters
                         @if ($bar->set > 0)
@@ -107,13 +111,13 @@
                     </a>
                     <div class="mh-bar__pills" role="group" aria-label="Filter the {{ strtolower($label) }}" data-mh-pills>
                         @foreach ($bar->pills as $pill)
-                            <x-list-bar.pill :pill="$pill" />
+                            <x-list-bar.pill :pill="$pill" :tour-target="$loop->first ? 'barFilter' : null" />
                         @endforeach
                         @if ($bar->sort !== null)
-                            <x-list-bar.pill :pill="$bar->sort" testid="sort" />
+                            <x-list-bar.pill :pill="$bar->sort" testid="sort" tour-target="barSort" />
                         @endif
                         @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable) !== [])
-                            <details class="mh-bar__menu" data-testid="addFilter" data-mh-add-menu>
+                            <details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>
                                 <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
                                 <div class="mh-bar__list">
                                     <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($bar->more !== []) hidden @endif>All filters added</p>
@@ -133,10 +137,12 @@
                     </div>
                 </div>
             @endif
-            <button type="submit" class="btn btn-primary" data-testid="apply">Apply</button>
+            <button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>
         </form>
         @if ($bar->clear !== null)
-            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll">Clear all</a>
+            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>
         @endif
+        <x-tour.start />
     </div>
+    <x-tour :tour="\App\Support\Admin\Lists\ListBarTour::tour()" auto />
 </div>

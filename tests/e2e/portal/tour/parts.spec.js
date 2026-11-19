@@ -1,9 +1,9 @@
 // The guided tour's parts on the kit's page (/components/tour), on a phone 360 pixels wide: the sample
 // tour starts by itself the first time, passes the accessibility check on an open step and fits 360
 // pixels, and is walked through to Done with no breach of the content security policy, which the watch
-// fails on. It shows four of its five steps, since one names a control the page does not draw. The lit
-// control cannot be pressed, and a press on the dimmed page does nothing. The arrow keys step and Escape
-// closes. That it was taken is kept in the browser by its name and version: it does not start again,
+// fails on. It shows four of its six steps, since one names a control the page does not draw and one a
+// control drawn hidden. The lit control cannot be pressed, and a press on the dimmed page does nothing.
+// The arrow keys step and Escape closes. That it was taken is kept in the browser by its name and version: it does not start again,
 // Take the tour starts it, and a browser that took an earlier version is shown it again. The component
 // page offers it until Not now is pressed.
 
@@ -56,6 +56,7 @@ test('the tour starts by itself, shows four steps in order, fits 360 pixels on e
         await expect(open).toContainText(title);
         await expect(open).toContainText(place);
         await expect(open).not.toContainText('Notes');
+        await expect(open).not.toContainText('Reset');
         const box = await open.boundingBox();
         expect(box.x, 'the popover starts on the screen').toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, 'the popover ends on the screen').toBeLessThanOrEqual(NARROWEST);
@@ -68,6 +69,21 @@ test('the tour starts by itself, shows four steps in order, fits 360 pixels on e
     await open.getByRole('button', { name: 'Done' }).click();
     await expect(open).toBeHidden();
     expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).toBe(VERSION);
+});
+
+test('a step whose control is in the page and not displayed is left out, and Save is the last step', async ({ page }) => {
+    await openPage(page, PAGE);
+    const open = popover(page);
+    await expect(page.locator('[data-mh-tour-target="sampleReset"]')).toBeAttached();
+    await expect(page.locator('[data-mh-tour-target="sampleReset"]')).toBeHidden();
+
+    for (let step = 1; step < 4; step += 1) {
+        await open.getByRole('button', { name: 'Next' }).click();
+    }
+    await expect(open).toContainText('Save');
+    await expect(open).toContainText('4 of 4');
+    await expect(open.getByRole('button', { name: 'Done' })).toBeVisible();
+    await expect(open).not.toContainText('Reset');
 });
 
 test('an open step that lights a control passes the accessibility check', async ({ page }) => {

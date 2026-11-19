@@ -79,7 +79,7 @@ final class KitTourTest extends TestCase
         }
 
         $this->assertCount(5, $refused);
-        $this->assertSame(['kitSample', 2, 5], [ShowTourParts::tour()->name, ShowTourParts::tour()->version, count(ShowTourParts::tour()->steps)]);
+        $this->assertSame(['kitSample', 2, 6], [ShowTourParts::tour()->name, ShowTourParts::tour()->version, count(ShowTourParts::tour()->steps)]);
     }
 
     public function test_the_kit_page_draws_the_sample_tour_over_targets_under_the_policy_with_nothing_inline(): void
@@ -94,13 +94,15 @@ final class KitTourTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertStringContainsString('data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>', $html);
         $this->assertStringContainsString('data-mh-tour="kitSample" data-mh-tour-version="2" data-mh-tour-auto', $html);
-        $this->assertSame(5, substr_count($html, '<li data-mh-tour-step'));
+        $this->assertSame(6, substr_count($html, '<li data-mh-tour-step'));
         foreach (['sampleName', 'sampleKept', 'sampleSave'] as $target) {
             $this->assertSame(1, substr_count($html, 'data-mh-tour-target="'.$target.'"'), $target);
             $this->assertStringContainsString('data-mh-tour-for="'.$target.'"', $html, $target);
         }
         $this->assertStringContainsString('data-mh-tour-for="sampleNotes"', $html);
         $this->assertStringNotContainsString('data-mh-tour-target="sampleNotes"', $html, 'One step names a target the page does not draw.');
+        $this->assertStringContainsString('data-mh-tour-for="sampleReset"', $html);
+        $this->assertStringContainsString('<button type="reset" class="btn" data-mh-tour-target="sampleReset" hidden>Reset</button>', $html, 'One step names a control drawn hidden.');
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='), 'The script is loaded once.');
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'The tour calls nothing.');
     }

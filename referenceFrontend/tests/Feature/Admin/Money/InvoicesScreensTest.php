@@ -55,6 +55,19 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query']);
     }
 
+    public function test_the_list_has_no_bar_so_it_draws_no_tour_and_loads_none_of_its_files(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+
+        $page = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-mh-tour', $page);
+        $this->assertStringNotContainsString('tourStart', $page);
+        $this->assertStringNotContainsString('/assets/tour.js', $page);
+        $this->assertStringNotContainsString('driver.js', $page);
+    }
+
     public function test_the_money_group_of_the_menu_holds_the_invoices_the_payments_and_the_disputes_in_order(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.payment.list', 'money.dispute.view', 'members.person.list', 'members.plan.view', 'system.audit.view', 'system.log.view', 'members.agreement.manage']);

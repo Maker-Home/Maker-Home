@@ -360,7 +360,7 @@ final class PeopleListViewsTest extends AdminTestCase
      */
     private static function views(string $html): string
     {
-        return self::between($html, '<details class="mh-bar__menu" data-testid="views">', '<form method="get"');
+        return self::between($html, '<details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">', '<form method="get"');
     }
 
     /**
