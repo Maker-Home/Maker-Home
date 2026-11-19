@@ -30,6 +30,7 @@ final readonly class Person
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  string|null  $dateOfBirth  The day of birth.
      * @param  StatedAge|string|null  $statedAge  The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22).
+     * @param  bool|null  $under18  Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read.
      * @param  string|null  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
      * @param  bool|null  $secondFactorSetUp  Whether the person has a second factor set up.
      * @param  OrientationPhoto|null  $orientationPhoto  The orientation photo on record: when it was taken and by whom; null where there is none.
@@ -73,6 +74,7 @@ final readonly class Person
         public ?\DateTimeImmutable $importedAt,
         public ?string $dateOfBirth,
         public StatedAge|string|null $statedAge,
+        public ?bool $under18,
         public ?string $signInAddress,
         public ?bool $secondFactorSetUp,
         public ?OrientationPhoto $orientationPhoto,
@@ -126,6 +128,7 @@ final readonly class Person
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             statedAge: ($data['statedAge'] ?? null) === null ? null : Decode::caseOrValue(StatedAge::class, Decode::asString($data['statedAge'] ?? null)),
+            under18: ($data['under18'] ?? null) === null ? null : Decode::asBool($data['under18'] ?? null),
             signInAddress: ($data['signInAddress'] ?? null) === null ? null : Decode::asString($data['signInAddress'] ?? null),
             secondFactorSetUp: ($data['secondFactorSetUp'] ?? null) === null ? null : Decode::asBool($data['secondFactorSetUp'] ?? null),
             orientationPhoto: ($data['orientationPhoto'] ?? null) === null ? null : OrientationPhoto::fromArray(Decode::asObject($data['orientationPhoto'] ?? null)),
@@ -178,6 +181,7 @@ final readonly class Person
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['statedAge'] = $this->statedAge === null ? null : ($this->statedAge instanceof StatedAge ? $this->statedAge->value : $this->statedAge);
+        $fields['under18'] = $this->under18;
         $fields['signInAddress'] = $this->signInAddress;
         $fields['secondFactorSetUp'] = $this->secondFactorSetUp;
         $fields['orientationPhoto'] = $this->orientationPhoto === null ? null : $this->orientationPhoto->toArray();

@@ -232,7 +232,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('stillToSign', ['person']);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
         $this->answered($this->read((string) $made->json('id'), 'wrong'.$made->json('secret')), 404, 'a wrong secret');
         $this->answered($this->read((string) $made->json('id'), null), 404, 'no secret from anyone');
 

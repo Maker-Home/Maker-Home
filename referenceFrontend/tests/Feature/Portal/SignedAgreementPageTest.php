@@ -35,7 +35,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     public function test_a_guardians_signature_and_a_voided_one_are_said_as_such(): void
     {
         $this->signInAsMember();
-        $this->standing([[...self::signature('forChild', 2), 'guardianPersonId' => A::id('guardian'), 'signer' => 'guardian', 'nameAsSigned' => 'Sample Guardian', 'voided' => true]]);
+        $this->standing([[...self::signature('forChild', 2), 'guardianPersonId' => A::id('guardian'), 'signer' => 'guardian', 'nameAsSigned' => 'Sample Guardian', 'voided' => true, 'counts' => false]]);
         $this->version(2, 'The text.', true);
 
         $this->get('/portal/profile/agreements/'.A::id('forChild'))->assertOk()
@@ -78,7 +78,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     private function standing(array $signatures): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
-            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signAgainBy' => null, 'signatures' => $signatures,
+            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
 
@@ -105,7 +105,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private static function signature(string $word, int $versionNumber): array
     {
-        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
+        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

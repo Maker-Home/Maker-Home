@@ -47,7 +47,8 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json()));
+        $response->assertJsonPath('counts', true);
         $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person')->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
         $signatureId = (string) $response->json('id');
         $this->assertSame(1, $this->hooksWith('agreement.signed', 'signatureId', $signatureId));
@@ -57,7 +58,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
         $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
-        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'stillToSign', 'signAgainBy', 'signatures'], array_keys($mine));
+        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'stillToSign', 'signers', 'signAgainBy', 'signatures'], array_keys($mine));
         $this->assertTrue($mine['current']);
         $this->assertSame([], $mine['stillToSign']);
         $this->assertSame($signatureId, $mine['signatures'][0]['id']);

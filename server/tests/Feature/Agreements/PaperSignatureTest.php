@@ -62,7 +62,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['items'], array_keys((array) $response->json()));
         $this->assertCount(1, (array) $response->json('items'), 'An adult\'s paper is their own signature alone.');
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json('items.0')));
+        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json('items.0')));
         $response->assertJsonPath('items.0.personId', $person->public_id)->assertJsonPath('items.0.versionNumber', 1)->assertJsonPath('items.0.place', 'paper')->assertJsonPath('items.0.nameAsSigned', 'Paper Signer')->assertJsonPath('items.0.guardianPersonId', null)->assertJsonPath('items.0.signer', 'person');
         $signatureId = (string) $response->json('items.0.id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();

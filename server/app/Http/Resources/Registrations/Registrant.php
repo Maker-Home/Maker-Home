@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
@@ -17,7 +18,7 @@ use App\Support\PublicId;
 
 /**
  * One person on the roster of an event (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
- * person, where it stands and whether they are current in the waiver the event asks, how many guests they
+ * person, where it stands and whether they are current in the waiver the event asks and who still signs it, how many guests they
  * bring, whether the roster's photo of them is given, whether they attended and when they were last
  * checked in, where they are marked no-shows, and their mark of completion with what they earned, and
  * what it rests on and what rests on it (CERT-5). An admin is given only the people whose names they may
@@ -39,6 +40,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  AttendeeSummary  $person  Who is registered.
      * @param  RegistrationState  $state  Where it stands.
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for an event that asks none.
+     * @param  ?list<AgreementSigner>  $waiverStillToSign  Who still signs the waiver now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where they are current; null for an event that asks none.
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  bool  $hasPhoto  Whether their photo is given, read by its own operation: only for a
@@ -62,6 +64,7 @@ final readonly class Registrant implements ShownForRecord
         public AttendeeSummary $person,
         public RegistrationState $state,
         public ?bool $waiverCurrent,
+        public ?array $waiverStillToSign,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
         public bool $hasPhoto,

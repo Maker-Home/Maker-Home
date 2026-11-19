@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Agreements\AgreementSigner;
 use App\Support\PublicId;
 
 /**
  * A registration checked in at a meeting of its class, as the roster gives it (docs/design.md EVT-9,
  * AGR-6): who, how many guests they bring and how many of those came, when they arrived and when they were checked in, whether they
- * are current in the waiver the class asks, whether they came late or left early, and the type of code
+ * are current in the waiver the class asks and who still signs it, whether they came late or left early, and the type of code
  * scanned to check them in, where one was (POR-12). A person the waiver
  * waits for has arrived and is not checked in until they sign.
  */
@@ -26,6 +27,7 @@ final readonly class EventCheckIn
      * @param  \DateTimeInterface  $arrivedAt  When they were marked as arrived.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were checked in; null while the waiver waits.
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
+     * @param  ?list<AgreementSigner>  $waiverStillToSign  Who still signs the waiver now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where they are current; null for a class that asks none.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
      * @param  ?AccessCredentialType  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
@@ -40,6 +42,7 @@ final readonly class EventCheckIn
         public \DateTimeInterface $arrivedAt,
         public ?\DateTimeInterface $checkedInAt,
         public ?bool $waiverCurrent,
+        public ?array $waiverStillToSign,
         public bool $late,
         public bool $leftEarly,
         public ?AccessCredentialType $credentialType,

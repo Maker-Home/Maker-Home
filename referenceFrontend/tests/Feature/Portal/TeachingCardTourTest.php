@@ -171,7 +171,7 @@ final class TeachingCardTourTest extends PortalTestCase
             'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
         ]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
-            'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'guestCount' => 0,
+            'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'guestCount' => 0,
             'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));

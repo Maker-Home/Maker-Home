@@ -143,6 +143,20 @@ final readonly class AgreementSignatures implements Agreements
      */
     public function stillToSignOfEach(array $asked, \DateTimeImmutable $at): array
     {
+        return array_map(static fn (array $parts): array => $parts['stillToSign'], $this->partsOfEach($asked, $at));
+    }
+
+    /**
+     * The parts an agreement takes for each of some people at a moment, and who of them still signs, read
+     * as {@see stillToSignOfEach()} reads it: the parts are `person` alone for an adult, and `person` then
+     * `guardian` for a person under 18 as {@see Minors} answers it; who still signs is always among them.
+     *
+     * @param  array<int, array{0: Person, 1: Agreement}>  $asked  Each person and the agreement asked of them.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the keys of what was asked.
+     */
+    public function partsOfEach(array $asked, \DateTimeImmutable $at): array
+    {
         if ($asked === []) {
             return [];
         }
@@ -153,13 +167,49 @@ final readonly class AgreementSignatures implements Agreements
             $agreements[$agreement->id] = $agreement;
         }
         $each = $this->signaturesOfAll(array_values($people), array_values($agreements), $at);
-        $missing = [];
+        $parts = [];
         foreach ($asked as $key => [$person, $agreement]) {
             ['age' => $age, 'signatures' => $theirs] = $each[$person->id];
-            $missing[$key] = $this->stillToSignOf($age, [$agreement], $theirs, $at)[$agreement->id];
+            $parts[$key] = ['signers' => $this->signersOf($age, $at), 'stillToSign' => $this->stillToSignOf($age, [$agreement], $theirs, $at)[$agreement->id]];
         }
 
-        return $missing;
+        return $parts;
+    }
+
+    /**
+     * The parts an agreement takes for each of some people at a moment, whatever they have signed: `person`
+     * alone for an adult, and `person` then `guardian` for a person under 18 as {@see Minors} answers it,
+     * their ages read in at most one statement.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, list<AgreementSigner>> By the people's row keys.
+     */
+    public function signersOfEach(array $people, \DateTimeImmutable $at): array
+    {
+        $signers = [];
+        foreach ($this->minors->agesOnRecord($people) as $key => $age) {
+            $signers[$key] = $this->signersOf($age, $at);
+        }
+
+        return $signers;
+    }
+
+    /**
+     * Which of a person's signatures of one agreement count toward their being current at a moment, by
+     * the rule {@see isCurrent()} keeps: not voided, of a version that still counts, not run out, and given
+     * as the part their age at the moment takes.
+     *
+     * @param  Person  $person  The person.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, true> By the signatures' row keys; one that does not count is left out.
+     */
+    public function countingOf(Person $person, Agreement $agreement, \DateTimeImmutable $at): array
+    {
+        $age = $this->minors->ageOnRecord($person);
+
+        return $this->countingKeys($age, $agreement, $this->signaturesOf($person, [$agreement], $at), $at);
     }
 
     /**
@@ -396,13 +446,14 @@ final readonly class AgreementSignatures implements Agreements
         $voided = $signatures['voided'];
         $age = $this->minors->ageOnRecord($person);
         $stillToSign = $this->stillToSignOf($age, $agreements, $signatures, $at);
+        $signers = $this->signersOf($age, $at);
         $states = [];
         foreach ($agreements as $agreement) {
             $theirs = [...($signatures['byAgreement'][$agreement->id] ?? []), ...($voided[$agreement->id] ?? [])];
             usort($theirs, static fn (AgreementSignature $one, AgreementSignature $other): int => [$other->signed_at, $other->id] <=> [$one->signed_at, $one->id]);
             $voidedKeys = array_fill_keys(array_map(static fn (AgreementSignature $signature): int => $signature->id, $voided[$agreement->id] ?? []), true);
             $signAgainBy = $this->againOf($age, $signatures['byAgreement'][$agreement->id] ?? [], $signatures['numbers'], $signatures['againBy'][$agreement->id] ?? [], $at)['day'] ?? null;
-            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $stillToSign[$agreement->id] === [], $theirs, $signatures['numbers'], $voidedKeys, $signAgainBy, $stillToSign[$agreement->id]);
+            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $stillToSign[$agreement->id] === [], $theirs, $signatures['numbers'], $signers, $this->countingKeys($age, $agreement, $signatures, $at), $voidedKeys, $signAgainBy, $stillToSign[$agreement->id]);
         }
 
         return $states;
@@ -483,7 +534,7 @@ final readonly class AgreementSignatures implements Agreements
     private function stillToSignOf(AgeOnRecord $age, array $agreements, array $signatures, \DateTimeImmutable $at): array
     {
         $minor = $this->isMinor($age, $at);
-        $needed = $minor ? [AgreementSigner::Person, AgreementSigner::Guardian] : [AgreementSigner::Person];
+        $needed = $this->signersOf($age, $at);
         $missing = [];
         foreach ($agreements as $agreement) {
             $counted = [];
@@ -494,6 +545,39 @@ final readonly class AgreementSignatures implements Agreements
         }
 
         return $missing;
+    }
+
+    /**
+     * The parts an agreement takes for a person at a moment: `person` alone for an adult, and `person` then
+     * `guardian` for a person known to be under 18.
+     *
+     * @param  AgeOnRecord  $age  The person, with what is on record of their age.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<AgreementSigner>
+     */
+    private function signersOf(AgeOnRecord $age, \DateTimeImmutable $at): array
+    {
+        return $this->isMinor($age, $at) ? [AgreementSigner::Person, AgreementSigner::Guardian] : [AgreementSigner::Person];
+    }
+
+    /**
+     * The row keys of a person's signatures of an agreement that count at a moment, as {@see counting()}
+     * finds them.
+     *
+     * @param  AgeOnRecord  $age  The person, with what is on record of their age.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to the moment; the voided ones are not judged.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, true>
+     */
+    private function countingKeys(AgeOnRecord $age, Agreement $agreement, array $signatures, \DateTimeImmutable $at): array
+    {
+        $keys = [];
+        foreach ($this->counting($age, $agreement, $signatures, $at, $this->isMinor($age, $at)) as $signature) {
+            $keys[$signature->id] = true;
+        }
+
+        return $keys;
     }
 
     /**

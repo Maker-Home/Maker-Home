@@ -12,6 +12,7 @@ use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
@@ -26,6 +27,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
+use App\Support\People\AgeOnRecord;
 use App\Support\People\GuardianView;
 use App\Support\People\OrientationPhotoView;
 use App\Support\People\PersonView;
@@ -53,7 +55,8 @@ use Psr\Clock\ClockInterface;
  * facts and never stored. Whether they leave is the visibility class `account`, the class of the
  * person's memberships. A page of a list reads its plans in one read, and whether each person may be
  * texted in one read of the consents. Until when a block from registering holds (EVT-21) is of the same
- * class, and a page reads it in one statement for everyone on it. Whether a person's legal name is locked
+ * class, and a page reads it in one statement for everyone on it. Whether a person is under 18 is the one rule's answer
+ * (AGR-8), read for a page in at most one statement. Whether a person's legal name is locked
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
  * whom each orientation photo was taken is read for a page in two statements: the photos, and the people
  * who took them.
@@ -82,6 +85,7 @@ final readonly class PersonViews
      * @param  ClockInterface  $clock  The time now.
      * @param  LegalNameLocks  $locks  Whose legal names are locked.
      * @param  PersonOrientationPhotos  $orientationPhotos  When and by whom each orientation photo was taken.
+     * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
      */
     public function __construct(
         private PersonRecords $people,
@@ -103,6 +107,7 @@ final readonly class PersonViews
         private ClockInterface $clock,
         private LegalNameLocks $locks,
         private PersonOrientationPhotos $orientationPhotos,
+        private Minors $minors,
     ) {}
 
     /**
@@ -118,7 +123,7 @@ final readonly class PersonViews
 
         $phone = $this->people->phone($person);
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->orientationPhotos->viewsOf([$person->id])[$person->id] ?? null);
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->orientationPhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)));
     }
 
     /**
@@ -149,13 +154,26 @@ final readonly class PersonViews
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $locked = $this->locks->lockedOf($keys);
         $photos = $this->orientationPhotos->viewsOf($keys);
+        $ages = $this->minors->agesOnRecord($people);
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $ages): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
 
-            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null);
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]));
         }, $people);
+    }
+
+    /**
+     * Whether a person is under 18 now, by what is on record of their age, as {@see Minors} answers it;
+     * null where nothing on record says how old they are: no date of birth, no age saved and no age band
+     * a plan added them as.
+     *
+     * @param  AgeOnRecord  $age  What is on record of their age.
+     */
+    private function under18(AgeOnRecord $age): ?bool
+    {
+        return $age->isKnown() ? $this->minors->isUnder18On($age, $this->clock->now()) : null;
     }
 
     /**
@@ -189,8 +207,9 @@ final readonly class PersonViews
      * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name.
      * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record; null where there is none.
+     * @param  ?bool  $under18  Whether they are under 18 now; null where nothing says how old they are.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?OrientationPhotoView $orientationPhoto): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?OrientationPhotoView $orientationPhoto, ?bool $under18): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -215,6 +234,7 @@ final readonly class PersonViews
             $suspension,
             $suspendedBy,
             $standing->standing,
+            $under18,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
             $this->chatAccounts->untiedOf($person),
             $plan,

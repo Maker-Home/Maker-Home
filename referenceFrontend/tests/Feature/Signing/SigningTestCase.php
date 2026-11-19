@@ -53,7 +53,7 @@ abstract class SigningTestCase extends PortalTestCase
         return [
             'id' => $this->requestId, 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'],
-            'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
+            'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'], 'signers' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
             'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => $this->startsAt->format('Y-m-d\TH:i:s\Z')],
             ...$fields,
         ];

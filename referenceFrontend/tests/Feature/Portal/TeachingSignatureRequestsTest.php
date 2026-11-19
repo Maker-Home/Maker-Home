@@ -309,12 +309,12 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
-            'id' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'guestCount' => 0,
+            'id' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'guestCount' => 0,
             'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
 
@@ -353,7 +353,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 1, 'name' => 'Liability waiver'], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'],
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 1, 'name' => 'Liability waiver'], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT)],
             'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,

@@ -114,7 +114,8 @@ final readonly class RecordPaperSignature
             $recorded[] = $signature;
         }
         $people = $this->signatures->peopleNamedBy($recorded);
+        $counting = $this->signatures->countingOf($personId, $agreement, $this->days->now());
 
-        return new PaperSignatures(array_map(static fn (AgreementSignatureRecord $signature): AgreementSignature => AgreementSignature::of($signature, $agreement->key, $version->number, $people), $recorded));
+        return new PaperSignatures(array_map(static fn (AgreementSignatureRecord $signature): AgreementSignature => AgreementSignature::of($signature, $agreement->key, $version->number, $people, isset($counting[$signature->id])), $recorded));
     }
 }

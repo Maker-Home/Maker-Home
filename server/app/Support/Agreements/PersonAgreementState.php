@@ -11,9 +11,9 @@ use App\Models\Agreements\AgreementVersion;
 
 /**
  * Where one person stands in one agreement at a moment (docs/design.md AGR-2, AGR-3, AGR-8): its current
- * version, whether the person is current in it, who still signs it for them, the day by which they must
+ * version, whether the person is current in it, the parts it takes for them, who still signs it for them, the day by which they must
  * sign it again, and each signature of theirs, the newest first, each with the number of the version it
- * signed and whether a merge voided it. Derived when asked, never stored.
+ * signed, whether a merge voided it and whether it counts. Derived when asked, never stored.
  */
 final readonly class PersonAgreementState
 {
@@ -23,6 +23,9 @@ final readonly class PersonAgreementState
      * @param  bool  $current  Whether the person is current in it.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
      * @param  array<int, int>  $versionNumbers  The number of each version signed, by the versions' row keys.
+     * @param  list<AgreementSigner>  $signers  The parts it takes for them: the person, then a guardian for a
+     *                                          person under 18.
+     * @param  array<int, true>  $counting  The signatures that count toward their being current, by their row keys.
      * @param  array<int, true>  $voided  The signatures a merge voided, by their row keys: shown, never counted.
      * @param  ?string  $signAgainBy  The day, `Y-m-d`, by which they must sign it again: the earliest kept by a
      *                                version above the highest they signed; null for none.
@@ -36,6 +39,8 @@ final readonly class PersonAgreementState
         public bool $current,
         public array $signatures,
         public array $versionNumbers,
+        public array $signers,
+        public array $counting,
         public array $voided = [],
         public ?string $signAgainBy = null,
         public array $stillToSign = [],

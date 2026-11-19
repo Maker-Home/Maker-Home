@@ -275,7 +275,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
 
         $this->assertCount(2, $rows);
         foreach ($rows as $row) {
-            $this->assertSame(['id', 'person', 'state', 'waiverCurrent', 'guestCount', 'hasPhoto', 'attendance', 'checkedInAt', 'completedAt', 'earnedCertifications', 'noShowMeetingIds', 'waiverAddressHint', 'waiverGuardianOnRecord'], array_keys((array) $row));
+            $this->assertSame(['id', 'person', 'state', 'waiverCurrent', 'waiverStillToSign', 'guestCount', 'hasPhoto', 'attendance', 'checkedInAt', 'completedAt', 'earnedCertifications', 'noShowMeetingIds', 'waiverAddressHint', 'waiverGuardianOnRecord'], array_keys((array) $row));
             $this->assertSame(['id', 'name'], array_keys((array) $row['person']));
         }
         [, $member] = $this->signedIn(person: $this->member(null));

@@ -27,8 +27,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The answers of signature requests (docs/design.md AGR-6, MEM-22), for one or a page in a fixed number of
- * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for
- * and who still signs it for them, and the class, with the fields the staff are given beside them. A
+ * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for,
+ * the parts its agreement takes for them and who still signs it, and the class, with the fields the staff are given beside them. A
  * request made for a person has no class and asks its own agreement.
  */
 final readonly class SignatureRequestAnswers
@@ -101,7 +101,7 @@ final readonly class SignatureRequestAnswers
         $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
         $current = $this->agreementBook->currentVersions(array_values($agreements));
         $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
-        $stillToSign = $this->stillToSign(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->agreement_id]], $requests));
+        $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->agreement_id]], $requests));
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -116,7 +116,8 @@ final readonly class SignatureRequestAnswers
                 $request->expires_at,
                 new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
                 $person->display_name,
-                $stillToSign[$index],
+                $parts[$index]['stillToSign'],
+                $parts[$index]['signers'],
                 null,
                 $secret,
                 null,
@@ -173,7 +174,7 @@ final readonly class SignatureRequestAnswers
             $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
             $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->agreement_id] ?? null)];
         }
-        $stillToSign = $this->stillToSign($asked);
+        $parts = $this->partsOf($asked);
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -191,7 +192,8 @@ final readonly class SignatureRequestAnswers
                 $request->expires_at,
                 $version === null || $agreement === null ? null : new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
                 $person->display_name,
-                $stillToSign[$index],
+                $parts[$index]['stillToSign'],
+                $parts[$index]['signers'],
                 new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at),
                 $secret,
                 $checkIn->publicId(),
@@ -209,22 +211,22 @@ final readonly class SignatureRequestAnswers
     }
 
     /**
-     * Who still signs, now, for the person of each of some requests in the agreement it asks, read once
-     * for them all: the person first, then a parent or guardian; empty once they are current, and where
-     * the request asks no agreement.
+     * The parts the agreement each of some requests asks takes for its person now, and who of them still
+     * signs, read once for them all: the person first, then a parent or guardian; who still signs is empty
+     * once they are current, and both are empty where the request asks no agreement.
      *
      * @param  array<int, array{0: Person, 1: ?Agreement}>  $asked  Each request's person and agreement, by the requests' places in the list.
-     * @return array<int, list<AgreementSigner>> By the same places.
+     * @return array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the same places.
      */
-    private function stillToSign(array $asked): array
+    private function partsOf(array $asked): array
     {
         $known = array_filter($asked, static fn (array $pair): bool => $pair[1] !== null);
         /** @var array<int, array{0: Person, 1: Agreement}> $known */
-        $missing = $this->signatures->stillToSignOfEach($known, $this->clock->now());
+        $parts = $this->signatures->partsOfEach($known, $this->clock->now());
 
         $each = [];
         foreach (array_keys($asked) as $index) {
-            $each[$index] = $missing[$index] ?? [];
+            $each[$index] = $parts[$index] ?? ['signers' => [], 'stillToSign' => []];
         }
 
         return $each;

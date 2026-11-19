@@ -34,7 +34,7 @@ use App\Support\PublicId;
 /**
  * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15, R581, R585): one operation's
  * answer for every caller, carrying only the fields whose visibility class the caller may see for this
- * person, so every field but the id and the display name can be absent. The age, the standing with its plan and
+ * person, so every field but the id and the display name can be absent. The age, whether they are under 18, the standing with its plan and
  * paid-through day, whether the person works at a channel, whether they may be texted and what they owe
  * are derived when read.
  *
@@ -110,6 +110,10 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
     #[Visibility(VisibilityClass::Age)]
     public ?StatedAge $statedAge;
+
+    /** @var ?bool Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read. */
+    #[Visibility(VisibilityClass::Age)]
+    public ?bool $under18;
 
     /** @var ?string The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20). */
     #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)]
@@ -244,6 +248,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
         $this->importedAt = $view->importedAt;
         $this->dateOfBirth = $person->date_of_birth;
         $this->statedAge = $person->statedAge();
+        $this->under18 = $view->under18;
         $this->signInAddress = $view->signInAddress;
         $this->secondFactorSetUp = $view->secondFactorSetUp;
         $this->orientationPhoto = OrientationPhoto::of($view->orientationPhoto);

@@ -148,7 +148,7 @@ final class MinorAgreementsTest extends PortalTestCase
     private static function standing(string $personId, array $stillToSign, array $signatures): array
     {
         return ['personId' => $personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
-            'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
+            'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**
@@ -162,6 +162,6 @@ final class MinorAgreementsTest extends PortalTestCase
     private static function signature(string $personId, string $signer, string $name): array
     {
         return ['id' => A::id('signature'.$signer), 'personId' => $personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
-            'signer' => $signer, 'place' => 'portal', 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
+            'signer' => $signer, 'place' => 'portal', 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'counts' => true, 'hasScan' => false];
     }
 }

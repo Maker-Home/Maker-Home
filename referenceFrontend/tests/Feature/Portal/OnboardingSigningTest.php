@@ -296,9 +296,9 @@ final class OnboardingSigningTest extends PortalTestCase
     private function waiver(bool $current): array
     {
         $signatures = $current ? [['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
-            'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false]] : [];
+            'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
 
-        return ['personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'name' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'name' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**
@@ -313,7 +313,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'stillToSign' => ['person'],
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];

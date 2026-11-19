@@ -342,7 +342,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function line(string $key, string $name, bool $current, array $signatures): array
     {
-        return ['personId' => self::OTHER, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signAgainBy' => null,
+        return ['personId' => self::OTHER, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
             'signatures' => array_map(static fn (array $signature): array => [...$signature, 'agreementKey' => $key], $signatures)];
     }
 
@@ -359,7 +359,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function signature(string $id, string $place, int $version, bool $hasScan, string $signedAt): array
     {
         return ['id' => $id, 'personId' => self::OTHER, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $version, 'guardianPersonId' => null, 'signer' => 'person',
-            'place' => $place, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan];
+            'place' => $place, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true];
     }
 
     /**

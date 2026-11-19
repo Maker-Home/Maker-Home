@@ -16,8 +16,8 @@ use App\Support\Refusal;
 
 /**
  * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
- * where and when, the name as signed, the guardian who signed for a child, whether it was voided, and
- * whether its scan is kept (AGR-7). It belongs to the person it is for, and is
+ * where and when, the name as signed, the guardian who signed for a child, whether it was voided,
+ * whether its scan is kept (AGR-7), and whether it counts toward its person being current now. It belongs to the person it is for, and is
  * given whole to a caller who may see that person's name, or not at all.
  */
 final readonly class AgreementSignature implements PersonRecordAnswer
@@ -41,6 +41,11 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with
      *                         readSignatureScan. Only a signature on paper has one, and only once it is
      *                         attached.
+     * @param  bool  $counts  Whether it counts toward its person being current now, by the one rule of
+     *                        current: not voided, of a version that still counts, not run out, and given
+     *                        as the part the person's age now takes, so a person who has turned 18 since
+     *                        counts neither their own signature of when they were under 18 nor a
+     *                        guardian's. The guardian who signed is named from a signature that counts.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -54,6 +59,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $voided,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $counts,
     ) {}
 
     /**
@@ -63,13 +69,14 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  string  $agreementKey  Its agreement's key.
      * @param  int  $versionNumber  The number of the version it signed.
      * @param  array<int, string>  $people  The public id of each person it names, by their row keys.
+     * @param  bool  $counts  Whether it counts toward its person being current now.
      * @param  bool  $voided  Whether a merge voided it.
      * @param  bool  $hasScan  Whether its scan is kept.
      *
      * @throws \LogicException When a person it names is missing or their id is not a public id, which
      *                         only a broken lookup gives.
      */
-    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people, bool $voided = false, bool $hasScan = false): self
+    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people, bool $counts, bool $voided = false, bool $hasScan = false): self
     {
         return new self(
             $signature->publicId(),
@@ -83,6 +90,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $signature->signed_at,
             $voided,
             $hasScan,
+            $counts,
         );
     }
 

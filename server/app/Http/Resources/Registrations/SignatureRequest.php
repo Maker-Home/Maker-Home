@@ -18,7 +18,7 @@ use App\Support\PublicId;
 
 /**
  * A signature request, as the API gives it (docs/design.md AGR-6, MEM-22): where it stands, when it runs
- * out, the agreement it asks, whom it is for and who still signs it for them, and the class, which a request made for a
+ * out, the agreement it asks, whom it is for, the parts its agreement takes for them and who still signs it, and the class, which a request made for a
  * person at onboarding has none of. Its secret is given once, by the press that makes it, and never again.
  * How it was sent and to which address in part, who made it, when, and when it was signed are given only to
  * a caller who reads the class's roster or records paper signatures, asked of the class for a check-in's
@@ -33,6 +33,7 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  ?SignatureRequestAgreement  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the waiver the class asks, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
      * @param  list<AgreementSigner>  $stillToSign  Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement.
+     * @param  list<AgreementSigner>  $signers  The parts the agreement it asks takes for its person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed. Empty where it asks no agreement.
      * @param  ?SignatureRequestEvent  $event  The class, and the meeting the person waits at; null for a request made for a person.
      * @param  ?string  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
      * @param  ?PublicId  $eventCheckInId  The check-in that waits on the waiver; null for a request made for a person.
@@ -51,6 +52,7 @@ final readonly class SignatureRequest implements ShownForRecord
         public ?SignatureRequestAgreement $agreement,
         public string $forName,
         public array $stillToSign,
+        public array $signers,
         public ?SignatureRequestEvent $event,
         #[MayBeLeftOut] public ?string $secret = null,
         #[ShownWith(Permission::EventsRosterView, Permission::MembersAgreementRecordPaper)] public ?PublicId $eventCheckInId = null,

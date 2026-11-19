@@ -95,6 +95,9 @@ final readonly class SignAgreement
             return $signature;
         }
 
-        return AgreementSignature::of($signature, $agreement->key, $version->number, $this->signatures->peopleNamedBy([$signature]));
+        // Signed now, it is judged at the moment it was given.
+        $counting = $this->signatures->countingOf($personId, $agreement, $signature->signed_at->toDateTimeImmutable());
+
+        return AgreementSignature::of($signature, $agreement->key, $version->number, $this->signatures->peopleNamedBy([$signature]), isset($counting[$signature->id]));
     }
 }

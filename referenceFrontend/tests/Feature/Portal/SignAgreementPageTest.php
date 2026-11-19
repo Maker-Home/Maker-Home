@@ -206,7 +206,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function standing(bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
+        return ['personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
     }
 
     /**
@@ -216,7 +216,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function signature(): array
     {
-        return ['id' => A::id('signature'), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
+        return ['id' => A::id('signature'), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

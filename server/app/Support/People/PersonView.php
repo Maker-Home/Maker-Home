@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
  * holds, where they stand now, with the plan and the paid-through day of the membership that standing
- * comes from, until when a block from registering holds (EVT-21), whether their legal name is locked (MEM-13), the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
+ * comes from, until when a block from registering holds (EVT-21), whether their legal name is locked (MEM-13), whether they are under 18 (AGR-8), the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -34,6 +34,7 @@ final readonly class PersonView
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  ?Person  $suspendedBy  Who made that suspension; null where there is none.
      * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
+     * @param  ?bool  $under18  Whether they are under 18 now, as the one rule of it answers; null where nothing on record says how old they are.
      * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
      *                                address, confirmed by its link, or brought by the import.
      * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The chat accounts an admin untied from them by hand.
@@ -60,6 +61,7 @@ final readonly class PersonView
         public ?Suspension $suspension,
         public ?Person $suspendedBy,
         public ?Standing $standing,
+        public ?bool $under18,
         public bool $emailConfirmed = false,
         public array $untiedChatAccounts = [],
         public ?Plan $plan = null,
