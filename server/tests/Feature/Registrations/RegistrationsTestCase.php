@@ -72,6 +72,19 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     /** The day the test started, at its start in UTC. */
     protected CarbonImmutable $today;
 
+    /**
+     * Back to the moment the test started at, noon UTC of its day, and never to the machine's own time. A
+     * test that returned to the real time would pass or fail by the hour it is run at: a sign-in made at
+     * the test's noon is idle past its limit once the real day has gone an hour beyond it.
+     */
+    #[\Override]
+    public function travelBack(): \DateTimeInterface
+    {
+        $this->travelTo($this->today->setTime(12, 0));
+
+        return CarbonImmutable::now();
+    }
+
     #[\Override]
     protected function setUp(): void
     {
