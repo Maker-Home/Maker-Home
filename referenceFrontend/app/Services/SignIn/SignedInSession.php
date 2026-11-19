@@ -83,6 +83,21 @@ final readonly class SignedInSession implements AccessTokens
     }
 
     /**
+     * The token held, never renewed, for a call no person asked for: a renewal is use of the sign-in
+     * session at the server, and such a call is not (SEC-21).
+     */
+    #[\Override]
+    public function held(): string|SignInRefusal|null
+    {
+        $grant = $this->store->grant();
+        if ($grant === null) {
+            return $this->store->servedSignedIn() ? SignInRefusal::Refused : null;
+        }
+
+        return $grant->isUsable($this->clock->now()->getTimestamp()) ? $grant->accessToken : SignInRefusal::Unavailable;
+    }
+
+    /**
      * The API did not take the token: renew it now, unless this request has asked already.
      */
     #[\Override]

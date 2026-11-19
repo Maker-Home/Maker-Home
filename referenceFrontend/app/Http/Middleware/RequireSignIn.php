@@ -8,6 +8,7 @@ use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
 use App\Support\Admin\Face;
 use App\Support\LocalPath;
+use App\Support\QuietReadStop;
 use Closure;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,10 @@ use Symfony\Component\HttpFoundation\Response;
  * the path of the page the browser says it came from, where that is a path on the frontend, and
  * otherwise the home of the face the form belongs to. The address it sends the browser to is a path, so
  * no Host the request named reaches it.
+ *
+ * A part of a page reading itself again ({@see StartBrowserSession::isQuietRead()}) with nobody signed in
+ * here is answered as a read that stopped ({@see QuietReadStop}): no silent finish is tried and no
+ * sign-in page is given, since no person asked for the read (docs/design.md SEC-21).
  */
 final readonly class RequireSignIn
 {
@@ -47,8 +52,8 @@ final readonly class RequireSignIn
     ) {}
 
     /**
-     * Let a signed-in person through, finish a sign-in the server still holds, and send anyone else to
-     * sign in.
+     * Let a signed-in person through, stop a part's own read, finish a sign-in the server still holds,
+     * and send anyone else to sign in.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
@@ -57,6 +62,9 @@ final readonly class RequireSignIn
     {
         if ($this->session->isSignedIn()) {
             return $next($request);
+        }
+        if (StartBrowserSession::isQuietRead($request)) {
+            return QuietReadStop::answer();
         }
         $asked = $request->isMethodSafe() ? $request->getRequestUri() : $this->formsPage($request);
         if ($request->isMethodSafe() && $this->signIn->mayFinishSilently()) {

@@ -8,9 +8,11 @@ use App\ApiClient\ApiTransport;
 use App\ApiClient\RefusalCode;
 use App\Contracts\AccessTokens;
 use App\Enums\SignInRefusal;
+use App\Http\Middleware\StartBrowserSession;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
+use App\Support\QuietReadStop;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
@@ -76,6 +78,15 @@ use Psr\Log\LoggerInterface;
  * Anything else (the token address refused the frontend's own credentials, could not be reached, or was
  * asked already in this request) keeps the sign-in, and the call is answered as `unavailable` (SEC-21,
  * API-17).
+ *
+ * A quiet read, a part of a page reading itself again ({@see StartBrowserSession::isQuietRead()}), is no
+ * person's use of the sign-in (SEC-21): each of its calls carries `MH-Read-Again: 1`, which the API counts
+ * as no use of the session, and sends the token held as it is ({@see AccessTokens::held()}), never
+ * renewed. A read that can no longer read starts nothing: where no token can be sent, the call is answered
+ * `unavailable` without being made; an answer of `noCredential` asks no renewal, so nothing is renewed and
+ * nothing signs out; and with `secondFactorNeeded` or `reauthenticationNeeded` it goes no further. Each
+ * notes the stop ({@see QuietReadStop}), and every later call of the request is answered `unavailable`
+ * without being made.
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
@@ -105,6 +116,16 @@ final readonly class HttpApiTransport implements ApiTransport
 
     /** The header the frontend's own address is stated in, on a first-party call. */
     public const string ORIGIN_HEADER = 'MH-Frontend-Origin';
+
+    /** The header that marks a call no person asked for, a part of a page reading itself again (SEC-21). */
+    public const string READ_AGAIN_HEADER = 'MH-Read-Again';
+
+    /**
+     * The API's refusals that stop a quiet read, since answering them would start something.
+     *
+     * @var list<string>
+     */
+    private const array STOPS_A_QUIET_READ = [RefusalCode::NoCredential->value, RefusalCode::SecondFactorNeeded->value, RefusalCode::ReauthenticationNeeded->value];
 
     /** The most characters of what the browser says it is that are sent. */
     public const int DEVICE_MOST = 200;
@@ -173,8 +194,15 @@ final readonly class HttpApiTransport implements ApiTransport
 
             return self::envelope(400, RefusalCode::Malformed, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
         }
+        $quiet = StartBrowserSession::isQuietRead($this->request);
+        if ($quiet && QuietReadStop::isNoted($this->request)) {
+            return self::unavailable();
+        }
         if ($keyOnly) {
-            return $this->attempt($method, $path, $query, $body, $headers, null, $firstParty);
+            return $this->attempt($method, $path, $query, $body, $headers, null, $firstParty, $quiet);
+        }
+        if ($quiet) {
+            return $this->sendQuietly($method, $path, $query, $body, $headers, $firstParty);
         }
         $token = $this->tokens->current();
         if ($token === SignInRefusal::Refused) {
@@ -207,6 +235,41 @@ final readonly class HttpApiTransport implements ApiTransport
     }
 
     /**
+     * Send a call of a quiet read, a part of a page reading itself again, which no person asked for
+     * (SEC-21): marked so, with the token held as it is and never renewed. A read that can no longer read
+     * (no token that can be sent, the API's `noCredential`, or its refusal for a second factor or a
+     * reauthentication) notes the stop ({@see QuietReadStop}) and asks nothing more: no renewal, and so no
+     * sign-in ended here.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
+     * @param  array<string, string>  $headers  The operation's own headers.
+     * @param  bool  $firstParty  Whether the operation is first-party only.
+     *
+     * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
+     *                           the frontend's own addresses are not set.
+     */
+    private function sendQuietly(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers, bool $firstParty): Response
+    {
+        $token = $this->tokens->held();
+        if (! is_string($token)) {
+            QuietReadStop::note($this->request);
+            $this->log->info('A part\'s own read has no token it may send, so it stops', ['method' => $method, 'path' => $path]);
+
+            return self::unavailable();
+        }
+        $answer = $this->attempt($method, $path, $query, $body, $headers, $token, $firstParty, true);
+        if (in_array(self::envelopeCode($answer), self::STOPS_A_QUIET_READ, true)) {
+            QuietReadStop::note($this->request);
+            $this->log->info('The API did not answer a part\'s own read as a read, so it stops', ['method' => $method, 'path' => $path, 'code' => self::envelopeCode($answer)]);
+        }
+
+        return $answer;
+    }
+
+    /**
      * Make one call within the request's deadline, and read what came back into an answer the client
      * can read.
      *
@@ -218,11 +281,12 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  ?string  $token  The person's token, or null when nobody is signed in or the call is
      *                          key-only.
      * @param  bool  $firstParty  Whether the operation is first-party only.
+     * @param  bool  $quiet  Whether the call is a quiet read's, marked as no person's.
      *
      * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
      *                           the frontend's own addresses are not set.
      */
-    private function attempt(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers, #[\SensitiveParameter] ?string $token, bool $firstParty): Response
+    private function attempt(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers, #[\SensitiveParameter] ?string $token, bool $firstParty, bool $quiet = false): Response
     {
         $write = $method !== self::READ_METHOD;
         if ($write) {
@@ -244,7 +308,7 @@ final readonly class HttpApiTransport implements ApiTransport
         $pending = $this->http->timeout($wait)
             ->withoutRedirecting()
             ->acceptJson()
-            ->withHeaders([...$this->ownHeaders($token), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers]);
+            ->withHeaders([...$this->ownHeaders($token, $quiet), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers]);
         if (is_array($body)) {
             $pending = $pending->withBody((string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'application/json');
         } elseif (is_string($body)) {
@@ -395,13 +459,17 @@ final readonly class HttpApiTransport implements ApiTransport
      * The headers every call carries.
      *
      * @param  ?string  $token  The person's token, or null when nobody is signed in.
+     * @param  bool  $quiet  Whether the call is a quiet read's, which is marked as no person's.
      * @return array<string, string>
      */
-    private function ownHeaders(#[\SensitiveParameter] ?string $token): array
+    private function ownHeaders(#[\SensitiveParameter] ?string $token, bool $quiet): array
     {
         $headers = [self::KEY_HEADER => $this->wiring->frontendKey()];
         if ($token !== null) {
             $headers['Authorization'] = 'Bearer '.$token;
+        }
+        if ($quiet) {
+            $headers[self::READ_AGAIN_HEADER] = '1';
         }
         $facts = $this->addresses->of($this->request);
         $stated = $facts instanceof AddressFacts ? $facts->addressToState() : null;

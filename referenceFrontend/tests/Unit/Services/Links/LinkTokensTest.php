@@ -102,7 +102,9 @@ final class LinkTokensTest extends TestCase
         $token->refused();
 
         $this->assertSame('aLinkToken', $token->current());
+        $this->assertSame('aLinkToken', $token->held());
         $this->assertSame(SignInRefusal::Refused, $token->notTaken());
         $this->assertNull((new LinkToken(null))->current());
+        $this->assertNull((new LinkToken(null))->held());
     }
 }

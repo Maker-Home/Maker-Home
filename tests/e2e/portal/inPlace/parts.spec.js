@@ -19,7 +19,9 @@
 // puts the focus on the heading of the part that held the button, never on the empty part or the body.
 // A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
 // Beside a part that reads itself every second, twenty presses in a row each say their notice, since a
-// part's read never uses up what a press flashed.
+// part's read never uses up what a press flashed. A part's read answered as stopped (the person has been
+// away) stops every read of the page and says so once; a press answered in place starts the reads again;
+// and a wait that meets the stop loads the page whole.
 // With script off each press draws the page whole.
 
 import { NARROWEST, openPage } from '../../helpers/pages.js';
@@ -31,6 +33,38 @@ const PAGE = '/components/inPlace';
 
 /** What the notice says when an answer did not arrive (public/assets/parts.js). */
 const LOST = 'The answer did not arrive, so it may have gone through. Look before you send it again.';
+
+/** What the notice says when the parts stopped reading themselves again (public/assets/parts.js). */
+const AWAY = 'This page stopped updating because you have been away. Reload the page to go on.';
+
+/** The header of a part's own read of the page. */
+const READ_HEADER = 'mh-read-again';
+
+/**
+ * Answer the page's own reads as the frontend answers one that can no longer read, while `stops` says
+ * so for the parts it reads, and count every read.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {(parts: string) => boolean} stops Whether a read of these parts, as its header names them, is stopped.
+ * @returns {Promise<string[]>} The parts of each read made, in order, as it grows.
+ */
+async function stopReads(page, stops) {
+    const reads = [];
+    await page.route(`**${PAGE}`, async (route) => {
+        const parts = route.request().headers()[READ_HEADER];
+        if (route.request().method() !== 'GET' || parts === undefined) {
+            await route.continue();
+            return;
+        }
+        reads.push(parts);
+        if (stops(parts)) {
+            await route.fulfill({ status: 204, headers: { 'MH-Read-Stopped': '1', 'Cache-Control': 'no-store' } });
+            return;
+        }
+        await route.continue();
+    });
+    return reads;
+}
 
 /**
  * Open the page with the list's bar tour kept as taken, so it does not start over the samples, and set
@@ -384,6 +418,68 @@ test('with a part reading itself every second, twenty presses in a row each say 
         await expect(part).toContainText(pressed === 1 ? 'Counted once.' : `Counted ${pressed} times.`);
     }
     expect(await notLoaded(page)).toBe(true);
+});
+
+test('after a read answered as stopped no part reads again, and the page says so once', async ({ page }) => {
+    let stopping = false;
+    const reads = await stopReads(page, () => stopping);
+    await page.clock.install();
+    await openMarked(page);
+
+    stopping = true;
+    await expect(notice(page, AWAY)).toBeVisible();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const made = reads.length;
+    await page.clock.runFor(30_000);
+
+    expect(reads.length, 'no part reads in the thirty seconds after the stop').toBe(made);
+    await expect(notice(page, AWAY)).toHaveCount(1);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a press answered in place after the stop starts the reads again', async ({ page }) => {
+    let stopping = false;
+    const reads = await stopReads(page, () => stopping);
+    await page.clock.install();
+    await openMarked(page);
+    stopping = true;
+    await expect(notice(page, AWAY)).toBeVisible();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await page.clock.runFor(10_000);
+    const stoppedAt = reads.length;
+    stopping = false;
+
+    await page.getByTestId('inPlaceCounted').getByTestId('inPlaceCountPress').click();
+    await expect(notice(page, 'Counted 1.')).toBeVisible();
+    await page.clock.resume();
+
+    await expect.poll(() => reads.length, { timeout: 8000 }).toBeGreaterThan(stoppedAt);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a wait that meets the stop loads the page whole', async ({ page }) => {
+    let stopped = false;
+    await stopReads(page, (parts) => {
+        if (stopped || parts !== 'inPlaceTicker') {
+            return false;
+        }
+        stopped = true;
+        return true;
+    });
+    await page.route(`**${PAGE}`, async (route) => {
+        if (route.request().method() !== 'GET' || route.request().headers()[READ_HEADER] !== undefined) {
+            await route.fallback();
+            return;
+        }
+        const response = await route.fetch();
+        const body = (await response.text()).replace('id="inPlaceTicker" data-mh-part', 'id="inPlaceTicker" data-mh-part data-mh-read-again-for="aSampleWait"');
+        await route.fulfill({ response, body });
+    });
+    await openMarked(page);
+
+    await expect.poll(() => notLoaded(page), { timeout: 8000 }).toBe(false);
+    expect(stopped).toBe(true);
+    await expect(notice(page, AWAY)).toHaveCount(0);
 });
 
 test.describe('with script off', () => {

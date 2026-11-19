@@ -543,6 +543,26 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'The renewal value is sent once: the quiet read wrote the new one at once.');
     }
 
+    public function test_a_part_s_read_of_a_signed_in_page_sends_the_token_held_and_the_next_page_load_renews_it(): void
+    {
+        $this->overHttp();
+        $this->fakeRenewalAndHealth();
+        Route::middleware(['web', 'signedIn'])->get('/aSignedInPageThatCallsTheApi', function (): string {
+            $this->app->make(ApiClient::class)->readHealth();
+            $sent = Http::recorded(static fn (SentRequest $request): bool => str_ends_with($request->url(), '/api/v1/health'))->last();
+
+            return is_array($sent) ? substr((string) ($sent[0]->header('Authorization')[0] ?? ''), strlen('Bearer ')) : '';
+        });
+        $id = $this->browserWithADueToken();
+
+        $quiet = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/aSignedInPageThatCallsTheApi', [StartBrowserSession::QUIET_READ_HEADER => 'aPart'])->assertOk();
+        $this->assertCount(0, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'A part\'s read renews nothing.');
+        $next = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/aSignedInPageThatCallsTheApi')->assertOk();
+
+        $this->assertSame(['oldToken', 'newToken'], [$quiet->getContent(), $next->getContent()]);
+        $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS));
+    }
+
     public function test_a_request_waits_while_another_of_the_same_browser_holds_its_session(): void
     {
         $this->overHttp();

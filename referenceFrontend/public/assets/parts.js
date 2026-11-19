@@ -20,7 +20,14 @@
 // read is quiet: it is sent with the header MH-Read-Again (beside MH-Target, the marks a request
 // carries), and the frontend answers it without using up what was flashed for the next page and without
 // writing the session (App\Http\Middleware\StartBrowserSession), so a read under way when a press is
-// made never takes the press's done line or refusal from the press's own read. A part that is a wait for one thing to settle (a charge, a report's
+// made never takes the press's done line or refusal from the press's own read. A read is no person's use
+// of the sign-in, so the frontend renews nothing for it and starts nothing: one that can no longer read
+// (the person has been away so long that the token ran out, the sign-in ended, or a role's powers need the
+// second factor again) is answered 204 with the header MH-Read-Stopped (App\Support\QuietReadStop),
+// which is checked before anything else of the answer. A wait meeting it loads the page whole, as at any
+// answer that is not this page; every other part of the page stops reading, and AWAY is said once in a
+// notice that stays. While the page is stopped no part starts reading again, until a press or a list is
+// answered in place, which clears the stop. A part that is a wait for one thing to settle (a charge, a report's
 // run) also names it in data-mh-read-again-for: it is a polite live region, so a screen reader hears what
 // came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
 // and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
@@ -93,6 +100,9 @@
     /** The header a part's own read of this page is sent with, which the frontend answers without using up what was flashed. */
     const READ_HEADER = 'MH-Read-Again';
 
+    /** The header of the frontend's answer to a part's own read that can no longer read. */
+    const STOPPED_HEADER = 'MH-Read-Stopped';
+
     /** The header of a 204 that says where the browser goes next. */
     const GO_HEADER = 'MH-Go';
 
@@ -113,6 +123,9 @@
 
     /** What a notice says when an answer holds not every part it was to redraw. */
     const PART_MISSING = 'Part of this page could not be drawn again. Reload the page to see all of it.';
+
+    /** What a notice says when the parts stopped reading themselves again, since the person has been away. */
+    const AWAY = 'This page stopped updating because you have been away. Reload the page to go on.';
 
     /** What is never taken into the page from an answer, since it would run, load or lead elsewhere. */
     const UNSAFE = 'script, meta, base, object, embed, iframe[srcdoc]';
@@ -152,6 +165,9 @@
 
     /** The parts that read themselves again, by id, each with its timer. */
     const watched = new Map();
+
+    /** Whether the parts that are not waits stopped reading themselves again, at an answer MH-Read-Stopped. */
+    let stopped = false;
 
     /**
      * Whether an address is the frontend's own.
@@ -603,6 +619,7 @@
         });
         const whole = parts.length === ids.length;
         if (!how.quiet) {
+            stopped = false;
             noticesIn(page).forEach(say);
             if (!whole) {
                 say({ text: PART_MISSING, error: true });
@@ -1069,7 +1086,8 @@
      * read is not followed, so the page loaded whole is led where its answer leads. A wait's answer that
      * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
      * holds the read and the words of some part it redraws differ from that part's here, and is
-     * otherwise dropped, since it carries nothing that can be lost.
+     * otherwise dropped, since it carries nothing that can be lost. An answer MH-Read-Stopped is checked
+     * first: a wait loads the page whole, and any other part stops the reads of the page.
      *
      * @param {string} id The part.
      */
@@ -1088,6 +1106,15 @@
             const wait = part.hasAttribute('data-mh-read-again-for');
             const begun = ids.map((one) => pressed.get(one) || 0);
             const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html', [READ_HEADER]: ids.join(' ') }, redirect: wait ? 'manual' : 'follow' });
+            if (read !== null && read.answer.headers.get(STOPPED_HEADER) === '1') {
+                watched.delete(id);
+                if (wait) {
+                    window.location.assign(window.location.href);
+                } else {
+                    stopReads();
+                }
+                return;
+            }
             if (read !== null && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href) || read.page.getElementById(id) === null
             || read.page.querySelector('dialog[data-mh-confirm]') !== null)) {
                 watched.delete(id);
@@ -1110,14 +1137,35 @@
     };
 
     /**
-     * Plan the next read of a part that reads itself again, after the seconds it names.
+     * Stop every part of the page that reads itself again and is not a wait, and say why once, in a
+     * notice that stays. A wait goes on, and loads the page whole when it meets the stop.
+     */
+    const stopReads = () => {
+        if (stopped) {
+            return;
+        }
+        stopped = true;
+        for (const [id, timer] of [...watched]) {
+            const part = document.getElementById(id);
+            if (!(part instanceof HTMLElement && part.hasAttribute('data-mh-read-again-for'))) {
+                window.clearTimeout(timer);
+                watched.delete(id);
+            }
+        }
+        say({ text: AWAY, error: true });
+    };
+
+    /**
+     * Plan the next read of a part that reads itself again, after the seconds it names; none for a part
+     * that is not a wait while the page is stopped.
      *
      * @param {string} id The part.
      */
     const plan = (id) => {
         const part = document.getElementById(id);
         const seconds = part ? Number(part.getAttribute('data-mh-read-again')) : 0;
-        if (!(seconds > 0)) {
+        if (!(seconds > 0) || (stopped && !part.hasAttribute('data-mh-read-again-for'))) {
+            window.clearTimeout(watched.get(id));
             watched.delete(id);
             return;
         }
@@ -1126,14 +1174,15 @@
     };
 
     /**
-     * Start reading again each part marked data-mh-read-again that is not read yet.
+     * Start reading again each part marked data-mh-read-again that is not read yet; none while the page
+     * is stopped.
      */
     const watchAgain = () => {
         for (const part of document.querySelectorAll('[data-mh-part][data-mh-read-again][id]')) {
             if (part.hasAttribute('data-mh-read-again-for')) {
                 part.setAttribute('aria-live', 'polite');
             }
-            if (!watched.has(part.id)) {
+            if (!stopped && !watched.has(part.id)) {
                 plan(part.id);
             }
         }

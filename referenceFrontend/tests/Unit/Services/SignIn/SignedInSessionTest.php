@@ -203,6 +203,42 @@ final class SignedInSessionTest extends TestCase
         $this->assertNull($store->grant());
     }
 
+    public function test_the_token_held_is_given_as_it_is_when_due_for_renewal_and_nothing_is_renewed(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10, 'oldRefresh'));
+        $server = new FakeAuthorizationServer([$this->grant('new', 600, 'newRefresh')]);
+        $session = new SignedInSession($store, $server, $this->clock);
+
+        $this->assertNull((new SignedInSession(new MemorySignInStore, $server, $this->clock))->held(), 'Nobody signed in holds no token.');
+        $this->assertSame('old', $session->held());
+        $this->assertSame([], $server->calls);
+        $this->assertSame('oldRefresh', $store->grant()?->refreshToken);
+        $this->assertSame('new', $session->current(), 'The same token is renewed for a call a person made.');
+    }
+
+    public function test_a_held_token_that_ran_out_cannot_be_sent_and_ends_nothing(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10, 'oldRefresh'));
+        $server = new FakeAuthorizationServer([SignInRefusal::Refused]);
+        $session = new SignedInSession($store, $server, $this->clock);
+        $this->clock->advance(10);
+
+        $this->assertSame(SignInRefusal::Unavailable, $session->held());
+        $this->assertSame([], $server->calls);
+        $this->assertSame(0, $store->signOuts);
+        $this->assertSame('oldRefresh', $store->grant()?->refreshToken);
+    }
+
+    public function test_after_the_sign_in_ended_in_the_request_no_token_is_held(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10));
+        $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Refused]), $this->clock);
+
+        $session->current();
+
+        $this->assertSame(SignInRefusal::Refused, $session->held());
+    }
+
     #[\Override]
     protected function setUp(): void
     {

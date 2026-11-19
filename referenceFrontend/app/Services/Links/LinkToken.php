@@ -32,6 +32,15 @@ final readonly class LinkToken implements AccessTokens
     }
 
     /**
+     * The link's token, as {@see current()} gives it: a link's token is never renewed.
+     */
+    #[\Override]
+    public function held(): ?string
+    {
+        return $this->current();
+    }
+
+    /**
      * A link's token is not renewed, so the API's refusal of it stands.
      */
     #[\Override]

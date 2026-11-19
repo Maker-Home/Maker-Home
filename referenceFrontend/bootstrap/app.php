@@ -17,7 +17,8 @@
  * connector's listener marked secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
  * outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
  * request of a browser at a time, config/session.php, never keeping a link's landing address or a
- * sign-in secret flashed for a form), the forgery check, set to send no cookie of its own, the browser's
+ * sign-in secret flashed for a form), straight after it the stop of a part's own read that can no
+ * longer read (App\Http\Middleware\AnswerStoppedRead), the forgery check, set to send no cookie of its own, the browser's
  * handle read from its cookie and any new one written back, the refusal of a front header that is not
  * an address, the answer of the dialog that confirms it is you, given at the kept form's own address
  * before the form's fields are put back from the session store, and, innermost, the answer to a form sent
@@ -40,6 +41,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\AnswerStoppedRead;
 use App\Http\Middleware\CarryApiCalls;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\CheckHost;
@@ -97,7 +99,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->web(
             append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class],
             prepend: [MarkNoStore::class],
-            replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
+            replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => [StartBrowserSession::class, AnswerStoppedRead::class]],
         );
         $middleware->alias([RequireSignIn::ALIAS => RequireSignIn::class]);
     })

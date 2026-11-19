@@ -47,10 +47,11 @@ use Symfony\Component\HttpFoundation\Response;
  * longer, and does not end it; page loads and presses keep it alive as before. What must be kept the
  * moment it happens is written at once, by whichever request it happens in
  * ({@see SessionSignInStore::writeNow()}: a renewal of the token, a renewal that went unanswered, a
- * sign-in, a new session id), and that write does make the session's life longer: while a person is
- * signed in, a quiet read that renews the token, once in each half of the token's life, writes the
- * session. For a quiet read what was flashed is put back for the next request first, so such a write
- * keeps it too. Its answer names the session in its cookie as any answer does.
+ * sign-in, a new session id), and that write does make the session's life longer. A quiet read never
+ * renews the token and starts nothing: one that can no longer read is answered as stopped
+ * (App\Support\QuietReadStop). For a quiet read what was flashed is put back for the next request
+ * first, so a write made at once keeps it too. Its answer names the session in its cookie as any answer
+ * does.
  */
 final class StartBrowserSession extends StartSession
 {
