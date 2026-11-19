@@ -24,7 +24,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * A course that is not meeting demand, or that needs a teacher, leads to the Demand tab of Class demand
  * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
- * to its page.
+ * to its page, and an appeal of a no-show to its page.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -48,6 +48,7 @@ final readonly class RecordLinks
         'classNeedsTeacher' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The class'],
         'teachingOffer' => ['admin.classDemand.offers', PermissionKey::EventsTeachingOfferView, 'The offer'],
         'registrationBlock' => ['admin.noShows.show', PermissionKey::EventsRegistrationBlockView, 'The block'],
+        'noShowAppeal' => ['admin.noShows.appeal', PermissionKey::EventsRegistrationBlockView, 'The appeal'],
         'instructorApplication' => ['admin.classDemand.applications', PermissionKey::EventsInstructorApplicationView, 'The application'],
     ];
 
@@ -56,10 +57,10 @@ final readonly class RecordLinks
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
      * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
      * on the Offers tab of Class demand (EVT-18), as an instructor application, about the person who
-     * applied, is on the Applications tab (EVT-41), and a block from registering, which is about its person,
-     * is decided on its own page (EVT-21).
+     * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
+     * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.
@@ -108,6 +109,7 @@ final readonly class RecordLinks
             'courseNeedsTeacher' => ['needsTeacher' => 'yes'],
             'classNeedsTeacher' => ['eventId' => $id],
             'registrationBlock' => ['registrationBlockId' => $id],
+            'noShowAppeal' => ['noShowAppealId' => $id],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);

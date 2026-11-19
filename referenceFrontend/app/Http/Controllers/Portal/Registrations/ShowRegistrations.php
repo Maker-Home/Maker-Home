@@ -12,10 +12,12 @@ use App\Http\Controllers\Public\Events\MemberSide;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\NoShowAppealWords;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/registrations`: the person's page of their registrations (docs/design.md POR-8, EVT-7).
@@ -31,7 +33,10 @@ use Illuminate\Http\Response;
  * registration says what it rests on and what depends on it (CERT-5), as the list it comes from answers
  * it; the cancel box of one coming up then warns of the later ones it cancels too ({@see LaterCancels}).
  * A cancel acts in place (public/assets/parts.js), redrawing what is coming up, with its refusal, and the
- * past and canceled ones it joins ({@see self::CANCELED}). Making the calendar's address shows a secret
+ * past and canceled ones it joins ({@see self::CANCELED}). A past no-show offers Appeal while its last day
+ * to appeal has not passed and no appeal of it is on file, which opens in the modal and redraws the past
+ * and canceled ones when it closes ({@see self::EARLIER}); once one is on file, its status says where it
+ * stands (EVT-22). Making the calendar's address shows a secret
  * once, so it is a page of its own.
  */
 final readonly class ShowRegistrations
@@ -42,6 +47,9 @@ final readonly class ShowRegistrations
     /** The parts a cancel redraws: what is coming up, with the refusal of a cancel, and the past and canceled ones, which the registration joins. */
     public const string CANCELED = 'comingList earlierList';
 
+    /** The part Appeal redraws when its modal closes: the past and canceled registrations, which show the no-show. */
+    public const string EARLIER = 'earlierList';
+
     /**
      * @param  RegistrationsReader  $reader  What the person is registered for.
      * @param  LaterCancels  $later  The later registrations each cancel box warns of.
@@ -49,6 +57,7 @@ final readonly class ShowRegistrations
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
      * @param  WaitlistsReader  $waitlists  The waiting lists the person stands on.
+     * @param  ClockInterface  $clock  Now, against each no-show's last day to appeal.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -57,6 +66,7 @@ final readonly class ShowRegistrations
         private Session $session,
         private Factory $views,
         private WaitlistsReader $waitlists,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -92,6 +102,12 @@ final readonly class ShowRegistrations
             $waitlistKeys[$row['entryId']] = $this->keys->forForm($request, MemberSide::WAITLIST_FORM.' '.$row['entryId']);
         }
 
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $appeals = [];
+        foreach ($all instanceof RegistrationList ? $all->items : [] as $registration) {
+            $appeals[$registration->id] = ['offered' => NoShowAppealWords::offered($registration->noShow, $now), 'status' => NoShowAppealWords::status($registration->noShow)];
+        }
+
         return new Response($this->views->make('portal.registrations.index', [
             'coming' => is_array($coming) ? $coming : [],
             'comingRefused' => is_array($coming) ? null : $coming,
@@ -105,6 +121,7 @@ final readonly class ShowRegistrations
             'later' => $later,
             'waitlists' => $waitlists,
             'waitlistKeys' => $waitlistKeys,
+            'appeals' => $appeals,
         ])->render(), $status);
     }
 }

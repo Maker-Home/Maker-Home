@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerBalance;
+use App\ApiClient\NoShowWarning;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
@@ -23,6 +24,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
+use App\Support\Portal\NoShowAppealWords;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -30,6 +32,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -50,7 +53,9 @@ use Psr\Log\LoggerInterface;
  *   `registrationBlockedUntil`), a warning under the greeting that names the day it ends and says the
  *   classes held stay the person's (EVT-21).
  * - **To finish:** first, a warning for a missed class not yet acknowledged (`readPerson`'s `noShowWarning`),
- *   with the way to acknowledge it (`acknowledgeNoShow`); an address for messages not yet confirmed, with the way to send its link again
+ *   with the way to acknowledge it (`acknowledgeNoShow`), and Appeal, which opens in the modal, while the
+ *   registration (`readEventRegistration`) says its last day to appeal has not passed and no appeal of it
+ *   is on file; once one is, the appeal's status in its place (EVT-22); an address for messages not yet confirmed, with the way to send its link again
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
  *   (SEC-2); an agreement the person is not
  *   current in (`listPersonAgreements`), with the way to its signing page, which comes back here. Not drawn when nothing is
@@ -68,8 +73,8 @@ use Psr\Log\LoggerInterface;
  * worked out here.
  *
  * Every press acts in place (public/assets/parts.js): Keep membership redraws the membership's card
- * ({@see self::STANDING}), and Acknowledge, Send the link again and the signing page, which opens in the
- * modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
+ * ({@see self::STANDING}), and Acknowledge, Send the link again, and Appeal and the signing page, which
+ * open in the modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
  */
 final readonly class ShowHome
 {
@@ -103,6 +108,7 @@ final readonly class ShowHome
      * @param  CalendarFeed  $calendar  The calendar.
      * @param  UrlGenerator  $urls  The page's own address.
      * @param  OrganizationTime  $moments  The organization's time zone, in which the day a block ends is told.
+     * @param  ClockInterface  $clock  Now, against the last day to appeal a missed class.
      */
     public function __construct(
         private ApiClient $api,
@@ -116,6 +122,7 @@ final readonly class ShowHome
         private CalendarFeed $calendar,
         private UrlGenerator $urls,
         private OrganizationTime $moments,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -152,6 +159,7 @@ final readonly class ShowHome
             'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
             'noShowWarning' => $person?->noShowWarning,
             'noShowMissedOn' => $person?->noShowWarning !== null ? self::dayNamed($person->noShowWarning->endsOn) : null,
+            ...$this->appeal($person?->noShowWarning),
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
@@ -191,6 +199,24 @@ final readonly class ShowHome
         $shown = $this->refusals->forPerson($queues, 'listQueues');
 
         return ['waiting' => 0, 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+    }
+
+    /**
+     * Where an appeal of the missed class stands, from its registration: whether Appeal is offered, and
+     * the appeal's status in words once one is on file. A registration that cannot be read offers nothing.
+     *
+     * @param  ?NoShowWarning  $warning  The warning for a missed class; null for none.
+     * @return array{noShowAppealOffered: bool, noShowAppealStatus: ?string}
+     */
+    private function appeal(?NoShowWarning $warning): array
+    {
+        $registration = $warning === null ? null : $this->api->readEventRegistration($warning->registrationId);
+        if ($registration === null || $registration instanceof Refusal) {
+            return ['noShowAppealOffered' => false, 'noShowAppealStatus' => null];
+        }
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+
+        return ['noShowAppealOffered' => NoShowAppealWords::offered($registration->noShow, $now), 'noShowAppealStatus' => NoShowAppealWords::status($registration->noShow)];
     }
 
     /**

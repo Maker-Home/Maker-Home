@@ -202,6 +202,7 @@ final class HomeTest extends PortalTestCase
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
         $this->signInAsMember(['emailConfirmed' => false, 'noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missedRegistration());
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -230,6 +231,7 @@ final class HomeTest extends PortalTestCase
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
         $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', [], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 

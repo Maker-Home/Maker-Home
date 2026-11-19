@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\TestCase;
+
+/**
+ * The pages a no-show's appeal link opens, in a browser where another person is signed in, call with the
+ * link's token and never with that person's (docs/design.md EVT-22, SEC-32): the appeal is sent as the
+ * link, the exchange and the public read of the class carry no token, and the person stays signed in. The
+ * frontend's own transport is used whole, over a faked HTTP client, so the test reads the Authorization
+ * header each call really sent.
+ */
+final class NoShowAppealLinkTokenTest extends TestCase
+{
+    private const string MEMBER_TOKEN = 'theSignedInMembersOwnToken';
+
+    private const string LINK_TOKEN = 'theAppealLinksOwnToken';
+
+    private string $registrationId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->registrationId = A::id('missed');
+        $eventId = A::id('missedEvent');
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
+        Http::fake(function (SentRequest $sent) use ($eventId): PromiseInterface {
+            $path = (string) parse_url($sent->url(), PHP_URL_PATH);
+            $ended = (new \DateTimeImmutable('-3 days'))->setTime(18, 0);
+
+            return match (true) {
+                str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'noShowAppeal', 'recordId' => $this->registrationId], 201),
+                str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
+                    'id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'person' => A::personSummary('missing', 'Sample Missing'),
+                    'registeredBy' => null, 'registeredByIntegrationKeyId' => null, 'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
+                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+                    'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 4 * 86400), 'appeal' => null],
+                    'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null]),
+                str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/noShowAppeals') => Http::response([
+                    'id' => A::id('appeal'), 'person' => A::personSummary('missing', 'Sample Missing'),
+                    'registration' => ['id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'endsOn' => $ended->format('Y-m-d')],
+                    'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null], 201),
+                str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('missedEvent', 'Sample laser class', $ended)),
+                str_ends_with($path, '/tokens/current') => Http::response(A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')),
+                str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
+                default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
+            };
+        });
+    }
+
+    public function test_the_appeal_is_sent_as_the_link_and_the_signed_in_person_is_left_untouched(): void
+    {
+        $this->get('/noShowAppeals/open?secret=anAppealLinkSecretOfAtLeastOneHundredTwentyEightBits00')->assertRedirect('/noShowAppeals/'.$this->registrationId);
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSee('Sample laser class');
+        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/noShowAppeals') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/events/'))
+            && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
+        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
+        $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
+    }
+}

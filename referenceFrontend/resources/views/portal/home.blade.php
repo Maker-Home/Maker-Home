@@ -26,12 +26,13 @@
     for the Admin card. $blockedUntil is the day a block from registering for missed classes ends, in words,
     while one holds; the warning under the greeting says it on a phone and wide alike. $noShowWarning is the
     warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
-    ended, in words.
+    ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
+    the modal (EVT-22), or the appeal's status in words ($noShowAppealStatus) once one is on file.
 
     Every press acts in place (public/assets/parts.js). The membership's card is the part
     ShowHome::STANDING, which Keep membership redraws; To finish is the part ShowHome::TO_FINISH, always
-    drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Sign now,
-    which opens the signing page in the modal, redraws when it closes. Each part is drawn as its contents,
+    drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Appeal and
+    Sign now, which open their pages in the modal, redraw when they close. Each part is drawn as its contents,
     so the column's gaps are as before.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
@@ -125,6 +126,11 @@
                                         @method('PUT')
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Acknowledge</button>
                                     </form>
+                                    @if ($noShowAppealOffered)
+                                        <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="noShowAppeal">Appeal</a>
+                                    @elseif ($noShowAppealStatus !== null)
+                                        <p class="mt-2 mb-0 text-secondary" data-testid="noShowAppealStatus">{{ $noShowAppealStatus }}</p>
+                                    @endif
                                 @endif
                             </li>
                         @endif

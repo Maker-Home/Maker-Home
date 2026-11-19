@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Http\Controllers\Public\NoShowAppeals\ShowNoShowAppealLink;
+use App\Services\Links\LinkTokens;
+use Illuminate\Contracts\Session\Session;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * The pages the link in a no-show's notice opens (docs/design.md EVT-22, SEC-32), with the client faked:
+ * the landing exchanges the secret and goes on to an address with none; the page shows the class, its day
+ * and the last day to appeal, and nothing else of the person or the registration, and asks the reason;
+ * Send appeal sends it with the link's token and the form's key, and the page then says it was sent; a
+ * refusal is shown in its words with the reason kept; and a link that no longer stands, or a Send answered
+ * 401 because an earlier Send spent the link, leads to the page that says it can't be used any more.
+ */
+final class NoShowAppealLinkTest extends PortalTestCase
+{
+    private const string LINK_SECRET = 'aNoShowAppealLinkSecretOfAtLeastOneHundredTwentyEightBits';
+
+    private const string LINK_TOKEN = 'theNoShowAppealLinksOwnTokenGivenOnce';
+
+    /** The words of the page that says the link can't be used. */
+    private const string NOT_WORKING = 'This link can\'t be used any more. If you already sent an appeal, you\'ll be told when it is decided. You can also sign in to see it.';
+
+    private string $registrationId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->registrationId = A::id('missed');
+    }
+
+    public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+
+        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/noShowAppeals/'.$this->registrationId)->assertHeader('Referrer-Policy', 'no-referrer');
+
+        $session = (string) json_encode($this->app->make(Session::class)->all());
+        $this->assertStringContainsString(self::LINK_TOKEN, $session);
+        $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
+        $this->assertSame([], $this->api->callsTo('POST', $this->appeals()), 'Opening the link appeals nothing.');
+    }
+
+    public function test_a_server_that_is_down_at_the_landing_is_drawn_in_its_words_and_one_that_ends_the_link_says_it_cannot_be_used(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
+
+        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
+        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
+    }
+
+    public function test_a_server_that_is_down_on_the_page_is_drawn_in_its_words_and_the_token_is_kept(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
+
+        $this->assertNotNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is kept.');
+    }
+
+    public function test_a_link_of_another_type_leads_to_the_page_that_says_it_cannot_be_used(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('manageRegistration'));
+
+        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
+        $this->get('/noShowAppeals/open')->assertRedirect('/noShowAppeals/notWorking');
+    }
+
+    public function test_the_page_of_a_link_that_stands_shows_the_class_its_day_and_the_last_day_and_nothing_else(): void
+    {
+        $this->holdToken();
+        $this->scriptPage();
+
+        $page = $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        $page->assertSeeText('Sample laser class')->assertSeeText(self::ended()->format('l, F j'))
+            ->assertSeeText('Last day to appeal')->assertSeeText((new \DateTimeImmutable('+3 days', new \DateTimeZone('UTC')))->format('l, F j'))
+            ->assertSee('for="noShowAppealLink-reason">Reason</label>', false)->assertSee('data-testid="noShowAppealLinkSend">Send appeal</button>', false);
+        $page->assertDontSee('Sample Member')->assertDontSee('25.00');
+    }
+
+    public function test_send_appeal_sends_the_reason_with_its_key_and_the_page_then_says_it_was_sent(): void
+    {
+        $this->holdToken();
+        $this->api->answer('POST', $this->appeals(), 201, self::appeal());
+
+        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+
+        $sent = $this->api->callsTo('POST', $this->appeals())[0];
+        $this->assertSame(['reason' => 'My car broke down.'], $sent['body']);
+        $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
+        $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is forgotten once the appeal is sent.');
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText(ShowNoShowAppealLink::SENT_WORDS)->assertDontSee('Send appeal');
+    }
+
+    public function test_a_refusal_is_shown_on_the_page_in_its_words_with_the_reason_kept(): void
+    {
+        $this->holdToken();
+        $this->api->answer('POST', $this->appeals(), 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+
+        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+
+        $this->scriptPage();
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')
+            ->assertSee('>My car broke down.</textarea>', false)->assertSee('name="idempotencyKey" value="'.str_repeat('b', 32).'"', false);
+        $this->assertNotNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is kept after a refusal that does not end it.');
+    }
+
+    public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
+
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
+        $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
+
+        $this->holdToken();
+        $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]);
+        $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
+    }
+
+    public function test_a_send_answered_401_after_an_earlier_send_spent_the_link_is_drawn_as_the_page_that_says_so(): void
+    {
+        $this->holdToken();
+        $this->api->answer('POST', $this->appeals(), 401, A::refusal('noCredential', 'Sign in first.'));
+
+        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
+
+        $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertDontSee('Sign in first.');
+        $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId));
+    }
+
+    /**
+     * The appeals of the registration at the API.
+     */
+    private function appeals(): string
+    {
+        return '/api/v1/eventRegistrations/'.$this->registrationId.'/noShowAppeals';
+    }
+
+    /**
+     * Script what the page reads: the registration with the link's token, and its class.
+     *
+     * @param  array<string, mixed>  $noShow  Fields of its no-show in place of the defaults.
+     */
+    private function scriptPage(array $noShow = []): void
+    {
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [
+            'id' => $this->registrationId, 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => (new \DateTimeImmutable('+4 days', new \DateTimeZone('UTC')))->setTime(0, 0)->format('Y-m-d\TH:i:s\Z'), 'appeal' => null, ...$noShow],
+            'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
+        ]);
+        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'Sample laser class', self::ended())));
+    }
+
+    /**
+     * When the missed class met: three days ago.
+     */
+    private static function ended(): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('-3 days')->setTime(18, 0);
+    }
+
+    /**
+     * The appeal as appealNoShow answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function appeal(): array
+    {
+        return [
+            'id' => A::id('appeal'), 'person' => A::personSummary('signedIn', 'Sample Member'),
+            'registration' => ['id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+        ];
+    }
+
+    /**
+     * What the exchange answers.
+     *
+     * @param  string  $type  The link's type.
+     * @return array<string, mixed>
+     */
+    private function exchanged(string $type = 'noShowAppeal'): array
+    {
+        return ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $this->registrationId];
+    }
+
+    /**
+     * Keep the link's token in this browser's session, as the landing does.
+     */
+    private function holdToken(): void
+    {
+        $this->withSession([LinkTokens::SESSION => ['noShowAppeal '.$this->registrationId => ['token' => self::LINK_TOKEN, 'type' => 'noShowAppeal', 'recordId' => $this->registrationId, 'expiresAt' => time() + 900]]]);
+    }
+}

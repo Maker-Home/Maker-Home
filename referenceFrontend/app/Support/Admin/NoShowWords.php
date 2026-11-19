@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\NoShowAppealStatus;
 use App\ApiClient\PersonNoShow;
 use App\ApiClient\RegistrationBlock;
 use App\ApiClient\RegistrationBlockStatus;
@@ -26,6 +27,14 @@ final class NoShowWords
         'pending' => 'Waiting',
         'active' => 'Active',
         'ended' => 'Ended',
+        'declined' => 'Declined',
+        'withdrawn' => 'Withdrawn',
+    ];
+
+    /** @var array<string, string> Each status of an appeal in words, by its value (EVT-22). */
+    private const array APPEAL_STATUSES = [
+        'pending' => 'Waiting',
+        'granted' => 'Granted',
         'declined' => 'Declined',
         'withdrawn' => 'Withdrawn',
     ];
@@ -59,6 +68,28 @@ final class NoShowWords
         $value = $status instanceof RegistrationBlockStatus ? $status->value : $status;
 
         return self::STATUSES[$value] ?? Words::of($value);
+    }
+
+    /**
+     * An appeal's status in words (EVT-22).
+     *
+     * @param  NoShowAppealStatus|string  $status  The status, or the text of one this client does not know.
+     */
+    public static function appealStatus(NoShowAppealStatus|string $status): string
+    {
+        $value = $status instanceof NoShowAppealStatus ? $status->value : $status;
+
+        return self::APPEAL_STATUSES[$value] ?? Words::of($value);
+    }
+
+    /**
+     * Whether a no-show has an appeal that waits (EVT-22), which its row reads as "Appealed".
+     *
+     * @param  RegistrationNoShow  $noShow  The no-show.
+     */
+    public static function appealWaits(RegistrationNoShow $noShow): bool
+    {
+        return $noShow->appeal !== null && $noShow->appeal->status === NoShowAppealStatus::Pending;
     }
 
     /**

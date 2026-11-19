@@ -15,12 +15,19 @@ use Illuminate\Http\Request;
  * What the forms of the no-shows share (docs/design.md EVT-21): the names each form is refused by, the
  * refusal of a reason left empty, and where a form goes back to. A form sent from a block's page carries
  * the block's id ({@see FROM_BLOCK}) and goes back there; one sent from a person's page carries the
- * person's id ({@see FROM_PERSON}) and goes back to that page.
+ * person's id ({@see FROM_PERSON}) and goes back to that page; one sent from an appeal's page carries the
+ * appeal's id ({@see FROM_APPEAL}) and goes back there (EVT-22).
  */
 final readonly class NoShowForms
 {
     /** The form's field of the block whose page sent it. */
     public const string FROM_BLOCK = 'registrationBlockId';
+
+    /** The form's field of the appeal whose page sent it. */
+    public const string FROM_APPEAL = 'noShowAppealId';
+
+    /** The field of an appeal's own Excuse and End block, which say once done that the appeal is granted. */
+    public const string GRANTS_APPEAL = 'grantsAppeal';
 
     /** The form's field of the person whose page sent it. */
     public const string FROM_PERSON = 'personId';
@@ -30,6 +37,9 @@ final readonly class NoShowForms
 
     /** The form of Decline. */
     public const string DECLINE = 'declineBlock';
+
+    /** The form of an appeal's Decline. */
+    public const string DECLINE_APPEAL = 'declineNoShowAppeal';
 
     /** What an id in a form looks like, as the routes take one. */
     private const string ID = '/^[A-Za-z0-9]{22,64}$/';
@@ -72,6 +82,17 @@ final readonly class NoShowForms
     }
 
     /**
+     * Whether a form is an appeal's own Excuse or End block ({@see GRANTS_APPEAL}), whose page then says
+     * that the appeal is granted by it; a row's Excuse on the same page acts on another no-show.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    public static function grantsAppeal(Request $request): bool
+    {
+        return FormInput::text($request, self::GRANTS_APPEAL) === '1';
+    }
+
+    /**
      * The refusal of a form sent with its reason empty, which is never sent to the API.
      */
     public static function noReason(): Refusal
@@ -80,18 +101,20 @@ final readonly class NoShowForms
     }
 
     /**
-     * Where a form goes back to: the block's page it names, else the person's page it names, else the
-     * block's page given.
+     * Where a form goes back to: the appeal's page it names, else the block's page it names, else the
+     * person's page it names, else the block's page given.
      *
      * @param  Request  $request  The form's request.
      * @param  ?string  $registrationBlockId  The block the form acts on, where it does; null for a no-show's form.
      */
     public function backTo(Request $request, ?string $registrationBlockId): string
     {
+        $appeal = FormInput::text($request, self::FROM_APPEAL);
         $block = FormInput::text($request, self::FROM_BLOCK);
         $person = FormInput::text($request, self::FROM_PERSON);
 
         return match (true) {
+            preg_match(self::ID, $appeal) === 1 => $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $appeal]),
             preg_match(self::ID, $block) === 1 => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $block]),
             preg_match(self::ID, $person) === 1 => $this->urls->route('admin.people.show', ['personId' => $person]),
             $registrationBlockId !== null => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $registrationBlockId]),

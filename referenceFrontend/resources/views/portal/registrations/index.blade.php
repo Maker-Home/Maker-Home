@@ -12,7 +12,10 @@
     others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
     $cancelKeys holds the idempotency key each cancel box carries, its own, by the registration's id. Between the two, where the person stands on a
     waiting list, the part "Waiting lists" (portal.registrations.waitlists). Then the card "Your calendar"
-    (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
+    (portal.registrations.calendarFeed), with $madeAddress where an address was just made. Under a past
+    no-show's state, Appeal where $appeals offers it, which opens the appeal's form in the modal and redraws
+    the past and canceled ones when it closes (ShowRegistrations::EARLIER), or the appeal's status in words
+    once one is on file (EVT-22).
 
     A cancel acts in place (public/assets/parts.js): its box names what is coming up and the past and
     canceled ones, the parts ShowRegistrations::CANCELED, and its refusal is drawn at the top of what is
@@ -93,7 +96,13 @@
                     <tr data-testid="earlierRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])</td>
                         <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
-                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach</td>
+                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
+                            @if ($appeals[$registration->id]['offered'] ?? false)
+                                <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER }}" data-testid="earlierAppeal">Appeal</a>
+                            @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
+                                <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
+                            @endif
+                        </td>
                         <td>{{ $moments->show($registration->createdAt) }}</td>
                     </tr>
                 @endforeach

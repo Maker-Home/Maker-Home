@@ -14,9 +14,9 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/noShows/registrations/{eventRegistrationId}/excuse`: Excuse, from the box of a no-show's
- * row on a block's page or a person's page (`excuseNoShow`, docs/design.md EVT-21), with its reason. The
- * page it was sent from then says "No-show excused" once; a refusal is shown at its top in the server's
- * words.
+ * row on a block's page or a person's page, or from an appeal's page (`excuseNoShow`, docs/design.md
+ * EVT-21, EVT-22), with its reason. The page it was sent from then says "No-show excused" once, or on an
+ * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words.
  */
 final readonly class ExcuseNoShow
 {
@@ -48,6 +48,6 @@ final readonly class ExcuseNoShow
             return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'No-show excused');
+        return $this->outcome->done($request, $backTo, NoShowForms::grantsAppeal($request) ? 'The no-show was excused, so the appeal is granted.' : 'No-show excused');
     }
 }

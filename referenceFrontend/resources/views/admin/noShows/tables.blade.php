@@ -6,7 +6,8 @@
     the admin's page of it; its day; whether it counts, with its step; and what became of it: excused, by
     whom, when and why; else the block it called for, by its status, linked to that block's page except on
     the page of the block $current names, whose row is marked "This block"; else a warning, acknowledged
-    or not. Each row offers Excuse, a box that asks the reason, where no excuse stands, or Clear excuse
+    or not. A no-show with an appeal that waits reads "Appealed" first, linked to the appeal's page
+    (EVT-22), which every reader of these tables may read. Each row offers Excuse, a box that asks the reason, where no excuse stands, or Clear excuse
     behind the confirm box where one does. The Blocks table is $blocks, the person's blocks as
     listRegistrationBlocks answers them, the newest made first: from and until, its status, its days, who
     decided it and why it was declined or ended; with $endOnRows, End block on a block that holds, a box
@@ -47,6 +48,9 @@
                     <td>{{ NoShowWords::calendarDay($registration->endsOn) }}</td>
                     <td data-testid="noShowCounts">{{ NoShowWords::counts($row->noShow) }}</td>
                     <td data-testid="noShowOutcome">
+                        @if (NoShowWords::appealWaits($row->noShow))
+                            <div><a href="{{ route('admin.noShows.appeal', ['noShowAppealId' => $row->noShow->appeal->id]) }}" data-testid="noShowAppealed">Appealed</a></div>
+                        @endif
                         @if ($excused)
                             <div>Excused</div>
                             @if ($row->noShowExcuse?->excusedBy !== null)

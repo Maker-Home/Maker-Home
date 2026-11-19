@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\NoShows;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Portal\NoShowAppealSubjects;
+use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/noShows/{eventRegistrationId}/appeal`: Appeal, a form's own page that the home's To finish
+ * and the person's registrations open in the modal (docs/design.md EVT-22). It says the class and the day
+ * it ended ({@see NoShowAppealSubjects}) and asks the reason. A guardian opens it for their child's no-show
+ * as for their own, since the server decides who may appeal. The form carries its own idempotency key
+ * ({@see IdempotencyKeys}), the one sent again after a sending whose outcome is not known. A refusal comes
+ * back here in the server's words, with the reason typed.
+ */
+final readonly class ShowNoShowAppeal
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
+     * @param  PortalAnswers  $answers  The page when the registration cannot be read.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  Session  $session  What the last sending of the form left.
+     * @param  UrlGenerator  $urls  The page it comes back to and the form's address.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private NoShowAppealSubjects $subjects,
+        private PortalAnswers $answers,
+        private IdempotencyKeys $keys,
+        private Session $session,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the page it comes back to and what the last sending left.
+     * @param  string  $eventRegistrationId  The no-show's registration, from the path.
+     */
+    public function __invoke(Request $request, string $eventRegistrationId): Response
+    {
+        $subject = $this->subjects->read($this->api, $this->api, $eventRegistrationId);
+        if ($subject instanceof Refusal) {
+            return $this->answers->refusedPage($subject, 'readEventRegistration', NoShowAppealForm::TITLE);
+        }
+        $carried = NoShowAppealForm::carried(NoShowAppealForm::fromHome($request));
+
+        return new Response($this->views->make('portal.noShows.appeal', [
+            'title' => NoShowAppealForm::TITLE,
+            'classTitle' => $subject['registration']->eventTitle,
+            'day' => $subject['day'],
+            'carried' => $carried,
+            'back' => NoShowAppealForm::backTo($request, $this->urls),
+            'action' => $this->urls->route('portal.noShowAppeal.send', ['eventRegistrationId' => $eventRegistrationId]),
+            'idempotencyKey' => $this->keys->forForm($request, NoShowAppealForm::FORM),
+            'faults' => FormFaults::fromSession($this->session),
+        ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+}

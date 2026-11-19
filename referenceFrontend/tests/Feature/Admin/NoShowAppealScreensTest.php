@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\NoShows\DeclineAppeal;
+use App\Http\Controllers\Admin\NoShows\NoShowHistory;
+use App\Http\Controllers\Admin\NoShows\ShowAppeal;
+use App\Http\Middleware\AnswerModal;
+use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * The admin's page of an appeal of a no-show (docs/design.md EVT-22), with the client faked: the person,
+ * the class and its day, the reason and the status, in each status, with the Block page's two tables;
+ * Excuse, End block (only while the block holds) and Decline offered while it waits, each acting in place
+ * and saying what became of the appeal; each drawn disabled with the page's words for a person who may
+ * not decide blocks; "Appealed" in the tables, leading to the page; and the queue's item leading there.
+ */
+final class NoShowAppealScreensTest extends EventsScreenTestCase
+{
+    /** The appeal the tests open. */
+    private const string APPEAL = 'AppealAppealAppealAp01';
+
+    /** The block the no-show called for. */
+    private const string BLOCK = 'BlockBlockBlockBlock01';
+
+    /** The no-show appealed. */
+    private const string NO_SHOW = 'RegistrationRegistra01';
+
+    /** The person who appealed. */
+    private const string PERSON = 'PersonPersonPersonPe01';
+
+    /** The page of the appeal. */
+    private const string PAGE = '/admin/noShows/appeals/'.self::APPEAL;
+
+    /** The appeal at the API. */
+    private const string API_APPEAL = '/api/v1/noShowAppeals/'.self::APPEAL;
+
+    /** Every permission the page asks for. */
+    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsRegistrationBlockDecide];
+
+    public function test_an_appeal_that_waits_shows_its_facts_the_tables_and_excuse_end_block_and_decline(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptAppeal(self::appeal());
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
+
+        $facts = InPlace::part($html, 'appealFacts');
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::PERSON.'" data-testid="appealPerson">Sample Appealing</a>', $facts);
+        $this->assertStringContainsString('data-testid="appealClass">Laser basics</a>', $facts);
+        $this->assertStringContainsString('My car broke down on the way.', $facts);
+        $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Waiting#', $facts);
+        $head = InPlace::part($html, 'appealHead');
+        foreach (['appealExcuse', 'appealEndBlock', 'appealDecline'] as $control) {
+            $this->assertStringContainsString('data-testid="'.$control.'"', $head);
+        }
+        $this->assertSame(3, substr_count($head, 'data-mh-target="'.ShowAppeal::WHOLE.'"'), 'Each act redraws the head, the facts and the history.');
+        $this->assertStringContainsString('data-testid="noShowRow"', InPlace::part($html, NoShowHistory::PART));
+        $this->assertStringContainsString('data-testid="blockHistoryRow"', InPlace::part($html, NoShowHistory::PART));
+    }
+
+    public function test_end_block_is_offered_only_while_the_block_holds_and_a_decided_appeal_offers_nothing(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptAppeal(self::appeal(['block' => ['id' => self::BLOCK, 'status' => 'pending']]));
+        $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
+        $this->assertStringNotContainsString('data-testid="appealEndBlock"', $head);
+        $this->assertStringContainsString('data-testid="appealDecline"', $head);
+
+        foreach (['granted' => 'Granted', 'declined' => 'Declined', 'withdrawn' => 'Withdrawn'] as $status => $words) {
+            $this->api->forgetAnswers();
+            $this->holding(...self::EVERY);
+            $declined = $status === 'declined' ? ['declinedBy' => A::personSummary('board', 'Sample Board'), 'declinedAt' => self::at('-1 hour'), 'declineReason' => 'The class went ahead as planned.'] : [];
+            $this->scriptAppeal(self::appeal(['status' => $status, ...$declined]));
+            $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*'.$words.'#', InPlace::part($html, 'appealFacts'));
+            foreach (['appealExcuse', 'appealEndBlock', 'appealDecline'] as $control) {
+                $this->assertStringNotContainsString('data-testid="'.$control.'"', InPlace::part($html, 'appealHead'));
+            }
+            if ($status === 'declined') {
+                $this->assertStringContainsString('By Sample Board', InPlace::part($html, 'appealFacts'));
+                $this->assertStringContainsString('The class went ahead as planned.', InPlace::part($html, 'appealFacts'));
+            }
+        }
+    }
+
+    public function test_decline_sends_the_reason_with_its_key_in_place_and_the_page_redraws_as_declined(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
+        $from = 'http://localhost'.self::PAGE;
+
+        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+
+        $call = $this->api->callsTo('POST', self::API_APPEAL.'/decline')[0];
+        $this->assertSame(['reason' => 'The class went ahead as planned.'], $call['body']);
+        $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptAppeal(self::appeal(['status' => 'declined']));
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowAppeal::WHOLE);
+        $this->assertStringNotContainsString('data-testid="appealDecline"', $parts['appealHead']);
+        $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Declined#', $parts['appealFacts']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DeclineAppeal::DONE, $html);
+    }
+
+    public function test_a_refused_decline_is_drawn_under_the_head_in_the_servers_words(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', self::API_APPEAL.'/decline', 409, self::refused('appealClosed', 'You can\'t decline this appeal, because it was already decided or withdrawn.'));
+        $from = 'http://localhost'.self::PAGE;
+
+        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))->assertRedirect($from);
+
+        $this->scriptAppeal(self::appeal());
+        $head = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent(), 'appealHead');
+        $this->assertStringContainsString('data-testid="noShowRefused"', $head);
+        $this->assertStringContainsString('You can\'t decline this appeal, because it was already decided or withdrawn.', $head);
+    }
+
+    public function test_excuse_and_end_block_act_in_place_and_say_the_appeal_is_granted(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse', 200, self::excusedRegistration());
+        $this->api->answer('PUT', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
+        $from = 'http://localhost'.self::PAGE;
+        $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1'];
+
+        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $this->scriptAppeal(self::appeal(['status' => 'granted']));
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Granted#', InPlace::part($html, 'appealFacts'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The no-show was excused, so the appeal is granted.', $html);
+
+        $this->call('PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'status' => 'ended']]));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The block was ended, so the appeal is granted.', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
+
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
+        $this->scriptAppeal(self::appeal(['status' => 'granted']));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">No-show excused', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page says no more than it did.');
+    }
+
+    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_with_the_pages_words(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationBlockView);
+        $this->scriptAppeal(self::appeal());
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $head = InPlace::part($html, 'appealHead');
+
+        foreach (['appealExcuse' => 'Excuse', 'appealEndBlock' => 'End block', 'appealDecline' => 'Decline'] as $testid => $label) {
+            $this->assertStringContainsString('data-testid="'.$testid.'"', $head);
+            $this->assertStringContainsString('disabled title="'.ShowAppeal::NO_PERMISSION.'" data-testid="'.$testid.'">'.$label.'<span class="visually-hidden">, '.ShowAppeal::NO_PERMISSION.'</span>', $html);
+        }
+        $this->assertStringNotContainsString('/decline"', $head);
+    }
+
+    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+            $this->scriptAppeal(self::appeal());
+        });
+    }
+
+    public function test_the_tables_read_appealed_for_a_no_show_whose_appeal_waits_and_lead_to_its_page(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Appealing']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
+            self::noShow(['appeal' => ['id' => self::APPEAL, 'status' => 'pending']]),
+            self::noShow(['appeal' => ['id' => 'AppealAppealAppealAp02', 'status' => 'declined']], 'RegistrationRegistra02'),
+        ]));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([]));
+
+        $part = InPlace::part((string) $this->get('/admin/people/'.self::PERSON)->assertOk()->getContent(), NoShowHistory::PART);
+
+        $this->assertSame(1, substr_count($part, '>Appealed</a>'), 'Only an appeal that waits reads Appealed.');
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-testid="noShowAppealed">Appealed</a>', $part);
+    }
+
+    public function test_the_queues_item_names_the_appeal_and_leads_to_its_page(): void
+    {
+        $this->holding(...self::EVERY);
+        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null];
+        $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
+            ['id' => self::APPEAL, 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL], 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], ...$item],
+            ['id' => 'AppealAppealAppealAp02', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02'], 'person' => null, ...$item],
+        ]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'count' => 2, 'oldestSince' => null]]));
+
+        $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
+            'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"', 'Appeal',
+            'href="http://localhost/admin/noShows/appeals/AppealAppealAppealAp02" data-testid="itemLeadsTo">The appeal</a>'], false);
+    }
+
+    /**
+     * Script the page's reads: the appeal, and the person's no-shows and blocks.
+     *
+     * @param  array<string, mixed>  $appeal  The appeal as the API answers it.
+     */
+    private function scriptAppeal(array $appeal): void
+    {
+        $this->api->answer('GET', self::API_APPEAL, 200, $appeal);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'status' => $appeal['status']]])]));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+    }
+
+    /**
+     * An appeal as readNoShowAppeal answers it: by default one that waits, whose no-show called for a
+     * block that holds.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function appeal(array $fields = []): array
+    {
+        return [
+            'id' => self::APPEAL, 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'],
+            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'status' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
+            'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'status' => 'active'], ...$fields,
+        ];
+    }
+
+    /**
+     * A no-show as the person's history answers it, which called for the block.
+     *
+     * @param  array<string, mixed>  $noShow  Fields of its standing in place of the defaults.
+     * @param  string  $registrationId  Its registration.
+     * @return array<string, mixed>
+     */
+    private static function noShow(array $noShow = [], string $registrationId = self::NO_SHOW): array
+    {
+        return [
+            'registration' => ['id' => $registrationId, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
+            'noShowExcuse' => null,
+            'block' => ['id' => self::BLOCK, 'status' => 'active'],
+        ];
+    }
+
+    /**
+     * The block the no-show called for, as the list of blocks answers it: one that holds.
+     *
+     * @return array<string, mixed>
+     */
+    private static function block(): array
+    {
+        return [
+            'id' => self::BLOCK, 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], 'status' => 'active',
+            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'noShowCount' => 2, 'days' => 30, 'startsAt' => self::at('-2 days'), 'endsAt' => self::at('+28 days'),
+            'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-2 days'), 'declineReason' => null, 'endedBy' => null, 'endReason' => null,
+        ];
+    }
+
+    /**
+     * The block, ended, as endRegistrationBlock answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function endedBlock(): array
+    {
+        return ['status' => 'ended', 'endedBy' => A::personSummary('board', 'Sample Board'), 'endReason' => 'Their car broke down.'] + self::block();
+    }
+
+    /**
+     * The no-show's registration, excused, as excuseNoShow answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function excusedRegistration(): array
+    {
+        return [
+            'id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
+            'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
+        ];
+    }
+}

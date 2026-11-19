@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\NoShows;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\DeclineNoShowAppealRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/noShows/appeals/{noShowAppealId}/decline`: Decline, from the box on an appeal's page
+ * (`declineNoShowAppeal`, docs/design.md EVT-22), with its reason and the form's idempotency key, so a
+ * second press declines once. The page then says "The appeal was declined." once; a reason left empty is
+ * refused there and never sent, and a refusal of the server is shown under the page's head in its words.
+ */
+final readonly class DeclineAppeal
+{
+    /** What the page says once the appeal is declined. */
+    public const string DONE = 'The appeal was declined.';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The appeal's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form: the reason and its idempotency key.
+     * @param  string  $noShowAppealId  The appeal.
+     */
+    public function __invoke(Request $request, string $noShowAppealId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $noShowAppealId]);
+        $reason = FormInput::text($request, 'reason');
+        $declined = $reason === ''
+            ? NoShowForms::noReason()
+            : $this->api->declineNoShowAppeal($noShowAppealId, new DeclineNoShowAppealRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+        if ($declined instanceof Refusal) {
+            return $this->outcome->refused($request, $declined, 'declineNoShowAppeal', NoShowForms::DECLINE_APPEAL, $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, self::DONE);
+    }
+}
