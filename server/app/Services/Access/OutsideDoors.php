@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -19,7 +20,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the building's door is an outside door. A reader counts only while it can ask: it is set up and a key
  * of it works, not revoked and not past its end, and it is not retired. A reader on record that was never
  * set up, or whose key was revoked, makes no door below it an inner one. It is worked out when asked, from
- * where the hardware is located then, and nothing is stored. It reads and never writes.
+ * where the hardware is located then, and nothing is stored. The same readers say which of the areas
+ * around a place is the nearest a person can badge into, where a guardian's presence is asked (AGE-5). It
+ * reads and never writes.
  */
 final readonly class OutsideDoors implements AccessDoors
 {
@@ -37,17 +40,52 @@ final readonly class OutsideDoors implements AccessDoors
         if ($above === []) {
             return true;
         }
+
+        return ! self::readersAt($above, $at)->exists();
+    }
+
+    /**
+     * The nearest of some areas, the first first, at which a reader that can ask is located at a moment.
+     *
+     * @param  list<Area>  $areas  The areas, the nearest first.
+     * @param  \DateTimeImmutable  $at  The moment asked about.
+     * @return ?Area Null where none has one.
+     */
+    #[\Override]
+    public function nearestWithReader(array $areas, \DateTimeImmutable $at): ?Area
+    {
+        if ($areas === []) {
+            return null;
+        }
+        $with = array_map(static fn (mixed $key): int => (int) $key, self::readersAt(array_map(static fn (Area $area): int => $area->id, $areas), $at)->distinct()->pluck('area_id')->all());
+        foreach ($areas as $area) {
+            if (in_array($area->id, $with, true)) {
+                return $area;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The readers that can ask at a moment located at some areas.
+     *
+     * @param  list<int>  $areaKeys  The areas' row keys.
+     * @param  \DateTimeImmutable  $at  The moment asked about.
+     * @return Builder<Hardware>
+     */
+    private static function readersAt(array $areaKeys, \DateTimeImmutable $at): Builder
+    {
         $moment = $at->format(IntegrationKey::MOMENT_FORMAT);
 
-        return ! Hardware::query()
-            ->whereIn('area_id', $above)
+        return Hardware::query()
+            ->whereIn('area_id', $areaKeys)
             ->whereNull('retired_at')
             ->whereIn('type', self::readingTypes())
             ->whereIn('id', static fn (QueryBuilder $keys): QueryBuilder => $keys->select('hardware_id')->from((new IntegrationKey)->getTable())
                 ->whereNotNull('hardware_id')
                 ->whereNull('revoked_at')
-                ->where(static fn (QueryBuilder $end): QueryBuilder => $end->whereNull('expires_at')->orWhere('expires_at', '>', $moment)))
-            ->exists();
+                ->where(static fn (QueryBuilder $end): QueryBuilder => $end->whereNull('expires_at')->orWhere('expires_at', '>', $moment)));
     }
 
     /**

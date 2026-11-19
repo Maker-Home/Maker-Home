@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Contracts\Access\AccessAgeLines;
+use App\Contracts\Access\AccessAgreements;
 use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
+use App\Contracts\Access\AccessImports;
+use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonAges;
+use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
+use App\Enums\Access\WaiverStatus;
 use App\Enums\Certifications\CertificationState;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Memberships\Standing;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessSettings;
+use App\Support\Access\AgeLineInForce;
 use App\Support\Access\CertificationShortfall;
 use App\Support\Access\RegistrationAccess;
+use App\Support\Areas\AreaChain;
 
 /**
  * The one decider of access (docs/design.md ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
@@ -61,6 +74,28 @@ use App\Support\Access\RegistrationAccess;
  * moment from the registration's and the class's own moments (P6). The moment may be past or to come,
  * and is answered from what held on its day.
  *
+ * Step 5, the waiver ({@see waiver()}), read through {@see AccessAgreements}: the person is current in the
+ * agreement registration reads as the waiver, a person under 18 with both signatures it asks (AGR-8), else
+ * `agreementMissing`; and where no agreement is set up as the waiver, `agreementMissing` too, saying so, as
+ * registration refuses an event that asks a waiver not set up. It is asked wherever the hardware is, and at
+ * no place. While the move from the import source is under way (MIG-24), a member not current in it whose
+ * record came from the import and who is in good standing is not refused for it before the day the
+ * setting {@see AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM} names, whatever the credential, and the
+ * answer says the waiver was not asked; with no day set, and for anyone else, it is asked as above.
+ *
+ * Step 6, age ({@see aged()}), at a tool or an area and not at no place: the line in force there for the
+ * person's band on the organization's day of the moment, read through {@see AccessAgeLines} with the chain
+ * the asker read, the strictest of the place's own and of each area above it. Where every band's line
+ * there is alone, nothing is asked. A person with no date of birth is refused `ageLimit`, as registration
+ * refuses an unknown age (AGE-1). A line not at all refuses `ageLimit`, naming the age the youngest older
+ * band starts at whose line lets it in. A line with a guardian lets the person in where one of their
+ * guardians on record ({@see Guardianships::guardiansOf()}) was present at the area the place is (for a
+ * tool, the nearest area up its chain with a reader, {@see AccessDoors::nearestWithReader()}), the tool
+ * itself where it is in no area, within the setting {@see AccessSettings::GUARDIAN_PRESENCE_SECONDS} up to
+ * the moment, as {@see AccessPresence} answers it; otherwise `guardianRequired`, saying where none is on
+ * record. No certification, role or registration lifts a line (AGE-10, PRM-10). The band is
+ * {@see PersonAges}'s, and the decider reads no date of birth itself.
+ *
  * Step 7, certifications ({@see certified()}), read through {@see AccessCertifications}, with where a
  * holding stands worked out by the certifications part's one place for it: current and due count, and a
  * due one that counted tells the person it expires soon where nothing else is told. It is not taken for a
@@ -68,7 +103,9 @@ use App\Support\Access\RegistrationAccess;
  * at step 4, or holds at the place now; the step is taken otherwise, the membership's refusal or not.
  *
  * For any credential but a class pass, every reason is collected from the out-of-service step on (ACC-3):
- * a reader shows the first, and the portal all of them. The steps before it, an unknown credential, a
+ * a reader shows the first, and the portal all of them. Steps 5 and 6 are taken whatever steps 4 and 7
+ * find. For a class pass whose registration is found, steps 5 and 6 are taken after the pass's own steps,
+ * and their reasons collected after its reason (EVT-34); a pass reads nothing else of the person. The steps before it, an unknown credential, a
  * credential's own refusal and a suspension, are each the one reason, and so is a place out of service for
  * a class pass, whose registration is then not read.
  *
@@ -82,12 +119,28 @@ final readonly class AccessDecision
      * @param  AccessRegistrations  $registrations  A class pass's registration, and a person's registrations near a moment.
      * @param  AccessDoors  $doors  Whether an area a reader is located at is an outside door.
      * @param  AccessCertifications  $certifications  What a place asks for, and where a person's holdings stand.
+     * @param  AccessAgreements  $agreements  Where a person stands in the waiver.
+     * @param  AccessAgeLines  $ageLines  The line in force for every band at a place.
+     * @param  PersonAges  $ages  A person's band at a moment.
+     * @param  Guardianships  $guardians  A person's guardians on record.
+     * @param  AccessPresence  $presence  Who was present at a place.
+     * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for the waiver.
+     * @param  AccessImports  $imports  Whether a person came from the import.
+     * @param  MembershipDays  $days  The organization's day of a moment.
      */
     public function __construct(
         private MembershipStandings $standings,
         private AccessRegistrations $registrations,
         private AccessDoors $doors,
         private AccessCertifications $certifications,
+        private AccessAgreements $agreements,
+        private AccessAgeLines $ageLines,
+        private PersonAges $ages,
+        private Guardianships $guardians,
+        private AccessPresence $presence,
+        private SettingsReader $settings,
+        private AccessImports $imports,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -111,7 +164,7 @@ final readonly class AccessDecision
             return AccessAnswer::refused(AccessReason::OutOfService);
         }
         if ($question->credentialType === AccessCredentialType::ClassPass && $question->credentialKey !== null) {
-            return $this->byPass($question->credentialKey, $question);
+            return $this->byPass($question->credentialKey, $question, $standing);
         }
         $outOfService = $question->inService ? [] : [AccessReason::OutOfService];
 
@@ -123,10 +176,18 @@ final readonly class AccessDecision
             Standing::Ended, null => AccessAnswer::refused(AccessReason::NoMembership),
         };
         $entry = $membership->allowed ? $membership : $this->byRegistration($question->person, $question, $membership);
+        $waiver = $this->waiver($question->person, $question->at, $standing);
+        $age = $this->aged($question->person, $question);
         [$shortfalls, $due] = $entry->allowed && ! $membership->allowed ? [[], false] : $this->certified($question->person, $question, $membership->allowed);
-        $answer = self::collected($outOfService, $entry, $shortfalls);
+        $answer = self::collected($outOfService, $entry, $waiver, $age, $shortfalls);
 
-        return $answer->allowed && $answer->notice === null && $due ? AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon) : $answer;
+        if ($answer->allowed && $answer->notice === null && $due) {
+            $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
+
+            return $answer->waiverNotAsked ? $soon->withWaiverNotAsked() : $soon;
+        }
+
+        return $answer;
     }
 
     /**
@@ -202,35 +263,191 @@ final readonly class AccessDecision
     }
 
     /**
-     * Every reason found from the out-of-service step on, in ACC-2's order (ACC-3), around the answer of
-     * step 4 for a credential that is no class pass.
+     * Step 5: whether the person is current in the waiver at the moment (AGR-4). A member not current in it
+     * who came from the import and is in good standing is not asked for it before the organization's day
+     * the setting names (MIG-24), and the answer says it was not asked; with no day set everyone is asked.
      *
-     * @param  list<AccessReason>  $outOfService  The out-of-service reason, or none.
-     * @param  AccessAnswer  $entry  Step 4's answer.
-     * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?Standing  $standing  Where the person stands at the moment.
+     * @return ?AccessAnswer The refusal, or an answer that allows saying the waiver was not asked; null where the person is current.
      */
-    private static function collected(array $outOfService, AccessAnswer $entry, array $shortfalls): AccessAnswer
+    private function waiver(Person $person, \DateTimeImmutable $at, ?Standing $standing): ?AccessAnswer
     {
-        $reasons = [...$outOfService, ...$entry->reasons, ...array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls)];
-        if ($reasons === []) {
-            return $entry;
-        }
-
-        return new AccessAnswer(false, $reasons, null, null, false, $shortfalls);
+        return match ($this->agreements->waiverOf($person, $at)) {
+            WaiverStatus::Current => null,
+            WaiverStatus::NotCurrent => $this->notAskedYet($person, $at, $standing) ? AccessAnswer::allowed()->withWaiverNotAsked() : AccessAnswer::waiverMissing(false),
+            WaiverStatus::NotSetUp => AccessAnswer::waiverMissing(true),
+        };
     }
 
     /**
-     * Step 4 for a class pass: its registration, the class's places, its window, the address and the instructor.
+     * Whether the waiver is not asked yet of a person (MIG-24): the setting names a day that has not come on
+     * the organization's days, the person is in good standing, and their record came from the import, which
+     * is read last and only then.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?Standing  $standing  Where the person stands at the moment.
+     */
+    private function notAskedYet(Person $person, \DateTimeImmutable $at, ?Standing $standing): bool
+    {
+        $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM);
+
+        return $from !== '' && $standing === Standing::Good && $this->days->dayOf($at) < $from && $this->imports->cameFromImport($person);
+    }
+
+    /**
+     * Step 6: whether the line in force at the place for the person's band lets them in, with their guardian
+     * present where it asks one (AGE-4, AGE-5, AGE-10). At no place it asks nothing.
+     *
+     * @param  Person  $person  The person.
+     * @param  AccessQuestion  $question  The question, with the place's chain where the asker read it.
+     * @return ?AccessAnswer The refusal; null where the line lets the person in.
+     */
+    private function aged(Person $person, AccessQuestion $question): ?AccessAnswer
+    {
+        $place = $question->place;
+        if ($place === null) {
+            return null;
+        }
+        $lines = $this->ageLines->inForceAt($place, $question->chain);
+        if (array_filter($lines, static fn (AgeLineInForce $line): bool => $line->inForce !== AgeLine::Alone) === []) {
+            return null;
+        }
+        $band = $this->ages->bandOn($person, $question->at);
+        if ($band === null) {
+            return AccessAnswer::ageLimit(true, null);
+        }
+        foreach ($lines as $index => $line) {
+            if ($line->band->from !== $band->from) {
+                continue;
+            }
+
+            return match ($line->inForce) {
+                AgeLine::Alone => null,
+                AgeLine::NotAtAll => AccessAnswer::ageLimit(false, self::oldEnoughFrom(array_slice($lines, $index + 1))),
+                AgeLine::WithGuardian => $this->guardianPresent($person, $question, $place),
+            };
+        }
+
+        return null;
+    }
+
+    /**
+     * The age the youngest of some older bands starts at whose line in force lets it in at all.
+     *
+     * @param  list<AgeLineInForce>  $older  The lines of the bands older than the person's, youngest first.
+     * @return ?int Null where none does.
+     */
+    private static function oldEnoughFrom(array $older): ?int
+    {
+        foreach ($older as $line) {
+            if ($line->inForce !== AgeLine::NotAtAll) {
+                return $line->band->from;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether one of the person's guardians on record was present, by an allowed scan within the setting's
+     * seconds up to the moment, at the area the place is: the area itself; for a tool, the nearest area of
+     * its chain, its own first, at which a reader that can ask is located, since nobody badges into an area
+     * with none, and its own area where none has one, when the refusal says to ask an admin, since no door
+     * can be scanned at; or the tool itself where it is in no area.
+     *
+     * @param  Person  $person  The person.
+     * @param  AccessQuestion  $question  The question.
+     * @param  Tool|Area  $place  Where the hardware is located.
+     * @return ?AccessAnswer The refusal; null where a guardian was present.
+     */
+    private function guardianPresent(Person $person, AccessQuestion $question, Tool|Area $place): ?AccessAnswer
+    {
+        $guardians = $this->guardians->guardiansOf($person);
+        if ($guardians === []) {
+            return AccessAnswer::guardianRequired(true);
+        }
+        $where = $place;
+        $noReader = false;
+        if ($place instanceof Tool) {
+            $chain = $question->chain ?? ($place->area_id === null || $place->area === null ? new AreaChain([]) : $place->area->chain());
+            $nearest = $chain->areas === [] ? null : $this->doors->nearestWithReader($chain->areas, $question->at);
+            $noReader = $chain->areas !== [] && $nearest === null;
+            $where = $chain->areas === [] ? $place : ($nearest ?? $chain->areas[0]);
+        }
+        $seconds = $this->settings->integer(AccessSettings::GUARDIAN_PRESENCE_SECONDS);
+
+        return $this->presence->presentAmong($guardians, $where, $seconds, $question->at) === [] ? AccessAnswer::guardianRequired(false, $noReader) : null;
+    }
+
+    /**
+     * Every reason found from the out-of-service step on, in ACC-2's order (ACC-3): around step 4's answer,
+     * or a class pass's own, then step 5's, step 6's and step 7's, with what each says. That the waiver was
+     * not asked is said only of an answer that allows, since a check refused for anything let nobody past.
+     *
+     * @param  list<AccessReason>  $outOfService  The out-of-service reason, or none.
+     * @param  AccessAnswer  $entry  Step 4's answer, or a class pass's own.
+     * @param  ?AccessAnswer  $waiver  Step 5's refusal, or its answer that the waiver was not asked; null where it found nothing.
+     * @param  ?AccessAnswer  $age  Step 6's refusal; null where it found nothing.
+     * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
+     */
+    private static function collected(array $outOfService, AccessAnswer $entry, ?AccessAnswer $waiver, ?AccessAnswer $age, array $shortfalls): AccessAnswer
+    {
+        $reasons = [
+            ...$outOfService,
+            ...$entry->reasons,
+            ...($waiver->reasons ?? []),
+            ...($age->reasons ?? []),
+            ...array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls),
+        ];
+        if ($reasons === []) {
+            return $waiver !== null && $waiver->waiverNotAsked ? $entry->withWaiverNotAsked() : $entry;
+        }
+
+        return new AccessAnswer(
+            false,
+            $reasons,
+            null,
+            $outOfService === [] ? $entry->opensAt : null,
+            $outOfService === [] && $entry->eventCanceled,
+            $shortfalls,
+            $waiver !== null && $waiver->waiverNotSetUp,
+            $age !== null && $age->birthDateMissing,
+            $age?->oldEnoughFrom,
+            $age !== null && $age->noGuardianOnRecord,
+            false,
+            $age !== null && $age->noReaderToScan,
+        );
+    }
+
+    /**
+     * Step 4 for a class pass: its registration, the class's places, its window, the address and the
+     * instructor; then steps 5 and 6, whose reasons come after its own.
      *
      * @param  int  $classPassKey  The pass's row key.
      * @param  AccessQuestion  $question  The question.
+     * @param  ?Standing  $standing  Where the person stands, which the waiver's step reads.
      */
-    private function byPass(int $classPassKey, AccessQuestion $question): AccessAnswer
+    private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $standing): AccessAnswer
     {
         $registration = $this->registrations->ofClassPass($classPassKey);
-        if ($registration === null) {
+        if ($registration === null || $question->person === null) {
             return AccessAnswer::refused(AccessReason::CredentialUnknown);
         }
+
+        return self::collected([], $this->passSteps($registration, $question), $this->waiver($question->person, $question->at, $standing), $this->aged($question->person, $question), []);
+    }
+
+    /**
+     * A class pass's own steps, its registration found.
+     *
+     * @param  RegistrationAccess  $registration  The pass's registration.
+     * @param  AccessQuestion  $question  The question.
+     */
+    private function passSteps(RegistrationAccess $registration, AccessQuestion $question): AccessAnswer
+    {
         if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
             return AccessAnswer::registrationCanceled($registration->eventCanceled);
         }

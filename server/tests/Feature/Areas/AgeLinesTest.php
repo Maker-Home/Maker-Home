@@ -25,6 +25,7 @@ use App\Support\People\PeopleSettings;
 use App\Support\SettingDeclarations;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -291,7 +292,7 @@ final class AgeLinesTest extends AreasTestCase
         }
     }
 
-    public function test_while_the_migration_is_pending_every_band_reads_alone(): void
+    public function test_while_the_migration_is_pending_every_band_reads_alone_and_no_line_is_set(): void
     {
         $admin = $this->manager();
         $area = $this->area($admin['headers']);
@@ -311,6 +312,13 @@ final class AgeLinesTest extends AreasTestCase
                 $this->assertSame(['alone', 'alone', 'alone'], array_column((array) $this->callOperation('GET', '/api/v1/'.$path, headers: $admin['headers'])->assertStatus(200)->json('ageLines'), 'lineInForce'), $path);
             }
             $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['name' => 'Renamed '.$tool], $admin['headers'])->assertStatus(200);
+            // A route keeps the controller it made, so each is made again and asks the tables afresh, as a new process would.
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                $route->flushController();
+            }
+            foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
+                $this->assertSame('unavailable', $this->setLines($admin['headers'], $path, [['fromAge' => 0, 'line' => 'alone']])->assertStatus(503)->json('error.code'), $path);
+            }
             $this->assertFalse(Schema::hasTable('area_age_lines'));
         } finally {
             DB::rollBack();

@@ -43,11 +43,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $tool_id The tool the hardware that asked was located at then; null where it was not, or nothing located asked.
  * @property ?int $area_id The area the hardware that asked was located at then; null where it was not, or nothing located asked.
  * @property ?int $class_pass_id The class pass shown, which names its registration (EVT-37); null for every other credential.
+ * @property bool $waiver_not_asked Whether the waiver was not asked, of a member who came from the import before the day they are asked for it (MIG-24); false for every other check.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id'])]
+#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -81,6 +82,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'tool_id' => AuditClass::Sensitive,
             'area_id' => AuditClass::Sensitive,
             'class_pass_id' => AuditClass::Sensitive,
+            'waiver_not_asked' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -130,6 +132,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'class_pass_id' => 'integer',
             'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',
+            'waiver_not_asked' => 'boolean',
             'reason' => AccessReason::class,
             'checked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

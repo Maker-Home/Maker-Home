@@ -116,6 +116,23 @@ final class AccessSliceJoinedTest extends AccessTestCase
         }
     }
 
+    public function test_the_bench_member_under_16_is_let_in_only_once_their_guardian_has_scanned_and_a_second_load_adds_nothing(): void
+    {
+        $this->freezeTime();
+        $bench = $this->app->make(AccessBenchFixture::class);
+        $bench->bench();
+        $signatures = DB::table('agreement_signatures')->count();
+        $bench->bench();
+        $headers = ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT];
+        // The bench people are the run's, and another test may have scanned the guardian a moment ago.
+        $this->travel(1)->days();
+
+        $this->assertSame($signatures, DB::table('agreement_signatures')->count(), 'A second load signs nothing again.');
+        $this->assertSame(['allowed' => false, 'reason' => 'guardianRequired', 'line1' => 'Guardian needed', 'line2' => 'Guardian scans first', 'sessionId' => '', 'seconds' => 0], $this->check(AccessBenchFixture::UNDER_16, $headers)->json());
+        $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::GOOD_STANDING], $this->check(AccessBenchFixture::GOOD_STANDING, $headers)->json(), 'The guardian scans.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Gemma Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check(AccessBenchFixture::UNDER_16, $headers)->json());
+    }
+
     public function test_a_key_reads_its_own_state_and_its_words_and_shows_what_it_last_said_of_itself(): void
     {
         $this->app->make(AccessBenchFixture::class)->bench();

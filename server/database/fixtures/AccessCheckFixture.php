@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * People in each state the access check answers for (docs/design.md ACC-2, ACC-3, MEM-6), for tests,
  * built through the people and memberships parts' services as an operation would build them, never by
  * writing rows. Each is a person of their own, with the name given or a made-up one, on a plan of their
- * own, in the state they are named for today. The caller sets who is acting.
+ * own, in the state they are named for today, and current in the waiver that is named, a waiver of its own
+ * named in the stored settings where none is, since every door and tool asks it (AGR-4). The caller sets who is acting.
  */
 final readonly class AccessCheckFixture
 {
@@ -27,12 +28,14 @@ final readonly class AccessCheckFixture
      * @param  MembershipFixture  $plans  Makes the plans, and counts days from today.
      * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  Suspensions  $suspensions  Suspends a person.
+     * @param  WaiverFixture  $waivers  Signs the waiver that is named.
      */
     public function __construct(
         private PersonFixture $people,
         private MembershipFixture $plans,
         private Memberships $memberships,
         private Suspensions $suspensions,
+        private WaiverFixture $waivers,
     ) {}
 
     /**
@@ -72,7 +75,7 @@ final readonly class AccessCheckFixture
      */
     public function pending(?string $name = null): Person
     {
-        $person = $this->people->person(name: $name);
+        $person = $this->signed($this->people->person(name: $name));
         $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
 
         return $person;
@@ -100,7 +103,19 @@ final readonly class AccessCheckFixture
      */
     public function nonmember(?string $name = null): Person
     {
-        return $this->people->person(name: $name);
+        return $this->signed($this->people->person(name: $name));
+    }
+
+    /**
+     * A person current in the waiver that is named, one of its own named where none is.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function signed(Person $person): Person
+    {
+        $this->waivers->current($person);
+
+        return $person;
     }
 
     /**
@@ -114,7 +129,7 @@ final readonly class AccessCheckFixture
     {
         $this->membershipOf($person, $from, $through);
 
-        return $person;
+        return $this->signed($person);
     }
 
     /**

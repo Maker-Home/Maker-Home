@@ -17,6 +17,7 @@ use App\Services\SignIn\ReauthenticationService;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PrintedCodeFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -197,6 +198,7 @@ final class OutOfServiceTest extends AreasTestCase
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
+        $this->app->make(WaiverFixture::class)->current($person);
 
         return $this->app->make(PrintedCodeFixture::class)->code($person)->text->text();
     }

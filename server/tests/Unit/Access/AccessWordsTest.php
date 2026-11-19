@@ -36,6 +36,9 @@ final class AccessWordsTest extends TestCase
             'registrationCanceled' => ['Pass not valid', 'Seat was canceled'],
             'addressNotConfirmed' => ['Email not confirmed', 'Use button in email'],
             'instructorNotPresent' => ['Not open yet', 'Wait for instructor'],
+            'agreementMissing' => ['Waiver not signed', 'Sign on your phone'],
+            'ageLimit' => ['Not old enough', 'Ask an admin'],
+            'guardianRequired' => ['Guardian needed', 'Guardian scans first'],
             'certificationMissing' => ['Not certified', 'Ask an admin'],
             'certificationExpired' => ['Cert expired', 'Renew to use this'],
         ];

@@ -15,6 +15,7 @@ use App\Services\Access\AccessDecision;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessQuestion;
 use App\Support\People\DetailsChange;
+use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ final class CheckAccessTest extends AccessTestCase
      * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
      * by the day), the key's row, the record, its audit entry and the values of it kept apart.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 39;
+    private const int STATEMENTS_OF_ONE_CHECK = 42;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
@@ -183,6 +184,12 @@ final class CheckAccessTest extends AccessTestCase
     public function test_the_decider_asked_about_a_past_moment_answers_from_that_days_standing(): void
     {
         $person = $this->states->lapsed();
+        // The waiver is signed before the moment asked about, so only the standing differs.
+        $this->travel(-50)->days();
+        $waiver = $this->waivers->waiver();
+        $this->waivers->sign($waiver, $person);
+        $this->travelBack();
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->key);
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
 

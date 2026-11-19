@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Access\AccessAgeLines;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
@@ -33,7 +34,7 @@ use Illuminate\Database\ConnectionInterface;
  * is the strictest of its own and of each area above it, not at all before with a guardian before alone,
  * the nearest area where two are equally strict. Nothing is copied down: it is worked out when asked (P6),
  * in two statements however deep the areas go once the chain is read. Until the migration that adds the
- * tables has run ({@see AgeLineTables}), every band reads alone.
+ * tables has run ({@see AgeLineTables}), every band reads alone, and setting lines is refused as unavailable.
  */
 final readonly class PlaceAgeLines implements AccessAgeLines
 {
@@ -59,10 +60,14 @@ final readonly class PlaceAgeLines implements AccessAgeLines
      *
      * @param  Tool  $tool  The tool the path named.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Tool|Refusal The tool, or a refusal with code `notFound` for a tool that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @return Tool|Refusal The tool, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for a tool that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
      */
     public function setForTool(Tool $tool, array $lines): Tool|Refusal
     {
+        if (! $this->tables->isThere()) {
+            return self::notYet();
+        }
+
         return $this->database->transaction(function () use ($tool, $lines): Tool|Refusal {
             $locked = Tool::query()->whereKey($tool->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
@@ -87,10 +92,14 @@ final readonly class PlaceAgeLines implements AccessAgeLines
      *
      * @param  Area  $area  The area the path named.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Area|Refusal The area, or a refusal with code `notFound` for an area that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @return Area|Refusal The area, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for an area that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
      */
     public function setForArea(Area $area, array $lines): Area|Refusal
     {
+        if (! $this->tables->isThere()) {
+            return self::notYet();
+        }
+
         return $this->database->transaction(function () use ($area, $lines): Area|Refusal {
             $locked = Area::query()->whereKey($area->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
@@ -161,6 +170,14 @@ final readonly class PlaceAgeLines implements AccessAgeLines
         }
 
         return $inForce;
+    }
+
+    /**
+     * The refusal of a setting made before the migration that adds the tables has run.
+     */
+    private static function notYet(): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, "You can't change age lines until the update finishes.", 'The migration that adds tool_age_lines and area_age_lines has not run.');
     }
 
     /**

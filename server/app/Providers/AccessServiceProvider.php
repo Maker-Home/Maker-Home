@@ -7,20 +7,26 @@ namespace App\Providers;
 use App\Contracts\Access\AccessAgeLines;
 use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
+use App\Contracts\Access\AccessPresence;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Activity\ActivityType;
 use App\Services\Access\AccessCertificationReader;
+use App\Services\Access\AccessRecordPresence;
 use App\Services\Access\AccessRecords;
 use App\Services\Access\AccessReferenceHolder;
 use App\Services\Access\AgeLineTables;
 use App\Services\Access\OutsideDoors;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\ScanActivitySource;
+use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Activity\ActivitySources;
+use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,15 +34,18 @@ use Illuminate\Support\ServiceProvider;
  * The access part (docs/design.md ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
  * its record, each made by the container as it is asked for, none keeping state. It gives the decider
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
- * of age lines ({@see PlaceAgeLines}), registers its holder of references to people for a merge, and
- * gives the scan lines of a person's activity. The types of credential add their resolvers to the
- * registry from their own parts; this part adds none.
+ * of age lines ({@see PlaceAgeLines}), and who is present ({@see AccessRecordPresence}), declares how long a
+ * guardian's scan counts as their being present and from when imported members are asked for the waiver
+ * ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
+ * lines of a person's activity. The waiver it reads is given by the registrations part. The types of
+ * credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
     /**
-     * Bind which doors are outside doors, what the decider reads of certifications and of age lines, and
-     * the one answer of whether the age lines' tables are there yet.
+     * Bind which doors are outside doors, what the decider reads of certifications and of age lines, the
+     * one answers of whether the age lines' tables and the record's waiver column are there yet, and the
+     * one function of who is present.
      */
     #[\Override]
     public function register(): void
@@ -45,14 +54,23 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->singleton(AccessCertifications::class, AccessCertificationReader::class);
         $this->app->bind(AccessAgeLines::class, PlaceAgeLines::class);
         $this->app->singleton(AgeLineTables::class);
+        $this->app->singleton(WaiverNotAskedColumn::class);
+        $this->app->singleton(AccessPresence::class, AccessRecordPresence::class);
     }
 
     /**
-     * Register the holder of references to people, and add the activity source of the scans, which asks
-     * the caller of the request it is asked in.
+     * Declare the settings, with their checks, register the holder of references to people, and add the
+     * activity source of the scans, which asks the caller of the request it is asked in.
      */
     public function boot(): void
     {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (AccessSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(AccessSettings::GUARDIAN_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_GUARDIAN_PRESENCE_SECONDS, AccessSettings::MOST_GUARDIAN_PRESENCE_SECONDS));
+        $checks->add(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, AccessSettings::importedWaiverDayProblem(...));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessReferenceHolder::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Scan, fn (): ActivitySource => new ScanActivitySource(
             $this->app->make(AccessRecords::class),

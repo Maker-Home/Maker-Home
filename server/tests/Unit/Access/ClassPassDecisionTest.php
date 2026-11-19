@@ -23,6 +23,7 @@ use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
 use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
  * The decider's step 4 for a class pass and for a member registered for a class (docs/design.md ACC-2,
@@ -66,7 +67,7 @@ final class ClassPassDecisionTest extends TestCase
         $this->standings = new ScriptedStandings;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->doors = new ScriptedAccessDoors;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, $this->doors, new ScriptedAccessCertifications);
+        $this->decision = new AccessDecision($this->standings, $this->registrations, $this->doors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $this->outside = $this->area(1, null);
         $this->inner = $this->area(2, 1);
         $this->elsewhere = $this->area(3, 1);

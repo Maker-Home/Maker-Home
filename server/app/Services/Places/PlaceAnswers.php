@@ -78,7 +78,7 @@ final readonly class PlaceAnswers
     {
         $chain = $this->toolChains([$tool])[$tool->id];
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface($this->clock->now()), $chain->markAt($tool) === null, place: $tool)));
+        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface($this->clock->now()), $chain->markAt($tool) === null, place: $tool, chain: $chain)));
 
         return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
     }

@@ -34,6 +34,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PrintedCodeFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -353,7 +354,7 @@ final class ScanActivityTest extends AreasTestCase
     }
 
     /**
-     * A member in good standing and the text of a printed code they hold.
+     * A member in good standing, current in the waiver, and the text of a printed code they hold.
      *
      * @return array{0: Person, 1: string}
      */
@@ -361,6 +362,7 @@ final class ScanActivityTest extends AreasTestCase
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
+        $this->app->make(WaiverFixture::class)->current($person);
 
         return [$person, $this->app->make(PrintedCodeFixture::class)->code($person)->text->text()];
     }

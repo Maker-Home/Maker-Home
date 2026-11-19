@@ -24,7 +24,10 @@ use App\Services\Access\AccessDecision;
  * it where that fits, otherwise the certification's name cut to fit; none held of an area's says so with
  * the area's name cut to fit; one expired says so, and then `Take ` and its refresher course where that
  * fits, otherwise to renew it. An allowed answer for a holder who is due says the certification expires
- * soon. It decides nothing: it words what the decider answered.
+ * soon. The waiver not signed says to sign it on the phone, and one not set up to ask an admin; an age
+ * the place does not let in says from what age it does, or to ask an admin where no age does or the date of
+ * birth is missing; a guardian not present says the guardian scans first, or to ask an admin where none is
+ * on record. It decides nothing: it words what the decider answered.
  */
 final readonly class AccessWords
 {
@@ -55,7 +58,7 @@ final readonly class AccessWords
     public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $answer->allowed) {
-            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null);
+            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null, $answer->waiverNotSetUp, $answer->birthDateMissing, $answer->oldEnoughFrom, $answer->noGuardianOnRecord || $answer->noReaderToScan);
         }
 
         return new AccessLines(self::shortName($name), match ($credentialNotice ?? $answer->notice) {
@@ -77,10 +80,14 @@ final readonly class AccessWords
      * @param  bool  $eventCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
      * @param  ?CertificationShortfall  $shortfall  What lacks, read only for `certificationMissing` and
      *                                              `certificationExpired`; null where it is not known.
+     * @param  bool  $waiverNotSetUp  Whether no agreement is set up as the waiver, read only for `agreementMissing`.
+     * @param  bool  $birthDateMissing  Whether the date of birth is not on record, read only for `ageLimit`.
+     * @param  ?int  $oldEnoughFrom  From what age the place lets people in, read only for `ageLimit`; null where it is not known.
+     * @param  bool  $noGuardianOnRecord  Whether no guardian is on record, or there is nowhere for one to scan in, read only for `guardianRequired`.
      *
      * @throws \LogicException For the empty reason, which no refusal has; and for a next window with no moment of the check.
      */
-    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $waiverNotSetUp = false, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false): AccessLines
     {
         $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
 
@@ -102,6 +109,11 @@ final readonly class AccessWords
             AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', $eventCanceled ? 'Class was canceled' : 'Seat was canceled'),
             AccessReason::AddressNotConfirmed => new AccessLines('Email not confirmed', 'Use button in email'),
             AccessReason::InstructorNotPresent => new AccessLines('Not open yet', 'Wait for instructor'),
+            AccessReason::AgreementMissing => $waiverNotSetUp ? new AccessLines('Waiver not set up', 'Ask an admin') : new AccessLines('Waiver not signed', 'Sign on your phone'),
+            AccessReason::AgeLimit => $birthDateMissing
+                ? new AccessLines('Birth date needed', 'Ask an admin')
+                : new AccessLines('Not old enough', $oldEnoughFrom === null ? 'Ask an admin' : "Ages {$oldEnoughFrom} and up"),
+            AccessReason::GuardianRequired => new AccessLines('Guardian needed', $noGuardianOnRecord ? 'Ask an admin' : 'Guardian scans first'),
             AccessReason::CertificationMissing => new AccessLines('Not certified', self::missing($shortfall)),
             AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),

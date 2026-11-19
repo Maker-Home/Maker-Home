@@ -35,7 +35,7 @@ final readonly class SetAreaAgeLines
      * @param  SetAgeLinesRequest  $request  The lines.
      * @param  Area  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
-     *                            `malformed` for a band given two lines, or `notFound` for an area that is retired.
+     *                            `malformed` for a band given two lines, `notFound` for an area that is retired, or `unavailable` before the update that adds age lines has run.
      */
     public function __invoke(SetAgeLinesRequest $request, Area $areaId): AccessArea|Refusal
     {

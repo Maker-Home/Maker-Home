@@ -9,6 +9,8 @@ use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Events\EventPlaceType;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Access\ListEventAccessRecordsRequest;
 use App\Models\Access\AccessRecord;
@@ -16,6 +18,8 @@ use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Imports\ImportLink;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
@@ -24,21 +28,28 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
+use App\Services\Settings\StoredSettings;
+use App\Support\Access\AccessSettings;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
+use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\SettingFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -198,7 +209,7 @@ final class ClassPassCheckTest extends AreasTestCase
         foreach ($rows as $name => $row) {
             try {
                 DB::transaction(static function () use ($row): void {
-                    (new AccessRecord([...$row, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc()]))->save();
+                    (new AccessRecord([...$row, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc(), 'waiver_not_asked' => false]))->save();
                 });
                 $this->fail("The database kept {$name}.");
             } catch (QueryException $refused) {
@@ -346,6 +357,57 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'The press proves it.');
     }
 
+    public function test_a_pass_asks_the_waiver_and_the_age_after_its_own_steps(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $door = $this->area($admin['headers']);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $door);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start);
+        $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $admin['headers'])->assertStatus(200);
+        $waivers = $this->app->make(WaiverFixture::class);
+        $unsigned = $waivers->waiver();
+        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $unsigned->key);
+        $this->app->make(StoredSettings::class)->refresh();
+
+        $this->travelTo($start->subMinutes(20));
+        $this->assertSame('passNotValidNow', $this->scan($text, $atDoor['key'])->json('reason'), 'The pass\'s own reason comes first.');
+        $this->travelTo($start->subMinutes(10));
+        $waiver = $this->scan($text, $atDoor['key']);
+        $this->assertSame(['agreementMissing', 'Waiver not signed', 'Sign on your phone'], [$waiver->json('reason'), $waiver->json('line1'), $waiver->json('line2')], 'In its window, the waiver.');
+        $waivers->sign($unsigned, $this->personOf($registration));
+        $age = $this->scan($text, $atDoor['key']);
+        $this->assertSame(['ageLimit', 'Not old enough', 'Ask an admin'], [$age->json('reason'), $age->json('line1'), $age->json('line2')], 'Then the age.');
+    }
+
+    public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_waiver_before_the_day(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $door = $this->area($admin['headers']);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $door);
+        $waivers = $this->app->make(WaiverFixture::class);
+        $waivers->current();
+        $person = $this->app->make(PersonFixture::class)->person();
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start, $person, signs: false);
+        $this->assertNotSame('', $text, 'Registered as a nonmember, so given a pass.');
+        $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
+        DB::transaction(static function () use ($person): void {
+            $source = new PluginRecord(['name' => 'Source'.bin2hex(random_bytes(4)), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
+            $source->save();
+            (new ImportLink(['plugin_id' => $source->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.bin2hex(random_bytes(5)), 'person_id' => $person->id]))->save();
+        });
+        $this->travelTo($start->subMinutes(10));
+
+        $this->assertSame('agreementMissing', $this->scan($text, $atDoor['key'])->json('reason'), 'With no day set, the pass is asked.');
+        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $this->app->make(MembershipDays::class)->dayOf($start->addDays(7)));
+        $this->app->make(StoredSettings::class)->refresh();
+        $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'Before the day, the grace is the member\'s, whatever the credential.');
+        $this->assertTrue($this->stored(AccessRecord::class)->where('person_id', $person->id)->orderByDesc('id')->firstOrFail()->waiver_not_asked);
+        // The stored settings outlive a test, so the day is emptied again.
+        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
+    }
+
     public function test_a_member_registered_for_a_class_comes_in_by_their_own_badge_and_the_record_names_no_pass(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage]);
@@ -427,15 +489,16 @@ final class ClassPassCheckTest extends AreasTestCase
     /**
      * A class made through the events part, named "Sample class", held elsewhere, free, with one meeting of
      * two hours, given its access, and a person registered for it by an admin; a nonmember is given a pass
-     * of a text of this test's own.
+     * of a text of this test's own. The person registered is current in the waiver unless told otherwise.
      *
      * @param  EventAccess  $access  What its registrations open.
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
+     * @param  bool  $signs  Whether the person registered is made current in the waiver.
      * @return array{0: Event, 1: Registration, 2: string} The class, the registration, and the pass's text, empty for a member's.
      */
-    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true): array
+    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true): array
     {
         $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
@@ -443,7 +506,11 @@ final class ClassPassCheckTest extends AreasTestCase
         $set = $this->app->make(EventBook::class)->setAccess($event, $access);
         $this->assertInstanceOf(Event::class, $set);
         $people = $this->app->make(PersonFixture::class);
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person ?? $people->person(), $people->person());
+        $registrant = $person ?? $people->person();
+        if ($signs) {
+            $this->app->make(WaiverFixture::class)->current($registrant);
+        }
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person());
         if ($proven) {
             $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         }

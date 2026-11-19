@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Access;
+
+use App\Contracts\Access\AccessAgeLines;
+use App\Contracts\Access\AccessAgreements;
+use App\Contracts\Access\AccessImports;
+use App\Contracts\Access\AccessPresence;
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonAges;
+use App\Contracts\SettingsReader;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Access\AccessSettings;
+use App\Support\People\PeopleSettings;
+use App\Support\System\SystemSettings;
+use Tests\Support\Integrations\StoppedClock;
+use Tests\Support\StaticSettings;
+
+/**
+ * What the decider reads for the waiver and age, for a unit test of it: everyone current in the waiver,
+ * every band alone, no band and no guardian, nobody from the import, the settings at their defaults and the
+ * organization's days in UTC, each as a test changes it.
+ */
+final readonly class ScriptedStepsFiveAndSix
+{
+    public ScriptedAccessAgreements $agreements;
+
+    public ScriptedAccessAgeLines $ageLines;
+
+    public ScriptedPersonAges $ages;
+
+    public ScriptedGuardianships $guardians;
+
+    public ScriptedAccessPresence $presence;
+
+    public StaticSettings $settings;
+
+    public ScriptedAccessImports $imports;
+
+    public MembershipDays $days;
+
+    /**
+     * Everything passing.
+     */
+    public function __construct()
+    {
+        $this->agreements = new ScriptedAccessAgreements;
+        $this->ageLines = new ScriptedAccessAgeLines;
+        $this->ages = new ScriptedPersonAges;
+        $this->guardians = new ScriptedGuardianships;
+        $this->presence = new ScriptedAccessPresence;
+        $this->settings = new StaticSettings([
+            AccessSettings::GUARDIAN_PRESENCE_SECONDS => AccessSettings::DEFAULT_GUARDIAN_PRESENCE_SECONDS,
+            AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM => '',
+            PeopleSettings::TIME_ZONE => SystemSettings::DEFAULT_ORGANIZATION_TIME_ZONE,
+        ]);
+        $this->imports = new ScriptedAccessImports;
+        $this->days = new MembershipDays(new StoppedClock(new \DateTimeImmutable('@0')), $this->settings);
+    }
+
+    /**
+     * The decider's last arguments, in its order.
+     *
+     * @return array{0: AccessAgreements, 1: AccessAgeLines, 2: PersonAges, 3: Guardianships, 4: AccessPresence, 5: SettingsReader, 6: AccessImports, 7: MembershipDays}
+     */
+    public function parts(): array
+    {
+        return [$this->agreements, $this->ageLines, $this->ages, $this->guardians, $this->presence, $this->settings, $this->imports, $this->days];
+    }
+}

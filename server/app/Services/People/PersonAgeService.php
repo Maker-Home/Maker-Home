@@ -75,7 +75,19 @@ final readonly class PersonAgeService implements PersonAges
     #[\Override]
     public function band(Person $person): ?AgeBand
     {
-        $age = $this->age($person);
+        return $this->bandOn($person, $this->clock->now());
+    }
+
+    /**
+     * The band on the organization's day of a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function bandOn(Person $person, \DateTimeImmutable $at): ?AgeBand
+    {
+        $age = $this->ageOn($person, $at);
         if ($age === null) {
             return null;
         }

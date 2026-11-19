@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessImports;
 use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\PathRecordResolver;
@@ -13,6 +14,7 @@ use App\Enums\Integrations\Capability;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Services\Certifications\Certifications;
+use App\Services\Imports\ImportedAccessPeople;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportRunPathResolver;
@@ -37,7 +39,8 @@ use Illuminate\Support\ServiceProvider;
  * import source, their links, their comparison, and the mirror as a job a person schedules.
  *
  * It binds the people part's answer to whether an import source is in charge of a person's details, in
- * place of its stand-in. It declares its settings, with the checks that refuse a plan map entry that
+ * place of its stand-in, and answers the access decision whether a person came from the import (MIG-24).
+ * It declares its settings, with the checks that refuse a plan map entry that
  * names no plan here and a run's time limit or keep days out of bounds, resolves the path parameter `importRunId`, registers
  * its holder of references to people for a merge, registers the mirror as a schedulable job, adds what an
  * import source's page shows of its runs, and
@@ -47,13 +50,15 @@ use Illuminate\Support\ServiceProvider;
 final class ImportsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind whether an import source is in charge of a person's details.
+     * Bind whether an import source is in charge of a person's details, when a membership was last
+     * brought, and whether a person came from the import, as access reads it.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(ContactDetailsCharge::class, ImportedDetailsCharge::class);
         $this->app->singleton(MembershipImportFreshness::class, ImportedMembershipFreshness::class);
+        $this->app->singleton(AccessImports::class, ImportedAccessPeople::class);
     }
 
     /**

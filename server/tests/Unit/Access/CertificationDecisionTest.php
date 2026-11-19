@@ -31,6 +31,7 @@ use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
 use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
  * The decider's certification step (docs/design.md ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5):
@@ -73,7 +74,7 @@ final class CertificationDecisionTest extends TestCase
         $this->standings->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications);
+        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $this->building = $this->area(1, 'Main building');
         $this->shop = $this->area(2, 'The wood shop at the back');
         $this->saw = new Tool;

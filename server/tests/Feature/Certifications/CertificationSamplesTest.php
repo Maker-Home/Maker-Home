@@ -135,8 +135,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $building = $areas->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($building);
         $decision = $this->app->make(AccessDecision::class);
-        $now = new \DateTimeImmutable;
-        $ask = static fn (Person $person, Tool|Area $place): AccessAnswer => $decision->decide(new AccessQuestion($person, $now, true, null, AccessCredentialType::Badge, 1, $place));
+        $ask = static fn (Person $person, Tool|Area $place): AccessAnswer => $decision->decide(new AccessQuestion($person, new \DateTimeImmutable, true, null, AccessCredentialType::Badge, 1, $place));
         $expected = [
             AccessBenchFixture::GOOD_STANDING => [true, [], null],
             AccessBenchFixture::IN_GRACE => [true, [], AccessNotice::PaymentOverdue],

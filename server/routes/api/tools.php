@@ -73,5 +73,5 @@ Route::put('/tools/{toolId}/ageLines', [SetToolAgeLines::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AgeBandUnknown),
+    DeclareRefusals::using(RefusalCode::AgeBandUnknown, RefusalCode::Unavailable),
 ]);

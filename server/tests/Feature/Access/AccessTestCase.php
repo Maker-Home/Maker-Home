@@ -27,11 +27,13 @@ use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PrintedCodeFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
@@ -53,6 +55,7 @@ use Tests\Support\StaticSettings;
  * function is the real one. A person's code is a real printed code, made through the printed codes part,
  * and resolved by its real resolver; each read of the codes' table is counted, so a test can say that a
  * call refused before any decision resolved nothing.
+ * A waiver of the test's own is named as the waiver, which the people the access check fixture makes sign.
  * The log is recorded in memory, settings are their defaults as values a test may change, reauthentications
  * are given, and each test calls from an address of its own.
  */
@@ -74,6 +77,8 @@ abstract class AccessTestCase extends ApiTestCase
     protected PersonFixture $people;
 
     protected PublicIdGenerator $ids;
+
+    protected WaiverFixture $waivers;
 
     /** The address this test calls from. */
     protected string $address;
@@ -107,6 +112,8 @@ abstract class AccessTestCase extends ApiTestCase
             }
         });
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
+        $this->waivers = $this->app->make(WaiverFixture::class);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->key);
         $this->callers = $this->app->make(CallerFixture::class);
         $this->states = $this->app->make(AccessCheckFixture::class);
         $this->people = $this->app->make(PersonFixture::class);

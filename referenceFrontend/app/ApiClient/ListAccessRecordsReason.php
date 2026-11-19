@@ -24,6 +24,9 @@ enum ListAccessRecordsReason: string
     case RegistrationCanceled = 'registrationCanceled';
     case AddressNotConfirmed = 'addressNotConfirmed';
     case InstructorNotPresent = 'instructorNotPresent';
+    case AgreementMissing = 'agreementMissing';
+    case AgeLimit = 'ageLimit';
+    case GuardianRequired = 'guardianRequired';
     case CertificationMissing = 'certificationMissing';
     case CertificationExpired = 'certificationExpired';
 }

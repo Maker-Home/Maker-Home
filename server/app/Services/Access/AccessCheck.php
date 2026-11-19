@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
  * reader shows (D285). The decider is asked at that place, with the type of the credential and, for a
  * class pass, the pass, which the decider reads its registration by. The record keeps the tool or the
  * area the hardware was located at then, so a later move changes no row, and for a class pass the pass,
- * which names its registration (EVT-37). A pass refused before its window is worded with when the next
+ * which names its registration (EVT-37), and whether the waiver was not asked (MIG-24). A pass refused before its window is worded with when the next
  * opens on the organization's clock.
  *
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
@@ -68,6 +68,7 @@ final readonly class AccessCheck
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
+     * @param  WaiverNotAskedColumn  $waiverColumn  Whether the record keeps whether the waiver was not asked yet.
      */
     public function __construct(
         private CredentialScan $scan,
@@ -77,6 +78,7 @@ final readonly class AccessCheck
         private ClockInterface $clock,
         private LoggerInterface $log,
         private EventDays $days,
+        private WaiverNotAskedColumn $waiverColumn,
     ) {}
 
     /**
@@ -113,7 +115,7 @@ final readonly class AccessCheck
             $type = $scanned->type;
             $notice = $scanned->notice;
             $credentialKey = $scanned->credentialKey;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place));
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain));
         }
 
         $record = new AccessRecord([
@@ -126,6 +128,7 @@ final readonly class AccessCheck
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
             'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
+            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->waiverNotAsked] : []),
         ]);
         $record->save();
 

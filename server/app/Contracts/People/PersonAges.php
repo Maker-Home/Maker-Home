@@ -31,6 +31,15 @@ interface PersonAges
     public function age(Person $person): ?int;
 
     /**
+     * The band the person is in on the organization's day of a moment, by the bands set now, or null with
+     * no date of birth.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment; only its date in the organization's zone counts.
+     */
+    public function bandOn(Person $person, \DateTimeImmutable $at): ?AgeBand;
+
+    /**
      * The band the person is in today, by the bands set now, or null with no date of birth.
      *
      * @param  Person  $person  The person.

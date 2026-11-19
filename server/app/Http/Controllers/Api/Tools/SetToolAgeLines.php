@@ -35,7 +35,7 @@ final readonly class SetToolAgeLines
      * @param  SetAgeLinesRequest  $request  The lines.
      * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
-     *                      `malformed` for a band given two lines, or `notFound` for a tool that is retired.
+     *                      `malformed` for a band given two lines, `notFound` for a tool that is retired, or `unavailable` before the update that adds age lines has run.
      */
     public function __invoke(SetAgeLinesRequest $request, ToolRecord $toolId): Tool|Refusal
     {

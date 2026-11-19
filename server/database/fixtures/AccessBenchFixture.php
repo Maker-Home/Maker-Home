@@ -4,19 +4,26 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
+use App\Contracts\Agreements\Agreements;
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\Access\PlaceAgeLines;
 use App\Services\AccessCards\AccessCards;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
@@ -24,9 +31,11 @@ use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
+use App\Services\Registrations\RegistrationChecks;
 use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
+use App\Support\Agreements\SignatureToRecord;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -71,7 +80,14 @@ use Psr\Clock\ClockInterface;
  *
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
  * each load, since the sample building marks it as required ({@see CertificationSamples}), their ID check
- * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}).
+ * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}). In
+ * the same way, where a waiver is named, each sample person not current in it signs it at each load, since
+ * every door asks it (AGR-4): the member under 16 with their guardian, both parts (AGR-8).
+ *
+ * The member under 16 is made at {@see UNDER_16_AGE} with the member in good standing tied as their
+ * guardian, and the sample building is given the line with a guardian for the band that starts at 0 where it
+ * has no line of its own, so the bench reader refuses them until their guardian scans, and lets them in
+ * after (AGE-4, AGE-5). They turn 16 a year after they are made, and the reader then lets them in alone.
  *
  * Everything is made through the services, in one transaction, and a sample whose code or key is already
  * there is left as it is, so loading the samples twice makes the set once. The caller sets who is acting.
@@ -105,6 +121,15 @@ final readonly class AccessBenchFixture
     /** The code of a member past the grace period. */
     public const string LAPSED = 'mhc_devSampleLapsedCodeForDevelopmentOnly000000';
 
+    /**
+     * The code of a member in good standing aged 15, whose guardian on record is the member in good standing,
+     * and who has signed the waiver with them.
+     */
+    public const string UNDER_16 = 'mhc_devSampleUnder16CodeForDevelopmentOnly00000';
+
+    /** The age the member under 16 is made at. */
+    public const int UNDER_16_AGE = 15;
+
     /** A code of the member in good standing that was revoked, which works for nobody. */
     public const string REVOKED = 'mhc_devSampleRevokedCodeForDevelopmentOnly00000';
 
@@ -132,6 +157,7 @@ final readonly class AccessBenchFixture
         self::NO_MEMBERSHIP => ['Dario Sample', 'a person with no membership'],
         self::NOT_JOINED_YET => ['Emmet Sample', 'a person whose joining is not finished'],
         self::LAPSED => ['Freya Sample', 'a member past the grace period'],
+        self::UNDER_16 => ['Gemma Sample', 'a member aged 15, whose guardian is Ansel Sample'],
     ];
 
     /**
@@ -208,6 +234,12 @@ final readonly class AccessBenchFixture
      * @param  Certifications  $certifications  Finds the sample orientation.
      * @param  CertificationHoldings  $holdings  Grants it.
      * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before it is granted.
+     * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
+     * @param  RegistrationChecks  $waivers  Which agreement is the waiver.
+     * @param  Agreements  $agreements  Whether a sample person is current in it.
+     * @param  AgreementBook  $agreementBook  Its current version.
+     * @param  AgreementSignatures  $signatures  Records their signatures.
+     * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -231,6 +263,12 @@ final readonly class AccessBenchFixture
         private Certifications $certifications,
         private CertificationHoldings $holdings,
         private SampleIdentityChecks $identityChecks,
+        private Guardianships $guardianships,
+        private RegistrationChecks $waivers,
+        private Agreements $agreements,
+        private AgreementBook $agreementBook,
+        private AgreementSignatures $signatures,
+        private PlaceAgeLines $ageLines,
     ) {}
 
     /**
@@ -250,6 +288,7 @@ final readonly class AccessBenchFixture
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
             $this->places();
+            $this->buildingLine();
             $this->placeReader();
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
@@ -258,7 +297,10 @@ final readonly class AccessBenchFixture
             $plan = null;
             foreach ($made as $code) {
                 $plan ??= $this->plans->plan(graceDays: self::YEARS_IN_DAYS);
-                $person = $this->people->person(name: self::PEOPLE[$code][0]);
+                $person = $this->people->person(age: $code === self::UNDER_16 ? self::UNDER_16_AGE : 34, name: self::PEOPLE[$code][0]);
+                if ($code === self::UNDER_16) {
+                    $this->tieGuardian($person);
+                }
                 $this->stand($code, $person, $admin, $plan);
                 $this->codes->makeKnown($person, self::LABEL, self::code($code));
                 if ($code === self::GOOD_STANDING && $this->codes->ofText(self::code(self::REVOKED)) === null) {
@@ -271,6 +313,7 @@ final readonly class AccessBenchFixture
                 $person = $holder === null ? null : $this->records->find($holder->value);
                 if ($person !== null) {
                     $this->orient($person, $admin);
+                    $this->signWaiver($person);
                 }
             }
         });
@@ -346,6 +389,60 @@ final readonly class AccessBenchFixture
     }
 
     /**
+     * Tie the member under 16 to the member in good standing as their guardian.
+     *
+     * @param  Person  $child  The member under 16.
+     *
+     * @throws \LogicException When the member in good standing is not there, or the tie is refused.
+     */
+    private function tieGuardian(Person $child): void
+    {
+        $holder = self::accepted($this->codes->holderAt(self::GOOD_STANDING, $this->clock->now()));
+        $guardian = self::accepted($this->records->find($holder->value));
+        $tied = $this->guardianships->add($guardian, $child);
+        if ($tied instanceof Refusal) {
+            self::accepted($tied);
+        }
+    }
+
+    /**
+     * Sign the waiver that is named for a sample person not current in it, with every guardian of theirs on
+     * record beside a person under 18; nothing where no waiver is named. The caller's transaction is open.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function signWaiver(Person $person): void
+    {
+        $waiver = $this->waivers->waiverAgreement();
+        if ($waiver === null || $this->agreements->isCurrent($person, $waiver, $this->days->now())) {
+            return;
+        }
+        $version = $this->agreementBook->currentVersions([$waiver])[$waiver->id];
+        foreach ($this->guardianships->guardiansOf($person) as $guardian) {
+            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+        }
+        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
+    }
+
+    /**
+     * Give the sample building the line with a guardian for the youngest band, where it has no line of its
+     * own, so a member under 16 comes in at the bench reader only while their guardian is there.
+     */
+    private function buildingLine(): void
+    {
+        $building = $this->areas->named(self::READER_AREA);
+        if ($building === null) {
+            return;
+        }
+        foreach ($this->ageLines->inForceAt($building) as $line) {
+            if ($line->own !== AgeLine::Alone) {
+                return;
+            }
+        }
+        self::accepted($this->ageLines->setForArea($building, [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]));
+    }
+
+    /**
      * Place the bench reader at the building, its way in, where it is placed nowhere yet.
      */
     private function placeReader(): void
@@ -379,7 +476,7 @@ final readonly class AccessBenchFixture
     private function stand(string $code, Person $person, Person $admin, Plan $plan): void
     {
         match ($code) {
-            self::GOOD_STANDING => $this->paid($person, $plan, -10, self::YEARS_IN_DAYS),
+            self::GOOD_STANDING, self::UNDER_16 => $this->paid($person, $plan, -10, self::YEARS_IN_DAYS),
             self::IN_GRACE => $this->paid($person, $plan, -40, -10),
             self::SUSPENDED => $this->suspend($person, $admin, $plan),
             self::NOT_JOINED_YET => self::accepted($this->memberships->open(new NewMembership($person, $plan))),

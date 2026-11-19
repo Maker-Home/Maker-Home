@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Badges;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Support\Registrations\RegistrationSettings;
+use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
@@ -27,6 +29,8 @@ final class TwoBadgeChecksAtOnceTest extends BadgesTestCase
         $phone = $this->phoneOf($person);
         $this->check($this->codeOfPhone($phone, $person, 3), $made['headers'])->assertJsonPath('allowed', true);
         $code = $this->codeOfPhone($phone, $person, 1);
+        // The other processes read the stored settings, so the test's waiver is named there too.
+        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
         $before = $this->lastRecord();
 
         $answers = $this->together(['code' => $code, 'key' => $made['key'], 'address' => $this->address], 2);

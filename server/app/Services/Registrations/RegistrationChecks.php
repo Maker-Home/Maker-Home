@@ -16,6 +16,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
@@ -322,6 +323,17 @@ final readonly class RegistrationChecks
     }
 
     /**
+     * The agreement that is the waiver: the one the setting {@see RegistrationSettings::WAIVER_AGREEMENT}
+     * names, which events and the access decision both ask (AGR-4); null where it names none that is on file.
+     */
+    public function waiverAgreement(): ?Agreement
+    {
+        $key = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
+
+        return $key === '' ? null : $this->agreementBook->find($key);
+    }
+
+    /**
      * The current version of the waiver an event asks; null where it asks none.
      *
      * @param  Event  $event  The event.
@@ -333,8 +345,7 @@ final readonly class RegistrationChecks
         if (! $this->events->rulesOf($event)->waiverAsked) {
             return null;
         }
-        $key = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
-        $agreement = $key === '' ? null : $this->agreementBook->find($key);
+        $agreement = $this->waiverAgreement();
         if ($agreement === null) {
             return new Refusal(RefusalCode::AgreementNeeded, 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.', 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names no agreement.');
         }
@@ -738,17 +749,7 @@ final readonly class RegistrationChecks
      */
     private function bandStart(Person $person, array $meetings): ?int
     {
-        $age = $this->ages->ageOn($person, $meetings[0]->starts_at->toDateTimeImmutable());
-        if ($age === null) {
-            return null;
-        }
-        foreach ($this->ages->bands() as $band) {
-            if ($band->contains($age)) {
-                return $band->from;
-            }
-        }
-
-        return null;
+        return $this->ages->bandOn($person, $meetings[0]->starts_at->toDateTimeImmutable())?->from;
     }
 
     /**

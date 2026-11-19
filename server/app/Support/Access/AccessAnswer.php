@@ -13,7 +13,10 @@ use App\Enums\Access\AccessReason;
  * holds no reason; one that refuses holds at least one, and no notice. A class pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says
  * whether it was the class that was canceled, so a reader can say which (EVT-34, EVT-35). One refused for
- * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11).
+ * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11). One
+ * refused for the waiver says whether none is set up; one refused for age, whether the date of birth is
+ * missing or from what age the place lets people in; one refused for a guardian, whether none is on record
+ * (ACC-2 steps 5 and 6). Any answer says whether the waiver was not asked (MIG-24).
  */
 final readonly class AccessAnswer
 {
@@ -29,6 +32,19 @@ final readonly class AccessAnswer
      * @param  list<CertificationShortfall>  $shortfalls  What it found lacking of the certifications the place
      *                                                    asks for, one for each certification reason, in the
      *                                                    order of the reasons; empty when allowed.
+     * @param  bool  $waiverNotSetUp  With the reason `agreementMissing`, whether it is because no agreement is
+     *                                set up as the waiver; false for every other answer.
+     * @param  bool  $birthDateMissing  With the reason `ageLimit`, whether it is because the person's date of
+     *                                  birth is not on record; false for every other answer.
+     * @param  ?int  $oldEnoughFrom  With the reason `ageLimit` for a line that lets the person's band in not at
+     *                               all, the age the youngest older band starts at whose line lets it in; null
+     *                               where none does, and for every other answer.
+     * @param  bool  $noGuardianOnRecord  With the reason `guardianRequired`, whether it is because the person
+     *                                    has no guardian on record; false for every other answer.
+     * @param  bool  $noReaderToScan  With the reason `guardianRequired`, whether no area up the tool's chain
+     *                                has a reader, so the guardian has nowhere to scan in; false for every other answer.
+     * @param  bool  $waiverNotAsked  Whether the waiver was not asked, of a member who came from the import,
+     *                                in good standing, before the day such members are asked for it (MIG-24).
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -39,6 +55,12 @@ final readonly class AccessAnswer
         public ?\DateTimeImmutable $opensAt = null,
         public bool $eventCanceled = false,
         public array $shortfalls = [],
+        public bool $waiverNotSetUp = false,
+        public bool $birthDateMissing = false,
+        public ?int $oldEnoughFrom = null,
+        public bool $noGuardianOnRecord = false,
+        public bool $waiverNotAsked = false,
+        public bool $noReaderToScan = false,
     ) {
         if ($allowed !== ($reasons === []) || in_array(AccessReason::None, $reasons, true)) {
             throw new \InvalidArgumentException('An answer that allows holds no reason, and one that refuses holds a reason that is not empty.');
@@ -51,6 +73,24 @@ final readonly class AccessAnswer
         }
         if ($eventCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
             throw new \InvalidArgumentException('Only a pass refused for its registration says the class was canceled.');
+        }
+        if ($waiverNotSetUp && ! in_array(AccessReason::AgreementMissing, $reasons, true)) {
+            throw new \InvalidArgumentException('Only a refusal for the waiver says it is not set up.');
+        }
+        if (($birthDateMissing || $oldEnoughFrom !== null) && ! in_array(AccessReason::AgeLimit, $reasons, true)) {
+            throw new \InvalidArgumentException('Only a refusal for age says what of the age refused.');
+        }
+        if ($birthDateMissing && $oldEnoughFrom !== null) {
+            throw new \InvalidArgumentException('A refusal for age with no date of birth names no age that would do.');
+        }
+        if ($oldEnoughFrom !== null && $oldEnoughFrom < 1) {
+            throw new \InvalidArgumentException('The age that would do is that of an older band, so 1 or more.');
+        }
+        if (($noGuardianOnRecord || $noReaderToScan) && ! in_array(AccessReason::GuardianRequired, $reasons, true)) {
+            throw new \InvalidArgumentException('Only a refusal for a guardian says none is on record.');
+        }
+        if ($waiverNotAsked && in_array(AccessReason::AgreementMissing, $reasons, true)) {
+            throw new \InvalidArgumentException('A waiver not asked refuses nothing for the waiver.');
         }
         $ofCertifications = array_values(array_filter($reasons, static fn (AccessReason $reason): bool => in_array($reason, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)));
         if ($ofCertifications !== array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls)) {
@@ -97,6 +137,46 @@ final readonly class AccessAnswer
     public static function registrationCanceled(bool $eventCanceled): self
     {
         return new self(false, [AccessReason::RegistrationCanceled], null, null, $eventCanceled);
+    }
+
+    /**
+     * A refusal at step 5, the waiver (AGR-4).
+     *
+     * @param  bool  $notSetUp  Whether no agreement is set up as the waiver; false where the person is not current in it.
+     */
+    public static function waiverMissing(bool $notSetUp): self
+    {
+        return new self(false, [AccessReason::AgreementMissing], null, waiverNotSetUp: $notSetUp);
+    }
+
+    /**
+     * A refusal at step 6 for age (AGE-1, AGE-4).
+     *
+     * @param  bool  $birthDateMissing  Whether the person's date of birth is not on record.
+     * @param  ?int  $oldEnoughFrom  The age the youngest older band starts at whose line lets it in; null where none does, and with no date of birth.
+     */
+    public static function ageLimit(bool $birthDateMissing, ?int $oldEnoughFrom): self
+    {
+        return new self(false, [AccessReason::AgeLimit], null, birthDateMissing: $birthDateMissing, oldEnoughFrom: $oldEnoughFrom);
+    }
+
+    /**
+     * A refusal at step 6 for a guardian not present (AGE-5).
+     *
+     * @param  bool  $noneOnRecord  Whether the person has no guardian on record.
+     * @param  bool  $noReader  Whether no area up the tool's chain has a reader for the guardian to scan in at.
+     */
+    public static function guardianRequired(bool $noneOnRecord, bool $noReader = false): self
+    {
+        return new self(false, [AccessReason::GuardianRequired], null, noGuardianOnRecord: $noneOnRecord, noReaderToScan: $noReader);
+    }
+
+    /**
+     * The same answer, saying the waiver was not asked.
+     */
+    public function withWaiverNotAsked(): self
+    {
+        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan);
     }
 
     /**

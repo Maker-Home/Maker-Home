@@ -10,6 +10,7 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
+use App\Support\Areas\AreaChain;
 
 /**
  * What the one decider is asked (docs/design.md ACC-1, ACC-12, EVT-34, EVT-36): may this person come in
@@ -33,6 +34,9 @@ final readonly class AccessQuestion
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where none is named.
      * @param  ?int  $credentialKey  The row key of the credential's record, which a class pass always has; null where its type keeps none.
      * @param  Tool|Area|null  $place  Where the hardware that asked is located; null for nowhere.
+     * @param  ?AreaChain  $chain  The place's areas as the asker read them already: a tool's area and every
+     *                             area above it, empty for a tool in no area, or the area and every area
+     *                             above it; null where the asker did not, when the decider reads it.
      *
      * @throws \InvalidArgumentException When the reason is not one a credential gives by itself, or a class pass names no record.
      */
@@ -44,6 +48,7 @@ final readonly class AccessQuestion
         public ?AccessCredentialType $credentialType = null,
         public ?int $credentialKey = null,
         public Tool|Area|null $place = null,
+        public ?AreaChain $chain = null,
     ) {
         if ($credentialRefusal !== null && ! $credentialRefusal->isOfCredential()) {
             throw new \InvalidArgumentException('A credential is refused by itself only for a reason of a credential.');

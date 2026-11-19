@@ -7,6 +7,7 @@ namespace Database\Fixtures;
 use App\Enums\Events\EventPlaceType;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Areas\Areas;
 use App\Services\Courses\Courses;
@@ -31,7 +32,8 @@ use Psr\Clock\ClockInterface;
  * the class is set to open its outside doors without an instructor, and her address is proven by the
  * press of her confirmation's button, as she would press it. So the pass is let in there from the load until a
  * quarter of an hour after the meeting ends, and reads "Not valid here" at any place the class does not
- * name. She is given a pass of a known text. `mh db load-samples` makes it.
+ * name. She is given a pass of a known text, and signs the waiver at each load where one is named and she is
+ * not current in it, since every door asks it (AGR-4). `mh db load-samples` makes it.
  *
  * The text is this class's constant and is in the repository, so anyone who can reach the server can use
  * it: it is development's own, and the service that issues a pass of a given text refuses in production.
@@ -61,7 +63,7 @@ final readonly class ClassPassBenchFixture
 
     /**
      * @param  ConnectionInterface  $database  The one transaction.
-     * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet.
+     * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet, and signs the waiver.
      * @param  Areas  $areas  The area the bench reader is placed at.
      * @param  SampleAdminFixture  $sampleAdmin  The admin who registers her.
      * @param  PersonFixture  $people  Makes her.
@@ -127,6 +129,12 @@ final readonly class ClassPassBenchFixture
             $this->passes->issueKnown($registration, $text);
 
             return $registration;
+        });
+        $this->database->transaction(function () use ($registration): void {
+            $person = (new Person)->newQuery()->whereKey($registration->person_id)->first();
+            if ($person !== null) {
+                $this->bench->signWaiver($person);
+            }
         });
         $meetings = $this->book->meetingsOf([$this->event($registration)])[$registration->event_id] ?? [];
         $first = $meetings[0] ?? null;

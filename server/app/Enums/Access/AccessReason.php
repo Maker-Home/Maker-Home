@@ -60,6 +60,21 @@ enum AccessReason: string
     case InstructorNotPresent = 'instructorNotPresent';
 
     /**
+     * The person is not current in the liability waiver, or no agreement is set up as the waiver, so nobody
+     * is (AGR-4, ACC-2 step 5).
+     */
+    case AgreementMissing = 'agreementMissing';
+
+    /**
+     * The line in force for the person's age band at the place does not let them in, or their date of birth
+     * is not on record where a line there is not alone (AGE-1, AGE-4, ACC-2 step 6).
+     */
+    case AgeLimit = 'ageLimit';
+
+    /** The line in force for the person's age band at the place asks their guardian to be present, and none is (AGE-5, AGE-10). */
+    case GuardianRequired = 'guardianRequired';
+
+    /**
      * A certification the place asks for is not held: never held, lapsed or revoked; or, at an area that
      * marks none as required, none is held of those attached to it or to anything inside it (CERT-2, ACC-2).
      */
@@ -78,8 +93,8 @@ enum AccessReason: string
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
             self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::PassNotValidNow, self::PassNotValidHere,
-            self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::CertificationMissing,
-            self::CertificationExpired => false,
+            self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
+            self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired => false,
         };
     }
 }
