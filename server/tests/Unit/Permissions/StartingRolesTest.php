@@ -26,7 +26,7 @@ final class StartingRolesTest extends TestCase
     private const array TABLE = [
         'System admin' => ['manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage'],
         'Board member' => ['manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none'],
-        'Membership' => ['manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none'],
+        'Membership' => ['manage', 'edit', 'view', 'edit', 'view', 'edit', 'view', 'none'],
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
         'Events' => ['view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none'],
         'Communications' => ['view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none'],

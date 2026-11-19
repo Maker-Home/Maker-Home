@@ -116,6 +116,22 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
     }
 
+    public function test_the_membership_role_is_shown_with_certifications_at_edit(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $roleId = A::id('membership');
+        $levels = ['members' => 'manage', 'money' => 'edit', 'events' => 'view', 'certifications' => 'edit', 'access' => 'view', 'messages' => 'edit', 'reports' => 'view', 'system' => 'none'];
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('membership', 'Membership', $levels));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles/'.$roleId);
+
+        self::assertAdminPage($page);
+        $page->assertSee('value="Membership"', false)->assertSee('name="levels[certifications]" value="edit" checked', false);
+        $page->assertDontSee('name="levels[certifications]" value="view" checked', false);
+    }
+
     public function test_a_role_with_a_level_the_frontend_does_not_know_is_shown_as_an_answer_the_page_cannot_read_and_offers_no_form(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);

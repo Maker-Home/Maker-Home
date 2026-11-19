@@ -29,7 +29,9 @@ use App\Enums\Catalogue\Permission;
  * the global admin permission, which gives every permission whatever the levels
  * ({@see LevelPermissions}, D295), and is stored with every area at manage so that it reads as what it
  * gives. Of the other roles, only the treasurer's reaches money at manage, so only it creates and
- * changes a plan (D175). The instructor's and the shop steward's roles of the table are left out until
+ * changes a plan (D175), and the membership role holds certifications at edit, so it grants a
+ * certification by hand, since it brings a new member on, from the tour to the grant of the orientation
+ * (MEM-22). The instructor's and the shop steward's roles of the table are left out until
  * a holding can carry its limit to the holder's own classes or shop (PRM-5, R59): given without one,
  * either would reach every person.
  */
@@ -109,7 +111,7 @@ final class StartingRoles
                 Permission::MembersOrientationPhotoSet,
                 Permission::EventsRegistrationBlockDecide,
             ]),
-            self::role(self::MEMBERSHIP, 'manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none', [
+            self::role(self::MEMBERSHIP, 'manage', 'edit', 'view', 'edit', 'view', 'edit', 'view', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::AccessBadgeEnrollmentRevoke,
                 Permission::AccessAccessCardAssign,
