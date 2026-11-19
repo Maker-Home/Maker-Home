@@ -111,6 +111,7 @@ final readonly class PaymentListReport implements ListReport
         return [
             new ReportColumn('reference', 'Payment', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('receivedOn', 'Received on', ReportColumnType::Date, VisibilityClass::Money),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money),
@@ -247,6 +248,7 @@ final readonly class PaymentListReport implements ListReport
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($payment->public_id),
                     'payer' => $summary->payer->display_name,
+                    'payerLegalName' => $summary->payer->legal_name,
                     'method' => $payment->method->value,
                     'receivedOn' => $payment->received_on,
                     'amount' => new Money($payment->amount, $payment->currency),

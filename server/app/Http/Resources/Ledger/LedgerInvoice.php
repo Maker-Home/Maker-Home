@@ -33,6 +33,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  PublicId  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
      * @param  PersonSummary  $payer  The person who pays it, named whole.
+     * @param  string  $payerLegalName  The payer's legal name, for the record. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
      * @param  LedgerInvoiceType  $type  Where it came from.
      * @param  LedgerInvoiceState  $state  Where it stands now.
      * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raised.
@@ -52,6 +53,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Profile)] public string $payerLegalName,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
@@ -82,6 +84,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->publicId(),
             LedgerReferences::of($invoice->public_id),
             PersonSummary::of($view->payer),
+            $view->payer->legal_name,
             $invoice->type,
             $view->state(),
             $invoice->reason,

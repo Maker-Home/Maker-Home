@@ -113,6 +113,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             new ReportColumn('day', 'Day', ReportColumnType::Date, VisibilityClass::Money),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('payment', 'Payment', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reason', 'Reason', ReportColumnType::Text, VisibilityClass::Money),
@@ -227,7 +228,11 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             }
             $cells = [];
             foreach ($this->columns() as $column) {
-                $cells[$column->key] = $column->key === 'payer' ? $person->display_name : $row[$column->key];
+                $cells[$column->key] = match ($column->key) {
+                    'payer' => $person->display_name,
+                    'payerLegalName' => $person->legal_name,
+                    default => $row[$column->key],
+                };
             }
             $rows[] = new ReportRowValues($person->publicId(), $cells);
         }

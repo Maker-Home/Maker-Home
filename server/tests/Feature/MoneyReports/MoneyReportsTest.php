@@ -430,10 +430,10 @@ final class MoneyReportsTest extends LedgerTestCase
         $this->ledgerRows->invoice($payer, [700], dueInDays: 0);
 
         // At the first day's end: 3000 not due, 500 of 800 ten days late, 5000 forty days late, 1200 a hundred.
-        $this->assertSame([$payer->display_name, 3000, 500, 5000, 0, 1200, 9700], $this->owedBy($payer, $first));
+        $this->assertSame([$payer->display_name, $payer->legal_name, 3000, 500, 5000, 0, 1200, 9700], $this->owedBy($payer, $first));
         // The next day the late one is paid and one more is raised, due that day: 3000 and 700 not due, 500
         // now eleven days late, 1200 a hundred and one.
-        $this->assertSame([$payer->display_name, 3700, 500, 0, 0, 1200, 5400], $this->owedBy($payer, $second));
+        $this->assertSame([$payer->display_name, $payer->legal_name, 3700, 500, 0, 0, 1200, 5400], $this->owedBy($payer, $second));
     }
 
     /**

@@ -54,10 +54,10 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
         $query = new ReportQuery($today, $today, $days->momentOf($today));
         $rows = $this->app->make(RefundsAndDisputesReport::class)->rows($query, 100000);
 
-        $this->assertSame([[(string) $order->given_back_on, 'Refund', 'Refund Payer', $refunded['payment']->reference, $order->public_id, 'A sample refund.', 600, null, null, null]], $this->ofPayment($rows, $refunded['payment']->reference));
-        $this->assertSame([[$today, 'Dispute', 'Refund Payer', $open['payment']->reference, null, null, null, $openReference, 'Open', 1800]], $this->ofPayment($rows, $open['payment']->reference));
+        $this->assertSame([[(string) $order->given_back_on, 'Refund', 'Refund Payer', 'Refund Payer', $refunded['payment']->reference, $order->public_id, 'A sample refund.', 600, null, null, null]], $this->ofPayment($rows, $refunded['payment']->reference));
+        $this->assertSame([[$today, 'Dispute', 'Refund Payer', 'Refund Payer', $open['payment']->reference, null, null, null, $openReference, 'Open', 1800]], $this->ofPayment($rows, $open['payment']->reference));
         $lostRefund = $this->stored(Refund::class)->where('payment_id', $lost['payment']->id)->sole();
-        $this->assertSame([[$today, 'Refund', 'Refund Payer', $lost['payment']->reference, $lostRefund->reference, $lostRefund->reason, 1800, $lostReference, 'Lost', null]], $this->ofPayment($rows, $lost['payment']->reference), 'A lost dispute is the refund it took, and no row of its own.');
+        $this->assertSame([[$today, 'Refund', 'Refund Payer', 'Refund Payer', $lost['payment']->reference, $lostRefund->reference, $lostRefund->reason, 1800, $lostReference, 'Lost', null]], $this->ofPayment($rows, $lost['payment']->reference), 'A lost dispute is the refund it took, and no row of its own.');
 
         $file = $this->app->make(AccountingExportReport::class)->rows($query, 100000);
         $orderRows = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['reference'] === $order->public_id));
@@ -90,8 +90,8 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
 
         $query = new ReportQuery($yesterday, $yesterday, $days->momentOf($yesterday));
         $rows = $this->app->make(RefundsAndDisputesReport::class)->rows($query, 100000);
-        $this->assertSame([[$yesterday, 700]], array_map(static fn (array $row): array => [$row[0], $row[6]], $this->ofPayment($rows, $atCompany['payment']->reference)));
-        $this->assertSame([[$yesterday, 1800]], array_map(static fn (array $row): array => [$row[0], $row[6]], $this->ofPayment($rows, $lost['payment']->reference)));
+        $this->assertSame([[$yesterday, 700]], array_map(static fn (array $row): array => [$row[0], $row[7]], $this->ofPayment($rows, $atCompany['payment']->reference)));
+        $this->assertSame([[$yesterday, 1800]], array_map(static fn (array $row): array => [$row[0], $row[7]], $this->ofPayment($rows, $lost['payment']->reference)));
     }
 
     /**

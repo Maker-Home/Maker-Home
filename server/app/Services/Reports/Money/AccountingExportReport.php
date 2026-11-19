@@ -110,6 +110,7 @@ final readonly class AccountingExportReport implements ReportDefinition
         return [
             new ReportColumn('day', 'Day', ReportColumnType::Date, VisibilityClass::Money),
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),
@@ -237,6 +238,7 @@ final readonly class AccountingExportReport implements ReportDefinition
             $rows[] = new ReportRowValues($person->publicId(), [
                 'day' => $movement->day,
                 'payer' => $person->display_name,
+                'payerLegalName' => $person->legal_name,
                 'method' => $payment !== null ? MoneyReportWords::method($payment->method) : ($payout === null ? null : MoneyReportWords::method($payout->method)),
                 'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
                 'reference' => $refund !== null ? $refund->reference : ($payment !== null ? $payment->reference : $payout?->public_id),

@@ -103,6 +103,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
     {
         return [
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('notDue', 'Not due', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('days1To30', '1 to 30 days', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('days31To60', '31 to 60 days', ReportColumnType::Money, VisibilityClass::Money, true),
@@ -212,7 +213,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
             if (! $person instanceof Person) {
                 continue;
             }
-            $cells = ['payer' => $person->display_name];
+            $cells = ['payer' => $person->display_name, 'payerLegalName' => $person->legal_name];
             foreach ([...array_keys(self::BANDS), 'total'] as $column) {
                 $cells[$column] = new Money($payer[$column], $payer['currency']);
             }

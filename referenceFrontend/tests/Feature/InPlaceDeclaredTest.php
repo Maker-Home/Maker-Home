@@ -124,6 +124,7 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/admin/people/find.blade.php',
         'resources/views/admin/people/guardiansCard.blade.php',
         'resources/views/admin/people/head.blade.php',
+        'resources/views/admin/people/identityChecksCard.blade.php',
         'resources/views/admin/people/importCard.blade.php',
         'resources/views/admin/people/index.blade.php',
         'resources/views/admin/people/membershipsCard.blade.php',

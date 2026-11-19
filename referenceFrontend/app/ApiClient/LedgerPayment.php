@@ -17,6 +17,7 @@ final readonly class LedgerPayment
      * @param  string  $id  The payment's id.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
      * @param  PersonSummary  $payer  The person who paid, named whole.
+     * @param  string|null  $payerLegalName  The payer's legal name, for the record. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
      * @param  LedgerPaymentMethod|string  $method  How it was made.
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.
@@ -39,6 +40,7 @@ final readonly class LedgerPayment
         public string $id,
         public string $reference,
         public PersonSummary $payer,
+        public ?string $payerLegalName,
         public LedgerPaymentMethod|string $method,
         public Money $amount,
         public string $receivedOn,
@@ -71,6 +73,7 @@ final readonly class LedgerPayment
             id: Decode::asString(Decode::field($data, 'id')),
             reference: Decode::asString(Decode::field($data, 'reference')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payerLegalName: ($data['payerLegalName'] ?? null) === null ? null : Decode::asString($data['payerLegalName'] ?? null),
             method: Decode::caseOrValue(LedgerPaymentMethod::class, Decode::asString(Decode::field($data, 'method'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             receivedOn: Decode::asString(Decode::field($data, 'receivedOn')),
@@ -102,6 +105,7 @@ final readonly class LedgerPayment
         $fields['id'] = $this->id;
         $fields['reference'] = $this->reference;
         $fields['payer'] = $this->payer->toArray();
+        $fields['payerLegalName'] = $this->payerLegalName;
         $fields['method'] = ($this->method instanceof LedgerPaymentMethod ? $this->method->value : $this->method);
         $fields['amount'] = $this->amount->toArray();
         $fields['receivedOn'] = $this->receivedOn;

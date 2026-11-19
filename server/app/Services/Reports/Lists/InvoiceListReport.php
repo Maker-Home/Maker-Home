@@ -127,6 +127,7 @@ final readonly class InvoiceListReport implements ListReport
         return [
             new ReportColumn('reference', 'Invoice', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('type', 'Type', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('state', 'Status', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('raisedOn', 'Raised on', ReportColumnType::Date, VisibilityClass::Money),
@@ -276,6 +277,7 @@ final readonly class InvoiceListReport implements ListReport
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($invoice->public_id),
                     'payer' => $summary->payer->display_name,
+                    'payerLegalName' => $summary->payer->legal_name,
                     'type' => $invoice->type->value,
                     'state' => $summary->state->value,
                     'raisedOn' => $this->days->dayOf($summary->raisedAt),
