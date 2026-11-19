@@ -59,7 +59,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/clients');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Apps');
+        self::assertMenuDisables($page, 'Apps');
         $page->assertSee('You may not see the clients.');
     }
 

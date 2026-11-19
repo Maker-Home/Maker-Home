@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -184,7 +185,7 @@ final class PeopleTest extends AdminTestCase
 
         $response = $this->get('/admin/people')->assertForbidden();
 
-        $response->assertDontSee('<span class="nav-link-title">People</span>', false);
+        $response->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">People</span>', false);
         $response->assertSee('You may not list people.')->assertDontSee('New person');
     }
 

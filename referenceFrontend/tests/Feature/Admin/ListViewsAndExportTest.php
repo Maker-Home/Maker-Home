@@ -6,15 +6,18 @@ namespace Tests\Feature\Admin;
 
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Saved views and Export in the header of the admin's lists not yet drawn with the list's bar
  * (docs/design.md ADM-1, REP-3, REP-7): Invoices, Payments and the Audit trail, each drawn by the one
- * part for such a list with its filters as its report
- * takes them; a view opened on a list, read by its report's key, goes to the list with the view's
- * filters; Save view from a list keeps its filters and comes back to it; and Export runs the list's
- * report with them and gives the file, a report that names people after the dialog that confirms it is you.
+ * part for such a list with its filters as its report takes them, and all three drawn disabled for a
+ * person who may not run reports; a view opened on a list, read by its report's key, goes to the list
+ * with the view's filters; Save view from a list keeps its filters and comes back to it; and Export runs
+ * the list's report with them and gives the file, a report that names people after the dialog that
+ * confirms it is you.
  */
 final class ListViewsAndExportTest extends AdminScreenTestCase
 {
@@ -155,7 +158,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="parameters[type]" value="sensitiveRead">', $audit);
     }
 
-    public function test_a_list_offers_its_saved_views_to_everyone_who_opens_it_and_no_export_to_who_may_not_run_reports(): void
+    public function test_a_list_draws_saved_views_save_view_and_export_disabled_for_who_may_not_run_reports(): void
     {
         $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
@@ -163,7 +166,16 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $page = $this->get('/admin/invoices');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="savedViews"', false)->assertSee('data-testid="saveView"', false)->assertDontSee('data-testid="exportForm"', false);
+        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+        foreach (['savedViews' => 'Saved views', 'saveView' => 'Save view', 'exportForm' => 'Export'] as $testid => $label) {
+            $control = $document->querySelector('[data-testid="'.$testid.'"]');
+            $this->assertNotNull($control, $label.' is drawn.');
+            $this->assertSame('button', strtolower($control->tagName));
+            $this->assertTrue($control->hasAttribute('disabled'), $label.' is disabled.');
+            $this->assertSame(NoPermission::WORDS, $control->getAttribute('title'));
+            $this->assertStringStartsWith($label, (string) $control->textContent);
+        }
+        $page->assertDontSee('/savedViews', false);
     }
 
     public function test_a_view_chosen_on_a_list_is_read_by_its_reports_key_and_opens_the_list_with_its_filters(): void

@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
 
 /**
  * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
@@ -130,7 +131,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/log')->assertForbidden();
 
-        $response->assertSee('You may not search the log.')->assertDontSee('<span class="nav-link-title">Log</span>', false);
+        $response->assertSee('You may not search the log.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Log</span>', false);
     }
 
     public function test_the_menu_offers_the_log_to_a_person_who_may_search_it(): void

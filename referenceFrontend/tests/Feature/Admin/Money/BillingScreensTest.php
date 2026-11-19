@@ -62,7 +62,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/billing/runs');
 
         $page->assertSee('You may not view billing. Ask for a role that holds the permission.');
-        self::assertMenuLacks($page, 'Billing');
+        self::assertMenuDisables($page, 'Billing');
     }
 
     public function test_the_upcoming_renewals_open_on_the_next_thirty_days_and_lead_to_each_payer(): void

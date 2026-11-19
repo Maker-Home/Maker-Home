@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -391,7 +392,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
-        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertDontSee('<span class="nav-link-title">Needs Attention lists</span>', false);
+        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
     }
 
     public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
@@ -464,7 +465,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', '/api/v1/queues/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change queues.'));
 
-        $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertDontSee('<span class="nav-link-title">Needs Attention lists</span>', false);
+        $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
         $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Illuminate\Http\Client\Request as SentRequest;
 
 /**
@@ -87,7 +88,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/searchState', 403, 'permissionMissing', 'You may not see how search stands.');
 
-        $this->get('/admin/searchEngine')->assertForbidden()->assertSee('You may not see how search stands.')->assertDontSee('<span class="nav-link-title">Search</span>', false);
+        $this->get('/admin/searchEngine')->assertForbidden()->assertSee('You may not see how search stands.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Search</span>', false);
     }
 
     public function test_the_menu_offers_search_to_a_person_who_may_see_it(): void

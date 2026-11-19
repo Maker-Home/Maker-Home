@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -87,7 +88,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
 
         $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
-            ->assertDontSee('<span class="nav-link-title">Needs Attention lists</span>', false);
+            ->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
     }
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void

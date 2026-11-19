@@ -136,7 +136,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
 
         $page = $this->get(self::PAGE);
 
-        self::assertMenuLacks($page, 'Shadow billing');
+        self::assertMenuDisables($page, 'Shadow billing');
         $page->assertSee('You may not view the billing switch. Ask for a role that holds the permission.');
     }
 

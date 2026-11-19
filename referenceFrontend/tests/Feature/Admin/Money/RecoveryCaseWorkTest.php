@@ -72,7 +72,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page = $this->get('/admin/recoveryCases');
 
         self::assertAdminPage($page);
-        self::assertMenuLacks($page, 'Payments board');
+        $page->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
         $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
         $page->assertSeeInOrder(['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step']);
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);
@@ -98,7 +98,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/recoveryCases', 403, A::refusal('permissionMissing', 'You may not see everyone who is behind.', permission: 'money.recovery.list'));
         $refused = $this->get('/admin/recoveryCases');
         $refused->assertStatus(403)->assertSee('You may not see everyone who is behind.');
-        self::assertMenuLacks($refused, 'Payments board');
+        $refused->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
     }
 
     public function test_the_boards_filters_are_sent_as_the_api_takes_them_and_values_it_does_not_take_are_dropped(): void

@@ -224,15 +224,16 @@ abstract class IntegrationScreenTestCase extends TestCase
     }
 
     /**
-     * The menu offers an entry, or does not.
+     * The menu offers an entry as a link, or does not: an entry the person lacks the permission for is
+     * drawn disabled, with no link.
      *
      * @param  TestResponse<Response>  $response  An admin page.
      * @param  string  $label  The entry's words.
-     * @param  bool  $offered  Whether it should be there.
+     * @param  bool  $offered  Whether it should be a link.
      */
     protected static function assertMenuOffers(TestResponse $response, string $label, bool $offered): void
     {
-        $found = str_contains((string) $response->getContent(), '<span class="nav-link-title">'.$label.'</span>');
+        $found = preg_match('#<a class="nav-link"[^>]*><span class="nav-link-title">'.preg_quote($label, '#').'</span>#', (string) $response->getContent()) === 1;
         self::assertSame($offered, $found, $offered ? "The menu offers {$label}." : "The menu does not offer {$label}.");
     }
 

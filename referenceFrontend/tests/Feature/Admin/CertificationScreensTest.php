@@ -58,7 +58,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view']);
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([]));
 
-        self::assertMenuLacks($this->get('/admin/tools'), 'Certifications');
+        self::assertMenuDisables($this->get('/admin/tools'), 'Certifications');
     }
 
     public function test_a_certifications_page_shows_its_facts_and_its_holders_with_grant_and_revoke(): void

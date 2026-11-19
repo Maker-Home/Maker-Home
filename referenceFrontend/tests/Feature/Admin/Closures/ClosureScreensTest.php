@@ -169,7 +169,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events');
 
         self::assertMenuOffers($page, 'Events');
-        self::assertMenuLacks($page, 'Closures');
+        self::assertMenuDisables($page, 'Closures');
     }
 
     public function test_the_list_is_a_table_newest_first_with_declare_a_closure_for_who_may_declare(): void

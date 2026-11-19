@@ -92,7 +92,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Courses');
-        self::assertMenuLacks($page, 'Event categories');
+        self::assertMenuDisables($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
         $page->assertDontSee('data-mh-modal=""', false)->assertDontSee('href="http://localhost/admin/eventCategories/new"', false)->assertDontSee('data-mh-confirm-action', false);

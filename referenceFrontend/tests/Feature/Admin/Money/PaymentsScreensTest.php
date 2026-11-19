@@ -66,7 +66,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/payments');
 
-        self::assertMenuLacks($page, 'Payments');
+        self::assertMenuDisables($page, 'Payments');
         $page->assertSee('You may not see the payments. Ask for a role that holds the permission.')->assertDontSee('A developer\'s message the page never shows.');
     }
 

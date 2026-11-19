@@ -7,8 +7,9 @@
     sheet the header's menu button opens, with the switch first.
 
     The menu is $adminMenu, in its groups (App\Support\Admin\AdminMenu::sectionsFor()); each screen adds
-    its entry in its own service provider and never edits this file to add itself. An entry drawn for a
-    person who may not open it is disabled and says so in a few words. Each group is a
+    its entry in its own service provider and never edits this file to add itself. Every entry is drawn:
+    one whose permissions the person holds none of is disabled, with no link, says in the kit's one
+    sentence that they do not have permission for it, and is never marked as the page shown. Each group is a
     <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the

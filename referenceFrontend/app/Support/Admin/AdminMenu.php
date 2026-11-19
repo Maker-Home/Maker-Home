@@ -14,15 +14,14 @@ use App\ApiClient\PermissionKey;
  *         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
  *     });
  *
- * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which leaves out
- * an entry whose permission the person does not hold, as the API answers (App\Services\Admin\CurrentPerson),
- * and draws what is left in groups. Two entries may not open the same route.
+ * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which gives every
+ * entry, in its group, and draws disabled an entry whose permissions the person holds none of, as the API
+ * answers (App\Services\Admin\CurrentPerson), so they learn the page exists and can ask for it
+ * (docs/codingStandards.md, Pages). The search's Go to lines read {@see entriesFor()}, the entries the
+ * person is offered. Two entries may not open the same route.
  */
 final class AdminMenu
 {
-    /** The most entries a person is offered that are still drawn as one flat list, with no group. */
-    public const int FLAT_MOST = 8;
-
     /** @var array<string, AdminMenuEntry> The entries, by the route each opens. */
     private array $entries = [];
 
@@ -70,12 +69,11 @@ final class AdminMenu
     }
 
     /**
-     * The menu as a person is shown it: the entries they are offered, and those drawn disabled for a
-     * person who may not open them ({@see AdminMenuEntry::disabledWithout()}), the ones that stand alone first,
-     * then each group in its order with its entries by position. A group left with one entry is drawn as
-     * that entry alone, with no heading, and a person offered {@see FLAT_MOST} entries or fewer in all is
-     * given one flat list, in the same order. The group that holds the page shown is open; when none
-     * does, the group that opens by default is, and the rest are closed.
+     * The menu as a person is shown it: every entry, an entry whose permissions the person holds none of
+     * drawn disabled ({@see AdminMenuEntry::disabledFor()}) and an entry that names none never; the ones
+     * that stand alone first, then each group in its order with its entries by position. A group of one
+     * entry is drawn as that entry alone, with no heading. The group that holds the page shown is open;
+     * when none does, the group that opens by default is, and the rest are closed.
      *
      * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
      * @param  ?string  $routeName  The route of the page shown; null for a page with no named route.
@@ -83,21 +81,14 @@ final class AdminMenu
      */
     public function sectionsFor(\Closure $holds, ?string $routeName): array
     {
-        $offered = [];
-        foreach ($this->entries() as $entry) {
-            if ($entry->isOfferedTo($holds)) {
-                $offered[] = $entry;
-            } elseif ($entry->disabledWithout) {
-                $offered[] = $entry->disabledFor();
-            }
-        }
-        usort($offered, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->shownIn()->order(), $first->position, $first->label] <=> [$second->shownIn()->order(), $second->position, $second->label]);
-        if (count($offered) <= self::FLAT_MOST) {
-            return $offered === [] ? [] : [new AdminMenuSection(null, $offered)];
-        }
+        $drawn = array_map(
+            static fn (AdminMenuEntry $entry): AdminMenuEntry => $entry->isOfferedTo($holds) ? $entry : $entry->disabledFor(),
+            $this->entries(),
+        );
+        usort($drawn, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->shownIn()->order(), $first->position, $first->label] <=> [$second->shownIn()->order(), $second->position, $second->label]);
         /** @var array<string, list<AdminMenuEntry>> $byGroup */
         $byGroup = [];
-        foreach ($offered as $entry) {
+        foreach ($drawn as $entry) {
             $byGroup[$entry->shownIn()->value][] = $entry;
         }
         $holdsPage = static fn (array $entries): bool => $routeName !== null && array_any($entries, static fn (AdminMenuEntry $entry): bool => $entry->holdsRoute($routeName));

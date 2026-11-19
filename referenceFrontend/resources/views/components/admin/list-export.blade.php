@@ -6,17 +6,15 @@
     own), and gives the file (App\Http\Controllers\Admin\Reports\ExportListReport), after the dialog that
     confirms it is you for a report that names people. `list` is the list's own address, its path alone,
     which a refusal leads back to: the list shows it under its header, by the form
-    App\Http\Controllers\Admin\Reports\ExportListReport::FORM. `disabledWithout` draws it for a person who
-    may not run reports disabled, saying in a few words that they do not have permission for it
-    (docs/codingStandards.md, Pages), in place of leaving it out.
+    App\Http\Controllers\Admin\Reports\ExportListReport::FORM. For a person who may not run reports it is
+    drawn disabled, saying in a few words that they do not have permission for it (docs/codingStandards.md, Pages).
 --}}
-@props(['report', 'parameters' => [], 'sort' => null, 'list', 'disabledWithout' => false])
+@props(['report', 'parameters' => [], 'sort' => null, 'list'])
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @php
     $given = array_filter($parameters, static fn (?string $value): bool => $value !== null && $value !== '');
-    $noPermission = \App\Support\Kit\NoPermission::WORDS;
 @endphp
-@if ($access->holds(\App\ApiClient\PermissionKey::ReportsReportRun))
+<x-permitted-action :when="$access->holds(\App\ApiClient\PermissionKey::ReportsReportRun)" label="Export" testid="exportForm">
     <form method="post" action="{{ route('admin.reports.lists.export', ['reportKey' => $report]) }}" data-testid="exportForm">
         @csrf
         @foreach ($given as $name => $value)
@@ -28,6 +26,4 @@
         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Reports\ListViews::LIST }}" value="{{ $list }}">
         <button type="submit" class="btn btn-outline-secondary">Export</button>
     </form>
-@elseif ($disabledWithout)
-    <button type="button" class="btn btn-outline-secondary" disabled title="{{ $noPermission }}" data-testid="exportForm">Export<span class="visually-hidden">, {{ $noPermission }}</span></button>
-@endif
+</x-permitted-action>

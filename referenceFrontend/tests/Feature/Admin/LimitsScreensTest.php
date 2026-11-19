@@ -39,7 +39,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Limits and blocks');
+        self::assertMenuDisables($page, 'Limits and blocks');
         $page->assertSee('You may not see the rate limits.');
     }
 

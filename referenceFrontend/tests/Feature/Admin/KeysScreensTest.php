@@ -159,7 +159,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'API keys');
+        self::assertMenuDisables($page, 'API keys');
         $page->assertSeeInOrder(['You may not see the keys.', 'The permission missing is <code>system.integrationKey.view</code>. A system admin can give you a role that has it.'], false);
         $page->assertDontSee('A developer\'s message the page never shows.');
     }

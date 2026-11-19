@@ -207,7 +207,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Courses');
-        self::assertMenuLacks($page, 'Add a course');
+        $page->assertDontSee('<span class="nav-link-title">Add a course</span>', false);
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.courses.')));
         $this->assertSame(['admin.courses.index'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
         foreach ($entries as $entry) {
@@ -250,9 +250,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="noCourses"', false)->assertSee('No course yet. Create one, and its classes can then be created from it.');
 
+        $this->api->forgetAnswers();
+        $this->app->forgetScopedInstances();
         $this->signInHolding(['system.setting.view']);
-        $other = $this->get('/admin');
-        self::assertMenuLacks($other, 'Courses');
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $other = $this->get('/admin')->assertOk();
+        self::assertMenuDisables($other, 'Courses');
     }
 
     public function test_the_new_course_form_is_a_modal_page_with_prices_in_the_organizations_currency(): void

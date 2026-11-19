@@ -61,7 +61,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/taxes');
 
         $page->assertSee('You may not view the tax table. Ask for a role that holds the permission.');
-        self::assertMenuLacks($page, 'Tax rates');
+        self::assertMenuDisables($page, 'Tax rates');
     }
 
     public function test_a_class_is_added_with_a_key_made_from_its_name_and_never_over_one_there_is(): void

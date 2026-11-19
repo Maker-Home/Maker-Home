@@ -187,6 +187,6 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events')->assertForbidden()->assertSee('You may not see every event.');
 
-        self::assertMenuLacks($page, 'Events');
+        self::assertMenuDisables($page, 'Events');
     }
 }

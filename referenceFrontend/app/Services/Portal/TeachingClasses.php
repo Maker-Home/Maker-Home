@@ -64,7 +64,7 @@ final readonly class TeachingClasses
 
     /**
      * Whether the person teaches a class that counts now, as the read of who is calling says, which every
-     * portal page reads: the member's menu offers Teaching, and the home draws its card, only then.
+     * portal page reads: the home draws its Teaching card only then.
      *
      * @param  PortalPerson  $person  Who is signed in.
      */
@@ -89,8 +89,8 @@ final readonly class TeachingClasses
     }
 
     /**
-     * Whether the member's menu offers Teaching: to a person who teaches a class that counts now, or who
-     * may schedule one, so a person who teaches nothing yet can schedule their first.
+     * Whether the person is an instructor: one who teaches a class that counts now, or who may schedule
+     * one, as the read of who is calling says.
      *
      * @param  PortalPerson  $person  Who is signed in.
      */

@@ -11,10 +11,10 @@ use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 
 /**
- * The admin's home in three bands (docs/design.md QUE-1, D262, R582): the shortcuts, each drawn for its
- * permission; under Needs Attention a card for each thing that waits and nothing for what does not; the
+ * The admin's home in three bands (docs/design.md QUE-1, D262, R582): the shortcuts, each working
+ * with its permission and disabled without it; under Needs Attention a card for each thing that waits and nothing for what does not; the
  * numbers to watch with what each means; the four calls it makes at most; and the menu, which offers
- * only what the API says the person may do.
+ * what the API says the person may do and draws the rest disabled.
  */
 final class HomeTest extends AdminTestCase
 {
@@ -57,26 +57,23 @@ final class HomeTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/metrics'));
     }
 
-    public function test_each_shortcut_is_drawn_only_with_its_permission_and_with_none_there_is_no_band(): void
+    public function test_a_shortcut_works_with_its_permission_and_is_drawn_disabled_without_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::MembersPersonList);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
-        $html = self::part((string) $this->get('/admin')->assertOk()->getContent(), 'shortcuts');
+        $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
 
-        $this->assertStringContainsString('href="http://localhost/admin/people">', $html);
-        $this->assertStringContainsString('Find a person', $html);
-        $this->assertStringContainsString('Today\'s classes', $html);
-        $this->assertStringNotContainsString('Add a person', $html);
-        $this->assertStringNotContainsString('Add an event', $html);
-    }
-
-    public function test_with_no_shortcut_there_is_no_band(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-
-        $this->get('/admin')->assertOk()->assertDontSee('data-testid="shortcuts"', false);
+        $find = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.index"]');
+        $this->assertNotNull($find);
+        $this->assertSame('a', strtolower($find->tagName));
+        $this->assertSame('http://localhost/admin/people', $find->getAttribute('href'));
+        $add = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.create"]');
+        $this->assertNotNull($add);
+        $this->assertSame('button', strtolower($add->tagName));
+        $this->assertTrue($add->hasAttribute('disabled'));
+        $this->assertSame(NoPermission::WORDS, $add->getAttribute('title'));
+        $this->assertStringContainsString('Add a person', (string) $add->textContent);
     }
 
     public function test_today_s_classes_carries_the_organization_s_day(): void
@@ -121,7 +118,7 @@ final class HomeTest extends AdminTestCase
 
         $response = $this->get('/admin')->assertOk();
 
-        $response->assertDontSee('data-testid="needsAttention"', false)->assertDontSee('Needs Attention')->assertSee('Nothing needs attention.');
+        $response->assertDontSee('data-testid="needsAttention"', false)->assertDontSee('id="needsTitle"', false)->assertSee('Nothing needs attention.');
         $response->assertHeader('Cache-Control', 'no-store, private');
         self::assertNothingInline($response);
     }
@@ -255,31 +252,32 @@ final class HomeTest extends AdminTestCase
         $this->get('/admin')->assertOk()->assertSeeInOrder(['data-testid="shortcuts"', 'data-testid="needsAttention"', 'System faults', 'data-testid="numbers"'], false);
     }
 
-    public function test_the_menu_offers_each_section_only_to_a_person_the_api_says_may_use_it(): void
+    public function test_the_menu_offers_each_section_to_a_person_the_api_says_may_use_it_and_draws_the_rest_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPlanView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
-        $this->assertStringContainsString('<span class="nav-link-title">People</span>', $html);
-        $this->assertStringContainsString('<span class="nav-link-title">Plans</span>', $html);
-        $this->assertStringNotContainsString('<span class="nav-link-title">Memberships</span>', $html);
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/admin/people"\s*><span class="nav-link-title">People</span></a>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]+"\s*><span class="nav-link-title">Plans</span></a>#', $html);
+        $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Roles</span>', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 
-    public function test_a_person_the_api_holds_nothing_for_is_offered_only_the_home_and_their_own_pages_under_their_name(): void
+    public function test_a_person_the_api_holds_nothing_for_is_drawn_every_entry_disabled_but_those_for_everyone_and_their_own_pages_under_their_name(): void
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
-        $this->assertSame(5, preg_match_all('/<span class="nav-link-title">/', $html), 'Class demand is drawn too, disabled.');
-        $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Class demand</span>', $html);
-        $this->assertStringContainsString('<span class="nav-link-title">Home</span>', $html);
-        $this->assertStringContainsString('<span class="nav-link-title">API documentation</span>', $html, 'The API documentation is open to everyone signed in.');
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/admin"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]+"\s*><span class="nav-link-title">API documentation</span></a>#', $html, 'The API documentation is open to everyone signed in.');
+        foreach (['People', 'Class demand', 'Settings'] as $label) {
+            $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">'.$label.'</span>', $html);
+        }
         $this->assertStringNotContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Their own sessions are not an admin screen.');
         $account = self::part($html, 'accountMenu');
         $this->assertStringContainsString('<span class="nav-link-title">Profile</span>', $account);
@@ -314,18 +312,18 @@ final class HomeTest extends AdminTestCase
         AdminScreenTestCase::assertMenuGroup($response, 'People', null);
         AdminScreenTestCase::assertMenuGroup($response, 'Ops Settings', false);
         AdminScreenTestCase::assertMenuGroup($response, 'Sys Settings', false);
-        AdminScreenTestCase::assertMenuGroup($response, 'Reports', null);
+        AdminScreenTestCase::assertMenuGroup($response, 'Reports', false);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Home', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'People', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'Ops Settings');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Ops Settings');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Needs Attention lists', 'Ops Settings');
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Audit trail', null);
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Audit trail', 'Reports');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plugins', 'Sys Settings');
         $response->assertSee('data-testid="areaSwitch"', false);
     }
 
-    public function test_when_the_api_will_not_say_who_the_person_is_nothing_is_offered(): void
+    public function test_when_the_api_will_not_say_who_the_person_is_every_entry_that_asks_a_permission_is_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonList);
         $this->api->always('GET', '/api/v1/tokens/current', 403, self::refusal('permissionMissing', 'You may not do that.'));
@@ -333,7 +331,8 @@ final class HomeTest extends AdminTestCase
 
         $html = (string) $this->get('/admin')->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('<span class="nav-link-title">People</span>', $html);
+        $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">People</span>', $html);
+        $this->assertStringNotContainsString('href="http://localhost/admin/people"', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 

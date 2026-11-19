@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 
 /**
  * The status and backups screen (docs/design.md OPS-4, OPS-36) through the whole frontend, the API
@@ -56,7 +57,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $response = $this->get('/admin/backups')->assertForbidden();
 
         $response->assertSee('You may not see the backups.')->assertSee('>working</span>', false)->assertDontSee('Database backup');
-        $response->assertDontSee('<span class="nav-link-title">Backups</span>', false);
+        $response->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Backups</span>', false);
     }
 
     public function test_the_menu_offers_the_backups_to_a_person_who_may_see_them(): void

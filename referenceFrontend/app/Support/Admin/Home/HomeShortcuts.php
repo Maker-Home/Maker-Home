@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Home;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 
 /**
@@ -15,9 +14,9 @@ use App\Support\Admin\AdminMenu;
  *         $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, PermissionKey::MembersPersonList, 'search'));
  *     });
  *
- * One instance lives for the application. The home draws {@see for()}, which leaves out a shortcut whose
- * permission the person does not hold, as the read of who is calling answers, so a shortcut costs no
- * call. Two shortcuts may not open the same route.
+ * One instance lives for the application. The home draws {@see all()}, every shortcut, and one whose
+ * permission the person does not hold, as the read of who is calling answers, disabled (docs/codingStandards.md,
+ * Pages), so a shortcut costs no call. Two shortcuts may not open the same route.
  */
 final class HomeShortcuts
 {
@@ -40,16 +39,15 @@ final class HomeShortcuts
     }
 
     /**
-     * The shortcuts a person is drawn, in their order.
+     * Every shortcut, in its order.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
      * @return list<HomeShortcut>
      */
-    public function for(\Closure $holds): array
+    public function all(): array
     {
-        $shown = array_values(array_filter($this->shortcuts, static fn (HomeShortcut $shortcut): bool => $holds($shortcut->permission)));
-        usort($shown, static fn (HomeShortcut $first, HomeShortcut $second): int => [$first->position, $first->label] <=> [$second->position, $second->label]);
+        $all = array_values($this->shortcuts);
+        usort($all, static fn (HomeShortcut $first, HomeShortcut $second): int => [$first->position, $first->label] <=> [$second->position, $second->label]);
 
-        return $shown;
+        return $all;
     }
 }

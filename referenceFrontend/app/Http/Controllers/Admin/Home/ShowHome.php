@@ -34,8 +34,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin`: the admin's home, in three bands (docs/design.md QUE-1, D262, R582). Under the head,
- * which says the day and how many things need attention, come the shortcuts, a link each, drawn for what
- * the person may do as the read of who is calling answers ({@see HomeShortcuts}). Then, under the heading
+ * which says the day and how many things need attention, come the shortcuts, every one registered
+ * ({@see HomeShortcuts}): a link each, drawn disabled where the person lacks its permission, as the read
+ * of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
  * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
  * organization's details nobody has set, for a person who may see the settings, as readOrganization
  * answers them; then each queue given to a role the person holds that has items now (listQueues, read as
@@ -100,7 +101,7 @@ final readonly class ShowHome
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
-            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon], $this->shortcuts->for($holds)),
+            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'mayOpen' => $holds($shortcut->permission)], $this->shortcuts->all()),
             'cards' => $setUp === null ? $queueCards : [$setUp, ...$queueCards],
             'queuesRefusal' => $queuesRefusal,
             'tiles' => $tiles,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Illuminate\Support\Carbon;
 
 /**
@@ -152,7 +153,7 @@ final class AuditScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/audit')->assertForbidden();
 
-        $response->assertSee('You may not read the audit trail.')->assertDontSee('<span class="nav-link-title">Audit trail</span>', false);
+        $response->assertSee('You may not read the audit trail.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Audit trail</span>', false);
     }
 
     public function test_the_menu_offers_the_audit_trail_to_a_person_who_may_read_it(): void

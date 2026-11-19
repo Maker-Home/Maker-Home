@@ -87,7 +87,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/hardware');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Hardware');
+        self::assertMenuDisables($page, 'Hardware');
         $page->assertSee('You may not see the hardware.');
     }
 

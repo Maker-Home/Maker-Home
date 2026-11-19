@@ -80,7 +80,6 @@ final class DisabledControlsTest extends TestCase
         'resources/views/admin/roles',
         'resources/views/admin/searchEngine',
         'resources/views/admin/store',
-        'resources/views/components/admin',
         'resources/views/portal',
         'resources/views/portal/registrations',
     ];

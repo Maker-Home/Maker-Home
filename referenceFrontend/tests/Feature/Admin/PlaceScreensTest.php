@@ -58,7 +58,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $areas->assertDontSee('data-testid="'.$testid.'"', false);
         }
         self::assertMenuOffers($areas, 'Areas');
-        self::assertMenuLacks($areas, 'Shops');
+        $areas->assertDontSee('<span class="nav-link-title">Shops</span>', false);
         $areas->assertDontSee('Stewards')->assertDontSee('data-testid="placeStewards"', false);
         $this->get('/admin/shops')->assertNotFound();
         $this->get('/admin/shops/new')->assertNotFound();

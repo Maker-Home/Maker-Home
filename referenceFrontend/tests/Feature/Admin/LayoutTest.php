@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\SignIn\SessionSignInStore;
-use App\Support\Admin\AdminMenu;
 use App\Support\SignIn\TokenGrant;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -17,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class LayoutTest extends AdminScreenTestCase
 {
-    /** Enough permissions for more than {@see AdminMenu::FLAT_MOST} entries, so the menu is in groups. */
+    /** The permissions of several screens, in several groups of the menu. */
     private const array MANY = [
         'members.person.list', 'members.membership.list', 'members.plan.view', 'system.role.view', 'system.setting.view',
         'system.job.view', 'system.log.view', 'system.audit.view', 'system.plugin.view',
@@ -106,15 +105,21 @@ final class LayoutTest extends AdminScreenTestCase
         self::assertMenuGroup($page, 'People', null);
     }
 
-    public function test_a_person_offered_few_screens_is_given_one_flat_list(): void
+    public function test_for_a_person_with_one_narrow_permission_an_entry_not_theirs_is_disabled_with_no_link_and_theirs_is_a_link(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.view', 'members.person.list']);
+        $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
-        $this->assertStringNotContainsString('mh-menu__group', (string) $page->getContent());
-        $page->assertSeeInOrder(['<span class="nav-link-title">Home</span>', '<span class="nav-link-title">People</span>', '<span class="nav-link-title">Roles</span>', '<span class="nav-link-title">Settings</span>'], false);
+        self::assertAdminPage($page);
+        self::assertMenuDisables($page, 'People');
+        self::assertMenuDisables($page, 'Settings');
+        self::assertMenuEntryIn($page, 'Settings', 'Ops Settings');
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin\/roles"\s+aria-current="page"\s*><span class="nav-link-title">Roles<\/span><\/a>/', $html);
+        $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin"\s*><span class="nav-link-title">Home<\/span><\/a>/', $html, 'An entry that names no permission is a link.');
+        $this->assertStringNotContainsString('href="http://localhost/admin/settings"', $html);
     }
 
     public function test_the_switch_leads_to_the_members_pages_and_marks_the_admin_side_in_the_header_and_first_in_the_menu(): void

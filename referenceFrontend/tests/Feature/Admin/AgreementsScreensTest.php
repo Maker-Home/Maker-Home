@@ -43,7 +43,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/agreements');
 
-        self::assertMenuLacks($page, 'Agreements');
+        self::assertMenuDisables($page, 'Agreements');
         $page->assertSee('Liability waiver');
         foreach (['addAgreement', 'changeAgreement', 'publishVersion'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);

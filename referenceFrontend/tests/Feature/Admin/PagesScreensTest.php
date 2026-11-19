@@ -158,7 +158,7 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/pages');
 
         $page->assertStatus(403)->assertSee('You may not see every page.')->assertDontSee('A developer\'s message the page never shows.');
-        self::assertMenuLacks($page, 'Pages');
+        self::assertMenuDisables($page, 'Pages');
     }
 
     public function test_the_create_form_asks_the_title_the_body_with_its_marks_and_who_can_see_it_with_a_key(): void

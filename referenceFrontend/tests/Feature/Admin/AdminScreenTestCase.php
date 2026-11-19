@@ -10,6 +10,7 @@ use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -176,14 +177,26 @@ abstract class AdminScreenTestCase extends TestCase
     }
 
     /**
-     * Assert that the menu does not offer an entry.
+     * Assert that the menu draws an entry disabled, for a person who lacks the permission for its page
+     * (docs/codingStandards.md, Pages): its words in a `span` marked `aria-disabled`, with the kit's
+     * sentence as its title, and no link of it.
      *
      * @param  TestResponse<Response>  $response  The page.
-     * @param  string  $label  What the entry would say.
+     * @param  string  $label  What the entry says.
      */
-    protected static function assertMenuLacks(TestResponse $response, string $label): void
+    protected static function assertMenuDisables(TestResponse $response, string $label): void
     {
-        $response->assertDontSee('<span class="nav-link-title">'.$label.'</span>', false);
+        $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+        $disabled = false;
+        foreach ($document->querySelectorAll('.nav-link-title') as $title) {
+            if ($title->textContent !== $label) {
+                continue;
+            }
+            self::assertNull($title->closest('a'), 'The menu draws no link of '.$label.'.');
+            $entry = $title->closest('span[aria-disabled="true"]');
+            $disabled = $disabled || ($entry !== null && $entry->getAttribute('title') === NoPermission::WORDS);
+        }
+        self::assertTrue($disabled, 'The menu draws '.$label.' disabled, saying the person does not have permission for it.');
     }
 
     /**

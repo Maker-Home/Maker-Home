@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
 use Illuminate\Support\Carbon;
 use Tests\Support\PageCells;
 
@@ -49,7 +50,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->homeWithNoQueues();
-        $this->get('/admin')->assertOk()->assertDontSee('<span class="nav-link-title">Jobs</span>', false);
+        $this->get('/admin')->assertOk()->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Jobs</span>', false);
     }
 
     public function test_the_menu_offers_the_jobs_to_a_person_who_may_view_them(): void

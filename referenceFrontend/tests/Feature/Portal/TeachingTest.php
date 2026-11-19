@@ -14,7 +14,7 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), with the client faked:
- * the menu's entry where the person teaches and not otherwise; the list of classes, today's first, and
+ * the menu's entry for everyone signed in, and on the offline page; the list of classes, today's first, and
  * with none; a class's roster with its facts and each state of a row; each mark's call and where it comes
  * back to; the choice of meeting; a refusal shown; Submit attendance and where it goes; the lead to the
  * second factor; the photo's address; the card on the home; and the three words of My registrations.
@@ -164,11 +164,12 @@ final class TeachingTest extends PortalTestCase
         return self::card().'/registrations/'.A::id($registrationWord);
     }
 
-    public function test_the_menu_does_not_offer_teaching_to_a_person_who_does_not_teach(): void
+    public function test_the_menu_offers_teaching_to_a_person_who_teaches_nothing_and_the_offline_page_draws_it(): void
     {
         $this->signInTeaching(false);
 
-        $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', self::barOf($this->get('/portal')));
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal/teaching"\s*><span class="nav-link-title">Teaching</span></a>#', self::barOf($this->get('/portal')));
+        $this->get('/portal/offline')->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Teaching</span></span>', false);
     }
 
     public function test_the_menu_offers_teaching_to_a_person_who_teaches(): void

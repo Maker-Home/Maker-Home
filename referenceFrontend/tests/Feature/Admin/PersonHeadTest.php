@@ -53,7 +53,7 @@ final class PersonHeadTest extends AdminTestCase
         unset($person['contactPoints']);
         $this->api->answer('GET', self::PERSON, 200, $person);
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('aria-label="Pages of', false)->assertDontSee('Billing')
+        $this->get(self::PAGE)->assertOk()->assertDontSee('aria-label="Pages of', false)->assertDontSee('>Billing</a>', false)
             ->assertSee('data-testid="planLine">Sample plan</span>', false)->assertDontSee('paid through');
     }
 

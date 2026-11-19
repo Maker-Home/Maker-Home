@@ -228,8 +228,11 @@ final class ReportsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertDontSee('data-testid="schedulesLink"', false)->assertSee('data-testid="noReports"', false);
 
+        $this->api->forgetAnswers();
+        $this->app->forgetScopedInstances();
         $this->signInHolding(['system.setting.view']);
-        self::assertMenuLacks($this->get('/admin'), 'Reports');
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        self::assertMenuDisables($this->get('/admin')->assertOk(), 'Reports');
     }
 
     public function test_a_report_of_one_day_opens_with_its_form_its_definitions_and_the_ways_to_save_a_view(): void

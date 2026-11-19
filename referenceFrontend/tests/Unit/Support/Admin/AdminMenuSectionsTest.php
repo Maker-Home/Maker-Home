@@ -69,50 +69,31 @@ final class AdminMenuSectionsTest extends TestCase
         $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.notifications')), 'A group left with one entry holds no heading to open.');
     }
 
-    public function test_a_group_left_with_one_entry_is_drawn_as_the_entry_alone(): void
+    public function test_a_group_of_one_entry_is_drawn_as_the_entry_alone(): void
     {
-        $holding = static fn (PermissionKey $permission): bool => $permission !== PermissionKey::MembersMembershipList;
+        $sections = self::longMenu()->sectionsFor(self::everything(), 'admin.notifications');
 
-        $sections = self::longMenu()->sectionsFor($holding, 'admin.people.index');
-
-        $this->assertSame([null, ['People']], self::shape($sections)[1]);
-        $this->assertSame([], self::open($sections), 'The page is in no group drawn under a heading, and People has none.');
+        $this->assertSame([null, ['Notifications']], self::shape($sections)[2]);
+        $this->assertFalse($sections[2]->open);
     }
 
-    public function test_eight_entries_or_fewer_are_one_flat_list_in_the_menus_order(): void
+    public function test_a_person_with_one_narrow_permission_is_drawn_every_entry_in_its_group_and_those_not_theirs_disabled(): void
     {
-        $offered = [PermissionKey::SystemLogView, PermissionKey::MembersPersonList, PermissionKey::MembersMembershipList, PermissionKey::SystemRoleView, PermissionKey::SystemJobView, PermissionKey::MessagesNotificationView];
-        $holding = static fn (PermissionKey $permission): bool => in_array($permission, $offered, true);
+        $holding = static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemLogView;
 
         $sections = self::longMenu()->sectionsFor($holding, 'admin.log');
 
-        $this->assertSame([[null, ['Home', 'People', 'Memberships', 'Notifications', 'Roles', 'Jobs', 'Log']]], self::shape($sections));
-        $this->assertGreaterThan(AdminMenu::FLAT_MOST, count(self::longMenu()->entriesFor(self::everything())), 'The long menu is long enough to be grouped.');
+        $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), 'admin.log')), self::shape($sections), 'Every entry is drawn, in its group.');
+        $this->assertSame(['Sys Settings'], self::open($sections));
+        $this->assertSame(['People', 'Memberships', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Later screen', 'Other later screen'], self::disabled($sections));
     }
 
-    public function test_a_menu_of_exactly_eight_is_flat_and_of_nine_is_grouped(): void
+    public function test_an_entry_that_names_no_permission_is_never_disabled(): void
     {
-        $menu = new AdminMenu;
-        for ($position = 0; $position < AdminMenu::FLAT_MOST + 1; $position++) {
-            $menu->add((new AdminMenuEntry('Screen '.$position, 'admin.screen'.$position, $position, PermissionKey::SystemLogView))->in($position % 2 === 0 ? AdminMenuGroup::System : AdminMenuGroup::SetUp));
-        }
-        $first = static fn (PermissionKey $permission): bool => true;
+        $sections = self::longMenu()->sectionsFor(static fn (PermissionKey $permission): bool => false, null);
 
-        $this->assertCount(2, $menu->sectionsFor($first, null));
-        $eight = new AdminMenu;
-        foreach (array_slice($menu->entries(), 0, AdminMenu::FLAT_MOST) as $entry) {
-            $eight->add($entry);
-        }
-        $this->assertCount(1, $eight->sectionsFor($first, null));
-        $this->assertNull($eight->sectionsFor($first, null)[0]->group);
-    }
-
-    public function test_a_person_offered_nothing_is_drawn_no_section(): void
-    {
-        $menu = new AdminMenu;
-        $menu->add((new AdminMenuEntry('Log', 'admin.log', 1, PermissionKey::SystemLogView))->in(AdminMenuGroup::System));
-
-        $this->assertSame([], $menu->sectionsFor(static fn (PermissionKey $permission): bool => false, null));
+        $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), null)), self::shape($sections), 'Every entry is drawn.');
+        $this->assertSame(['People', 'Memberships', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
     }
 
     public function test_an_entry_names_its_group_and_one_that_names_none_falls_under_more(): void
@@ -194,6 +175,26 @@ final class AdminMenuSectionsTest extends TestCase
             $section->group?->label(),
             array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $section->entries),
         ], $sections);
+    }
+
+    /**
+     * The labels of the entries drawn disabled, in the menu's order.
+     *
+     * @param  list<AdminMenuSection>  $sections  The sections.
+     * @return list<string>
+     */
+    private static function disabled(array $sections): array
+    {
+        $labels = [];
+        foreach ($sections as $section) {
+            foreach ($section->entries as $entry) {
+                if ($entry->disabled) {
+                    $labels[] = $entry->label;
+                }
+            }
+        }
+
+        return $labels;
     }
 
     /**

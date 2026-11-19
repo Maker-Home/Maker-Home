@@ -31,8 +31,8 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/sessions?tokensCursor=secondPage');
 
         self::assertAdminPage($page);
-        self::assertMenuLacks($page, 'Sign-in sessions');
-        self::assertMenuLacks($page, 'Reset a second factor');
+        $page->assertDontSee('<span class="nav-link-title">Sign-in sessions</span>', false);
+        $page->assertDontSee('<span class="nav-link-title">Reset a second factor</span>', false);
         $page->assertSee('data-testid="signInAndSecurity"', false);
         $page->assertSeeInOrder(['A browser on a laptop', 'This browser', 'Sign out here', 'A browser on a phone', 'Sign out']);
         $page->assertSee('Calendar script')->assertSee('15 Apr 2030, 09:30 UTC');

@@ -25,7 +25,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/checkout');
 
         self::assertAdminPage($page);
-        self::assertMenuLacks($page, 'Public checkout');
+        $page->assertDontSee('<span class="nav-link-title">Public checkout</span>', false);
         $page->assertSeeInOrder(['Status', 'Open', 'Why', 'Payments on the public pages are taken as usual.']);
         $page->assertDontSee('data-testid="checkoutSince"', false)->assertDontSee('data-testid="resumeForm"', false);
         $page->assertSee('href="http://localhost/admin/limits/checkout/pause" data-mh-modal data-testid="openPauseForm"', false);
@@ -83,7 +83,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $open = $this->get('/admin/limits/checkout');
 
         self::assertAdminPage($paused);
-        self::assertMenuLacks($paused, 'Public checkout');
+        $paused->assertDontSee('<span class="nav-link-title">Public checkout</span>', false);
         $paused->assertSee('Paused')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
         $open->assertOk()->assertSee('Open')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
     }
@@ -97,7 +97,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/checkout');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Public checkout');
+        $page->assertDontSee('<span class="nav-link-title">Public checkout</span>', false);
         $page->assertSee('You may not see the checkout alerts.');
     }
 

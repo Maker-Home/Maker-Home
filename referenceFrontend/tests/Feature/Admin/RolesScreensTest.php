@@ -37,9 +37,10 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Roles');
+        self::assertMenuDisables($page, 'Roles');
         $page->assertSee('You may not see the roles.')->assertDontSee('A developer\'s message the page never shows.');
-        self::assertMenuLacks($this->get('/admin'), 'Roles');
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        self::assertMenuDisables($this->get('/admin')->assertOk(), 'Roles');
     }
 
     public function test_the_new_role_form_offers_a_level_in_each_area_and_the_permissions_that_stand_apart(): void

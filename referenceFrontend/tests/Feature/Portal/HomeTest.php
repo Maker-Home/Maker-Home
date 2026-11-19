@@ -207,7 +207,7 @@ final class HomeTest extends PortalTestCase
 
         $response = $this->get('/portal');
 
-        self::assertMenuLacks($response, 'Security');
+        $response->assertDontSee('<span class="nav-link-title">Security</span>', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="signInAndSecurity"'));
         $this->assertStringContainsString('href="http://localhost/signInAndSecurity"', self::accountMenuOf($response));
     }
@@ -219,7 +219,7 @@ final class HomeTest extends PortalTestCase
         $home = $this->get('/portal');
 
         $home->assertOk()->assertSee('<span class="nav-link-title">Pages</span>', false);
-        self::assertMenuLacks($home, 'Directory');
+        $home->assertDontSee('<span class="nav-link-title">Directory</span>', false);
         $this->get('/portal/directory')->assertNotFound();
     }
 

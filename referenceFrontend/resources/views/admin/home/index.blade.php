@@ -1,7 +1,8 @@
 {{--
     The admin's home in three bands (App\Http\Controllers\Admin\Home\ShowHome, QUE-1, D262): the head,
-    with the day and how many things need attention; the shortcuts ($shortcuts), a link each, not drawn
-    where there is none; under the heading Needs Attention a card for each thing that waits for a person
+    with the day and how many things need attention; the shortcuts ($shortcuts), every one registered, a
+    link each, drawn disabled where the person lacks its permission (`mayOpen`), the band not drawn where
+    none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
     ($tiles, App\Support\Admin\Home\HomeTile) with what each means ($definitions, the metrics listMetrics
     gave), not drawn where there is none. $queuesRefusal and $numbersRefusal are the API's refusals,
@@ -18,7 +19,9 @@
         <section class="mb-4" aria-label="Shortcuts" data-testid="shortcuts">
             <div class="d-flex flex-wrap gap-2">
                 @foreach ($shortcuts as $shortcut)
-                    <a class="btn btn-outline-secondary" href="{{ $shortcut['href'] }}"><x-icon :name="$shortcut['icon']" />{{ $shortcut['label'] }}</a>
+                    <x-permitted-action :when="$shortcut['mayOpen']" :label="$shortcut['label']" :testid="'shortcut-'.$shortcut['routeName']">
+                        <a class="btn btn-outline-secondary" href="{{ $shortcut['href'] }}" data-testid="shortcut-{{ $shortcut['routeName'] }}"><x-icon :name="$shortcut['icon']" />{{ $shortcut['label'] }}</a>
+                    </x-permitted-action>
                 @endforeach
             </div>
         </section>

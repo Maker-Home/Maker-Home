@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
@@ -161,7 +162,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings')->assertForbidden();
 
         $response->assertSee('You may not see the settings.')->assertSee('data-code="permissionMissing"', false);
-        $response->assertDontSee('<span class="nav-link-title">Settings</span>', false);
+        $response->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Settings</span>', false);
     }
 
     public function test_the_menu_offers_the_settings_to_a_person_who_may_view_them(): void
