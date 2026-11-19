@@ -9,7 +9,8 @@
     The one rule: nothing the person sets in the form is sent until Apply. Enter in a typed field is Apply.
     With script, Apply leaves out the fields left empty, so the address holds only what is set; with script
     off they are sent empty and the list mends the address by a redirect.
-    A choice's pill opens a menu of radios, "Any" first; a range of days or text opens its fields. Add
+    A choice's pill opens a menu of radios, "Any" first; text opens its field; a range of days opens its
+    panel, its two day fields and, where the list takes a preset, the modes beside them (list-bar/choices). Add
     filter holds the filters not shown, each with its own fields, so with script off they are set there
     and sent by Apply. A filter that was added carries "Remove filter", a link to the list's address
     without it. With script, assets/listBar.js rewrites a pill's words as a radio is picked and closes it,

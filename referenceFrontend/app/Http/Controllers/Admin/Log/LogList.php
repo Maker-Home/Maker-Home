@@ -55,7 +55,7 @@ final readonly class LogList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::days('from', 'to', 'When')->asMoments()->shownFromStart(),
+                ListFilter::days('from', 'to', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('level', 'Level', $levels)->shownFromStart(),
                 ListFilter::text('requestId', 'Request id')->shownFromStart(),
                 ListFilter::text('personId', 'Done by')->shownFromStart(),
@@ -76,6 +76,7 @@ final readonly class LogList
         return $this->api->listLogEntries(
             from: $query->moment('from', $zone),
             to: $query->moment('to', $zone),
+            datePreset: $query->preset('datePreset'),
             requestId: $query->get('requestId'),
             personId: $query->get('personId'),
             id: $query->get('id'),

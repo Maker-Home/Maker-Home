@@ -12,6 +12,11 @@ use App\Support\Admin\Lists\BarChoice;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\BarPill;
 use App\Support\Admin\Lists\ListBar;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\PresetDays;
 use App\Support\Kit\ComponentSamples;
 use App\Support\Kit\InPlaceSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -26,7 +31,7 @@ use Illuminate\Http\Request;
  * moves to its group and keeps its place on the screen, with the count beside the list redrawn with it;
  * a modal whose save redraws a card; a sheet whose Fewer and More are steps that keep it open, and whose
  * card is redrawn when it closes; a confirm box whose Delete removes a row; a list with the list's bar,
- * its order and its pages, whose address follows; a part that reads itself again; a refusal drawn beside
+ * a range of days with its presets among its filters, its order and its pages, whose address follows; a part that reads itself again; a refusal drawn beside
  * the press; a press whose answer can be lost on its way back; a press answered with a fault, with how
  * many times its route was reached; a part whose answer holds a script, an inline handler, an address
  * of javascript: and a refresh, none of which may run; and three forms with a target that the script
@@ -67,6 +72,18 @@ final readonly class ShowInPlaceParts
 
     /** The query field of the list's order. */
     public const string ORDER = 'order';
+
+    /** The query field of the preset of the list's range of days, Joined. */
+    public const string JOINED = 'joined';
+
+    /** The query field of the first day of Joined. */
+    public const string JOINED_FROM = 'joinedFrom';
+
+    /** The query field of the last day of Joined, which it includes. */
+    public const string JOINED_UNTIL = 'joinedUntil';
+
+    /** How many days apart the sample people joined, the first today. */
+    public const int JOINED_EVERY = 3;
 
     /** The query field the refresh in the part with what would run a script sends the browser to, were it run. */
     public const string REFRESHED = 'refreshed';
@@ -164,13 +181,21 @@ final readonly class ShowInPlaceParts
         $order = FormInput::query($request, self::ORDER) ?? '';
         $order = array_key_exists($order, self::ORDERS) ? $order : '';
         $page = max(1, (int) (FormInput::query($request, self::PAGE) ?? '1'));
+        $today = $this->clock->today()->setTime(0, 0);
+        $joined = self::joined();
+        $range = ListReader::read(new ListDeclaration('kit.inPlace', 'sample', filters: [$joined]), $request->query->all());
+        $preset = $range->preset(self::JOINED);
+        [$first, $last] = $preset === null ? [$range->get(self::JOINED_FROM), $range->get(self::JOINED_UNTIL)] : array_map(static fn (\DateTimeImmutable $day): string => $day->format('Y-m-d'), PresetDays::days($preset, $today));
 
         $rows = array_values(array_filter($people, static fn (array $person): bool => ($search === '' || stripos($person['name'], $search) !== false)
-            && ($status === '' || $person['here'] === ($status === 'here'))));
+            && ($status === '' || $person['here'] === ($status === 'here'))
+            && ($first === null || self::joinedOn($person['number'], $today) >= $first)
+            && ($last === null || self::joinedOn($person['number'], $today) <= $last)));
         usort($rows, static fn (array $one, array $other): int => $order === self::BACKWARDS ? strnatcmp($other['name'], $one['name']) : strnatcmp($one['name'], $other['name']));
-        $kept = array_filter([self::SEARCH => $search, self::STATUS => $status, self::ORDER => $order], static fn (string $value): bool => $value !== '');
+        $kept = array_filter([self::SEARCH => $search, self::STATUS => $status, ...$range->values, self::ORDER => $order], static fn (string $value): bool => $value !== '');
+        $joinedPill = ListBars::rangePill($joined, $range, null, $today);
         $at = static fn (array $fields): string => $path.($fields === [] ? '' : '?'.http_build_query($fields));
-        $set = ($search !== '' ? 1 : 0) + ($status !== '' ? 1 : 0);
+        $set = ($search !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($joinedPill->set ? 1 : 0);
 
         $bar = new ListBar(
             action: $path,
@@ -183,7 +208,7 @@ final readonly class ShowInPlaceParts
             saveAsNew: null,
             export: null,
             sort: self::pill(self::ORDER, 'Sort', self::ORDERS, $order),
-            pills: [self::pill(self::STATUS, 'Status', self::STATUSES, $status)],
+            pills: [self::pill(self::STATUS, 'Status', self::STATUSES, $status), $joinedPill],
             more: [],
             set: $set,
             clear: $set > 0 ? $at(array_intersect_key($kept, [self::ORDER => true])) : null,
@@ -197,6 +222,26 @@ final readonly class ShowInPlaceParts
             'firstPage' => $page > 1 ? $at($kept) : null,
             'nextPage' => count($rows) > $page * self::PAGE_SIZE ? $at([...$kept, self::PAGE => (string) ($page + 1)]) : null,
         ];
+    }
+
+    /**
+     * The sample list's range of days, Joined: its days through the last, or a preset.
+     */
+    private static function joined(): ListFilter
+    {
+        return ListFilter::days(self::JOINED_FROM, self::JOINED_UNTIL, 'Joined')->throughLastDay()->withPreset(self::JOINED)->shownFromStart();
+    }
+
+    /**
+     * The day a sample person joined: {@see JOINED_EVERY} days apart, counted back from today.
+     *
+     * @param  int  $number  The person's number.
+     * @param  \DateTimeImmutable  $today  Today.
+     * @return string The day, `Y-m-d`.
+     */
+    private static function joinedOn(int $number, \DateTimeImmutable $today): string
+    {
+        return $today->modify('-'.(($number - 1) * self::JOINED_EVERY).' days')->format('Y-m-d');
     }
 
     /**

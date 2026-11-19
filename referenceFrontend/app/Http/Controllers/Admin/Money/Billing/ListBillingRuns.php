@@ -76,7 +76,7 @@ final readonly class ListBillingRuns
             'bar' => $bar,
             'from' => $from,
             'until' => $until,
-            'byDefault' => $query->get('from') === null || $query->get('until') === null,
+            'byDefault' => $query->get('datePreset') === null && ($query->get('from') === null || $query->get('until') === null),
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

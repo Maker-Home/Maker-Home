@@ -10,7 +10,7 @@
     Here, with the count above the list redrawn with it; a card redrawn by a modal's save (the note,
     $noteForm); a card redrawn when a sheet closes whose Fewer and More are steps that keep it open (the
     guests, $guestsSheet); a confirm box whose Delete removes a row ($files); a list with the list's bar,
-    its order and its pages ($bar, $rows, $firstPage, $nextPage, App\Support\Admin\Lists\ListBar::TARGET), whose
+    Joined among its filters, a range of days with its presets, its order and its pages ($bar, $rows, $firstPage, $nextPage, App\Support\Admin\Lists\ListBar::TARGET), whose
     address follows with only what is set; two parts that read themselves again ($readAt), the first
     naming a third drawn from its answer, the second holding a button, which keeps the reads going, and a
     field, which holds them; a refusal drawn beside its press, inside the part;
@@ -119,7 +119,7 @@
 
     <section class="mh-kit-part" aria-labelledby="inPlaceBrowseTitle" data-testid="inPlaceBrowsePart">
         <h2 class="mh-kit-part__title" id="inPlaceBrowseTitle">A list with Apply, order and pages</h2>
-        <p class="mh-kit-part__line">Apply, the order and the pages draw the list again in place. The address follows, with only what is set in it, in the order the list's own links write it, and Back draws the list as it was.</p>
+        <p class="mh-kit-part__line">Joined is a range of days: a preset, such as Last 30 days, or a custom range. Apply, the order and the pages draw the list again in place. The address follows, with only what is set in it, in the order the list's own links write it, and Back draws the list as it was.</p>
         <x-list-bar :bar="$bar" label="Sample people" class="mb-3" />
         <x-list-bar.results>
             @if ($rows === [])

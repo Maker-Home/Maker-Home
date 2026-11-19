@@ -72,7 +72,7 @@ final readonly class InvoiceList implements NeighborsRead
                 ListFilter::choice('state', 'Status', $states, $account)->shownFromStart(),
                 ListFilter::choice('type', 'Type', $types, $account)->shownFromStart(),
                 ListFilter::yesOrNo('overdue', 'Overdue', $account)->shownFromStart(),
-                ListFilter::days('raisedFrom', 'raisedBefore', 'Created', $account)->asMoments()->shownFromStart(),
+                ListFilter::days('raisedFrom', 'raisedBefore', 'Created', $account)->asMoments()->withPreset('raisedPreset')->shownFromStart(),
                 ListFilter::record(self::PAYER, 'Payer', null, $account)->setElsewhere(),
             ],
             views: [
@@ -98,6 +98,7 @@ final readonly class InvoiceList implements NeighborsRead
             state: LedgerInvoiceState::tryFrom($query->get('state') ?? ''),
             raisedFrom: $query->moment('raisedFrom', $zone),
             raisedBefore: $query->moment('raisedBefore', $zone),
+            raisedPreset: $query->preset('raisedPreset'),
             overdue: $query->bool('overdue'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
@@ -121,6 +122,7 @@ final readonly class InvoiceList implements NeighborsRead
             state: LedgerInvoiceState::tryFrom($query->get('state') ?? ''),
             raisedFrom: $query->moment('raisedFrom', $zone),
             raisedBefore: $query->moment('raisedBefore', $zone),
+            raisedPreset: $query->preset('raisedPreset'),
             overdue: $query->bool('overdue'),
         );
     }

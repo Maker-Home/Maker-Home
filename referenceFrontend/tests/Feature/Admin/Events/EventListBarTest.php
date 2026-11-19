@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The list of events on the list's bar (docs/design.md ADM-1, R559, W-39, W-54), with the client faked:
  * the list's declaration; Status, Category and Meets on the bar from the start, the rest under Add
- * filter, sent by one Apply; a record's choices, and one refused offering only Any; Meets reading "Until"
+ * filter, sent by one Apply; a record's choices, and one refused offering only Any; Meets reading "To"
  * and sent as the operation takes it; the built-in views alone in Views, with no saved views and no
  * Export; a mended address; the home's shortcut; and an event's page stepping through the list it was
  * opened from, or drawing Back alone.
@@ -38,7 +38,7 @@ final class EventListBarTest extends EventsScreenTestCase
             [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
         );
-        $this->assertSame(['from', 'until', 'audience', 'courseId', 'areaId', 'needsTeacher'], array_slice($list->filterFields(), 2));
+        $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher'], array_slice($list->filterFields(), 2));
         foreach ($list->filters as $filter) {
             $this->assertSame([], $filter->shownWith, 'The contract names no permission on any filter.');
         }
@@ -91,8 +91,9 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'Areas are not asked of a person who may not see them.');
     }
 
-    public function test_meets_reads_until_and_is_sent_as_the_operation_takes_it(): void
+    public function test_meets_reads_to_and_is_sent_as_the_operation_takes_it(): void
     {
+        $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->scriptBar();
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
 
@@ -100,8 +101,8 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09'], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], 'Each a day, the last included.');
         $meets = self::between($html, 'data-testid="pill-from"', '</details>');
-        $this->assertStringContainsString('>Meets: from 3 Jan 2030, until 9 Jan 2030<', $meets);
-        $this->assertMatchesRegularExpression('#<label class="form-label" for="bar-until">Until</label>#', $meets);
+        $this->assertStringContainsString('>Meets: Jan 3 – Jan 9<', $meets);
+        $this->assertMatchesRegularExpression('#<label class="form-label" for="bar-until">To</label>#', $meets);
     }
 
     public function test_a_filter_under_add_filter_is_sent_by_apply_and_drawn_as_a_pill(): void
@@ -169,8 +170,8 @@ final class EventListBarTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events?from='.$today.'&until='.$today)->assertOk()->getContent();
 
         $this->assertSame(['from' => $today, 'until' => $today], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
-        $shown = (new \DateTimeImmutable($today))->format('j M Y');
-        $this->assertStringContainsString('>Meets: from '.$shown.', until '.$shown.'<', self::between($html, 'data-testid="pill-from"', '</details>'));
+        $shown = (new \DateTimeImmutable($today))->format('M j');
+        $this->assertStringContainsString('>Meets: '.$shown.'<', self::between($html, 'data-testid="pill-from"', '</details>'));
     }
 
     public function test_an_events_page_opened_from_the_list_steps_through_it_with_the_same_filters_above_its_head(): void

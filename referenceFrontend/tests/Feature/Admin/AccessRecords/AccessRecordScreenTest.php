@@ -128,13 +128,14 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
     public function test_when_is_sent_as_the_moments_its_days_begin_in_the_organizations_zone(): void
     {
+        $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->holding(PermissionKey::AccessRecordView);
         $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords?checkedAtFrom=2030-01-01&checkedAtBefore=2030-02-01')->assertOk()->getContent();
 
         $this->assertSame(['checkedAtFrom' => '2030-01-01T05:00:00Z', 'checkedAtBefore' => '2030-02-01T05:00:00Z'], $this->onlyCallTo('GET', self::PATH)['query'], 'A day is the moment it begins in the organization\'s time zone.');
-        $this->assertStringContainsString('>When: from 1 Jan 2030, before 1 Feb 2030<', $html);
+        $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
     }
 
     public function test_each_link_of_a_row_opens_the_list_with_its_filter_drawn_as_a_pill(): void

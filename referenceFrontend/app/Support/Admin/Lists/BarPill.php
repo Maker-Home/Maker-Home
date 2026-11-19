@@ -8,7 +8,8 @@ namespace App\Support\Admin\Lists;
  * One filter on the list's bar, as its pill draws it (docs/design.md ADM-1): its label alone while it is
  * not set, and filled with what it is set to, as "Standing: Lapsed", while it is. Its fields belong to the
  * bar's one form, so nothing is sent until Apply: a choice, yes or no, or a record opens a menu of radios,
- * "Any" first; a range of days or text opens its fields. A filter that is not shown from the start can be
+ * "Any" first; text opens its field; a range of days opens its panel ({@see BarRange}): its two day fields,
+ * and where the operation also takes a preset, the modes beside them. A filter that is not shown from the start can be
  * removed: while the address sets it, "Remove filter" is the list's address without it.
  */
 final readonly class BarPill
@@ -22,6 +23,7 @@ final readonly class BarPill
      * @param  list<BarChoice>  $choices  The menu's radios, Any first; none for fields.
      * @param  list<BarField>  $fields  Its fields; none for a menu.
      * @param  ?string  $remove  The list's address without it, for a removable filter the address sets; null otherwise.
+     * @param  ?BarRange  $range  For a range of days, its panel, which holds its fields; null otherwise.
      */
     public function __construct(
         public string $field,
@@ -32,5 +34,6 @@ final readonly class BarPill
         public array $choices,
         public array $fields,
         public ?string $remove,
+        public ?BarRange $range = null,
     ) {}
 }

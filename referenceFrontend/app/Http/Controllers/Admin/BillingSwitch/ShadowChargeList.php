@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\DatePreset;
 use App\ApiClient\Refusal;
 use App\ApiClient\ShadowChargeDifference;
 use App\ApiClient\ShadowChargeList as ShadowCharges;
@@ -14,12 +15,12 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * Shadow billing as it declares itself (docs/design.md ADM-1, MIG-15, listShadowCharges): the days of
- * the terms, the last included ("Until"), and the difference a row shows, both shown from the start. The
+ * the terms, the last included ("To"), or a preset, and the difference a row shows, both shown from the start. The
  * difference is Any difference, which asks for every difference with commas between, or one of them in
  * the page's own words. It has no search, no orders, no built-in views and no report of its list, since
  * the report the page links to sums the days and takes no filter, and no stepping. The contract names no
  * permission on any filter. It asks the API for a page of the list with the query as the list's reader
- * kept it.
+ * kept it, and for this month where the address sets neither a preset nor a day.
  */
 final readonly class ShadowChargeList
 {
@@ -47,22 +48,25 @@ final readonly class ShadowChargeList
             routeName: self::ROUTE,
             operation: 'listShadowCharges',
             filters: [
-                ListFilter::days('from', 'until', 'Day')->throughLastDay()->shownFromStart(),
+                ListFilter::days('from', 'until', 'Day')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('differences', 'Difference', $differences)->shownFromStart(),
             ],
         );
     }
 
     /**
-     * A page of the list.
+     * A page of the list: of this month where the address sets neither a preset nor a day.
      *
      * @param  ListQuery  $query  The list's query, its page included.
      */
     public function page(ListQuery $query): ShadowCharges|Refusal
     {
+        $unset = $query->get('from') === null && $query->get('until') === null;
+
         return $this->api->listShadowCharges(
             from: $query->get('from'),
             until: $query->get('until'),
+            datePreset: $query->preset('datePreset') ?? ($unset ? DatePreset::ThisMonth : null),
             differences: $query->get('differences'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );

@@ -7,7 +7,9 @@
 // from a searched list steps forward and back with the place in the list, Previous drawn disabled at the
 // start, and returns by Back, first in the group, to the list as it stood; a person opened another way
 // has Back alone, to the list with nothing set, and no other way back on the page. The page never scrolls sideways and passes the accessibility check. The same with script off,
-// since every field is in the bar's form and every view and step is a link the server drew.
+// since every field is in the bar's form and every view and step is a link the server drew. On the
+// invoices, a range of days set to Last 30 days sends the preset alone by Apply, in place, and its pill
+// reads it.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -172,5 +174,27 @@ test('a view and Back redraw the list and Export in place, so Export never keeps
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/people$/);
     await expect(exported).toHaveCount(0);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
+});
+
+test('a range of days set to Last 30 days is sent alone by Apply, in place, and its pill reads it', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+    await openPage(page, '/admin/invoices');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
+    const pill = page.getByTestId('pill-raisedFrom');
+
+    await pill.locator('summary').click();
+    await expect(pill.getByLabel('From')).toBeVisible();
+    await pill.getByLabel('Last 30 days').check();
+    await expect(pill.getByLabel('From')).toBeHidden();
+    await expect(pill.getByTestId('rangeDays')).toHaveText(/^[A-Z][a-z]{2} \d{1,2}(, \d{4})? – [A-Z][a-z]{2} \d{1,2}$/);
+    await expect(pill.locator('summary')).toContainText('Created: Last 30 days');
+    await expect(page).not.toHaveURL(/raisedPreset=/);
+    await page.getByTestId('apply').click();
+
+    await expect(page).toHaveURL(/\/admin\/invoices\?raisedPreset=last30Days$/);
+    await expect(page.getByTestId('pill-raisedFrom').locator('summary')).toHaveText('Created: Last 30 days');
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });

@@ -75,7 +75,7 @@ final readonly class ListUpcomingRenewals
             'bar' => $bar,
             'from' => $from,
             'until' => $until,
-            'byDefault' => $query->get('from') === null || $query->get('until') === null,
+            'byDefault' => $query->get('datePreset') === null && ($query->get('from') === null || $query->get('until') === null),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

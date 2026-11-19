@@ -55,7 +55,7 @@ final readonly class AuditList
             report: self::REPORT,
             filters: [
                 ListFilter::choice('type', 'Entry type', AuditWords::entryTypes())->shownFromStart(),
-                ListFilter::days('from', 'to', 'When')->asMoments()->shownFromStart(),
+                ListFilter::days('from', 'to', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::text('actorPersonId', 'Done by'),
                 ListFilter::text('integrationKeyId', 'Done with the API key'),
                 ListFilter::text('aboutPersonId', 'About'),
@@ -85,6 +85,7 @@ final readonly class AuditList
         return $this->api->listAuditEntries(
             from: $query->moment('from', $zone),
             to: $query->moment('to', $zone),
+            datePreset: $query->preset('datePreset'),
             actorPersonId: $query->get('actorPersonId'),
             integrationKeyId: $query->get('integrationKeyId'),
             recordType: $query->get('recordType'),

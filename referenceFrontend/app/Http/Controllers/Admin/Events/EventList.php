@@ -21,7 +21,7 @@ use App\Support\Admin\Lists\NeighborsRead;
  * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listManagedEvents,
  * readManagedEventNeighbors): where an event stands, its category and the days it meets, shown from the
  * start; who it is for, its course, its area and whether it needs a teacher, under Add filter. Its days
- * are each a day, as the operation takes them, and the last is included ("Until"). It has no search, no
+ * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search, no
  * orders and no report, since the operation takes no search or order and the server has no report of
  * it, so its Views menu holds its built-in views alone: Drafts, Private, Canceled and Needs a teacher.
  * The contract names no permission on any filter. It asks the API for a page of the list, and for an
@@ -60,7 +60,7 @@ final readonly class EventList implements NeighborsRead
             filters: [
                 ListFilter::choice('state', 'Status', $states)->shownFromStart(),
                 ListFilter::record('categoryId', 'Category', EventCategoryChoices::class)->shownFromStart(),
-                ListFilter::days('from', 'until', 'Meets')->throughLastDay()->shownFromStart(),
+                ListFilter::days('from', 'until', 'Meets')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('audience', 'Who it is for', $audiences),
                 ListFilter::record('courseId', 'Course', CourseChoices::class),
                 ListFilter::record('areaId', 'Area', AreaChoices::class),
@@ -87,6 +87,7 @@ final readonly class EventList implements NeighborsRead
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
+            datePreset: $query->preset('datePreset'),
             categoryId: $query->get('categoryId'),
             courseId: $query->get('courseId'),
             areaId: $query->get('areaId'),
@@ -110,6 +111,7 @@ final readonly class EventList implements NeighborsRead
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
+            datePreset: $query->preset('datePreset'),
             categoryId: $query->get('categoryId'),
             courseId: $query->get('courseId'),
             areaId: $query->get('areaId'),

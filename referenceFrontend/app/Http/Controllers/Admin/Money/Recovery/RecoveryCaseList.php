@@ -22,7 +22,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * The payments board as it declares itself (docs/design.md ADM-1, PAY-35, listRecoveryCases), every filter
  * shown from the start: where a case stands, Open first, which asks for every open standing with commas
  * between, then each standing; the type of what it is for, a membership or a service; the day it was
- * first due, the last day included ("Until"), so a case more than 30 days overdue is one first due until
+ * first due, the last day included ("To") or a preset, so a case more than 30 days overdue is one first due until
  * 31 days back; whether a contact was logged; and whether a hold is in force. Each is shown with the
  * permission the contract names for its field. It has no search, no orders, no report and no stepping.
  * Its built-in views are Open and one for each standing. The bare address lists every case; each way in
@@ -75,7 +75,7 @@ final readonly class RecoveryCaseList
             filters: [
                 ListFilter::choice('standing', 'Status', $standings, PermissionKey::MoneyAccountView)->shownFromStart(),
                 ListFilter::choice('type', 'Type', $types, PermissionKey::MoneyAccountView)->shownFromStart(),
-                ListFilter::days('from', 'until', 'First due', PermissionKey::MoneyAccountView)->throughLastDay()->shownFromStart(),
+                ListFilter::days('from', 'until', 'First due', PermissionKey::MoneyAccountView)->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::yesOrNo('contacted', 'Contact logged', PermissionKey::MembersPersonView)->shownFromStart(),
                 ListFilter::yesOrNo('held', 'On hold', PermissionKey::MoneyAccountView)->shownFromStart(),
             ],
@@ -115,6 +115,7 @@ final readonly class RecoveryCaseList
             type: $query->get('type'),
             from: $query->get('from'),
             until: $query->get('until'),
+            datePreset: $query->preset('datePreset'),
             contacted: $query->bool('contacted'),
             held: $query->bool('held'),
             cursor: $query->get(ListDeclaration::CURSOR),

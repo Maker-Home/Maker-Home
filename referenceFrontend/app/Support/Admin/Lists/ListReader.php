@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\DatePreset;
 use App\Enums\ListFilterType;
 
 /**
  * The one reader of an admin list's address (docs/design.md ADM-1): it reads a query by the list's
  * declaration, keeps each field the list declares whose value the operation allows, and drops the rest,
- * so an address built from text nobody trusts asks the API only what the list itself would. The list's
+ * so an address built from text nobody trusts asks the API only what the list itself would. A range of
+ * days whose preset is kept keeps neither of its days, since the operation takes one or the other: so
+ * a form sent with script off, which sends the preset and both day fields, asks the preset alone. The list's
  * page, its bar, its views and stepping from a record all read the address through it.
  */
 final readonly class ListReader
@@ -37,6 +40,12 @@ final readonly class ListReader
             }
         }
 
+        foreach ($list->filters as $filter) {
+            if ($filter->preset !== null && isset($kept[$filter->preset])) {
+                unset($kept[$filter->field], $kept[(string) $filter->until]);
+            }
+        }
+
         return new ListQuery($kept, $list->fields());
     }
 
@@ -60,7 +69,7 @@ final readonly class ListReader
         return match ($filter?->type) {
             ListFilterType::Choice, ListFilterType::YesOrNo => array_key_exists($value, $filter->choices),
             ListFilterType::Record => preg_match(self::ID, $value) === 1,
-            ListFilterType::Days => self::isDay($value),
+            ListFilterType::Days => $field === $filter->preset ? DatePreset::tryFrom($value) !== null : self::isDay($value),
             ListFilterType::Text => mb_strlen($value) <= ListFilter::TEXT_LENGTH,
             null => false,
         };

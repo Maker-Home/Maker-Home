@@ -84,7 +84,8 @@ final class MoneyListDeclarationsTest extends TestCase
 
     /**
      * Assert that each filter of a list is a query field of the operation, with the permissions that
-     * show it, the values of its enum for a choice, and moments for a range taken as moments.
+     * show it, the values of its enum for a choice, moments for a range taken as moments, and the
+     * contract's preset for a range's preset.
      *
      * @param  ListDeclaration  $list  The list.
      * @param  array<string, array<string, mixed>>  $parameters  The operation's query parameters, by name.
@@ -97,7 +98,9 @@ final class MoneyListDeclarationsTest extends TestCase
                 $declared = $parameters[$field] ?? null;
                 self::assertIsArray($declared, $operation.' takes '.$field.'.');
                 self::assertSame(self::shownWith($declared['x-shownWith'] ?? []), array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $field.' names the permissions that show it.');
-                if ($filter->type === ListFilterType::Days) {
+                if ($filter->type === ListFilterType::Days && $field === $filter->preset) {
+                    self::assertSame('#/components/schemas/datePreset', $declared['schema']['$ref'] ?? null, $field.' is the preset the contract names.');
+                } elseif ($filter->type === ListFilterType::Days) {
                     self::assertSame($filter->moments ? 'date-time' : 'date', $declared['schema']['format'] ?? null, $field.' is taken as the contract says.');
                 }
             }

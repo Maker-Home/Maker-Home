@@ -154,7 +154,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
             $at = (int) strpos($form, 'pill-'.$field);
         }
         $this->assertMatchesRegularExpression('#name="standing" value="'.self::OPEN.'"\s*>\s*<span>Open</span>#', $form);
-        $this->assertStringContainsString('<label class="form-label" for="bar-until">Until</label>', $form);
+        $this->assertStringContainsString('<label class="form-label" for="bar-until">To</label>', $form);
         foreach (['data-testid="statusChips"', 'data-testid="caseFilters"', 'Overdue more than', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html, 'None of the old chips and filters, and nothing to clear.');
         }
@@ -163,13 +163,14 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_the_boards_filters_are_sent_as_the_api_takes_them_and_drawn_as_pills(): void
     {
+        $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->signInHolding(self::WORKS);
         $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([], 'nextCases'));
 
         $html = (string) $this->get('/admin/recoveryCases?standing=recovered&type=itemTerm&until=2030-02-07&contacted=no&held=yes')->assertOk()->getContent();
 
         $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
-        foreach (['Status: Recovered', 'Type: Recurring item', 'First due: until 7 Feb 2030', 'Contact logged: No', 'On hold: Yes'] as $pill) {
+        foreach (['Status: Recovered', 'Type: Recurring item', 'First due: until Feb 7', 'Contact logged: No', 'On hold: Yes'] as $pill) {
             $this->assertStringContainsString('>'.$pill.'<', $html);
         }
         $this->assertStringContainsString('5 on', $html);

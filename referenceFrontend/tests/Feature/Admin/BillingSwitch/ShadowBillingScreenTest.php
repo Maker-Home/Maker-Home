@@ -38,7 +38,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Shadow billing');
         $this->assertCount(1, $this->api->callsTo('GET', self::LIST));
-        $this->assertSame([], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'It opens on this month.');
         $page->assertSeeInOrder(['Day', 'Member', 'Expected', 'Charged at the source', 'Difference']);
         $page->assertSeeInOrder(['Sample Payer', '$53.50', '$50.00 before tax, $3.50 tax', '$53.50', '$50.00 before tax, $3.50 tax', '$50.00 paid', 'Matches']);
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('firstInvoice').'"', false);
@@ -98,10 +98,10 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         $this->assertEquals(ShadowChargeList::declaration(), $list);
         $this->assertSame(['listShadowCharges', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(
-            [['from', 'Day', true, true, []], ['differences', 'Difference', true, false, []]],
-            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->lastDayIncluded, $filter->shownWith], $list->filters),
+            [['from', 'Day', true, true, [], 'datePreset'], ['differences', 'Difference', true, false, [], null]],
+            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->lastDayIncluded, $filter->shownWith, $filter->preset], $list->filters),
         );
-        $this->assertSame(['from', 'until', 'differences'], $list->filterFields());
+        $this->assertSame(['from', 'until', 'datePreset', 'differences'], $list->filterFields());
         $this->assertSame([
             'amount,tax,day,notCharged,notExpected' => 'Any difference', 'amount' => 'Amount differs', 'tax' => 'Tax differs',
             'day' => 'Charged on another day', 'notCharged' => 'Not charged at the source', 'notExpected' => 'Not expected here',
@@ -119,7 +119,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         foreach (['from' => 'Day', 'differences' => 'Difference'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
         }
-        $this->assertStringContainsString('<label class="form-label" for="bar-until">Until</label>', $form, 'The last day is included.');
+        $this->assertStringContainsString('<label class="form-label" for="bar-until">To</label>', $form, 'The last day is included.');
         $this->assertMatchesRegularExpression('#name="differences" value="amount,tax,day,notCharged,notExpected"\s*>\s*<span>Any difference</span>#', $form);
         $this->assertMatchesRegularExpression('#name="differences" value="day"\s*>\s*<span>Charged on another day</span>#', $form);
         foreach (['data-testid="views"', 'data-testid="addFilter"', 'data-testid="clearAll"', 'data-testid="shadowFilters"', 'Export'] as $none) {
@@ -130,13 +130,14 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
 
     public function test_the_days_and_one_difference_are_asked_of_the_operation_drawn_as_pills_and_kept_on_the_next_page(): void
     {
+        $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(['money.switch.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('day', 'Day Payer', expected: [5000, 0], charged: [5000, 0, 5000], differences: ['day'])], 'nextRows'));
 
         $html = (string) $this->get(self::PAGE.'?from=2030-01-01&until=2030-01-31&differences=day')->assertOk()->getContent();
 
         $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31', 'differences' => 'day'], $this->api->callsTo('GET', self::LIST)[0]['query']);
-        $this->assertStringContainsString('>Day: from 1 Jan 2030, until 31 Jan 2030<', $html);
+        $this->assertStringContainsString('>Day: Jan 1 – Jan 31<', $html);
         $this->assertStringContainsString('>Difference: Charged on another day<', $html);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?from=2030-01-01&amp;until=2030-01-31&amp;differences=day&amp;cursor=nextRows"', $html);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-testid="clearAll"', $html);
@@ -149,7 +150,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::PAGE.'?differences=amount,tax,day,notCharged,notExpected')->assertOk()->getContent();
 
-        $this->assertSame(['differences' => 'amount,tax,day,notCharged,notExpected'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'differences' => 'amount,tax,day,notCharged,notExpected'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $this->assertStringContainsString('>Difference: Any difference<', $html);
         $this->assertStringContainsString('No row fits these filters.', $html);
     }

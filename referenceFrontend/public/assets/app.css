@@ -1466,6 +1466,35 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     padding: 0.35rem 0.6rem;
 }
 
+/* A range of days with presets: the modes on the left, the chosen preset's days or Custom range's two day fields on the right; stacked on a phone. */
+.mh-bar__range {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.mh-bar__range-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 12rem;
+}
+
+.mh-bar__range-days {
+    padding: 0.45rem 0.6rem;
+}
+
+@media (min-width: 36rem) {
+    .mh-bar__range {
+        flex-direction: row;
+    }
+
+    .mh-bar__range > .mh-bar__radios {
+        border-right: 1px solid var(--mh-line);
+        padding-right: 0.35rem;
+    }
+}
+
 .mh-bar__radio {
     display: flex;
     align-items: center;
@@ -1556,6 +1585,10 @@ body:has(.mh-menu:target) .mh-menu-button--close {
         width: max-content;
         min-width: 12rem;
         max-width: 24rem;
+    }
+
+    .mh-bar__list:has(> .mh-bar__range) {
+        max-width: 32rem;
     }
 
     .mh-bar__filters,

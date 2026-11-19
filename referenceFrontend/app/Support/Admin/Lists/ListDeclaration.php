@@ -131,7 +131,7 @@ final readonly class ListDeclaration
      * The list's filters and search as its report takes them, by the same names, for a saved view and an
      * export (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
      * the report writes it, and a day of a range taken as moments as the moment it begins in the
-     * organization's time zone, in ISO 8601 with its offset.
+     * organization's time zone, in ISO 8601 with its offset; a range's preset as the preset, by its value.
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -142,7 +142,7 @@ final readonly class ListDeclaration
         $parameters = [];
         foreach ($query->withoutPage() as $field => $value) {
             $filter = $field === self::SORT ? null : $this->filterOf($field);
-            $moment = $filter !== null && $filter->moments ? $query->moment($field, $zone) : null;
+            $moment = $filter !== null && $filter->moments && $field !== $filter->preset ? $query->moment($field, $zone) : null;
             if ($filter !== null) {
                 $parameters[$field] = match (true) {
                     $moment !== null => Decode::moment($moment),
@@ -171,7 +171,7 @@ final readonly class ListDeclaration
         $query = [];
         foreach ($parameters as $name => $value) {
             $filter = $this->filterOf($name);
-            if ($filter !== null && $filter->moments) {
+            if ($filter !== null && $filter->moments && $name !== $filter->preset) {
                 $moment = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $value);
                 $query[$name] = $moment === false ? $value : $moment->setTimezone($zone)->format('Y-m-d');
             } elseif ($filter !== null) {

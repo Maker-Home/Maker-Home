@@ -140,13 +140,14 @@ final class AuditScreenTest extends AdminScreenTestCase
 
     public function test_when_is_sent_to_the_list_and_to_the_report_as_moments_in_the_organizations_zone(): void
     {
+        $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->signInHolding([self::VIEW, 'reports.report.run'], self::ZONE);
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
 
         $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
-        $this->assertStringContainsString('>When: from 1 Jan 2030, before 1 Feb 2030<', $html);
+        $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
         $export = self::between($html, '<form method="post" action="http://localhost/admin/reports/auditTrail/export"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="parameters[from]" value="2030-01-01T05:00:00Z">', $export);
         $this->assertStringContainsString('<input type="hidden" name="parameters[to]" value="2030-02-01T05:00:00Z">', $export);

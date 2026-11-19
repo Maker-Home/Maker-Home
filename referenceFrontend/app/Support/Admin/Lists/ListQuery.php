@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\DatePreset;
+
 /**
  * An admin list's query as its reader kept it from an address (docs/design.md ADM-1): each field the list
  * declares that the address set to a value the operation allows, as the address holds it, in the order the
@@ -45,6 +47,17 @@ final readonly class ListQuery
             'no' => false,
             default => null,
         };
+    }
+
+    /**
+     * A range's preset as the operation takes it ({@see ListFilter::withPreset()}).
+     *
+     * @param  string  $field  The field of the preset.
+     * @return ?DatePreset Null where it is not set.
+     */
+    public function preset(string $field): ?DatePreset
+    {
+        return DatePreset::tryFrom($this->values[$field] ?? '');
     }
 
     /**

@@ -57,7 +57,7 @@ final readonly class AccessRecordList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::days('checkedAtFrom', 'checkedAtBefore', 'When')->asMoments()->shownFromStart(),
+                ListFilter::days('checkedAtFrom', 'checkedAtBefore', 'When')->asMoments()->withPreset('checkedAtPreset')->shownFromStart(),
                 ListFilter::yesOrNo('allowed', 'Allowed')->shownFromStart(),
                 ListFilter::choice('reason', 'Reason', $reasons)->shownFromStart(),
                 ListFilter::text('personId', 'Person'),
@@ -86,6 +86,7 @@ final readonly class AccessRecordList
             reason: ListAccessRecordsReason::tryFrom($query->get('reason') ?? ''),
             checkedAtFrom: $query->moment('checkedAtFrom', $zone),
             checkedAtBefore: $query->moment('checkedAtBefore', $zone),
+            checkedAtPreset: $query->preset('checkedAtPreset'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }

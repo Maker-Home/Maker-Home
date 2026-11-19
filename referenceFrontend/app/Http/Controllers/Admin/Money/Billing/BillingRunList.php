@@ -6,11 +6,13 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\BillingRunEntryList;
+use App\ApiClient\DatePreset;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\PresetDays;
 
 /**
  * The billing runs as the list declares itself (docs/design.md ADM-1, PAY-6, R636, listBillingRuns): the
@@ -45,19 +47,42 @@ final readonly class BillingRunList
             routeName: self::ROUTE,
             operation: 'listBillingRuns',
             filters: [
-                ListFilter::days('from', 'until', 'Ran')->throughLastDay()->shownFromStart(),
+                ListFilter::days('from', 'until', 'Ran')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
             ],
         );
     }
 
     /**
-     * The days the API is asked for: those the address sets, and today's default range for the rest.
+     * The preset the API is asked for: the address's, or {@see DatePreset::ThisMonth} where the address
+     * sets neither a preset nor a day, so the list opens on this month.
+     *
+     * @param  ListQuery  $query  The list's query.
+     * @return ?DatePreset Null where the address sets a day.
+     */
+    public function preset(ListQuery $query): ?DatePreset
+    {
+        $preset = $query->preset('datePreset');
+        $unset = $query->get('from') === null && $query->get('until') === null;
+
+        return $preset ?? ($unset ? DatePreset::ThisMonth : null);
+    }
+
+    /**
+     * The days the list covers: those of the preset it is asked for, or those the address sets, and
+     * today's default range for a day it does not.
      *
      * @param  ListQuery  $query  The list's query.
      * @return array{0: string, 1: string} The first day and the last, `Y-m-d`.
      */
     public function days(ListQuery $query): array
     {
+        $preset = $this->preset($query);
+        if ($preset !== null) {
+            [$from, $until] = PresetDays::days($preset, $this->days->now()->setTime(0, 0));
+
+            return [$from->format('Y-m-d'), $until->format('Y-m-d')];
+        }
+
         return [$query->get('from') ?? $this->days->fromToday(-self::DAYS_BACK), $query->get('until') ?? $this->days->today()];
     }
 
@@ -68,6 +93,10 @@ final readonly class BillingRunList
      */
     public function page(ListQuery $query): BillingRunEntryList|Refusal
     {
+        $preset = $this->preset($query);
+        if ($preset !== null) {
+            return $this->api->listBillingRuns(datePreset: $preset, cursor: $query->get(ListDeclaration::CURSOR));
+        }
         [$from, $until] = $this->days($query);
 
         return $this->api->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR));

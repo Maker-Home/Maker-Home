@@ -76,14 +76,14 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn('America/New_York');
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
 
-        $html = (string) $this->get('/admin/log?from=2030-01-01&to=2030-02-01&level=error&personId='.self::PERSON_ID.'&id=Line000000000000000000001')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line000000000000000000001')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line000000000000000000001', 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
-        $this->assertStringContainsString('>When: from 1 Jan 2030, before 1 Feb 2030<', $html);
+        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line000000000000000000001', 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertStringContainsString('>When: Jan 1, 2001 – Jan 31, 2001<', $html);
         $this->assertStringContainsString('>Level: Error and above<', $html);
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
         $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?from=2030-01-01&amp;to=2030-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/log" data-testid="clearAll"', $html);
     }
 

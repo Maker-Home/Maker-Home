@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\DatePreset;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\SavedView;
 use App\Enums\ListFilterType;
 use App\Http\Controllers\Admin\Reports\ReportViews;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -26,7 +28,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * only where its pill is drawn. A filter another page set has no pill: the form carries it in a hidden
  * field, a built-in view's link and Clear all keep it, and a built-in view is open by equality with it
  * left out. A day of a range taken as moments goes to the report as the moment it begins in the
- * organization's time zone, and comes back from a saved view as its day. A list of one record's, as a
+ * organization's time zone, and comes back from a saved view as its day. A range the operation also
+ * takes by a preset offers each preset beside a custom range, with the days each covers today worked out
+ * for the person's eye; the preset is sent, kept by a view and carried by stepping as the preset. A list of one record's, as a
  * discount code's claims, has a route that takes the record's id: its page gives the bar the route's
  * parameters, and every address the bar builds carries them.
  */
@@ -50,6 +54,7 @@ final readonly class ListBars
      * @param  Container  $container  Makes the readers of a record's choices.
      * @param  ReportViews  $savedViews  The saved views of the list's report.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of a range taken as moments is in.
+     * @param  OrganizationDays  $days  Today, from which a preset's days are counted for the person's eye.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -57,6 +62,7 @@ final readonly class ListBars
         private Container $container,
         private ReportViews $savedViews,
         private OrganizationTime $time,
+        private OrganizationDays $days,
     ) {}
 
     /**
@@ -314,13 +320,13 @@ final readonly class ListBars
         $values = array_map($query->get(...), $filter->fields());
         $set = array_filter($values, static fn (?string $value): bool => $value !== null) !== [];
         $remove = ! $filter->shown && $set ? $address(array_fill_keys($filter->fields(), null)) : null;
+        if ($filter->type === ListFilterType::Days) {
+            return self::rangePill($filter, $query, $remove, $this->days->now()->setTime(0, 0));
+        }
         if (! $filter->type->isMenu()) {
-            $fields = $filter->type === ListFilterType::Days
-                ? [new BarField($filter->field, 'From', $values[0] ?? '', 'date'), new BarField((string) $filter->until, $filter->lastDayIncluded ? 'Until' : 'Before', $values[1] ?? '', 'date')]
-                : [new BarField($filter->field, $filter->label, $values[0] ?? '', 'text')];
-            $shownValue = $filter->type === ListFilterType::Days ? self::days($values[0] ?? null, $values[1] ?? null, $filter->lastDayIncluded) : (string) ($values[0] ?? '');
+            $value = $query->get($filter->field) ?? '';
 
-            return new BarPill($filter->field, $filter->label, $set ? $filter->label.': '.$shownValue : $filter->label, $set, ! $filter->shown, [], $fields, $remove);
+            return new BarPill($filter->field, $filter->label, $set ? $filter->label.': '.$value : $filter->label, $set, ! $filter->shown, [], [new BarField($filter->field, $filter->label, $value, 'text')], $remove);
         }
         $choices = $filter->type === ListFilterType::Record ? $this->records($filter) : $filter->choices;
         $value = $values[0] ?? null;
@@ -406,24 +412,43 @@ final readonly class ListBars
     }
 
     /**
-     * A range of days as its pill says it: "from 3 Jan 2026", "before 9 Jan 2026" or, for a range through
-     * its last day, "until 9 Jan 2026", or both.
+     * A range of days' pill, as every list's bar draws it and the kit's sample list too: its two day fields, "From" and "To", or "Before" where the second is the day
+     * the range ends before; and where the operation takes a preset, its panel of modes, a preset or Custom
+     * range. It says the preset by name ("Raised: Last 30 days"), or the days the range includes ("Raised:
+     * Oct 1 – Oct 15", "from Oct 1", "until Oct 15"), a range that ends before a day saying the day before it.
      *
-     * @param  ?string  $from  The first day, `Y-m-d`.
-     * @param  ?string  $before  The day it ends before, or its last day, `Y-m-d`.
-     * @param  bool  $through  Whether the second day is the last the range includes.
+     * @param  ListFilter  $filter  The filter, a range of days.
+     * @param  ListQuery  $query  The list's query.
+     * @param  ?string  $remove  The list's address without it, where it can be removed; null otherwise.
+     * @param  \DateTimeImmutable  $today  Today, at its start, in the organization's time zone.
      */
-    private static function days(?string $from, ?string $before, bool $through): string
+    public static function rangePill(ListFilter $filter, ListQuery $query, ?string $remove, \DateTimeImmutable $today): BarPill
     {
-        $day = static function (string $value): string {
-            $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $from = $query->get($filter->field);
+        $until = $query->get((string) $filter->until);
+        $preset = $filter->preset === null ? null : $query->preset($filter->preset);
+        $fields = [
+            new BarField($filter->field, 'From', $from ?? '', 'date'),
+            new BarField((string) $filter->until, $filter->lastDayIncluded ? 'To' : 'Before', $until ?? '', 'date'),
+        ];
+        $day = static function (?string $value, \DateTimeZone $zone): ?\DateTimeImmutable {
+            $read = $value === null ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $value, $zone);
 
-            return $read === false ? $value : $read->format('j M Y');
+            return $read === false ? null : $read;
         };
+        $last = $day($until, $today->getTimezone());
+        $last = $filter->lastDayIncluded ? $last : $last?->modify('-1 day');
+        $shown = match (true) {
+            $preset !== null => PresetDays::label($preset),
+            $from !== null || $until !== null => PresetDays::range($day($from, $today->getTimezone()), $last, $today),
+            default => null,
+        };
+        $modes = [];
+        foreach ($filter->preset === null ? [] : DatePreset::cases() as $one) {
+            $modes[] = new BarRangeMode($one->value, PresetDays::label($one), PresetDays::words($one, $today), $one === $preset);
+        }
+        $range = new BarRange($filter->preset, $modes, $preset === null, $fields, $today->format('Y'), $filter->lastDayIncluded);
 
-        return implode(', ', array_filter([
-            $from === null ? null : 'from '.$day($from),
-            $before === null ? null : ($through ? 'until ' : 'before ').$day($before),
-        ]));
+        return new BarPill($filter->field, $filter->label, $shown === null ? $filter->label : $filter->label.': '.$shown, $shown !== null, ! $filter->shown, [], [], $remove, $range);
     }
 }

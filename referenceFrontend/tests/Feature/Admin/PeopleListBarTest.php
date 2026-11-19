@@ -294,7 +294,7 @@ final class PeopleListBarTest extends AdminTestCase
         $html = Blade::render('<x-list-bar :bar="$bar" label="Things" />', ['bar' => $bar]);
 
         $days = self::menu($html, 'pill-createdFrom');
-        $this->assertStringContainsString('>Created: from 3 Feb 2001', $days, 'A day that is not one is dropped.');
+        $this->assertStringContainsString('>Created: from Feb 3, 2001', $days, 'A day that is not one is dropped.');
         $this->assertMatchesRegularExpression('#<input type="date" class="form-control" id="bar-createdFrom" name="createdFrom" value="2001-02-03">#', $days);
         $this->assertMatchesRegularExpression('#<input type="date" class="form-control" id="bar-createdBefore" name="createdBefore" value="">#', $days);
         $this->assertStringNotContainsString('<button', $days);

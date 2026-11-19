@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\DatePreset;
 use App\ApiClient\PermissionKey;
 use App\Enums\ListFilterType;
 
@@ -15,7 +16,9 @@ use App\Enums\ListFilterType;
  * as the contract names them (`x-shownWith`), any one of which is enough. A filter whose field the
  * caller is not shown is left out of the bar; the API still refuses it. A range of days may be one the
  * operation takes as moments, each day's start in the organization's time zone ({@see asMoments()}), and
- * one whose second day is the last it includes ({@see throughLastDay()}). A filter another page sets
+ * one whose second day is the last it includes ({@see throughLastDay()}), and one the operation also takes
+ * by a preset, a range named in place of its days and worked out by the server ({@see withPreset()}). A
+ * filter another page sets
  * ({@see setElsewhere()}) has no pill and is not under Add filter: the list keeps it, and its page says it
  * in a line of its own.
  */
@@ -39,6 +42,7 @@ final readonly class ListFilter
      * @param  bool  $moments  For a range of days, whether the operation and the report take each day as the moment it begins.
      * @param  bool  $lastDayIncluded  For a range of days, whether its second day is the last it includes, not the day it ends before.
      * @param  bool  $elsewhere  Whether another page sets it, so the bar draws no pill for it.
+     * @param  ?string  $preset  For a range of days, the operation's query field of its preset; null where it takes none.
      */
     private function __construct(
         public string $field,
@@ -52,6 +56,7 @@ final readonly class ListFilter
         public bool $moments = false,
         public bool $lastDayIncluded = false,
         public bool $elsewhere = false,
+        public ?string $preset = null,
     ) {}
 
     /**
@@ -138,12 +143,24 @@ final readonly class ListFilter
     }
 
     /**
-     * The same range of days, whose second day is the last it includes: its field reads "Until", and its
-     * pill "until" the day.
+     * The same range of days, whose second day is the last it includes: its field reads "To", where one
+     * that ends before it reads "Before"; the pill says the days included either way.
      */
     public function throughLastDay(): self
     {
         return clone ($this, ['lastDayIncluded' => true]);
+    }
+
+    /**
+     * The same range of days, which the operation also takes by a preset, one value of the contract's
+     * {@see DatePreset} in its own field: the bar offers each preset beside a custom
+     * range, and the address holds the preset alone or the days alone, never both.
+     *
+     * @param  string  $field  The operation's query field of the preset.
+     */
+    public function withPreset(string $field): self
+    {
+        return clone ($this, ['preset' => $field]);
     }
 
     /**
@@ -158,12 +175,17 @@ final readonly class ListFilter
     }
 
     /**
-     * The address's fields it reads: its own, and for a range of days the second as well.
+     * The address's fields it reads: its own, and for a range of days the second as well, then its
+     * preset's where it takes one.
      *
      * @return list<string>
      */
     public function fields(): array
     {
-        return $this->until === null ? [$this->field] : [$this->field, $this->until];
+        return match (true) {
+            $this->until === null => [$this->field],
+            $this->preset === null => [$this->field, $this->until],
+            default => [$this->field, $this->until, $this->preset],
+        };
     }
 }

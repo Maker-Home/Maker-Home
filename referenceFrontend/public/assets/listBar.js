@@ -2,7 +2,10 @@
 // resources/views/components/list-bar.blade.php). The bar's filters, search and sort are one form, sent by
 // its one Apply, and nothing here sends anything of its own. A radio picked in a pill rewrites the pill's
 // words ("Standing: Lapsed") and its look, filled while it holds a choice and plain at "Any", and closes
-// it. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
+// it. A range of days says its preset by name ("Raised: Last 30 days") or the days it includes ("Raised:
+// Oct 1 – Oct 15"); where it offers presets, its day fields are shown and sent only while Custom range is
+// chosen, and the line of the days a preset covers only while a preset is, and picking a mode leaves the
+// pill open. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
 // menu. Remove filter clears the filter's fields, takes its pill off the bar and offers it under Add filter
 // again, so Apply sends it cleared. At Apply the fields left empty are left out, so the address holds only
 // what is set. Save view and Save as new view save what the form holds now, applied or not. With script
@@ -25,6 +28,74 @@
      */
     const blank = (field) => field instanceof HTMLInputElement && field.type !== 'hidden' && field.value === '';
 
+    /** The months as the bar writes a day. */
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    /**
+     * A day of a date field as the bar writes it: "Oct 1", with its year where it is not this year's.
+     *
+     * @param {string} value The day, `Y-m-d`.
+     * @param {number} shift Days to move it by: -1 for the day before a range's end.
+     * @param {string} year This year.
+     * @returns {string}
+     */
+    const day = (value, shift, year) => {
+        const [y, m, d] = value.split('-').map(Number);
+        const moved = new Date(Date.UTC(y, m - 1, d + shift));
+        const text = `${MONTHS[moved.getUTCMonth()]} ${moved.getUTCDate()}`;
+        return String(moved.getUTCFullYear()) === year ? text : `${text}, ${moved.getUTCFullYear()}`;
+    };
+
+    /**
+     * What a range of days says, as its fields stand: its preset's name, or the days it includes.
+     *
+     * @param {HTMLElement} range The range's panel.
+     * @returns {string} Empty while nothing is set.
+     */
+    const rangeWords = (range) => {
+        const checked = range.querySelector('input[type="radio"]:checked');
+        if (checked instanceof HTMLInputElement && checked.value !== '') {
+            return checked.closest('label')?.textContent?.trim() || '';
+        }
+        const year = range.getAttribute('data-year') || '';
+        const [from, until] = Array.from(range.querySelectorAll('input[type="date"]')).map((field) => (field instanceof HTMLInputElement ? field.value : ''));
+        const first = from ? day(from, 0, year) : '';
+        const last = until ? day(until, range.getAttribute('data-through') === 'yes' ? 0 : -1, year) : '';
+        if (first && last) {
+            return first === last ? first : `${first} – ${last}`;
+        }
+        return first ? `from ${first}` : (last ? `until ${last}` : '');
+    };
+
+    /**
+     * Show and send a range's day fields only while Custom range is chosen, and its line of days only
+     * while a preset is. A range that offers no preset keeps its fields as they are.
+     *
+     * @param {Element} range The range's panel.
+     */
+    const syncRange = (range) => {
+        const custom = range.querySelector('input[data-mh-range-custom]');
+        if (!(custom instanceof HTMLInputElement)) {
+            return;
+        }
+        const checked = range.querySelector('input[type="radio"]:checked');
+        const preset = checked instanceof HTMLInputElement && checked.value !== '' ? checked : null;
+        const fields = range.querySelector('[data-mh-range-fields]');
+        if (fields instanceof HTMLElement) {
+            fields.hidden = preset !== null;
+            for (const field of fields.querySelectorAll('input')) {
+                if (field instanceof HTMLInputElement) {
+                    field.disabled = preset !== null;
+                }
+            }
+        }
+        const line = range.querySelector('[data-mh-range-days]');
+        if (line instanceof HTMLElement) {
+            line.hidden = preset === null;
+            line.textContent = preset?.getAttribute('data-days') || '';
+        }
+    };
+
     /**
      * What a pill says for its fields as they stand: its label, and what a field is set to.
      *
@@ -33,6 +104,11 @@
      */
     const words = (pill) => {
         const label = pill.getAttribute('data-label') || '';
+        const range = pill.querySelector('[data-mh-range]');
+        if (range instanceof HTMLElement) {
+            const said = rangeWords(range);
+            return said === '' ? { text: label, set: false } : { text: `${label}: ${said}`, set: true };
+        }
         const checked = pill.querySelector('input[type="radio"]:checked');
         if (checked instanceof HTMLInputElement) {
             const text = checked.closest('label')?.textContent?.trim() || '';
@@ -126,6 +202,9 @@
                 field.value = '';
             }
         }
+        for (const range of pill.querySelectorAll('[data-mh-range]')) {
+            syncRange(range);
+        }
         const menu = pill.closest('[data-mh-list-bar]')?.querySelector('[data-mh-add-menu]');
         const name = pill.getAttribute('data-field') || '';
         if (!(menu instanceof HTMLDetailsElement)) {
@@ -196,10 +275,14 @@
     };
 
     /**
-     * Make the bars on the page ready for script: each filter under Add filter is offered as a button
-     * that makes it a pill, its heading and its fields folded away.
+     * Make the bars on the page ready for script: each range of days shows the fields of its chosen mode,
+     * and each filter under Add filter is offered as a button that makes it a pill, its heading and its
+     * fields folded away.
      */
     const prepare = () => {
+        for (const range of document.querySelectorAll('[data-mh-list-bar] [data-mh-range]')) {
+            syncRange(range);
+        }
         for (const group of document.querySelectorAll('[data-mh-list-bar] [data-mh-add]')) {
             group.querySelector('[data-mh-add-pick]')?.removeAttribute('hidden');
             const heading = group.querySelector('[data-mh-add-heading]');
@@ -216,12 +299,16 @@
 
     document.addEventListener('change', (event) => {
         const field = event.target;
+        const range = field instanceof HTMLInputElement ? field.closest('[data-mh-list-bar] [data-mh-range]') : null;
+        if (range) {
+            syncRange(range);
+        }
         const pill = field instanceof HTMLInputElement ? field.closest('[data-mh-list-bar] [data-mh-pill]') : null;
         if (!(pill instanceof HTMLDetailsElement)) {
             return;
         }
         rewrite(pill);
-        if (field instanceof HTMLInputElement && field.type === 'radio') {
+        if (field instanceof HTMLInputElement && field.type === 'radio' && !range) {
             pill.open = false;
         }
     });
