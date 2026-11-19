@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 193 of 332. Partly built: 89. Not started: 50.
+In the whole section, built: 193 of 334. Partly built: 89. Not started: 52.
 
 ### Members and plans
 Built: 19 of 32.
@@ -167,7 +167,7 @@ Built: 7 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 10 of 32.
+Built: 10 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -181,6 +181,7 @@ Built: 10 of 32.
 | Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5 | ✓ |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | Part: the badge and the class pass let a person in at a reader that reads codes; an access card is not recognized |
 | A person can hold more than one access card at once, and each is replaced or unbound by itself | Launch | Asked | ACC-6 | Part: the server: a person's cards listed, a card assigned or replaced in one step, and unassigned, its number kept as a digest and encrypted; no reader recognizes a card yet and no page shows one |
+| A card's number is matched ignoring leading zeros and letter case, at binding and at every scan, so 0000510001 and 510001 are one card | Launch | Asked | ACC-6 | |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | |
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | Part: the reference reader's side; the server keeps no session |
@@ -227,7 +228,7 @@ Built: 15 of 31.
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | ✓ |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: built for a member; a person not signed in joins from the event's page and cannot yet take an offered seat, since the page their message's link opens is not built |
 | First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | Part: built, with the event's choice, the two settings and the event page's words; the notice goes by email and chat and not by text, and an admin's registration is still held by the time for those waiting |
-| Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time | Launch | WA | EVT-7 | Part: a cancel is refused when its refund is refused, where the money should then be kept as credit awaiting a decision (PAY-24) |
+| Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time. Where the refund cannot go back (cash, a check, or the card company refuses it), the person's own cancel still goes through and the money becomes credit on their Billing, which comes off their next purchase or dues by itself | Launch | WA | EVT-7, PAY-32 | Part: a cancel is refused when its refund cannot go back, where it should go through with the money kept as credit the person can spend |
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
@@ -437,7 +438,7 @@ Built: 19 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 10 of 12.
+Built: 10 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -451,6 +452,7 @@ Built: 10 of 12.
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
+| A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
 | An integration key does whatever its permissions allow, money included, never more than its maker holds, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | Part: a key holds any permission its maker's roles give, the global admin permission included, stands for proving again who it is and is kept from nothing but the closure, and every act that records who did it records the key but approving and correcting an instructor's pay line, which answer a key alone that a key can't do it yet |
 
