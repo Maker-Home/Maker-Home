@@ -4,9 +4,11 @@
     cursor and $nextCursor the next, and each row names its area and its status. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
-    A value taken from above has "From" and the area's name under it. $mayManage draws Add, Edit and
-    Delete, and $mayMark Take out of service and Return to service, which is offered for a mark of the row's
-    own. Deleted ones are listed as deleted and offer nothing. On a phone the table is a stack of blocks.
+    A value taken from above has "From" and the area's name under it. Add, Edit and Delete are drawn
+    disabled, with the kit's sentence, where $mayManage says the person lacks the permission to manage
+    them, and Take out of service and Return to service, which is offered for a mark of the row's own, where
+    $mayMark says they lack the permission to mark them. Deleted ones are listed as deleted and offer
+    nothing. On a phone the table is a stack of blocks.
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\PlaceWords')
@@ -24,24 +26,18 @@
         @else
             An area is a place that access is controlled to: a site, a building, a shop or a room. Each is drawn under the area it is inside.
         @endif
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" :label="'Add '.strtolower(PlaceWords::noun($type))" testid="addPlace">
                 <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card :title="$plural" id="placesTitle" flush testid="places">
         @if ($rows === [])
-            <x-empty testid="noPlaces">
-                @if ($mayManage)
-                    No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.
-                @else
-                    No {{ strtolower($plural) }} yet. An admin who keeps them adds them here.
-                @endif
-            </x-empty>
+            <x-empty testid="noPlaces">No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.</x-empty>
         @else
-            <x-table :label="$plural" :headings="$headings" :actions="$mayManage || $mayMark">
+            <x-table :label="$plural" :headings="$headings" actions>
                 @foreach ($rows as ['area' => $place, 'depth' => $depth])
                     <tr data-testid="placeRow" data-depth="{{ $depth }}">
                         <td>
@@ -58,33 +54,33 @@
                             @endif
                         @endif
                         <td data-testid="placeStatus">@include('admin.places.status', ['place' => $place])</td>
-                        @if ($mayManage || $mayMark)
-                            <td>
-                                @if (! $place->retired)
-                                    <div class="btn-list">
-                                        @if ($mayManage)
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-testid="editPlace">Edit</a>
-                                        @endif
-                                        @if ($mayMark)
-                                            @if ($place->markedHere())
-                                                <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
-                                                                  :action="route($routes.'returnToService', ['placeId' => $place->id])">
-                                                    <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
-                                                </x-confirm-action>
-                                            @else
-                                                <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
-                                            @endif
-                                        @endif
-                                        @if ($mayManage)
-                                            <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
-                                                              :action="route($routes.'retire', ['placeId' => $place->id])">
-                                                <p class="mb-0">It is kept in the history and can no longer be used. Move or delete {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
+                        <td>
+                            @if (! $place->retired)
+                                <div class="btn-list">
+                                    <x-permitted-action :when="$mayManage" label="Edit" testid="editPlace" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-testid="editPlace">Edit</a>
+                                    </x-permitted-action>
+                                    @if ($place->markedHere())
+                                        <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService" small>
+                                            <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
+                                                              :action="route($routes.'returnToService', ['placeId' => $place->id])">
+                                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                                             </x-confirm-action>
-                                        @endif
-                                    </div>
-                                @endif
-                            </td>
-                        @endif
+                                        </x-permitted-action>
+                                    @else
+                                        <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService" small>
+                                            <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
+                                        </x-permitted-action>
+                                    @endif
+                                    <x-permitted-action :when="$mayManage" label="Delete" testid="retirePlace" small>
+                                        <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
+                                                          :action="route($routes.'retire', ['placeId' => $place->id])">
+                                            <p class="mb-0">It is kept in the history and can no longer be used. Move or delete {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                </div>
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

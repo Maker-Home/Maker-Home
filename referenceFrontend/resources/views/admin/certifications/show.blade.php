@@ -6,9 +6,10 @@
     its description as plain text and its status. Required by names the tools and the areas that require it,
     each a link to its page, or None. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
     by name, a refusal in the server's words, each row with its state, its last day, its last grant with
-    who made it and its note, the reason where it was revoked, and Revoke where $mayRevoke says the caller
-    may revoke; Grant in the card's head where $mayGrant says the caller may grant and it is granted by hand
-    and not deleted. $mayManage draws Edit and Delete. $zone is the organization's time zone.
+    who made it and its note, the reason where it was revoked, and Revoke on each one that can be revoked;
+    Grant in the card's head where it is granted by hand and not deleted; Edit and Delete where it is not
+    deleted. Each is drawn disabled, with the kit's sentence, where the caller lacks its permission:
+    $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Certifications\ShowCertification')
@@ -23,13 +24,17 @@
 <x-layouts.admin :title="$certification->name">
     <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
         Certification{{ $deleted ? ', deleted' : '' }}.
-        @if ($mayManage && ! $deleted)
+        @if (! $deleted)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-testid="editCertification">Edit</a>
-                <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete"
-                                  :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
-                    <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
-                </x-confirm-action>
+                <x-permitted-action :when="$mayManage" label="Edit" testid="editCertification">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-testid="editCertification">Edit</a>
+                </x-permitted-action>
+                <x-permitted-action :when="$mayManage" label="Delete" testid="deleteCertification">
+                    <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete"
+                                      :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
+                        <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -93,8 +98,12 @@
         <section class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">
             <div class="card-header">
                 <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
-                @if ($mayGrant && $certification->grantedByHand && ! $deleted)
-                    <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-testid="grantCertification">Grant</a></div>
+                @if ($certification->grantedByHand && ! $deleted)
+                    <div class="card-actions">
+                        <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
+                            <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-testid="grantCertification">Grant</a>
+                        </x-permitted-action>
+                    </div>
                 @endif
             </div>
             @if ($holders instanceof ShownRefusal)
@@ -102,7 +111,7 @@
             @elseif ($holders->items === [])
                 <x-empty testid="noHolders">Nobody holds it yet.</x-empty>
             @else
-                <x-table label="Holders" :headings="[...['Name', 'Status', 'Valid until', 'Last granted', 'Note'], ...($mayRevoke ? ['Revoke'] : [])]" :actions="$mayRevoke">
+                <x-table label="Holders" :headings="['Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Revoke']" actions>
                     @foreach ($holders->items as $holding)
                         <tr data-testid="holderRow">
                             <td><a href="{{ route('admin.people.show', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
@@ -120,13 +129,13 @@
                                 @endif
                             </td>
                             <td data-testid="holderNote">{{ $holding->lastGrant->note ?? '—' }}</td>
-                            @if ($mayRevoke)
-                                <td>
-                                    @if (CertificationWords::revocable($holding))
+                            <td>
+                                @if (CertificationWords::revocable($holding))
+                                    <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeHolding" small>
                                         <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
-                                    @endif
-                                </td>
-                            @endif
+                                    </x-permitted-action>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>

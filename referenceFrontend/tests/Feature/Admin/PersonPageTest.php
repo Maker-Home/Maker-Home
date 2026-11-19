@@ -537,6 +537,19 @@ final class PersonPageTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/certificationHoldings'));
     }
 
+    public function test_the_certifications_card_draws_grant_and_revoke_disabled_for_an_admin_who_may_only_see_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        PlaceScreensTest::assertDrawnDisabled($page, 'grantCertification');
+        PlaceScreensTest::assertDrawnDisabled($page, 'revokeCertification');
+        $page->assertDontSee('/revoke"', false);
+    }
+
     public function test_no_certifications_are_read_for_an_admin_who_may_not_see_who_holds_them(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
@@ -552,7 +565,8 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 503, self::refusal('unavailable', 'The certifications cannot be read now.'));
         $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSee('data-testid="certifications"', false)->assertSee('The certifications cannot be read now.')->assertDontSee('data-testid="grantCertification"', false);
+        $page->assertSee('data-testid="certifications"', false)->assertSee('The certifications cannot be read now.')->assertDontSee('/certifications/new"', false);
+        PlaceScreensTest::assertDrawnDisabled($page, 'grantCertification');
     }
 
     /**

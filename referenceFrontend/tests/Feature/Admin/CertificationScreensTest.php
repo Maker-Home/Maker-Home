@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -11,12 +13,13 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The admin's screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
  * client faked: the Certifications page and its menu entry in the Access group; a certification's page
  * with its Facts, Required by and its Holders, each with its note and the reason it was revoked, and Grant
- * and Revoke offered only to a caller who may; the form that defines one and the one that edits it, each
+ * and Revoke drawn disabled for a caller who may not; the form that defines one and the one that edits it, each
  * sending what the operation takes; Delete, and its refusal in the API's words; Grant from the
  * certification's page, which searches the roll, and the form on the person's that grants with a note
  * through the reauthentication; Revoke with the reason; the Requires card on a tool's and an area's page,
- * with Add through the reauthentication and Remove, an area saying of each whether it is required. The
- * Certifications card on a person's page is PersonPageTest's.
+ * with Add through the reauthentication and Remove, an area saying of each whether it is required. Each
+ * page drawn with its view permission alone leaves out no control. The Certifications card on a person's
+ * page is PersonPageTest's.
  */
 final class CertificationScreensTest extends AdminScreenTestCase
 {
@@ -41,7 +44,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/certifications/new" data-mh-modal data-testid="addCertification"', false);
     }
 
-    public function test_a_viewer_is_offered_no_new_certification(): void
+    public function test_a_viewer_is_drawn_new_certification_disabled(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
@@ -49,7 +52,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/certifications');
 
         self::assertAdminPage($page);
-        $page->assertSee('No certifications yet.')->assertDontSee('data-testid="addCertification"', false);
+        $page->assertSee('No certifications yet.')->assertDontSee('href="http://localhost/admin/certifications/new"', false);
+        PlaceScreensTest::assertDrawnDisabled($page, 'addCertification');
         self::assertMenuOffers($page, 'Certifications');
     }
 
@@ -93,7 +97,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
     }
 
-    public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_offered_nothing_to_change(): void
+    public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_drawn_edit_and_delete_disabled(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('laser');
@@ -104,7 +108,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('Laser cutter')->assertDontSee('data-testid="certificationHolders"', false);
         $page->assertSee('data-testid="certificationRequiresIdCheck">No</dd>', false);
-        foreach (['editCertification', 'deleteCertification', 'grantCertification', 'revokeHolding'] as $testid) {
+        PlaceScreensTest::assertDrawnDisabled($page, 'editCertification');
+        PlaceScreensTest::assertDrawnDisabled($page, 'deleteCertification');
+        $page->assertDontSee('/edit"', false)->assertDontSee(' id="deleteCertification"', false);
+        foreach (['grantCertification', 'revokeHolding'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certificationHoldings'));
@@ -133,7 +140,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['New certification', 'Name', 'Description', 'Managed from', 'The whole organization', 'Main building', 'Wood shop',
             'Valid for, in days', 'Renewal opens, days before it expires', 'Can be renewed, days after it expires', 'Renews by', 'Refresher course', 'The course again', 'New grant by hand',
             'May be granted by hand', 'Requires ID check', 'Define it']);
-        $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="courseId"', false);
+        $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="coursesDrawn"', false);
+        foreach (['courseId', 'refresherCourseId'] as $field) {
+            $this->assertMatchesRegularExpression('/<select [^>]*name="'.$field.'"[^>]* disabled>\s*<option value="" selected>None<\/option>\s*<\/select>\s*<div class="form-hint" id="certification'.ucfirst($field).'Hint">'.preg_quote(NoPermission::WORDS, '/').'<\/div>/', (string) $form->getContent(), 'A field whose choices the caller may not list is drawn disabled.');
+        }
         $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
         $this->post('/admin/certifications', [
             'name' => 'Laser cutter', 'description' => 'Safe use.', 'areaDrawn' => '1', 'areaId' => A::id('wood'), 'validityDays' => '365', 'renewalOpensDays' => '', 'renewableDaysAfterExpiry' => '30',
@@ -178,6 +188,24 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertNull($body['validityDays'], 'Emptied, it never expires.');
     }
 
+    public function test_the_certification_pages_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $id = A::id('laser');
+        $script = function () use ($id): void {
+            $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+            $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['course' => ['id' => A::id('basics'), 'name' => 'Laser basics']]));
+            $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current')]));
+            $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
+            $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
+        };
+
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications', [PermissionKey::CertificationsCertificationView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id, [PermissionKey::CertificationsCertificationView], $script, ['grantCertification', 'revokeHolding']);
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/edit', [PermissionKey::CertificationsCertificationManage], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/holders/new?find=ada', [PermissionKey::CertificationsHoldingGrant], $script);
+    }
+
     public function test_deleting_a_certification_goes_to_the_list_and_one_still_required_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
@@ -210,7 +238,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame('ada', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
     }
 
-    public function test_a_granter_who_may_not_search_the_roll_is_told_to_grant_from_the_persons_page(): void
+    public function test_a_granter_who_may_not_search_the_roll_is_drawn_the_search_disabled_and_told_to_grant_from_the_persons_page(): void
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.holding.grant']);
         $id = A::id('laser');
@@ -218,7 +246,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada');
 
-        $page->assertOk()->assertSee('You may not search the member roll.')->assertDontSee('name="find"', false);
+        $page->assertOk()->assertSee(NoPermission::WORDS.' Open the person&#039;s page and grant it from their Certifications card.', false);
+        $page->assertSee('value="" autocomplete="off" data-testid="findPerson" disabled', false);
+        PlaceScreensTest::assertDrawnDisabled($page, 'searchPeople');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
     }
 
@@ -325,14 +355,15 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('action="http://localhost/admin/tools/'.$id.'/requirements/'.A::id('cert').'"', false);
     }
 
-    public function test_a_viewer_of_a_tool_sees_what_it_requires_and_is_offered_nothing_and_a_tool_read_without_them_draws_no_card(): void
+    public function test_a_viewer_of_a_tool_sees_what_it_requires_and_is_drawn_add_disabled_and_a_tool_read_without_them_draws_no_card(): void
     {
         $this->signInHolding(['access.tool.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
         $page = $this->get('/admin/tools/'.$id);
-        $page->assertSee('This tool requires no certification.')->assertDontSee('data-testid="addRequirement"', false);
+        $page->assertSee('This tool requires no certification.')->assertDontSee('/requirements/new"', false);
+        PlaceScreensTest::assertDrawnDisabled($page, 'addRequirement');
 
         $this->get('/admin/tools/'.$id)->assertDontSee('data-testid="placeRequires"', false);
     }

@@ -6,9 +6,10 @@
     with its title where the reference reader knows the name and when it ends, and a sentence that it
     lets nobody in until it ends.
 
-    Where $mayManage says the API lets the person manage hardware, Add hardware leads, and each piece that
-    is not retired offers Edit screen and to start or end a demonstration, each a form that opens in a
-    modal, and Revoke and Delete, each an "are you sure" box. Set up is offered only where the server takes
+    Add hardware leads, and each piece that is not retired offers Edit screen and to start or end a
+    demonstration, each a form that opens in a modal, and Revoke and Delete, each an "are you sure" box.
+    Each is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the permission
+    to manage hardware. Set up is offered only where the server takes
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
     up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
     locates a piece at a tool or an area. A piece whose location is out of service says so, with the
@@ -27,11 +28,11 @@
     </x-slot:scripts>
     <x-page-header title="Hardware">
         Everything attached or placed here: readers, tablets, stations and screens.
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Add hardware" testid="addHardware">
                 <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-testid="addHardware">Add hardware</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
     <div id="hardwareList" data-mh-read-again="{{ $readAgain }}">
@@ -41,7 +42,7 @@
                     Nothing is attached or placed yet. Add a reader, then scan its set-up code at the reader.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" :actions="$mayManage">
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" actions>
                     @foreach ($hardware as $piece)
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($retired = $piece->state === HardwareState::Retired)
@@ -74,38 +75,51 @@
                                     <div class="form-hint">It lets nobody in until the demonstration ends.</div>
                                 @endif
                             </td>
-                            @if ($mayManage)
-                                <td>
-                                    @if (! $retired)
-                                        @if (HardwareWords::mayBeSetUp($piece))
+                            <td>
+                                @if (! $retired)
+                                    @if (HardwareWords::mayBeSetUp($piece))
+                                        <x-permitted-action :when="$mayManage" label="Set up" testid="setUpHardware" small>
                                             <form method="post" action="{{ route('admin.hardware.setUp', ['hardwareId' => $piece->id]) }}" class="d-inline">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-primary" data-testid="setUpHardware">Set up</button>
                                             </form>
                                             <div class="form-hint">Scan the code at the reader, or type it on its set-up page. It works once, for ten minutes.</div>
-                                        @endif
+                                        </x-permitted-action>
+                                    @endif
+                                    <x-permitted-action :when="$mayManage" label="Move" testid="moveHardware" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="moveHardware">Move</a>
+                                    </x-permitted-action>
+                                    <x-permitted-action :when="$mayManage" label="Edit screen" testid="editScreen" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="editScreen">Edit screen</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration' }}</a>
-                                        @if ($piece->demonstration !== null)
+                                    </x-permitted-action>
+                                    @php($demonstrationLabel = $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration')
+                                    <x-permitted-action :when="$mayManage" :label="$demonstrationLabel" testid="startDemonstration" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $demonstrationLabel }}</a>
+                                    </x-permitted-action>
+                                    @if ($piece->demonstration !== null)
+                                        <x-permitted-action :when="$mayManage" label="End the demonstration" testid="endDemonstration" small>
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small
                                                               :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])">
                                                 <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
                                             </x-confirm-action>
-                                        @endif
-                                        @if ($setUp)
+                                        </x-permitted-action>
+                                    @endif
+                                    @if ($setUp)
+                                        <x-permitted-action :when="$mayManage" label="Revoke" testid="revokeHardware" small>
                                             <x-confirm-action :id="'revoke'.$loop->index" testid="revokeHardware" label="Revoke" :title="'Revoke '.$piece->name.'?'" confirm="Revoke it" method="delete" small
                                                               :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])">
                                                 <p class="mb-0">It stops working immediately. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
-                                        @endif
+                                        </x-permitted-action>
+                                    @endif
+                                    <x-permitted-action :when="$mayManage" label="Delete" testid="retireHardware" small>
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small
                                                           :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])">
                                             <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
-                                    @endif
-                                </td>
-                            @endif
+                                    </x-permitted-action>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>

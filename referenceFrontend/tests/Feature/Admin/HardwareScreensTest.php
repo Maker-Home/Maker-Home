@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -15,7 +16,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * piece that is set up; adding a piece and starting a set-up, each through the dialog that confirms it
  * is you, show the code once; revoking and retiring; the form of its screen; starting a demonstration
  * and ending one; the page marked to be read again; the entry of the Access group; and the Readers page
- * gone. A system admin and an area's steward each see what the server answers them.
+ * gone. A system admin and an area's steward each see what the server answers them. A viewer is drawn
+ * every change disabled, and the page drawn with its view permission alone leaves out no control.
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -65,7 +67,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertDontSee('/admin/readers', false);
     }
 
-    public function test_an_area_steward_sees_what_the_server_answers_them_and_a_viewer_is_offered_nothing_to_change(): void
+    public function test_an_area_steward_sees_what_the_server_answers_them_and_a_viewer_is_drawn_every_change_disabled(): void
     {
         $this->signInHolding(['access.hardware.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('front', 'Front door')]));
@@ -74,9 +76,17 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Front door')->assertDontSee('Laser 1');
-        foreach (['addHardware', 'setUpHardware', 'revokeHardware', 'retireHardware', 'editScreen', 'startDemonstration'] as $testid) {
-            $page->assertDontSee('data-testid="'.$testid.'"', false);
+        foreach (['addHardware', 'moveHardware', 'revokeHardware', 'retireHardware', 'editScreen', 'startDemonstration'] as $testid) {
+            PlaceScreensTest::assertDrawnDisabled($page, $testid);
         }
+        $page->assertDontSee('href="http://localhost/admin/hardware/new"', false)->assertDontSee('data-testid="setUpHardware"', false);
+    }
+
+    public function test_the_hardware_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView], function (): void {
+            $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        });
     }
 
     public function test_an_admin_who_may_not_see_hardware_is_not_offered_the_page_and_is_shown_the_refusal(): void

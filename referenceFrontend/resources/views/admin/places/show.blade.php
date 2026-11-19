@@ -4,9 +4,11 @@
     its address and, where $stewards is given (the person may see who holds roles), its stewards; then
     $inside, the areas directly inside it, and $areaTools, its own tools. The Hardware card lists each piece
     located there with its status and its demonstration, where the API gave the person the hardware
-    ($place->hardware is null where it did not), and Add hardware here where $mayAddHardware says the
-    person may add hardware. $mayManage draws Edit, and $mayMark Take out of service, or Return to service
-    for a mark of its own. $now is the moment each piece's last seen is counted from. The Requires card is
+    ($place->hardware is null where it did not), and Add hardware here. A deleted one offers none of its
+    actions. Each is drawn disabled, with the kit's sentence, where the person lacks its permission: Add
+    hardware here where $mayAddHardware says they may not add hardware, Edit where $mayManage says they may
+    not manage it, and Take out of service, or Return to service for a mark of its own, where $mayMark says
+    they may not mark it. $now is the moment each piece's last seen is counted from. The Requires card is
     admin.certifications.requiresCard's.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -21,20 +23,22 @@
 <x-layouts.admin :title="$place->name">
     <x-page-header :title="$place->name">
         {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', deleted' : '' }}.
-        @if (! $place->retired && ($mayManage || $mayMark))
+        @if (! $place->retired)
             <x-slot:actions>
-                @if ($mayManage)
+                <x-permitted-action :when="$mayManage" label="Edit" testid="editPlace">
                     <a class="btn btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-testid="editPlace">Edit</a>
-                @endif
-                @if ($mayMark)
-                    @if ($place->markedHere())
+                </x-permitted-action>
+                @if ($place->markedHere())
+                    <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService">
                         <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
                                           :action="route($routes.'returnToService', ['placeId' => $place->id])">
                             <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                         </x-confirm-action>
-                    @else
+                    </x-permitted-action>
+                @else
+                    <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService">
                         <a class="btn btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
-                    @endif
+                    </x-permitted-action>
                 @endif
             </x-slot:actions>
         @endif
@@ -118,9 +122,11 @@
                 @endforeach
             </x-table>
         @endif
-        @if ($mayAddHardware && ! $place->retired)
+        @if (! $place->retired)
             <div class="card-footer">
-                <a class="btn btn-primary" href="{{ route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)]) }}" data-mh-modal data-testid="addHardwareHere">Add hardware here</a>
+                <x-permitted-action :when="$mayAddHardware" label="Add hardware here" testid="addHardwareHere">
+                    <a class="btn btn-primary" href="{{ route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)]) }}" data-mh-modal data-testid="addHardwareHere">Add hardware here</a>
+                </x-permitted-action>
             </div>
         @endif
     </x-card>

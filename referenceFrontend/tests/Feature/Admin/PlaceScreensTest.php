@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -15,7 +19,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * an area's page with what is inside it; the forms that add, edit and take out of service, each sending
  * what the operation takes; Return to service for a mark of the place's own alone, and Retire; the Shops
  * page gone; the Move form, which asks the reauthentication; and Limited to on giving a role. A viewer is
- * offered nothing to change.
+ * drawn every change disabled, and each page drawn with its view permission alone leaves out no control.
  */
 final class PlaceScreensTest extends AdminScreenTestCase
 {
@@ -44,7 +48,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="returnToService"'), 'Return to service is offered for a mark of the tool\'s own alone.');
     }
 
-    public function test_a_viewer_is_offered_nothing_to_change_and_the_shops_page_is_gone(): void
+    public function test_a_viewer_is_drawn_every_change_disabled_and_the_shops_page_is_gone(): void
     {
         $this->signInHolding(['access.tool.view', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
@@ -54,9 +58,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $areas = $this->get('/admin/areas');
 
         foreach (['addPlace', 'editPlace', 'takeOutOfService', 'retirePlace'] as $testid) {
-            $tools->assertDontSee('data-testid="'.$testid.'"', false);
-            $areas->assertDontSee('data-testid="'.$testid.'"', false);
+            self::assertDrawnDisabled($tools, $testid);
+            self::assertDrawnDisabled($areas, $testid);
         }
+        $tools->assertDontSee('href="http://localhost/admin/tools/new"', false)->assertDontSee('/edit"', false);
         self::assertMenuOffers($areas, 'Areas');
         $areas->assertDontSee('<span class="nav-link-title">Shops</span>', false);
         $areas->assertDontSee('Stewards')->assertDontSee('data-testid="placeStewards"', false);
@@ -131,10 +136,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Laser cutter', 'Area', 'None', 'Status', 'Out of service', 'Lens cracked', 'Every scan here is refused until it is returned to service.']);
         $page->assertSeeInOrder(['Hardware', 'Name', 'Type', 'Status', 'Demonstration', 'Laser reader', 'Reader', 'Online', 'None']);
         $page->assertSee('href="http://localhost/admin/hardware/new?location=tool%3A'.$id.'"', false)->assertSee('Add hardware here');
-        $page->assertSee('data-testid="returnToService"', false)->assertDontSee('data-testid="editPlace"', false)->assertDontSee('Areas inside');
+        $page->assertSee('data-testid="returnToService"', false)->assertDontSee('Areas inside');
+        self::assertDrawnDisabled($page, 'editPlace');
     }
 
-    public function test_a_tools_page_left_without_hardware_says_so_and_offers_no_add(): void
+    public function test_a_tools_page_left_without_hardware_says_so_and_draws_add_hardware_here_disabled(): void
     {
         $this->signInHolding(['access.tool.view']);
         $id = A::id('laser');
@@ -142,7 +148,39 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/tools/'.$id);
 
-        $page->assertSee('You may not see the hardware here.')->assertDontSee('Add hardware here');
+        $page->assertSee('You may not see the hardware here.')->assertDontSee('href="http://localhost/admin/hardware/new', false);
+        self::assertDrawnDisabled($page, 'addHardwareHere');
+    }
+
+    public function test_a_deleted_tool_offers_nothing_to_change(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark', 'access.hardware.manage']);
+        $id = A::id('old');
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['retiredAt' => self::moment(), 'hardware' => []] + self::tool('old', 'Old drill'));
+
+        $page = $this->get('/admin/tools/'.$id);
+
+        foreach (['editPlace', 'takeOutOfService', 'addHardwareHere'] as $testid) {
+            $page->assertDontSee('data-testid="'.$testid.'"', false);
+        }
+    }
+
+    public function test_the_pages_of_tools_and_areas_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $tool = ['hardware' => [], 'requirements' => [['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + self::tool('laser', 'Laser cutter');
+        $areas = A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main')]);
+        $script = function () use ($tool, $areas): void {
+            $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
+            $this->api->fallback('GET', '/api/v1/tools/'.A::id('laser'), 200, $tool);
+            $this->api->fallback('GET', '/api/v1/areas', 200, $areas);
+            $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => []] + self::area('wood', 'Wood shop', parent: 'main'));
+            $this->api->fallback('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([]));
+        };
+
+        $this->assertControlsDisabledNotLeftOut('/admin/tools', [PermissionKey::AccessToolView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/areas', [PermissionKey::AccessAreaView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/tools/'.A::id('laser'), [PermissionKey::AccessToolView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/areas/'.A::id('wood'), [PermissionKey::AccessAreaView], $script);
     }
 
     public function test_adding_a_tool_sends_its_name_and_area_and_editing_sends_none_for_none(): void
@@ -329,6 +367,17 @@ final class PlaceScreensTest extends AdminScreenTestCase
             'inService' => $markFrom === null, 'outOfServiceReason' => $markFrom === null ? null : 'Dust collector off', 'outOfServiceSince' => $markFrom === null ? null : self::moment(), 'outOfServiceInheritedFrom' => $markFrom,
             'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
+    }
+
+    /**
+     * Assert that a page draws a control disabled, with the kit's sentence, for want of a permission.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     * @param  string  $testid  The control's `data-testid`.
+     */
+    public static function assertDrawnDisabled(TestResponse $page, string $testid): void
+    {
+        self::assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$testid.'">/', (string) $page->getContent(), $testid.' is drawn disabled.');
     }
 
     /**

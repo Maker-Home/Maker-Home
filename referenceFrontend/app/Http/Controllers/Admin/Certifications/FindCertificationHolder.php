@@ -20,8 +20,8 @@ use Illuminate\Http\Response;
  * (docs/design.md CERT-4): the certification (readCertification), and a search of the roll by the words of
  * a name or an email address (listPeople), ten at a time by its own cursor, only once something is typed
  * and only where the caller may search the roll. Each person found leads to the form on their own page
- * that grants it, with this certification chosen. A caller who may not search the roll is told to grant it
- * from the person's page. Each search is a page of its own: its box is a GET form, which a modal does not
+ * that grants it, with this certification chosen. A caller who may not search the roll is drawn the box and
+ * Search disabled, and told to grant it from the person's page. Each search is a page of its own: its box is a GET form, which a modal does not
  * send.
  */
 final readonly class FindCertificationHolder
@@ -65,14 +65,13 @@ final readonly class FindCertificationHolder
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
         }
-        $maySearch = $this->access->holds(PermissionKey::MembersPersonList);
-        $find = $maySearch ? FormInput::query($request, self::FIND) : null;
+        $find = $this->access->holds(PermissionKey::MembersPersonList) ? FormInput::query($request, self::FIND) : null;
         $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.certifications.find', [
             'certification' => $certification,
-            'maySearch' => $maySearch,
+            'maySearch' => $this->access->holds(PermissionKey::MembersPersonList),
             'find' => $find,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,

@@ -29,7 +29,6 @@ final class DisabledControlsTest extends TestCase
 {
     /** @var list<string> Each folder that directly holds a view or a class the first two checks still find. */
     private const array NOT_YET_SWEPT = [
-        'app/Http/Controllers/Admin/Certifications',
         'app/Http/Controllers/Admin/Closures',
         'app/Http/Controllers/Admin/Courses',
         'app/Http/Controllers/Admin/Events',
@@ -41,18 +40,15 @@ final class DisabledControlsTest extends TestCase
         'app/Http/Controllers/Portal/Notifications',
         'app/Http/Controllers/Portal/Registrations',
         'resources/views/admin/agreements',
-        'resources/views/admin/certifications',
         'resources/views/admin/classDemand',
         'resources/views/admin/closures',
         'resources/views/admin/courses',
         'resources/views/admin/eventCategories',
         'resources/views/admin/events',
-        'resources/views/admin/hardware',
         'resources/views/admin/memberships',
         'resources/views/admin/notifications',
         'resources/views/admin/pages',
         'resources/views/admin/people',
-        'resources/views/admin/places',
         'resources/views/admin/queues',
         'resources/views/admin/reports',
         'resources/views/admin/roles',

@@ -5,8 +5,9 @@
     where the admin may not see holdings, which draws nothing. Each holding is the kit's card
     (<x-certification>): its state, its last day, how its last grant was made and when, its refresher
     course with that course's next class where it is not current, and for one revoked when and the reason,
-    as plain text. $mayRevoke draws Revoke on each one not revoked, and $mayGrant draws Grant in the head;
-    each opens its form in a modal. $zone is the organization's time zone, which the day of a grant is
+    as plain text. Revoke is drawn on each one not revoked, and Grant in the head; each opens its form in a
+    modal, and is drawn disabled, with the kit's sentence, where $mayRevoke or $mayGrant says the admin
+    lacks its permission. $zone is the organization's time zone, which the day of a grant is
     told in.
 --}}
 @use('App\Support\Admin\CertificationWords')
@@ -15,9 +16,11 @@
     <section class="card" aria-labelledby="personCertificationsTitle" data-testid="certifications">
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
-            @if ($mayGrant)
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-testid="grantCertification">Grant</a></div>
-            @endif
+            <div class="card-actions">
+                <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-testid="grantCertification">Grant</a>
+                </x-permitted-action>
+            </div>
         </div>
         @if ($holdings instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$holdings" /></div>
@@ -32,9 +35,11 @@
                                      :grant-method="CertificationWords::method($holding->lastGrant)" :granted-on="CertificationWords::grantedOn($holding->lastGrant, $zone)"
                                      :course="$holding->refresher?->course->name" :next-class="$holding->refresher?->nextClass?->startsAt"
                                      :testid="'personCertification'.$loop->index">
-                        @if ($mayRevoke && CertificationWords::revocable($holding))
+                        @if (CertificationWords::revocable($holding))
                             <x-slot:actions>
-                                <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
+                                <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeCertification" small>
+                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
+                                </x-permitted-action>
                             </x-slot:actions>
                         @endif
                     </x-certification>

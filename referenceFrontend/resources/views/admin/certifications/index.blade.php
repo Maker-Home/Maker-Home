@@ -2,19 +2,20 @@
     The Certifications page (App\Http\Controllers\Admin\Certifications\ListCertifications, CERT-1, ADM-1):
     $certifications is a page of the API's list, by name, and $cursor the page's cursor. Each row names the
     certification with a link to its page, the area it is managed from or the whole organization, how long
-    a period lasts, whether it may be granted by hand, and its status. $mayManage draws New certification,
-    which opens its form in a modal. On a phone the table is a stack of blocks.
+    a period lasts, whether it may be granted by hand, and its status. New certification opens its form in
+    a modal, and is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the
+    permission to manage certifications. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\ListCertifications')
 @use('App\Support\Admin\CertificationWords')
 <x-layouts.admin :title="ListCertifications::TITLE">
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="New certification" testid="addCertification">
                 <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-testid="addCertification">New certification</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card title="Certifications" id="certificationsTitle" flush testid="certifications">
