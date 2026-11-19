@@ -140,19 +140,22 @@ final readonly class SampleSetLoader
             foreach ($this->chapters as $chapter) {
                 array_push($actions, ...$chapter->actions($context));
             }
+            // An act dated after the real now, such as one at an hour of today still to come, happens at the
+            // real now, so that nothing a load writes is dated after the clock it was given and a second load
+            // finds it counting already.
+            $moments = array_map(static fn (SampleAction $action): \DateTimeImmutable => min($action->moment, $now), $actions);
             $order = array_keys($actions);
-            usort($order, static fn (int $one, int $other): int => [$actions[$one]->moment, $one] <=> [$actions[$other]->moment, $other]);
+            usort($order, static fn (int $one, int $other): int => [$moments[$one], $one] <=> [$moments[$other], $other]);
             $weeks = [];
             foreach ($order as $index) {
-                $action = $actions[$index];
-                $week = intdiv(max(0, $action->moment->getTimestamp() - $context->walkStart->getTimestamp()), 7 * 86400);
-                $weeks[$week][] = $action;
+                $week = intdiv(max(0, $moments[$index]->getTimestamp() - $context->walkStart->getTimestamp()), 7 * 86400);
+                $weeks[$week][] = [$moments[$index], $actions[$index]];
             }
             ksort($weeks);
             foreach ($weeks as $week) {
                 $this->database->transaction(function () use ($week, $step): void {
-                    foreach ($week as $action) {
-                        $this->sampleClock->atLeast($action->moment);
+                    foreach ($week as [$moment, $action]) {
+                        $this->sampleClock->atLeast($moment);
                         $step($action->chapter, $action->act);
                     }
                 });

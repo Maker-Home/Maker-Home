@@ -11,7 +11,7 @@ namespace Database\Fixtures\Samples;
 final readonly class SampleAction
 {
     /**
-     * @param  \DateTimeImmutable  $moment  When it happens; never after the real now.
+     * @param  \DateTimeImmutable  $moment  When it happens; the loader runs one dated after the real now at the real now.
      * @param  string  $chapter  The chapter it belongs to, by its key.
      * @param  \Closure(): int  $act  What it does; it answers how many records of its chapter it made.
      */
