@@ -14,15 +14,17 @@
 // answer. The read waits while a dialog or a box is open, while the focus is in a field of a part it
 // would redraw (something a person types or chooses in; a button or the part itself holding the focus
 // does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
-// back on the same control, by its id, or else on the part. An answer is drawn only where no press
-// redrew its parts while it was out, so two parts reading on one page never drop each other's answers.
-// It stops at an answer that is not this page with the part. A part that is a wait for one thing to
-// settle (a charge, a report's run) also names it in data-mh-read-again-for: it is a polite live region,
-// so a screen reader hears what came of it; it is read at most MOST_READS times for that thing, counted
-// in the tab's session storage, and then its link is left to be pressed by hand. Its answer is never
-// thrown away: where it no longer draws the part as a wait it is drawn at once, and otherwise it is kept
-// and drawn when the wait clears. An answer that leads elsewhere, or that is not this page with the
-// part, loads the page whole, so the person sees what came of it.
+// back on the same control, by its id, or else, where it is gone, disabled or hidden, on the part. An
+// answer is drawn only where no press redrew its parts while it was out, so two parts reading on one page
+// never drop each other's answers. It stops at an answer that is not this page with the part. A part that is a wait for one thing to settle (a charge, a report's
+// run) also names it in data-mh-read-again-for: it is a polite live region, so a screen reader hears what
+// came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
+// and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
+// drawn at once, so what came of it is never thrown away. An answer that still draws the wait carries
+// nothing that can be lost: it is drawn only where nothing holds the read and its words differ from the
+// part's, so the region is not said again with the same words, and otherwise it is dropped and read
+// again. An answer that leads elsewhere, or that is not this page with the part, loads the page whole,
+// so the person sees what came of it.
 //
 // A POST form with a target is sent with fetch and the header MH-Target, in the order the presses were
 // made, with its own values and idempotency key as drawn, to the address, the method and the encoding
@@ -41,16 +43,22 @@
 // address they name, redraw their parts from it and add it to the history; Back redraws them from the
 // address it comes back to, together with the parts of the entry it leaves. The address added is the one the list itself writes: a GET form with an id
 // whose element in the answer says the address it stands at (data-mh-address, the list's bar) adds
-// that, with no empty field and its fields in the list's own order; a link adds the address it read. A
+// that, read from the answer before its nodes are moved in, with no empty field and its fields in the
+// list's own order; a link adds the address it read. A
 // link inside the modal's dialog is the modal's, and is left to it.
 //
 // While a press works, its button shows the kit's busy look and cannot be pressed again
 // (assets/sendOnce.js switches it off), and each part it redraws is marked aria-busy. After the redraw
 // the pressed control, or its nearest ancestor with an id, stands where it stood on the screen and holds
-// the focus; where it is gone, the heading of the first part redrawn does (the first heading in it, or
-// the element its aria-labelledby, or that of the nearest element around it with one, names), made
-// focusable for that moment, once the modal's dialog has closed. A part newly marked data-mh-reveal is
-// scrolled to and focused instead. Then the event mh:parts is fired on the document with the ids, so a
+// the focus; where it is gone, the part that held it does, by its heading (the first heading shown in
+// it, or the element its aria-labelledby, or that of the nearest element around it with one, names), or
+// else the part itself, made focusable for that moment, once the modal's dialog has closed. For a press
+// made in the modal's dialog, that is the part that held what opened it. Where that part was not
+// redrawn, is gone or now draws nothing (no text and no control shown), the first part redrawn that draws
+// something takes the focus; the focus is never left on the page's body. A part drawn as its contents
+// (display: contents), which cannot hold the focus, gives it to the first thing shown in it. A part
+// newly marked data-mh-reveal is scrolled to, below the page's fixed header (assets/app.css), and
+// focused instead. Then the event mh:parts is fired on the document with the ids, so a
 // part's own script can draw it again.
 //
 // A press is never sent twice by this script. A press whose answer does not arrive within WAIT_MS says
@@ -123,9 +131,6 @@
 
     /** How many times a press or a list redrew each part, by its id, so a read begun before is not drawn over it. */
     const pressed = new Map();
-
-    /** The answers of waits kept until the wait clears, by the id of the wait's part. */
-    const held = new Map();
 
     /** The parts the history entry shown now redraws, which Back redraws too as it leaves it. */
     let shownIds = window.history.state && Array.isArray(window.history.state.mhParts) ? window.history.state.mhParts : [];
@@ -283,18 +288,48 @@
 
     /**
      * Where the pressed control stands now: its id, or its nearest ancestor's with one, and its top on
-     * the screen, with the control's words, by which it is found again inside that ancestor. A control
-     * in the modal's dialog stands for what opened the dialog.
+     * the screen, with the control's words, by which it is found again inside that ancestor, and the id
+     * of the part it stands in, which takes the focus where it is gone. A control in the modal's dialog
+     * stands for what opened the dialog.
      *
      * @param {Element|null} control The control.
-     * @returns {{id: string, top: number, words: string}|null}
+     * @returns {{id: string, top: number, words: string, part: string}|null}
      */
     const spotOf = (control) => {
         const dialog = control ? control.closest('dialog[data-mh-modal]') : null;
         const from = dialog ? document.getElementById(dialog.getAttribute('data-mh-opened-from') || '') : null;
         const anchor = from || (control ? control.closest('[id]') : null);
         const words = control && !from && control !== anchor ? control.textContent.trim() : '';
-        return anchor ? { id: anchor.id, top: anchor.getBoundingClientRect().top, words } : null;
+        const part = anchor ? anchor.closest('[data-mh-part][id]') : null;
+        return anchor ? { id: anchor.id, top: anchor.getBoundingClientRect().top, words, part: part ? part.id : '' } : null;
+    };
+
+    /**
+     * Whether an element is shown: it has a box on the screen, so it is not hidden, not in a closed box
+     * and not drawn as nothing.
+     *
+     * @param {Element} element The element.
+     * @returns {boolean}
+     */
+    const shown = (element) => element.getClientRects().length > 0;
+
+    /**
+     * Whether a part draws something: a control or some text shown in it.
+     *
+     * @param {HTMLElement} part The part.
+     * @returns {boolean}
+     */
+    const drawsSomething = (part) => {
+        if (Array.from(part.querySelectorAll(CONTROLS)).some(shown)) {
+            return true;
+        }
+        const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+            if (text.textContent.trim() !== '' && text.parentElement instanceof Element && shown(text.parentElement)) {
+                return true;
+            }
+        }
+        return false;
     };
 
     /**
@@ -310,7 +345,7 @@
         if (found.matches(CONTROLS)) {
             return found;
         }
-        const controls = Array.from(found.querySelectorAll(CONTROLS)).filter((control) => control instanceof HTMLElement && !control.matches(':disabled'));
+        const controls = Array.from(found.querySelectorAll(CONTROLS)).filter((control) => control instanceof HTMLElement && !control.matches(':disabled') && shown(control));
         const same = words === '' ? undefined : controls.find((control) => control.textContent.trim() === words);
         return same || (whole ? null : controls[0] || null);
     };
@@ -419,11 +454,27 @@
      * @param {HTMLElement} element The element.
      */
     const focusOn = (element) => {
-        if (!element.matches('a[href], button, input, select, textarea, summary, [tabindex]')) {
-            element.setAttribute('tabindex', '-1');
-            element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
+        const taker = standIn(element);
+        if (!taker.matches('a[href], button, input, select, textarea, summary, [tabindex]')) {
+            taker.setAttribute('tabindex', '-1');
+            taker.addEventListener('blur', () => taker.removeAttribute('tabindex'), { once: true });
         }
-        element.focus({ preventScroll: true });
+        taker.focus({ preventScroll: true });
+    };
+
+    /**
+     * What takes the focus for an element: the element itself, or, where it is drawn as its contents
+     * (display: contents) and so has no box to hold it, the first element shown inside it.
+     *
+     * @param {HTMLElement} element The element.
+     * @returns {HTMLElement}
+     */
+    const standIn = (element) => {
+        if (shown(element) || window.getComputedStyle(element).display !== 'contents') {
+            return element;
+        }
+        const inside = Array.from(element.querySelectorAll('*')).find((child) => child instanceof HTMLElement && shown(child));
+        return inside instanceof HTMLElement ? inside : element;
     };
 
     /**
@@ -437,7 +488,7 @@
         focusOn(element);
         const again = () => {
             const active = document.activeElement;
-            if (element.isConnected && active !== element && (active === null || active === document.body || !active.isConnected)) {
+            if (element.isConnected && active !== standIn(element) && (active === null || active === document.body || !active.isConnected)) {
                 focusOn(element);
             }
         };
@@ -450,14 +501,14 @@
 
     /**
      * The heading of a part, which holds the focus where the control pressed in it is gone: the first
-     * heading in it; else the element its aria-labelledby names, or that of the nearest element around it
-     * with one; else the part itself.
+     * heading shown in it, a heading in a closed box or hidden left out; else the element its
+     * aria-labelledby names, or that of the nearest element around it with one; else the part itself.
      *
      * @param {HTMLElement} part The part.
      * @returns {HTMLElement}
      */
     const headingOf = (part) => {
-        const inside = part.querySelector('h1, h2, h3, h4, h5, h6');
+        const inside = Array.from(part.querySelectorAll('h1, h2, h3, h4, h5, h6')).find(shown);
         if (inside instanceof HTMLElement) {
             return inside;
         }
@@ -474,13 +525,15 @@
     const revealedNow = () => new Set(Array.from(document.querySelectorAll('[data-mh-reveal][id]')).map((element) => element.id));
 
     /**
-     * After a redraw: a part newly marked data-mh-reveal is scrolled to and focused; otherwise the pressed
+     * After a redraw: a part newly marked data-mh-reveal is scrolled to, its top below the page's fixed
+     * header by the margin the style sheet gives it, and focused; otherwise the pressed
      * control, or its row, is put back where it stood on the screen and focused; where it is gone, the
-     * heading of the first part is focused. Where no control was pressed (Back), the focus is moved only
-     * where it was lost.
+     * part that held it is focused by its heading, or, where that part was not redrawn or draws nothing,
+     * the first part redrawn that draws something. Where no control was pressed (Back), the focus is
+     * moved only where it was lost.
      *
      * @param {HTMLElement[]} parts The parts redrawn.
-     * @param {{id: string, top: number, words: string}|null} spot Where the pressed control stood.
+     * @param {{id: string, top: number, words: string, part: string}|null} spot Where the pressed control stood.
      * @param {Set<string>} before The ids marked data-mh-reveal before the redraw.
      */
     const placeFocus = (parts, spot, before) => {
@@ -502,7 +555,10 @@
         }
         const active = document.activeElement;
         if (spot !== null || active === null || active === document.body || !active.isConnected || parts.some((part) => part.contains(active))) {
-            settle(headingOf(parts[0]));
+            const held = spot !== null ? parts.find((part) => part.id === spot.part) : undefined;
+            const holder = held !== undefined && drawsSomething(held) ? held : parts.find(drawsSomething);
+            const main = document.getElementById('main');
+            settle(holder !== undefined ? headingOf(holder) : (main instanceof HTMLElement ? main : parts[0]));
         }
     };
 
@@ -513,7 +569,7 @@
      *
      * @param {Document} page The page.
      * @param {string[]} ids The parts.
-     * @param {{spot: ({id: string, top: number, words: string}|null), quiet: boolean}} how Where the pressed control
+     * @param {{spot: ({id: string, top: number, words: string, part: string}|null), quiet: boolean}} how Where the pressed control
      *     stood, and whether this is a part reading itself again, which says nothing and moves no focus.
      * @returns {boolean} Whether every part was drawn.
      */
@@ -849,6 +905,7 @@
                 const read = await fetchPage(address, { headers: { Accept: 'text/html', [TARGET_HEADER]: ids.join(' ') } });
                 const drawable = read !== null && read.page !== null && read.answer.ok && thisPage(read.answer.url || address)
                     && read.page.querySelector('dialog[data-mh-confirm]') === null;
+                const declared = drawable ? declaredAddress(read.page, declaredBy) : null;
                 if (drawable) {
                     apply(read.page, ids, { spot, quiet: false });
                 }
@@ -858,7 +915,7 @@
                     if (!(window.history.state && window.history.state.mhParts)) {
                         window.history.replaceState({ ...(window.history.state || {}), mhParts: ids }, '', window.location.href);
                     }
-                    window.history.pushState({ mhParts: ids }, '', declaredAddress(read.page, declaredBy) || read.answer.url || address);
+                    window.history.pushState({ mhParts: ids }, '', declared || read.answer.url || address);
                     shownIds = ids;
                 }
                 drawnAt = window.location.href;
@@ -941,8 +998,16 @@
     const stillWaits = (there) => there !== null && there.hasAttribute('data-mh-read-again') && there.hasAttribute('data-mh-read-again-for');
 
     /**
+     * The words of a part, its spaces made one, by which a wait's answer that says the same is known.
+     *
+     * @param {Element|null} part The part, on this page or in an answer.
+     * @returns {string}
+     */
+    const wordsOf = (part) => (part === null ? '' : part.textContent.replace(/\s+/g, ' ').trim());
+
+    /**
      * Draw the parts a read redraws from its answer, and put the focus back on the control that held it,
-     * by its id, or else on the part it stood in.
+     * by its id, or else, where it is gone, disabled or hidden, on the part it stood in.
      *
      * @param {Document} page The answer.
      * @param {string[]} ids The parts.
@@ -954,7 +1019,8 @@
         apply(page, ids, { spot: null, quiet: true });
         if (holder instanceof HTMLElement) {
             const again = id !== '' ? document.getElementById(id) : null;
-            const target = again instanceof HTMLElement && holder.contains(again) ? again : holder;
+            const usable = again instanceof HTMLElement && holder.contains(again) && !again.matches(':disabled') && shown(again);
+            const target = usable ? again : holder;
             if (document.activeElement !== target) {
                 focusOn(target);
             }
@@ -990,7 +1056,10 @@
     /**
      * Read a part again from this page's address, and plan the next read. An answer that is not this
      * page with the part stops its reads, and for a wait loads the page whole; the redirect of a wait's
-     * read is not followed, so the page loaded whole is led where its answer leads.
+     * read is not followed, so the page loaded whole is led where its answer leads. A wait's answer that
+     * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
+     * holds the read and its words differ from the part's, and is otherwise dropped, since it carries
+     * nothing that can be lost.
      *
      * @param {string} id The part.
      */
@@ -998,18 +1067,10 @@
         const part = document.getElementById(id);
         if (!(part instanceof HTMLElement) || !part.hasAttribute('data-mh-read-again')) {
             watched.delete(id);
-            held.delete(id);
             return;
         }
         const ids = readsWith(part);
-        const kept = held.get(id);
-        if (kept !== undefined && !waiting(partsOf(ids))) {
-            held.delete(id);
-            drawRead(kept, ids);
-            plan(id);
-            return;
-        }
-        if (kept === undefined && !waiting(partsOf(ids))) {
+        if (!waiting(partsOf(ids))) {
             if (!mayRead(part)) {
                 watched.delete(id);
                 return;
@@ -1026,13 +1087,12 @@
                 return;
             }
             if (read !== null) {
+                const there = read.page.getElementById(id);
                 const fresh = ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
-                if (wait && !stillWaits(read.page.getElementById(id))) {
+                if (wait && !stillWaits(there)) {
                     drawRead(read.page, ids);
-                } else if (fresh && !waiting(partsOf(ids))) {
+                } else if (fresh && !waiting(partsOf(ids)) && !(wait && wordsOf(there) === wordsOf(part))) {
                     drawRead(read.page, ids);
-                } else if (wait) {
-                    held.set(id, read.page);
                 }
             }
         }

@@ -45,7 +45,8 @@
     leads to the page drawn whole; Submit attendance all of them (WHOLE). End class, Submit attendance and
     Withdraw are behind the kit's "are you sure", answered in the dialog. A code panel that a press opens
     is scrolled into view and focused (data-mh-reveal). While a walk-in's code, a person paying or a code
-    or a link to sign is open ($live), the codes and the roster read themselves again. A meeting's chip
+    or a link to sign is open ($live), the codes read themselves again and redraw the summary, the roster
+    and Submit's count from the same answer (ShowTeachingCard::READ_WITH). A meeting's chip
     is a link to another page, and the practice class's Start over is a page of its own.
 
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
@@ -198,7 +199,7 @@
                 @endif
             </div>
 
-            <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ ShowTeachingCard::READ_AGAIN_SECONDS }}" @endif>
+            <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ ShowTeachingCard::READ_AGAIN_SECONDS }}" data-mh-target="{{ ShowTeachingCard::READ_WITH }}" @endif>
                 @if ($refused['walkIn'] !== null)
                     <div data-testid="walkInRefused"><x-refusal :refusal="$refused['walkIn']" /></div>
                 @endif
@@ -248,7 +249,7 @@
         </div>
 
         <div class="mh-teach__roster">
-            <div id="cardRoster" data-mh-part @if ($live) data-mh-read-again="{{ ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS }}" @endif>
+            <div id="cardRoster" data-mh-part>
                 @if ($rosterRefused !== null)
                     <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
                 @elseif ($groups === [] && $summary['submitted'] === null)

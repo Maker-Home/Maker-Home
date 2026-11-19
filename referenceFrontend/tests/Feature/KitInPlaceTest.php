@@ -200,6 +200,36 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('The price list', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceFiles'));
     }
 
+    public function test_start_takes_its_own_button_away_with_an_empty_part_first_in_its_set_and_undo_brings_it_back(): void
+    {
+        $html = (string) $this->get(self::PAGE)->getContent();
+        $this->assertStringContainsString('<div id="inPlaceStartEarly" data-mh-part data-testid="inPlaceStartEarly"></div>', $html, 'The first part of the set draws nothing.');
+        $this->assertStringContainsString('data-mh-target="'.ShowInPlaceParts::START.'"', self::part($html, 'inPlaceStart'));
+
+        $this->pressInPlace('start', [], ShowInPlaceParts::START)->assertNoContent();
+        $html = (string) $this->get(self::PAGE)->getContent();
+        $start = self::part($html, 'inPlaceStart');
+        $this->assertStringNotContainsString('data-testid="inPlaceStartButton"', $start, 'The pressed button is gone.');
+        $this->assertStringContainsString('<h3 class="h4">Started</h3>', $start, 'The part that held it has a heading to take the focus.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Started.</div>', $html);
+
+        $this->pressInPlace('start', [], ShowInPlaceParts::START)->assertNoContent();
+        $this->assertStringContainsString('data-testid="inPlaceStartButton"', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceStart'));
+    }
+
+    public function test_show_the_code_draws_a_panel_marked_to_be_revealed_and_close_takes_it_away(): void
+    {
+        $this->assertStringNotContainsString('data-mh-reveal', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceCode'));
+
+        $this->pressInPlace('code', [], 'inPlaceCode')->assertNoContent();
+        $html = (string) $this->get(self::PAGE)->getContent();
+        $this->assertStringContainsString('<div class="card" id="inPlaceCodePanel" data-mh-reveal="" data-testid="inPlaceCodePanel">', self::part($html, 'inPlaceCode'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The code is shown.</div>', $html);
+
+        $this->pressInPlace('code', [], 'inPlaceCode')->assertNoContent();
+        $this->assertStringNotContainsString('inPlaceCodePanel', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceCode'));
+    }
+
     public function test_a_refusal_in_place_keeps_its_redirect_and_is_drawn_inside_its_part_beside_its_press(): void
     {
         $this->pressInPlace('refuse', [], 'inPlaceRefusal')->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);

@@ -31,7 +31,9 @@ use Illuminate\Http\Request;
  * many times its route was reached; a part whose answer holds a script, an inline handler, an address
  * of javascript: and a refresh, none of which may run; and three forms with a target that the script
  * must leave alone or send where their button says: one with a password, one marked for a passkey, and
- * one whose second button names a route of its own. Every form sends to the kit's own
+ * one whose second button names a route of its own; a press that takes its own button away, whose set
+ * of parts begins with one that draws nothing, so the focus goes to the part that held the button; and
+ * a press that opens a panel to look at, which is scrolled to below the page's header. Every form sends to the kit's own
  * address (SendInPlaceSample), which keeps what the samples hold in the session (InPlaceSamples) and
  * comes back here, so with script off each press draws this page whole. It calls no API. It is served
  * where the component page is, and nowhere else (routes/web/kit.php).
@@ -43,6 +45,12 @@ final readonly class ShowInPlaceParts
 
     /** The parts the list's bar and its pages redraw: the bar and the results. */
     public const string LIST = ListBar::TARGET;
+
+    /**
+     * The parts Start and its Undo redraw: first a part that draws nothing, as a card's place of a press
+     * too early does, then the part that holds the button, which the press takes away.
+     */
+    public const string START = 'inPlaceStartEarly inPlaceStart';
 
     /** The form refused beside its press. */
     public const string REFUSED_FORM = 'inPlaceRefusal';
@@ -120,6 +128,8 @@ final readonly class ShowInPlaceParts
             'sent' => $this->samples->sent(),
             'reached' => $this->samples->reached(),
             'routed' => $this->samples->routed(),
+            'started' => $this->samples->started(),
+            'codeShown' => $this->samples->codeShown(),
             'hostile' => $this->feedback->kept(SendInPlaceSample::HOSTILE) !== null,
             'refreshed' => FormInput::query($request, self::REFRESHED) !== null,
             'mark' => $this->urls->route('kit.inPlace.mark', [], false),

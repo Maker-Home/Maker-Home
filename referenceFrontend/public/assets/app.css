@@ -347,6 +347,13 @@ dialog.mh-confirm::backdrop {
     font-size: 0.85rem;
 }
 
+/* A part an answer opens for the person to look at (data-mh-reveal, public/assets/parts.js) is scrolled
+   to with its top below the fixed header, by the page's usual gap; a page with no such header is left as
+   it is. */
+:root:has(.mh-header) [data-mh-reveal] {
+    scroll-margin-top: calc(var(--mh-header) + 1rem);
+}
+
 .mh-header {
     position: sticky;
     top: 0;

@@ -10,8 +10,9 @@ namespace App\Enums;
  * in the long list, the note's form in the modal, the guests' Fewer and More on their sheet, a file's
  * Delete behind its confirm box, Put them back, a press the sample always refuses, a press whose
  * answer a test or a person can lose on its way back, a press the sample answers with a fault, the
- * press of a form that is a page of its own, the two routes one form sends to by its two buttons, and
- * the press whose answer draws a part that holds what would run a script.
+ * press of a form that is a page of its own, the two routes one form sends to by its two buttons, the
+ * press whose answer draws a part that holds what would run a script, Start and its Undo, each of which
+ * takes its own button away, and Show the code and its Close, which open and close a revealed panel.
  */
 enum KitInPlacePress: string
 {
@@ -28,4 +29,6 @@ enum KitInPlacePress: string
     case First = 'first';
     case Second = 'second';
     case Hostile = 'hostile';
+    case Start = 'start';
+    case Code = 'code';
 }

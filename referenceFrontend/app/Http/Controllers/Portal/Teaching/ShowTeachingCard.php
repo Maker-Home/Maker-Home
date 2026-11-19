@@ -91,8 +91,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Every press acts in place (public/assets/parts.js): each names the parts of the card its answer
  * redraws, by the sets of this class ({@see self::ROSTER}, {@see self::SCAN}, {@see self::TIME},
  * {@see self::FOOT}, {@see self::WHOLE}), and its refusal is drawn beside it ({@see self::refusals()}).
- * While a walk-in's code, a person paying, or a code or a link to sign is open, the codes and the roster
- * read themselves again. While the person's second factor is not live the server
+ * While a walk-in's code, a person paying, or a code or a link to sign is open, the codes read themselves
+ * again, and redraw from the same answer the parts that show the same people ({@see self::READ_WITH}). While the person's second factor is not live the server
  * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  */
 final readonly class ShowTeachingCard
@@ -120,11 +120,15 @@ final readonly class ShowTeachingCard
     /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
     public const string WHOLE = 'cardFacts cardEarly cardTime cardScan cardCodes cardRoster cardSubmit cardFoot';
 
-    /** The seconds between two reads of the codes while a code or a link to sign is open. */
+    /** The seconds between two reads of the codes while a walk-in's code, a person paying, or a code or a link to sign is open. */
     public const int READ_AGAIN_SECONDS = 5;
 
-    /** The seconds between two reads of the roster while a code or a link to sign is open, unlike the codes', so their reads seldom meet. */
-    public const int ROSTER_READ_AGAIN_SECONDS = 7;
+    /**
+     * The parts a read of the codes redraws with them, from the same answer (public/assets/parts.js): the
+     * summary's counts, the roster and Submit's count, which show the same people as the codes do. The
+     * admin's attendance page reads the same parts.
+     */
+    public const string READ_WITH = 'cardFacts cardRoster cardSubmit';
 
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';

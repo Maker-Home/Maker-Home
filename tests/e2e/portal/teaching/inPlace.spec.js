@@ -7,7 +7,12 @@
 // drawing its count each time, and the row says so once it closes. Show code to sign draws the code
 // panel, scrolled into view and focused. Submit attendance, confirmed in the dialog, draws the card as
 // submitted. The camera kept open across a check-in is tried on the kit's live scan panel
-// (portal/roster/scan.spec.js), since the practice class has no camera.
+// (portal/roster/scan.spec.js), since the practice class has no camera. Where a press takes away the
+// control that was pressed (Start class, Send request of Ask to cancel, Submit attendance), the focus is
+// on an element inside a part that draws something, never on the page's body, and a revealed panel's
+// top stands at or below the bottom of the page's fixed header. Start class and They signed it each say
+// a notice. The practice class is never read again, so the one read of a real card while a code is open
+// is not tried here.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../../helpers/pages.js';
@@ -66,6 +71,24 @@ async function notLoaded(page) {
  */
 function rowOf(page, name) {
     return page.getByTestId('rosterRow').filter({ has: page.getByTestId('rosterRowName').getByText(name, { exact: true }) });
+}
+
+/**
+ * Where the focus is: whether it is on the page's body, and whether it stands inside a part that draws
+ * something, a control or some text shown.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {Promise<{body: boolean, inDrawingPart: boolean}>}
+ */
+async function focusPlace(page) {
+    return page.evaluate(() => {
+        const active = document.activeElement;
+        const part = active instanceof Element ? active.closest('[data-mh-part]') : null;
+        const shown = (element) => element.getClientRects().length > 0;
+        const draws = part !== null && (Array.from(part.querySelectorAll('button, a[href], input, select, textarea, summary')).some(shown)
+            || Array.from(part.querySelectorAll('*')).some((element) => shown(element) && Array.from(element.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')));
+        return { body: active === null || active === document.body, inDrawingPart: draws };
+    });
 }
 
 test.describe('at 360 pixels', () => {
@@ -133,6 +156,48 @@ test.describe('at 360 pixels', () => {
         await expect(panel).toBeInViewport();
         await expect(panel).toBeFocused();
         await expect(panel.locator('[data-testid="signingCodePanelPlace"] svg')).toHaveCount(1);
+        const header = await page.locator('.mh-header').boundingBox();
+        const top = await panel.boundingBox();
+        expect(top.y, 'the panel stands below the fixed header').toBeGreaterThanOrEqual(header.y + header.height - 1);
+        expect(await notLoaded(page)).toBe(true);
+    });
+
+    test('Start class says so, and the focus goes to a part that draws something, never the body', async ({ page, request }) => {
+        await openPractice(page, request);
+        await page.getByTestId('startClass').getByRole('button', { name: 'Start class' }).click();
+
+        await expect(page.getByTestId('notice').filter({ hasText: 'Class started.' })).toBeVisible();
+        await expect(page.getByTestId('startClass')).toHaveCount(0);
+        const place = await focusPlace(page);
+        expect(place.body, 'the focus is not on the body').toBe(false);
+        expect(place.inDrawingPart, 'the focus is inside a part that draws something').toBe(true);
+        expect(await notLoaded(page)).toBe(true);
+    });
+
+    test('They signed it on the sheet checks the person in and says so', async ({ page, request }) => {
+        await openPractice(page, request);
+        await rowOf(page, 'Person without a waiver').getByRole('button', { name: 'Check in Person without a waiver' }).click();
+        await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
+        await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();
+
+        await expect(page.getByTestId('modalDialog')).toBeHidden();
+        await expect(page.getByTestId('notice').filter({ hasText: 'Person without a waiver is checked in.' })).toBeVisible();
+        await expect(page.getByTestId('hereGroup')).toContainText('Person without a waiver');
+        expect(await notLoaded(page)).toBe(true);
+    });
+
+    test('Send request of Ask to cancel closes the modal into the foot, and the focus is not left on the body', async ({ page, request }) => {
+        await openPractice(page, request);
+        await page.getByTestId('askToCancel').click();
+        const dialog = page.getByTestId('modalDialog');
+        await dialog.getByLabel('Reason').fill('The room is booked.');
+        await dialog.getByRole('button', { name: 'Send request' }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByTestId('changeRequestPending')).toBeVisible();
+        const place = await focusPlace(page);
+        expect(place.body, 'the focus is not on the body').toBe(false);
+        expect(place.inDrawingPart).toBe(true);
         expect(await notLoaded(page)).toBe(true);
     });
 
@@ -145,6 +210,9 @@ test.describe('at 360 pixels', () => {
         await expect(page.getByTestId('notice').filter({ hasText: 'Attendance submitted' })).toBeVisible();
         await expect(page.getByTestId('scanPanelButton')).toHaveCount(0);
         await expect(page.getByTestId('submitAttendance')).toHaveCount(0);
+        const place = await focusPlace(page);
+        expect(place.body, 'the focus is not on the body').toBe(false);
+        expect(place.inDrawingPart, 'the focus is inside a part that draws something').toBe(true);
         expect(await notLoaded(page)).toBe(true);
     });
 });

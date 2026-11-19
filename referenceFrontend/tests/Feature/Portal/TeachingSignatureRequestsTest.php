@@ -84,8 +84,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptClass();
         $this->scriptRequests([$this->request('link', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
-        $this->assertMatchesRegularExpression('#id="cardRoster" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS.'"#', $html, 'The roster reads itself again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowTeachingCard::READ_WITH.'"#', $html, 'The codes read themselves again, with the parts that show the same people.');
+        $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
 
         $this->scriptRequests([$this->request('link', 'ended', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
@@ -116,8 +116,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         ]);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
-        $this->assertMatchesRegularExpression('#id="cardRoster" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS.'"#', $html, 'The roster reads itself again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowTeachingCard::READ_WITH.'"#', $html, 'The codes read themselves again, with the parts that show the same people.');
+        $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
         $this->assertLessThan(strpos($html, 'id="signingPanel"'), strpos($html, 'id="walkInPaying"'), 'Under the walk-in.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'));
         $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');

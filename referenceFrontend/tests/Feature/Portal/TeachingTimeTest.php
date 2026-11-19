@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
+use App\Services\Portal\TeachingTime;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -228,7 +229,9 @@ final class TeachingTimeTest extends PortalTestCase
 
         $this->call('PUT', self::card().'/start', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
-        $parts = InPlace::parts((string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent(), ShowTeachingCard::TIME);
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TeachingTime::STARTED.'</div>', $html, 'Start class says so as the notice.');
+        $parts = InPlace::parts($html, ShowTeachingCard::TIME);
         $this->assertStringContainsString('Started 6:02 pm', $parts['cardFacts']);
         $this->assertStringNotContainsString('Start class</button>', $parts['cardTime']);
         $this->assertMatchesRegularExpression('#action="'.preg_quote(self::card(), '#').'/end" data-mh-target="'.ShowTeachingCard::TIME.'"\s*>#', $parts['cardTime'], 'End class asks first, and names the same parts.');
@@ -243,7 +246,9 @@ final class TeachingTimeTest extends PortalTestCase
 
         $this->call('PUT', self::card().'/end', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
-        $parts = InPlace::parts((string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent(), ShowTeachingCard::TIME);
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TeachingTime::ENDED.'</div>', $html, 'End class says so as the notice.');
+        $parts = InPlace::parts($html, ShowTeachingCard::TIME);
         $this->assertStringContainsString('8:05 pm', $parts['cardFacts']);
         $this->assertStringNotContainsString('End class', $parts['cardTime']);
     }

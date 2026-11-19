@@ -42,6 +42,12 @@ final readonly class TeachingTime
     /** The name End class is refused under. */
     public const string END_FORM = 'endClass';
 
+    /** What the card says once Start class is taken. */
+    public const string STARTED = 'Class started.';
+
+    /** What the card says once End class is taken. */
+    public const string ENDED = 'Class ended.';
+
     /** What is said for a time not recorded once attendance is submitted. */
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
 
@@ -107,7 +113,7 @@ final readonly class TeachingTime
             $this->early->remember($meetingId);
         }
 
-        return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId);
+        return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId, self::STARTED);
     }
 
     /**
@@ -122,7 +128,7 @@ final readonly class TeachingTime
         $token = $this->person->token();
         $answer = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->personId) : ($token ?? PortalRefusals::unreadable());
 
-        return $this->after($request, $answer, 'endClass', self::END_FORM, $eventId, $meetingId);
+        return $this->after($request, $answer, 'endClass', self::END_FORM, $eventId, $meetingId, self::ENDED);
     }
 
     /**
@@ -202,7 +208,7 @@ final readonly class TeachingTime
     }
 
     /**
-     * Back to the card at the meeting: with the refusal where there is one.
+     * Back to the card at the meeting: with the refusal where there is one, and otherwise with what was done.
      *
      * @param  Request  $request  The form.
      * @param  TimeEntry|Refusal  $answer  The operation's answer.
@@ -210,14 +216,15 @@ final readonly class TeachingTime
      * @param  string  $form  The press's name.
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting.
+     * @param  string  $done  What the card says once it is taken.
      */
-    private function after(Request $request, TimeEntry|Refusal $answer, string $operation, string $form, string $eventId, string $meetingId): RedirectResponse
+    private function after(Request $request, TimeEntry|Refusal $answer, string $operation, string $form, string $eventId, string $meetingId, string $done): RedirectResponse
     {
         $card = $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, $operation, $form, $card);
         }
 
-        return new RedirectResponse($card, 303);
+        return $this->outcome->done($request, $card, $done);
     }
 }

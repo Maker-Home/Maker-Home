@@ -7,6 +7,8 @@ namespace Tests\Feature\Portal;
 use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Portal\PracticeClass;
+use App\Services\Portal\TeachingTime;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -373,7 +375,7 @@ final class PracticeClassTest extends PortalTestCase
         $person = self::CARD.'/people/sample';
         $this->get(self::CARD)->assertOk();
         $presses = [
-            ['PUT', self::CARD.'/start', [], ShowTeachingCard::TIME, null],
+            ['PUT', self::CARD.'/start', [], ShowTeachingCard::TIME, TeachingTime::STARTED],
             ['POST', $person.'/checkIn', [], ShowTeachingCard::ROSTER, 'Sample Person is checked in.'],
             ['PUT', $person.'/completion', [], ShowTeachingCard::ROSTER, 'Sample Person is marked completed.'],
             ['POST', self::CARD.'/scan', [], ShowTeachingCard::SCAN, null],
@@ -392,6 +394,12 @@ final class PracticeClassTest extends PortalTestCase
         $this->get(self::CARD.'/people/guests')->assertOk();
         $this->call('PATCH', self::CARD.'/people/guests/checkIn', ['late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal($card))->assertNoContent();
         $this->assertStringContainsString('data-mh-notice data-testid="done">Person with guests is marked late.</div>', (string) $this->get(self::CARD)->getContent());
+
+        $waiting = self::CARD.'/people/'.PracticeClass::NO_WAIVER;
+        $this->post($waiting.'/checkIn');
+        $this->get(self::CARD);
+        $this->call('PUT', $waiting.'/waiver', [], [], [], InPlace::fromModal($card))->assertNoContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Person without a waiver is checked in.</div>', (string) $this->get(self::CARD)->getContent(), 'They signed it says so as Check in does.');
     }
 
     public function test_the_practice_sheets_guests_steps_come_back_to_the_sheet(): void

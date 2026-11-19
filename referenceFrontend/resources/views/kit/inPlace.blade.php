@@ -18,9 +18,12 @@
     press the sample answers with a fault, with how many times its route was reached ($reached), which
     the script never sends twice; a part whose answer, after its press ($hostile), holds a script ($mark),
     an inline handler, an address of javascript: and a refresh to $refreshTo, none of which may run, with
-    a line that says which ran ($refreshed); and three forms with a target: one with a password and one
+    a line that says which ran ($refreshed); three forms with a target: one with a password and one
     marked for a passkey, which the script leaves to the browser, and one whose second button sends to a
-    route of its own, which the script follows ($routed).
+    route of its own, which the script follows ($routed); Start and its Undo ($started,
+    ShowInPlaceParts::START), each of which takes its own button away, with an empty part first in their
+    set, so the focus goes to the part that held the button and never to an empty part or the page; and
+    Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header.
     $components is the component page in the member's layout.
 --}}
 @php
@@ -225,6 +228,50 @@
                     <button type="submit" class="btn btn-outline-secondary" formaction="{{ $send('second') }}" data-testid="inPlaceSecond">Send to the second route</button>
                 </div>
             </form>
+        </div>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="inPlaceStartTitle" data-testid="inPlaceStartPart">
+        <h2 class="mh-kit-part__title" id="inPlaceStartTitle">A press that takes its own button away</h2>
+        <p class="mh-kit-part__line">Start redraws two parts: first one that draws nothing, then the one that holds the button, which is gone after the press. The focus goes to the part that held the button, never to the empty part or the page.</p>
+        <div id="inPlaceStartEarly" data-mh-part data-testid="inPlaceStartEarly"></div>
+        <div id="inPlaceStart" data-mh-part data-testid="inPlaceStart">
+            @if ($started)
+                <h3 class="h4">Started</h3>
+                <form method="post" action="{{ $send('start') }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::START }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceUndoStart">Undo start</button>
+                </form>
+            @else
+                <form method="post" action="{{ $send('start') }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::START }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary" data-testid="inPlaceStartButton">Start</button>
+                </form>
+            @endif
+        </div>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="inPlaceCodeTitle" data-testid="inPlaceCodePart">
+        <h2 class="mh-kit-part__title" id="inPlaceCodeTitle">A panel to look at</h2>
+        <p class="mh-kit-part__line">Show the code opens a panel, which is scrolled into view with its top below the page's header, and takes the focus.</p>
+        <div id="inPlaceCode" data-mh-part data-testid="inPlaceCode">
+            @if ($codeShown)
+                <div class="card" id="inPlaceCodePanel" data-mh-reveal data-testid="inPlaceCodePanel">
+                    <div class="card-body">
+                        <h3 class="h4">Sample code</h3>
+                        <p class="mb-3">The code would stand here, for the person to scan.</p>
+                        <form method="post" action="{{ $send('code') }}" data-mh-target="inPlaceCode">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceCodeClose">Close</button>
+                        </form>
+                    </div>
+                </div>
+            @else
+                <form method="post" action="{{ $send('code') }}" data-mh-target="inPlaceCode">
+                    @csrf
+                    <button type="submit" class="btn btn-primary" data-testid="inPlaceCodeShow">Show the code</button>
+                </form>
+            @endif
         </div>
     </section>
 </x-layouts.portal>

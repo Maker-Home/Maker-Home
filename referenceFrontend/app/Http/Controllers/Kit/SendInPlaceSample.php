@@ -77,6 +77,8 @@ final readonly class SendInPlaceSample
             KitInPlacePress::Plain => $this->done('Sent as a page of its own.', $page),
             KitInPlacePress::First, KitInPlacePress::Second => $this->routeTo($press, $page),
             KitInPlacePress::Hostile => $this->hostile($page),
+            KitInPlacePress::Start => $this->done($this->samples->toggleStarted() ? 'Started.' : 'The start is undone.', $page),
+            KitInPlacePress::Code => $this->done($this->samples->toggleCode() ? 'The code is shown.' : 'The code is closed.', $page),
         };
     }
 

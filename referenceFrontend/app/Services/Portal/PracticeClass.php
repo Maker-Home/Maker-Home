@@ -406,7 +406,8 @@ final readonly class PracticeClass
 
     /**
      * Stand for a person signing the waiver on their phone: they are signed, and where they arrived and
-     * waited on it, checked in now with all their guests, as the server checks them in once they sign.
+     * waited on it, checked in now with all their guests, as the server checks them in once they sign, and
+     * the card says so as Check in does.
      *
      * @param  string  $id  The person.
      */
@@ -422,6 +423,7 @@ final readonly class PracticeClass
             if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
                 $state['signing'] = CodePanelState::Used->value;
             }
+            $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], false)[0];
         }
         $this->keep($state);
     }
@@ -500,12 +502,13 @@ final readonly class PracticeClass
     }
 
     /**
-     * Start class: the time it was pressed.
+     * Start class: the time it was pressed, and the card says so as a real class's does.
      */
     public function start(): void
     {
         $state = $this->pressed();
         $state['started'] ??= $this->now()->getTimestamp();
+        $state['once']['done'] = TeachingTime::STARTED;
         $this->keep($state);
     }
 

@@ -22,8 +22,8 @@
     always, empty where it shows nothing: the place of a check-in too early (#cardEarly), the line that
     attendance is submitted and the facts (#cardFacts), the code to sign (#cardCodes), the roster
     (#cardRoster) and Submit attendance (#cardSubmit); Submit's confirm redraws them all
-    (ShowAttendance::WHOLE). While a code or a link to sign is open ($live), the code and the roster read
-    themselves again. A refusal of a press is drawn beside it, in the server's words ($refused,
+    (ShowAttendance::WHOLE). While a code or a link to sign is open ($live), the code reads itself again
+    and redraws the facts, the roster and Submit's count from the same answer (ShowTeachingCard::READ_WITH). A refusal of a press is drawn beside it, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
     of the page as a notice.
 --}}
@@ -62,13 +62,13 @@
         <x-chips class="mb-3" label="Meetings" :chips="$meetings" data-testid="meetingChoice" />
     @endif
 
-    <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_AGAIN_SECONDS }}" @endif>
+    <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_WITH }}" @endif>
         @if ($signing !== null)
             @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3'])
         @endif
     </div>
 
-    <div id="cardRoster" data-mh-part @if ($live) data-mh-read-again="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS }}" @endif>
+    <div id="cardRoster" data-mh-part>
     @if ($rosterRefused !== null)
         <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
     @elseif ($rows === [])

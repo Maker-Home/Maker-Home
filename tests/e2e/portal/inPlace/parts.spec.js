@@ -15,7 +15,10 @@
 // that stays, and its part is read again. A part whose answer holds a script, an inline handler, a
 // javascript: link and a refresh is drawn with none of them. A form with a password and one marked for a
 // passkey are left to the browser, and the page loads; a button with a route of its own is sent there,
-// in place. With script off each press draws the page whole.
+// in place. A press that takes its own button away, whose set begins with a part that draws nothing,
+// puts the focus on the heading of the part that held the button, never on the empty part or the body.
+// A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
+// With script off each press draws the page whole.
 
 import { NARROWEST, openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';
@@ -332,6 +335,37 @@ test('a button with a route of its own is sent to that route, in place', async (
     await expect(part.getByTestId('inPlaceRouted')).toHaveText('Sent last to the first route.');
 
     expect(sent).toEqual([`${PAGE}/second`, `${PAGE}/first`]);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a press that takes its own button away puts the focus on the heading of the part that held it, never the empty part first in its set', async ({ page }) => {
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceStart');
+
+    await part.getByTestId('inPlaceStartButton').click();
+    await expect(notice(page, 'Started.')).toBeVisible();
+    await expect(part.getByRole('heading', { name: 'Started' })).toBeFocused();
+    expect(await page.evaluate(() => document.getElementById('inPlaceStartEarly').contains(document.activeElement)), 'not the empty part').toBe(false);
+
+    await part.getByTestId('inPlaceUndoStart').click();
+    await expect(part.getByTestId('inPlaceStartButton')).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement !== document.body), 'the focus is not left on the body').toBe(true);
+    expect(await page.evaluate(() => document.getElementById('inPlaceStart').contains(document.activeElement) || document.activeElement.id === 'inPlaceStartTitle'), 'it is in the part that held the button, or its heading').toBe(true);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a revealed panel stands below the page\'s fixed header and holds the focus', async ({ page }) => {
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceCode');
+
+    await part.getByTestId('inPlaceCodeShow').click();
+    const panel = page.getByTestId('inPlaceCodePanel');
+    await expect(panel).toBeFocused();
+    const header = await page.locator('.mh-header').boundingBox();
+    const top = await panel.boundingBox();
+    expect(top.y, 'the panel\'s top is at or below the bottom of the header').toBeGreaterThanOrEqual(header.y + header.height - 1);
+    await panel.getByTestId('inPlaceCodeClose').click();
+    await expect(panel).toHaveCount(0);
     expect(await notLoaded(page)).toBe(true);
 });
 
