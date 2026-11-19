@@ -5,7 +5,8 @@
     its type, its prices with how often each is paid, how many of its units are free, and whether it is
     offered (StoreWords). New item and, on each row, Edit each open the item's form in a modal, and are drawn disabled, with
     the kit's sentence, for a person who may not manage items ($mayManage).
-    On a phone the table is a stack of blocks.
+    On a phone the table is a stack of blocks. Edit's save comes back to the list as the person had it and
+    redraws it in place (itemsList), with its sentence as the notice; a new item saved goes to its own page.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListItems')
 @use('App\Support\Admin\StoreWords')
@@ -14,7 +15,7 @@
     <x-page-header :title="ListItems::TITLE">
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New item" testid="addItem">
-                <a class="btn btn-primary" href="{{ route('admin.store.new') }}" data-mh-modal data-testid="addItem">New item</a>
+                <a class="btn btn-primary" href="{{ route('admin.store.new') }}" data-mh-modal data-mh-target="itemsList" data-testid="addItem">New item</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -41,7 +42,7 @@
                         <td data-testid="itemStatus"><span @class(['badge', 'bg-success-lt' => $item->offered, 'bg-secondary-lt' => ! $item->offered])>{{ StoreWords::status($item) }}</span></td>
                         <td>
                             <x-permitted-action :when="$mayManage" label="Edit" testid="editItem" small>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit<span class="visually-hidden"> {{ $item->name }}</span></a>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemsList" data-testid="editItem">Edit<span class="visually-hidden"> {{ $item->name }}</span></a>
                             </x-permitted-action>
                         </td>
                     </tr>

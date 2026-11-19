@@ -37,9 +37,23 @@ use Illuminate\Http\Response;
  * ({@see ShowChangeMembershipPlan}), or cancel a change scheduled for the end of the paid term
  * ({@see CancelPlanChange}) (MEM-7, PAY-41). Where the API gives the plan's people, to an admin who may add them, it
  * draws them with the payer's own presses: Add a person, Send again and Remove (MEM-2, {@see PlanPeopleSection}).
+ * Each press of the page acts in place, and redraws every part that shows the membership
+ * ({@see self::FROM_HEAD}, {@see self::FROM_STATE}).
  */
 final readonly class ShowMembership
 {
+    /**
+     * The parts of the page a press in its header redraws (public/assets/parts.js): Cancel membership and
+     * End membership there. Each press on the page changes the one membership, so each redraws every part
+     * that shows it: the header with its standing and its actions, the lines under it (a change of plan
+     * that waits, a cancellation, a hold on renewal), the summary, the details and the plan's people,
+     * whose card is drawn only where the API gives them.
+     */
+    public const string FROM_HEAD = 'membershipHead membershipState membershipSummary membershipFacts membershipPeople';
+
+    /** The same parts, for a press in the lines under the header: Keep membership, Resume renewal, Cancel change and the end beside a hold. */
+    public const string FROM_STATE = 'membershipState membershipHead membershipSummary membershipFacts membershipPeople';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.

@@ -3,24 +3,29 @@
     header (the people on it, in the list of people); what it costs and how it renews, in a treasurer's
     words (App\Support\Admin\MembershipWords), stand in the summary; and the form that changes it is the
     main column. People on this plan, and the form's fields inside a disabled fieldset with its submit, are
-    drawn disabled, with the kit's sentence, for a person who lacks the permission.
+    drawn disabled, with the kit's sentence, for a person who lacks the permission. Save the plan acts in
+    place (public/assets/parts.js): it redraws the form's card, with a refusal and what was typed, the
+    header, which names the plan and its price, and the summary (ShowPlan::PLAN), and says its sentence as
+    the notice.
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin :title="$plan->name">
-    <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
-        {{ MembershipWords::price($plan->price, $plan->term) }}
-        <x-slot:actions>
-            <x-permitted-action :when="$mayListPeople" label="People on this plan" testid="planMemberships">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
-            </x-permitted-action>
-        </x-slot:actions>
-    </x-page-header>
+    <div id="planHead" data-mh-part>
+        <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
+            {{ MembershipWords::price($plan->price, $plan->term) }}
+            <x-slot:actions>
+                <x-permitted-action :when="$mayListPeople" label="People on this plan" testid="planMemberships">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
+                </x-permitted-action>
+            </x-slot:actions>
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
     <x-split>
         <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
-        <x-card title="Edit the plan" id="changeTitle">
+        <x-card title="Edit the plan" id="changeTitle" part="planEdit">
             @include('admin.shared.formRefusal', ['form' => 'plan'])
-            <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm">
+            <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowPlan::PLAN }}">
                 @csrf
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     @include('admin.memberships.planFields', ['form' => 'plan', 'drawn' => true])

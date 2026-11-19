@@ -14,6 +14,15 @@
     (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
     caller (SEC-10); why an admin ended it early, where one did. Where the API gives the plan's people, they follow, with the payer's own
     presses (portal.membership.people, MEM-2).
+
+    Every press acts in place (public/assets/parts.js): Cancel membership and End membership in the header,
+    Keep membership, Resume renewal, Cancel change and the end beside a hold in the lines under it, each
+    redraws the header, those lines, the summary, the details and the plan's people
+    (ShowMembership::FROM_HEAD, ShowMembership::FROM_STATE), which all show the same membership, with its
+    sentence as the notice. A refusal is drawn beside its press: in the box that was pressed, drawn open, or
+    in its line. Each box keeps its "are you sure", and each press may ask the admin to confirm it is them.
+    Change plan leads to the plans and their review, pages of their own. The plan's people redraw their own
+    card (portal.membership.people).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')
@@ -24,84 +33,88 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Membership">
-    <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
-        <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
-        @if (($endable && $heldFor === null) || $cancelable || $planChangeable)
-            <x-slot:actions>
-                @if ($planChangeable)
-                    <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
-                        <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
-                    </x-permitted-action>
-                @endif
-                @if ($cancelable)
-                    <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
-                        @include('admin.memberships.cancelForm')
-                    </x-permitted-action>
-                @endif
-                @if ($endable && $heldFor === null)
-                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
-                        @include('admin.memberships.endForm')
-                    </x-permitted-action>
-                @endif
-            </x-slot:actions>
-        @endif
-    </x-page-header>
+    <div id="membershipHead" data-mh-part>
+        <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
+            <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
+            @if (($endable && $heldFor === null) || $cancelable || $planChangeable)
+                <x-slot:actions>
+                    @if ($planChangeable)
+                        <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
+                            <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
+                        </x-permitted-action>
+                    @endif
+                    @if ($cancelable)
+                        <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
+                            @include('admin.memberships.cancelForm')
+                        </x-permitted-action>
+                    @endif
+                    @if ($endable && $heldFor === null)
+                        <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                            @include('admin.memberships.endForm', ['besideHold' => false])
+                        </x-permitted-action>
+                    @endif
+                </x-slot:actions>
+            @endif
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
-    @if ($membership->pendingPlanChange !== null)
-        <div class="alert alert-info" role="status" data-testid="planChange">
-            <p @class(['mb-0' => ! $planChangeCancelable]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
-            @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
-            @if ($planChangeCancelable)
-                <x-permitted-action :when="$mayChange" label="Cancel change" testid="cancelPlanChangeForm">
-                    <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-primary">Cancel change</button>
-                    </form>
-                </x-permitted-action>
-            @endif
-        </div>
-    @endif
-    @if (MembershipChoices::isCanceled($membership))
-        <div class="alert alert-info" role="status" data-testid="canceled">
-            <p @class(['mb-0' => ! $keepable]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
-            @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
-            @if ($keepable)
-                <x-permitted-action :when="$mayChange" label="Keep membership" testid="keepForm">
-                    <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm">
-                        @csrf
-                        <button type="submit" class="btn btn-primary">Keep membership</button>
-                    </form>
-                </x-permitted-action>
-            @endif
-        </div>
-    @endif
-    @if ($heldFor !== null)
-        <div class="alert alert-warning" role="status" data-testid="renewalHold">
-            <p data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
-            @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
-            <div class="d-flex flex-wrap gap-2">
-                <x-permitted-action :when="$mayResume" label="Resume renewal" testid="resumeRenewalForm">
-                    <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm">
-                        @csrf
-                        <button type="submit" class="btn btn-primary">Resume renewal</button>
-                    </form>
-                </x-permitted-action>
-                @if ($endable)
-                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
-                        @include('admin.memberships.endForm')
+    <div id="membershipState" data-mh-part>
+        @if ($membership->pendingPlanChange !== null)
+            <div class="alert alert-info" role="status" data-testid="planChange">
+                <p @class(['mb-0' => ! $planChangeCancelable]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
+                @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
+                @if ($planChangeCancelable)
+                    <x-permitted-action :when="$mayChange" label="Cancel change" testid="cancelPlanChangeForm">
+                        <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-primary">Cancel change</button>
+                        </form>
                     </x-permitted-action>
                 @endif
             </div>
-        </div>
-    @endif
-    @if ($membership->inChargeElsewhere)
-        <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
-            This membership's dates and standing are managed in the system you are importing from. Change them there.
-        </div>
-    @endif
+        @endif
+        @if (MembershipChoices::isCanceled($membership))
+            <div class="alert alert-info" role="status" data-testid="canceled">
+                <p @class(['mb-0' => ! $keepable]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
+                @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
+                @if ($keepable)
+                    <x-permitted-action :when="$mayChange" label="Keep membership" testid="keepForm">
+                        <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Keep membership</button>
+                        </form>
+                    </x-permitted-action>
+                @endif
+            </div>
+        @endif
+        @if ($heldFor !== null)
+            <div class="alert alert-warning" role="status" data-testid="renewalHold">
+                <p data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
+                @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
+                <div class="d-flex flex-wrap gap-2">
+                    <x-permitted-action :when="$mayResume" label="Resume renewal" testid="resumeRenewalForm">
+                        <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Resume renewal</button>
+                        </form>
+                    </x-permitted-action>
+                    @if ($endable)
+                        <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                            @include('admin.memberships.endForm', ['besideHold' => true])
+                        </x-permitted-action>
+                    @endif
+                </div>
+            </div>
+        @endif
+        @if ($membership->inChargeElsewhere)
+            <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
+                This membership's dates and standing are managed in the system you are importing from. Change them there.
+            </div>
+        @endif
+    </div>
     <x-split>
         <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" data-testid="summary">
+            <x-card title="Summary" id="summaryTitle" part="membershipSummary" data-testid="summary">
                 <dl class="mb-0">
                     <dt>Standing</dt><dd data-testid="standing">{{ MembershipWords::standing($membership->standing) }}</dd>
                     <dt>Plan</dt><dd><a href="{{ route('admin.plans.show', ['planId' => $membership->plan->id]) }}">{{ $membership->plan->name }}</a></dd>
@@ -110,7 +123,7 @@
                 </dl>
             </x-card>
         </x-slot:side>
-        <x-card title="The membership" id="membershipTitle" data-testid="membership">
+        <x-card title="The membership" id="membershipTitle" part="membershipFacts" data-testid="membership">
             <dl class="row mb-0">
                 @if ($membership->householdId !== null)
                     <dt class="col-6 col-md-4">Covers</dt>
@@ -148,7 +161,9 @@
             </dl>
         </x-card>
     </x-split>
-    @if ($planPeople !== null)
-        @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
-    @endif
+    <div id="membershipPeople" data-mh-part>
+        @if ($planPeople !== null)
+            @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
+        @endif
+    </div>
 </x-layouts.admin>

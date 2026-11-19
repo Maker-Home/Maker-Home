@@ -2,10 +2,11 @@
     A plan's summary card on its page (admin.memberships.plan): what it costs and how often, how it renews,
     how many it covers, how long its grace lasts, who can join on it, whether an admin approves each
     new membership and its description, with its line breaks, in a treasurer's words
-    (App\Support\Admin\MembershipWords). $plan is the plan as the API gives it.
+    (App\Support\Admin\MembershipWords). $plan is the plan as the API gives it. It is a part of the page
+    (planSummary), which a save of the plan redraws.
 --}}
 @use('App\Support\Admin\MembershipWords')
-<x-card title="The plan" id="aboutTitle" data-testid="plan">
+<x-card title="The plan" id="aboutTitle" part="planSummary" data-testid="plan">
     <dl class="mb-0">
         <dt>Price</dt><dd data-testid="price">{{ MembershipWords::price($plan->price, $plan->term) }}</dd>
         <dt>Renews</dt><dd>{{ MembershipWords::renews($plan->term) }}</dd>

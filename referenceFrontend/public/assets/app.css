@@ -4133,6 +4133,13 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     color: var(--tblr-danger);
 }
 
+/* The admin's page of an item: a part that a press redraws (public/assets/parts.js) and that wraps a card
+   is drawn as its contents, so the column's gaps are the same as without it, and a part that shows
+   nothing takes no gap. */
+.mh-item-cards > div[data-mh-part] {
+    display: contents;
+}
+
 /* An item's page: the picture chosen large, the others small under it, each a link that chooses it. */
 .mh-item-pictures {
     margin-bottom: var(--mh-gutter);

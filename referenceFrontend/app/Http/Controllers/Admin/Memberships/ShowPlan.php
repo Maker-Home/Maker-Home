@@ -14,10 +14,17 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plans/{planId}`: one plan (docs/design.md MEM-3, readPlan), with the form that changes it
- * for a person who may manage plans, and the way to the people on it in the list of people (D238).
+ * for a person who may manage plans, and the way to the people on it in the list of people (D238). Its
+ * save acts in place ({@see self::PLAN}).
  */
 final readonly class ShowPlan
 {
+    /**
+     * The parts a save of the plan redraws (public/assets/parts.js): the form's card, with a refusal and
+     * what was typed, the header, which names the plan and its price, and the summary.
+     */
+    public const string PLAN = 'planEdit planHead planSummary';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

@@ -16,6 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/store` and `PATCH /admin/store/{itemId}`: add an item or edit one (docs/design.md SVC-1,
  * SVC-3, POR-20, PAY-18, createItem, changeItem), from its form ({@see ItemInput}), with every amount in
- * the organization's currency, and go to the item's page. Where the form drew the tax class and the class
+ * the organization's currency, and go to the item's page; an item edited from the Store's list goes back to
+ * that list as the person had it ({@see RefererPage}), which the modal then redraws in place. Where the form drew the tax class and the class
  * chosen is not the item's, it is set after (setItemTaxClass), with on whose advice. A refusal goes back to
  * the form in the API's words, with what was typed put back; a refused tax class goes back to the form of
  * the item as it now stands, which a new one then is.
@@ -87,7 +89,9 @@ final readonly class SaveItem
                 $itemId === null ? null : ['itemId' => $saved->id]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $saved->id]), $itemId === null
+        $page = $itemId === null ? null : RefererPage::at($request, $this->urls->route('admin.store.index'));
+
+        return $this->outcome->done($request, $page ?? $this->urls->route('admin.store.show', ['itemId' => $saved->id]), $itemId === null
             ? $saved->name.' was added.'.($saved->numbered ? ' Add its units next.' : '')
             : $saved->name.' was saved.');
     }

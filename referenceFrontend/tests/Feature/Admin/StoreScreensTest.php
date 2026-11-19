@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Store\ShowUnit;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
@@ -14,6 +16,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
@@ -755,7 +758,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         foreach (['makeFirst', 'removePicture', 'addPictureSubmit'] as $control) {
             AdminTestCase::assertControlDisabled($page, $control);
         }
-        $this->assertMatchesRegularExpression('/data-testid="addPicture">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The picture field is drawn inside a disabled fieldset.');
+        $this->assertMatchesRegularExpression('/data-testid="addPicture" data-mh-target="itemPictures">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The picture field is drawn inside a disabled fieldset.');
         $this->get('/admin/store/'.$toteId)->assertSeeInOrder(['Pictures', 'No pictures yet.']);
     }
 
@@ -844,6 +847,190 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('The picture was removed.', session('admin.done'));
         $this->assertBackWithRefusal($this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1')), '/admin/store/'.$toteId, 'There is no such picture.');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
+    }
+
+    public function test_an_item_edited_from_the_list_comes_back_to_the_list_as_it_was_and_redraws_it_in_place(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $list = url('/admin/store').'?cursor=second';
+        $sent = ['name' => 'Big tote', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'];
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote'));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Big tote')]));
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote'));
+
+        $page = (string) $this->get('/admin/store')->getContent();
+        $this->call('PATCH', '/admin/store/'.$toteId, $sent, [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('itemsList'))->assertOk()->getContent();
+        $elsewhere = $this->call('PATCH', '/admin/store/'.$toteId, $sent, [], [], InPlace::fromModal('https://elsewhere.example/admin/store?cursor=second'));
+
+        $this->assertMatchesRegularExpression('#/edit" data-mh-modal(="")? data-mh-target="itemsList" data-testid="editItem"#', $page);
+        $this->assertStringContainsString('Big tote', InPlace::part($html, 'itemsList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Big tote was saved.</div>', $html);
+        $this->assertSame('second', $this->api->callsTo('GET', '/api/v1/items')[1]['query']['cursor'] ?? null, 'The list is read again at the page the person had.');
+        $elsewhere->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/admin/store/'.$toteId));
+    }
+
+    public function test_an_item_edited_from_its_page_redraws_its_head_in_place(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $page = url('/admin/store/'.$toteId);
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote', ['description' => 'Now bigger.']));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote', ['description' => 'Now bigger.']));
+
+        $this->call('PATCH', '/admin/store/'.$toteId, ['name' => 'Big tote', 'description' => 'Now bigger.', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read('itemHead'))->getContent();
+
+        $head = InPlace::part($html, 'itemHead');
+        $this->assertStringContainsString('Big tote', $head);
+        $this->assertStringContainsString('Now bigger.', $head);
+        $this->assertStringContainsString('data-mh-target="itemHead" data-testid="editItem"', $head);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Big tote was saved.</div>', $html);
+    }
+
+    public function test_a_unit_added_redraws_the_units_in_place_at_the_page_of_them_the_person_had(): void
+    {
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.manage']);
+        $toteId = A::id('tote');
+        $page = url('/admin/store/'.$toteId).'?cursor=second';
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 201, S::unit('unit', 'tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote')]));
+
+        $this->call('POST', '/admin/store/'.$toteId.'/units', ['number' => '14', 'location' => 'Rack B'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read('itemUnits'))->getContent();
+
+        $units = InPlace::part($html, 'itemUnits');
+        $this->assertStringContainsString('data-testid="unitNumber">14<', $units);
+        $this->assertStringContainsString('data-mh-target="itemUnits" data-testid="editUnit"', $units);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 14 was added. It is free.</div>', $html);
+    }
+
+    public function test_a_unit_edited_from_its_page_comes_back_to_it_and_redraws_it_in_place(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $page = url('/admin/store/units/'.$unitId);
+        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']));
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']), 'holding' => null, 'paid' => false]);
+
+        $this->call('PATCH', '/admin/store/units/'.$unitId, ['number' => '15', 'location' => 'Rack C'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent();
+
+        $parts = InPlace::parts($html, ShowUnit::UNIT);
+        $this->assertStringContainsString('Unit 15', $parts['unitHead']);
+        $this->assertStringContainsString('Rack C', $parts['unitFacts']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 15 was changed.</div>', $html);
+    }
+
+    public function test_a_unit_found_empty_acts_in_place_and_a_delete_refused_is_drawn_in_its_card(): void
+    {
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $page = url('/admin/store/units/'.$unitId);
+        $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/releases', 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is assigned, so it is deleted only once it is found empty.'));
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]));
+
+        $this->call('POST', '/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowUnit::UNIT, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $emptied = (string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent();
+        $this->call('DELETE', '/admin/store/units/'.$unitId, [], [], [], InPlace::pressed(ShowUnit::UNIT, $page))->assertRedirect($page);
+        $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent(), 'unitFacts');
+        $deleted = $this->call('DELETE', '/admin/store/units/'.$unitId, [], [], [], InPlace::pressed(ShowUnit::UNIT, $page));
+
+        $this->assertStringContainsString('data-testid="unitState">Free<', InPlace::part($emptied, 'unitFacts'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 14 is free again.</div>', $emptied);
+        $this->assertMatchesRegularExpression('#This unit is assigned, so it is deleted only once it is found empty\..*data-testid="retireUnit"#s', $refused);
+        $deleted->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/admin/store/'.A::id('tote')));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/itemUnits/'.$unitId.'/releases'));
+    }
+
+    public function test_ending_a_recurring_item_acts_in_place_and_its_refusal_is_drawn_in_its_card(): void
+    {
+        $this->signInHolding(['members.recurringItem.view']);
+        $id = A::id('holding');
+        $page = url('/admin/store/recurring/'.$id);
+        $one = S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true]]);
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 400, A::refusal('malformed', 'This could not be ended. Try again in a minute.'));
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $one);
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, [...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, [...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
+
+        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', [], [], [], InPlace::pressed('recurringFacts', $page))->assertRedirect($page);
+        $refused = InPlace::part((string) $this->get($page, InPlace::read('recurringFacts'))->getContent(), 'recurringFacts');
+        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', [], [], [], InPlace::pressed('recurringFacts', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read('recurringFacts'))->getContent();
+
+        $this->assertMatchesRegularExpression('#This could not be ended\. Try again in a minute\..*data-testid="endRecurring"#s', $refused);
+        $this->assertStringContainsString('data-testid="recurringNext"', InPlace::part($html, 'recurringFacts'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote renews no more.', $html);
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending'));
+    }
+
+    public function test_the_pictures_act_in_place_and_their_refusal_is_drawn_in_them(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $page = url('/admin/store/'.$toteId);
+        $item = S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]);
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic2'), self::picture('pic1')]]));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic2'), self::picture('pic1')]]));
+        $this->api->answer('DELETE', '/api/v1/items/'.$toteId.'/pictures/'.A::id('pic1'), 204);
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic2')]]));
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic2')]]));
+
+        $this->call('PUT', '/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', [], [], [], InPlace::pressed('itemPictures', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $first = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
+        $this->call('DELETE', '/admin/store/'.$toteId.'/pictures/'.A::id('pic1'), [], [], [], InPlace::pressed('itemPictures', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $removed = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
+        $this->call('POST', '/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")], InPlace::pressed('itemPictures', $page))
+            ->assertRedirect($page);
+        $refused = InPlace::part((string) $this->get($page, InPlace::read('itemPictures'))->getContent(), 'itemPictures');
+
+        $this->assertStringContainsString('data-testid="makeFirst" data-mh-target="itemPictures"', InPlace::part($first, 'itemPictures'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture is now first.</div>', $first);
+        $this->assertSame(1, substr_count(InPlace::part($removed, 'itemPictures'), 'data-testid="pictureEntry"'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture was removed.</div>', $removed);
+        $this->assertMatchesRegularExpression('#An item has six pictures at most\. Remove one first\..*data-testid="addPicture" data-mh-target="itemPictures"#s', $refused);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
+    }
+
+    public function test_an_item_assigned_from_a_persons_page_closes_into_their_recurring_card_redrawn(): void
+    {
+        $this->signInHolding(['members.person.view', 'members.recurringItem.view', 'members.recurringItem.assign']);
+        $personId = A::id('member');
+        $page = url('/admin/people/'.$personId);
+        $noPhoto = A::refusal('notFound', 'There is no such photo.');
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, $noPhoto);
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, $noPhoto);
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([]));
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
+
+        $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personRecurring');
+        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read('personRecurring'))->getContent();
+
+        $this->assertStringContainsString('data-mh-target="personRecurring" data-testid="giveItem"', $before);
+        $this->assertStringContainsString('data-testid="personHolding"', InPlace::part($html, 'personRecurring'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote was assigned to Sample Member.', $html);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems'));
     }
 
     public function test_the_stores_pages_draw_each_control_a_person_may_not_use_disabled(): void

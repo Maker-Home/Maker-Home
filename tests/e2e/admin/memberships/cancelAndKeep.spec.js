@@ -1,7 +1,8 @@
 // An admin cancels a member's membership for them and keeps it again (docs/design.md MEM-9), on a desktop:
 // from the "are you sure" box in the membership page's header, through the recent reauthentication the API
 // asks of an admin; the page then says when it ends and offers Keep membership, which the reauthentication,
-// still recent, lets through at once.
+// still recent, lets through at once. Keep membership acts in place (public/assets/parts.js): a mark set on
+// the window before it survives, so the page was not loaded again, and a notice says what was done.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -28,9 +29,13 @@ test('an admin cancels a paid membership through a reauthentication, then keeps 
     await expect(page.getByTestId('canceledWords')).toContainText('it is not charged again');
     await expect(page.getByTestId('cancelForm')).toHaveCount(0);
 
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await page.getByTestId('keepForm').getByRole('button', { name: 'Keep membership' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The membership is kept. It renews as before.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The membership is kept. It renews as before.' })).toBeVisible();
     await expect(page.getByTestId('canceled')).toHaveCount(0);
     await expect(page.getByTestId('cancelForm')).toHaveCount(1);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });

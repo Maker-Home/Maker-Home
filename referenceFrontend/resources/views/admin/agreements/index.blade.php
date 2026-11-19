@@ -4,7 +4,10 @@
     people sign now with when it took effect and a link to its text, how long a signature counts and
     whether it holds memberships (AgreementWords). Add agreement, and on each row Edit and Publish a new
     version, each open its form in a modal, and are drawn disabled where the person may not manage
-    agreements ($mayManage). On a phone the table is a stack of blocks.
+    agreements ($mayManage). On a phone the table is a stack of blocks. Each modal's save comes back to the
+    list as the person had it and redraws it in place (agreementsList), with its sentence as the notice.
+    $notChanged is the one sentence of a version published whose change of expiry the API refused, or
+    null: it is said as a notice that stays (role="alert").
 --}}
 @use('App\Support\Admin\AgreementWords')
 <x-layouts.admin title="Agreements">
@@ -15,11 +18,14 @@
         What people sign, such as the liability waiver. A change of wording is a new version, and everyone who signed an earlier one stays current.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="Add agreement" testid="addAgreement">
-                <a class="btn btn-primary" href="{{ route('admin.agreements.new') }}" data-mh-modal data-testid="addAgreement">Add agreement</a>
+                <a class="btn btn-primary" href="{{ route('admin.agreements.new') }}" data-mh-modal data-mh-target="agreementsList" data-testid="addAgreement">Add agreement</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @if ($notChanged !== null)
+        <div class="alert alert-warning" role="alert" data-mh-notice data-testid="expiryNotChanged">{{ $notChanged }}</div>
+    @endif
     <x-card title="Agreements" id="agreementsTitle" part="agreementsList" flush testid="agreements">
         @if ($agreements->items === [])
             <x-empty testid="noAgreements">No agreement yet. Nobody is asked to sign anything.</x-empty>
@@ -37,10 +43,10 @@
                         <td>
                             <div class="btn-list">
                                 <x-permitted-action :when="$mayManage" label="Edit" testid="changeAgreement" small>
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.edit', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="changeAgreement">Edit<span class="visually-hidden"> {{ $agreement->name }}</span></a>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.edit', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-mh-target="agreementsList" data-testid="changeAgreement">Edit<span class="visually-hidden"> {{ $agreement->name }}</span></a>
                                 </x-permitted-action>
                                 <x-permitted-action :when="$mayManage" label="Publish a new version" testid="publishVersion" small>
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.newVersion', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="publishVersion">Publish a new version<span class="visually-hidden"> of {{ $agreement->name }}</span></a>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.newVersion', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-mh-target="agreementsList" data-testid="publishVersion">Publish a new version<span class="visually-hidden"> of {{ $agreement->name }}</span></a>
                                 </x-permitted-action>
                             </div>
                         </td>

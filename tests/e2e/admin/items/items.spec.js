@@ -48,6 +48,9 @@ async function addItemWithAUnit(page, name, number) {
 
     await row.getByTestId('itemUnits').click();
     await expect(page.getByTestId('noUnits')).toBeVisible();
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await page.getByTestId('addUnit').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Number').fill(number);
@@ -55,8 +58,10 @@ async function addItemWithAUnit(page, name, number) {
     await checkAccessibility(page);
     await modal.getByRole('button', { name: 'Add the unit' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText(`Unit ${number} was added. It is free.`);
+    // Adding a unit acts in place: the page is not loaded again, and a notice says it.
+    await expect(page.getByTestId('notice').filter({ hasText: `Unit ${number} was added. It is free.` })).toBeVisible();
     await expect(page.getByTestId('unitRow').filter({ hasText: number })).toContainText('Free');
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
     return row;
 }
 
@@ -113,11 +118,15 @@ test('a service is given to a person without charge, read on its holding and end
     await held.getByRole('link', { name }).click();
     await expect(page.getByTestId('holdingReason')).toHaveText('Keeps the class materials.');
     await checkAccessibility(page);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     const end = page.getByTestId('endHolding');
     await end.locator('summary').click();
     await end.getByRole('button', { name: 'End it' }).click();
-    await expect(page.getByTestId('done')).toContainText(`${name} renews no more.`);
+    await expect(page.getByTestId('notice').filter({ hasText: `${name} renews no more.` })).toBeVisible();
     await expect(page.getByTestId('endHolding')).toHaveCount(0);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 
     await openPage(page, '/admin/services/holdings');
     await page.getByLabel('Service').selectOption({ label: name });

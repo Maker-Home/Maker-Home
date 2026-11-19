@@ -14,6 +14,11 @@
     disabled, with the kit's sentence, for a person who lacks the permission: $mayManage for the item and
     its pictures, $mayManageUnits for the units; the picture form's field inside a disabled fieldset. On a
     phone each table is a stack of blocks.
+
+    Every press acts in place (public/assets/parts.js), with its sentence as the notice: Edit's save redraws
+    the header with the description (itemHead); Add a unit's and a unit's Edit redraw the units (itemUnits),
+    drawn empty where the item has none; Make first, Remove and Add a picture redraw the pictures
+    (itemPictures), with a refusal inside them. Remove keeps its "are you sure".
 --}}
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -22,25 +27,27 @@
 @use('App\Support\Admin\StoreWords')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin :title="$item->name">
-    <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">
-        <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
-        <x-slot:actions>
-            @if ($item->numbered)
-                <x-permitted-action :when="$mayManageUnits" label="Add a unit" testid="addUnit">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-testid="addUnit">Add a unit</a>
+    <div id="itemHead" data-mh-part>
+        <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">
+            <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
+            <x-slot:actions>
+                @if ($item->numbered)
+                    <x-permitted-action :when="$mayManageUnits" label="Add a unit" testid="addUnit">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="addUnit">Add a unit</a>
+                    </x-permitted-action>
+                @endif
+                <x-permitted-action :when="$mayManage" label="Edit" testid="editItem">
+                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemHead" data-testid="editItem">Edit</a>
                 </x-permitted-action>
-            @endif
-            <x-permitted-action :when="$mayManage" label="Edit" testid="editItem">
-                <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
-            </x-permitted-action>
-        </x-slot:actions>
-    </x-page-header>
+            </x-slot:actions>
+        </x-page-header>
+        @if ($item->description !== null)
+            <p data-testid="itemDescription">{{ $item->description }}</p>
+        @endif
+    </div>
     @include('admin.shared.done')
-    @if ($item->description !== null)
-        <p data-testid="itemDescription">{{ $item->description }}</p>
-    @endif
-    <div class="d-grid gap-3">
-        <x-card title="Pictures" id="picturesTitle" testid="pictures">
+    <div class="d-grid gap-3 mh-item-cards">
+        <x-card title="Pictures" id="picturesTitle" part="itemPictures" testid="pictures">
             @if ($faults->refusalFor(AddItemPicture::FORM) !== null)
                 <x-refusal :refusal="$faults->refusalFor(AddItemPicture::FORM)" />
             @endif
@@ -54,7 +61,7 @@
                             <div class="d-flex flex-wrap gap-2">
                                 @unless ($loop->first)
                                     <x-permitted-action :when="$mayManage" label="Make first" testid="makeFirst" small>
-                                        <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst">
+                                        <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst" data-mh-target="itemPictures">
                                             @csrf
                                             @method('PUT')
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Make first<span class="visually-hidden"> picture {{ $loop->iteration }}</span></button>
@@ -63,7 +70,7 @@
                                 @endunless
                                 <x-permitted-action :when="$mayManage" label="Remove" testid="removePicture" small>
                                     <x-confirm-action :id="'removePicture'.$loop->iteration" testid="removePicture" label="Remove" small :title="'Remove picture '.$loop->iteration.'?'" confirm="Remove" method="delete"
-                                                      :action="route('admin.store.pictures.remove', ['itemId' => $item->id, 'itemPictureId' => $picture->id])" :level="3">
+                                                      :action="route('admin.store.pictures.remove', ['itemId' => $item->id, 'itemPictureId' => $picture->id])" :level="3" target="itemPictures">
                                         <p class="mb-0">It is no longer shown in the Store.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>
@@ -72,7 +79,7 @@
                     @endforeach
                 </ol>
             @endif
-            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture">
+            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture" data-mh-target="itemPictures">
                 @csrf
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
@@ -88,44 +95,46 @@
                 </fieldset>
             </form>
         </x-card>
-        @if ($units !== null)
-            <x-card title="Units" id="unitsTitle" part="unitsList" flush testid="units">
-                @if ($units instanceof ShownRefusal)
-                    <div class="card-body"><x-refusal :refusal="$units" /></div>
-                @elseif ($units->items === [])
-                    <x-empty testid="noUnits">No units yet.</x-empty>
-                @else
-                    <x-table label="Units" :headings="['Number', 'Location', 'Status', 'Assigned to', 'Edit']" actions>
-                        @foreach ($units->items as $unit)
-                            @php($holder = $holders[$unit->id] ?? null)
-                            <tr data-testid="unitRow">
-                                <td><a href="{{ route('admin.store.unit', ['itemUnitId' => $unit->id]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
-                                <td>{{ $unit->location }}</td>
-                                <td><span @class(['badge', 'bg-success-lt' => ItemWords::unitState($unit) === 'Free', 'bg-info-lt' => ItemWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ItemWords::unitState($unit) === 'Deleted']) data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</span></td>
-                                <td>
-                                    @if ($holder !== null)
-                                        <a href="{{ route('admin.store.recurring', ['recurringItemId' => $holder->id]) }}" data-testid="unitHolder">{{ $holder->holder->name }}</a>
-                                        <div class="text-secondary small">{{ ItemWords::state($holder->state) }}</div>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($unit->retiredAt === null)
-                                        <x-permitted-action :when="$mayManageUnits" label="Edit" testid="editUnit" small>
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
-                                        </x-permitted-action>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                @endif
-                @if (! $units instanceof ShownRefusal)
-                    <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
-                @endif
-            </x-card>
-        @endif
+        <div id="itemUnits" data-mh-part>
+            @if ($units !== null)
+                <x-card title="Units" id="unitsTitle" part="unitsList" flush testid="units">
+                    @if ($units instanceof ShownRefusal)
+                        <div class="card-body"><x-refusal :refusal="$units" /></div>
+                    @elseif ($units->items === [])
+                        <x-empty testid="noUnits">No units yet.</x-empty>
+                    @else
+                        <x-table label="Units" :headings="['Number', 'Location', 'Status', 'Assigned to', 'Edit']" actions>
+                            @foreach ($units->items as $unit)
+                                @php($holder = $holders[$unit->id] ?? null)
+                                <tr data-testid="unitRow">
+                                    <td><a href="{{ route('admin.store.unit', ['itemUnitId' => $unit->id]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
+                                    <td>{{ $unit->location }}</td>
+                                    <td><span @class(['badge', 'bg-success-lt' => ItemWords::unitState($unit) === 'Free', 'bg-info-lt' => ItemWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ItemWords::unitState($unit) === 'Deleted']) data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</span></td>
+                                    <td>
+                                        @if ($holder !== null)
+                                            <a href="{{ route('admin.store.recurring', ['recurringItemId' => $holder->id]) }}" data-testid="unitHolder">{{ $holder->holder->name }}</a>
+                                            <div class="text-secondary small">{{ ItemWords::state($holder->state) }}</div>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($unit->retiredAt === null)
+                                            <x-permitted-action :when="$mayManageUnits" label="Edit" testid="editUnit" small>
+                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
+                                            </x-permitted-action>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                    @if (! $units instanceof ShownRefusal)
+                        <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
+                    @endif
+                </x-card>
+            @endif
+        </div>
         @if ($recurring !== null)
             <x-card title="Recurring" id="recurringTitle" flush testid="recurring">
                 @if ($recurring instanceof ShownRefusal)

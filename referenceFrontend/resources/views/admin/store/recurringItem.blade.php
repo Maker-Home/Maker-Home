@@ -7,7 +7,9 @@
     ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
     emptied offers "Unit is empty", which sends $emptyKey once, drawn disabled, with the kit's sentence, where
     the person may not manage units ($mayEmpty). Each "are you sure" is
-    <x-confirm-action>.
+    <x-confirm-action>. Each acts in place (public/assets/parts.js): Confirm redraws the card
+    (recurringFacts), with the sentence as the notice, and a refusal of either is drawn in the card, over its
+    buttons.
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\EndRecurringItem')
@@ -21,9 +23,7 @@
 <x-layouts.admin :title="$holding->item->name" width="reading">
     <x-page-header :title="$holding->item->name" :back="route('admin.store.show', ['itemId' => $holding->item->id])" :back-label="$holding->item->name" />
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => EndRecurringItem::FORM])
-    @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
-    <x-card title="Recurring item" id="recurringItemTitle" testid="recurringItem">
+    <x-card title="Recurring item" id="recurringItemTitle" part="recurringFacts" testid="recurringItem">
         <dl class="row mb-0">
             <dt class="col-5">Person</dt>
             <dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
@@ -56,11 +56,13 @@
                 <dd class="col-7"><x-moment :at="$holding->unitReleasedAt" /></dd>
             @endif
         </dl>
+        @include('admin.shared.formRefusal', ['form' => EndRecurringItem::FORM])
+        @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
         <div class="d-flex flex-wrap gap-2 mt-3">
             @if (ItemWords::mayEnd($holding))
                 <x-permitted-action :when="$holding->yours?->mayEnd ?? false" :label="$verb" testid="endRecurring">
                     <x-confirm-action id="endRecurring" testid="endRecurring" :label="$verb" title="{{ $verb }} {{ $holding->item->name }} for {{ $holding->holder->name }}?" :confirm="$verb" method="put"
-                                      :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])">
+                                      :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])" target="recurringFacts">
                         @if ($holding->item->donation)
                             <p class="mb-0">It ends now and is not charged again.</p>
                         @else
@@ -72,7 +74,7 @@
             @if (ItemWords::waitsToBeEmptied($holding))
                 <x-permitted-action :when="$mayEmpty" label="Unit is empty" testid="confirmEmpty">
                     <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"
-                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])">
+                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])" target="recurringFacts">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emptyKey }}">
                             <input type="hidden" name="{{ ConfirmUnitEmpty::FROM_HOLDING }}" value="{{ $holding->id }}">

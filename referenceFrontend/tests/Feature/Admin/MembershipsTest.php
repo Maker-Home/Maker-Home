@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Memberships\ShowMembership;
+use App\Http\Controllers\Admin\Memberships\ShowPlan;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\InPlace;
 
 /**
  * Plans listed, made and changed, and memberships listed, read and assigned (docs/design.md MEM-3,
@@ -33,7 +36,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/plans')->assertOk();
 
         $page->assertSee('Sample plan')->assertSee('data-testid="planPrice" data-label="Price">$25.00 a year</td>', false)->assertDontSee('2500 USD')->assertSee('Every year');
-        $page->assertSee('href="http://localhost/admin/plans/new" data-mh-modal data-testid="newPlan">New plan</a>', false);
+        $page->assertSee('href="http://localhost/admin/plans/new" data-mh-modal data-mh-target="plansList" data-testid="newPlan">New plan</a>', false);
         $page->assertSee('<th scope="col">Price</th>', false)->assertSee('<th scope="col">Renews</th>', false)->assertSee('1 person')->assertSee('14 days')->assertDontSee('minor units');
         $page->assertSee('href="http://localhost/admin/plans?cursor=plansNext"', false);
         $page->assertSee('<span class="nav-link-title">Plans</span>', false)->assertDontSee('<span class="nav-link-title">Memberships</span>', false);
@@ -457,7 +460,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/plans')->assertOk();
 
         $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/people">', false)->assertDontSee('admin/memberships', false);
-        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal data-testid="newPlanEmpty">New plan</a>', false);
+        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal data-mh-target="plansList" data-testid="newPlanEmpty">New plan</a>', false);
     }
 
     public function test_the_plans_offer_no_new_plan_and_no_way_back_to_who_may_do_neither(): void
@@ -535,7 +538,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertLessThan(strpos($html, 'data-testid="plan"'), strpos($html, 'data-testid="planMemberships"'), 'The action leads, ahead of the plan.');
         $page->assertSee('data-testid="price">$25.00 a year</dd>', false)->assertSee('Every year')->assertSee('3 people')->assertSee('Assigned by an admin');
         self::assertControlDisabled($page, 'savePlan');
-        $this->assertMatchesRegularExpression('/data-testid="planForm">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
+        $this->assertMatchesRegularExpression('/data-testid="planForm" data-mh-target="planEdit planHead planSummary">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
     }
 
     public function test_ending_a_membership_early_is_an_are_you_sure_box_drawn_open_again_after_a_refusal(): void
@@ -638,7 +641,9 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
-        self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="canceled"', false), 'keepForm');
+        $canceled = $this->get('/admin/memberships/'.self::MEMBERSHIP, InPlace::read(ShowMembership::FROM_STATE))->assertOk()->assertSee('data-testid="canceled"', false);
+        self::assertControlDisabled($canceled, 'keepForm');
+        $this->assertMatchesRegularExpression('#<button type="button"[^>]*disabled[^>]*data-testid="keepForm"#', InPlace::part((string) $canceled->getContent(), 'membershipState'), 'Keep membership is drawn disabled inside the part a press redraws.');
         self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'cancelForm');
     }
 
@@ -674,6 +679,142 @@ final class MembershipsTest extends AdminTestCase
             ->assertSessionHas('admin.done', 'The membership is kept. It renews as before.');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
+    }
+
+    public function test_canceling_a_membership_acts_in_place_and_redraws_every_part_that_shows_it(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $page = '/admin/memberships/'.self::MEMBERSHIP;
+        $canceled = self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]);
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('PUT', $path.'/cancellation', 200, $canceled);
+        $this->api->answer('GET', $path, 200, $canceled);
+
+        $before = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', $page.'/cancel', [], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+        $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="http://localhost'.$page.'/cancel" data-mh-target="'.ShowMembership::FROM_HEAD.'"', InPlace::part($before, 'membershipHead'), 'The box names the parts it redraws.');
+        $parts = InPlace::parts($html, ShowMembership::FROM_HEAD);
+        $this->assertStringNotContainsString('data-testid="cancelForm"', $parts['membershipHead']);
+        $this->assertStringContainsString('data-testid="keepForm" data-mh-target="'.ShowMembership::FROM_STATE.'"', $parts['membershipState']);
+        $this->assertStringContainsString(MembershipWords::day(self::on('+20 days')), $parts['membershipSummary']);
+        $this->assertStringContainsString('data-testid="membership"', $parts['membershipFacts']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.</div>', $html);
+        $this->assertCount(1, $this->api->callsTo('PUT', $path.'/cancellation'));
+    }
+
+    public function test_an_end_refused_in_place_is_drawn_in_its_box_open_inside_the_header_with_what_was_typed(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $page = '/admin/memberships/'.self::MEMBERSHIP;
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true]));
+        $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
+
+        $this->call('POST', $page.'/end', ['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);
+        $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'membershipHead');
+        $this->assertMatchesRegularExpression('#data-testid="endForm"\s+open(="")?\s*>.*An end moves earlier, never later\..*>Moved away\.</textarea>#s', $head);
+        $this->assertStringContainsString('data-mh-target="'.ShowMembership::FROM_HEAD.'"', $head);
+        $this->assertCount(1, $this->api->callsTo('PUT', $path.'/end'));
+    }
+
+    public function test_keeping_a_membership_acts_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $page = '/admin/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+
+        $this->call('POST', $page.'/keep', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+        $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowMembership::FROM_STATE);
+        $this->assertStringNotContainsString('data-testid="canceled"', $parts['membershipState']);
+        $this->assertStringContainsString('data-testid="cancelForm"', $parts['membershipHead']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is kept. It renews as before.</div>', $html);
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
+    }
+
+    public function test_resuming_renewal_acts_in_place_and_its_refusal_is_drawn_in_the_hold(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MoneyBillingRun);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $page = '/admin/memberships/'.self::MEMBERSHIP;
+        $held = self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]);
+        $this->api->answer('DELETE', $path.'/renewalHold', 400, self::refusal('malformed', 'This renewal could not be resumed. Try again in a minute.'));
+        $this->api->answer('GET', $path, 200, $held);
+        $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
+
+        $this->call('POST', $page.'/resumeRenewal', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))->assertRedirect($page);
+        $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent(), 'membershipState');
+        $this->call('POST', $page.'/resumeRenewal', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+        $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="renewalHold".*This renewal could not be resumed\. Try again in a minute\..*data-testid="resumeRenewalForm"#s', $refused);
+        $this->assertStringNotContainsString('data-testid="renewalHold"', InPlace::part($html, 'membershipState'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Renewal is back on. The next term is billed at the next billing run.</div>', $html);
+    }
+
+    public function test_canceling_a_change_of_plan_acts_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $page = '/admin/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+
+        $this->call('POST', $page.'/planChanges/ChangeChangeChange0001/remove', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+        $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent();
+
+        $this->assertStringNotContainsString('data-testid="planChange"', InPlace::part($html, 'membershipState'));
+        $this->assertStringContainsString('data-testid="changePlanLink"', InPlace::part($html, 'membershipHead'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan stays Sample plan.</div>', $html);
+    }
+
+    public function test_saving_a_plan_acts_in_place_and_a_refusal_is_drawn_in_the_forms_card(): void
+    {
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage);
+        $path = '/api/v1/plans/'.self::PLAN;
+        $page = '/admin/plans/'.self::PLAN;
+        $this->api->answer('PATCH', $path, 200, self::plan(self::PLAN, ['name' => 'Renamed']));
+        $this->api->answer('GET', $path, 200, self::plan(self::PLAN, ['name' => 'Renamed']));
+        $this->api->answer('PATCH', $path, 409, self::refusal('stillDependedOn', 'Memberships on this plan still depend on its term.'));
+        $this->api->answer('GET', $path, 200, self::plan(self::PLAN, ['name' => 'Renamed']));
+
+        $this->call('POST', $page, self::planForm(['name' => 'Renamed']), [], [], InPlace::pressed(ShowPlan::PLAN, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+        $html = (string) $this->get($page, InPlace::read(ShowPlan::PLAN))->getContent();
+        $this->call('POST', $page, self::planForm(['name' => 'Renamed', 'term' => 'yearly'], ['name' => 'Renamed']), [], [], InPlace::pressed(ShowPlan::PLAN, url($page)))->assertRedirect($page);
+        $refused = (string) $this->get($page, InPlace::read(ShowPlan::PLAN))->getContent();
+
+        $parts = InPlace::parts($html, ShowPlan::PLAN);
+        $this->assertStringContainsString('Renamed', $parts['planHead']);
+        $this->assertStringContainsString('data-testid="plan"', $parts['planSummary']);
+        $this->assertStringContainsString('data-testid="planForm" data-mh-target="'.ShowPlan::PLAN.'"', $parts['planEdit']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan was changed.</div>', $html);
+        $this->assertStringContainsString('Memberships on this plan still depend on its term.', InPlace::part($refused, 'planEdit'));
+        $this->assertCount(2, $this->api->callsTo('PATCH', $path));
+    }
+
+    public function test_the_review_of_a_change_of_plan_is_a_page_of_its_own_and_new_plan_names_the_list(): void
+    {
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage);
+        $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
+
+        $list = (string) $this->get('/admin/plans')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-modal data-mh-target="plansList" data-testid="newPlan"', $list);
+        $this->assertMatchesRegularExpression('#data-testid="confirmPlanForm" data-mh-page>#', (string) file_get_contents(resource_path('views/admin/memberships/reviewPlanChange.blade.php')));
     }
 
     /**

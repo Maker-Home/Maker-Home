@@ -3,18 +3,21 @@
     $holdings is the first page of listPersonRecurringItems, a refusal where it was refused, or null where the
     admin may not see holdings, which draws nothing. Each row names the item with a link to the holding, the
     unit, where it stands, its last paid day and what comes next. Assign item opens its form in a modal,
-    and is drawn disabled, with the kit's sentence, for a person who may not assign items ($mayGive).
+    and is drawn disabled, with the kit's sentence, for a person who may not assign items ($mayGive). The card
+    is a part of the person's page (personRecurring): the modal's save, which may charge the saved card of the
+    person who pays and may ask the admin to confirm it is them, is sent once and closes into the card
+    redrawn, with its sentence as the notice.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Api\ShownRefusal')
 @if ($holdings !== null)
-    <section class="card" aria-labelledby="recurringItemsTitle" data-testid="recurringItems">
+    <section class="card" aria-labelledby="recurringItemsTitle" id="personRecurring" data-mh-part data-testid="recurringItems">
         <div class="card-header">
             <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
             <div class="card-actions">
                 <x-permitted-action :when="$mayGive" label="Assign item" testid="giveItem">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign item</a>
+                    <a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personRecurring" data-testid="giveItem">Assign item</a>
                 </x-permitted-action>
             </div>
         </div>

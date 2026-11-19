@@ -53,12 +53,17 @@ test('a plan is changed, and the people on it are one press from its header', as
     const plan = await runFixture(request, 'adminScreens', 'plan');
 
     await openPage(page, `/admin/plans/${plan.publicId}`);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     const form = page.getByTestId('planForm');
     await form.getByLabel('Price', { exact: true }).fill('31.00');
     await form.getByRole('button', { name: 'Save the plan' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The plan was changed.');
+    // Save the plan acts in place: the page is not loaded again, and a notice says it.
+    await expect(page.getByTestId('notice').filter({ hasText: 'The plan was changed.' })).toBeVisible();
     await expect(page.getByTestId('price')).toHaveText(/^\$31\.00 /);
     await expect(form.getByLabel('Price', { exact: true })).toHaveValue('31.00');
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 
     await page.getByTestId('planMemberships').click();
     await expect(page).toHaveURL(new RegExp(`/admin/people\\?planId=${plan.publicId}$`));

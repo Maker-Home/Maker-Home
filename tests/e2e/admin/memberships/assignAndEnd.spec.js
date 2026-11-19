@@ -40,6 +40,9 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await expect(page.getByTestId('memberships').locator(`a[href$="${membershipPath}"]`)).toHaveCount(1);
 
     await openPage(page, membershipPath);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await expect(end).toBeVisible();
@@ -48,9 +51,11 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await end.getByRole('button', { name: 'End membership' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${membershipPath}$`));
-    await expect(page.getByTestId('done')).toHaveText('The membership was ended.');
+    // The end acts in place: the page is not loaded again, and a notice says it.
+    await expect(page.getByTestId('notice').filter({ hasText: 'The membership was ended.' })).toBeVisible();
     await expect(page.getByTestId('endReason')).toHaveText('Assigned by a slip.');
     await expect(page.getByTestId('endsOn')).not.toHaveText('No end date');
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
 test('an end the API refuses is shown beside its form in the API\'s words', async ({ page, request }) => {
@@ -77,7 +82,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     // The assignment's reauthentication is recent, so the end goes to the API at once, which refuses it.
     await end.getByRole('button', { name: 'End membership' }).click();
 
-    // The page is drawn again with the box open in place, the API's words in it and what was typed kept.
+    // The header is drawn again in place with the box open, the API's words in it and what was typed kept.
     await expect(page.getByTestId('refusal')).toContainText('An end moves earlier, never later');
     await expect(page.getByTestId('endForm').getByLabel('Reason')).toHaveValue('Moved the end later.');
     await expect(page.getByTestId('endsOn')).toHaveText(dayShown(30));

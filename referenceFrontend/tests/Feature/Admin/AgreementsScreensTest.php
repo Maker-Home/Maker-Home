@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The agreement pages (docs/design.md AGR-1 to AGR-3, W-18), with the client faked: the Agreements page
@@ -217,8 +219,8 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '99999'])->assertRedirect('/admin/agreements');
         $page = $this->get('/admin/agreements');
 
-        $page->assertSee('Version 3 of Liability waiver is published. Everyone who signed an earlier version stays current. Whether signatures expire was not changed.');
-        $page->assertSee('A signature counts for at most 36525 days.');
+        $page->assertSee('Version 3 of Liability waiver is published. Everyone who signed an earlier version stays current. Whether signatures expire was not changed: A signature counts for at most 36525 days.');
+        $page->assertDontSee('data-testid="refusal"', false);
     }
 
     public function test_a_refused_version_goes_back_to_its_form_in_the_apis_words(): void
@@ -270,6 +272,69 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('GET', '/api/v1/agreements');
         $this->assertCount(2, $calls);
         $this->assertSame('nextPage', $calls[1]['query']['cursor'] ?? null);
+    }
+
+    public function test_an_agreement_changed_in_the_modal_comes_back_to_the_list_as_it_was_and_redraws_it_in_place(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $list = url('/admin/agreements').'?cursor=second';
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('memberAgreement', 'Member agreement', 2)]));
+        $this->api->answer('PATCH', '/api/v1/agreements/memberAgreement', 200, self::agreement('memberAgreement', 'Members agreement', 2));
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('memberAgreement', 'Members agreement', 2)]));
+        $this->api->answer('PATCH', '/api/v1/agreements/memberAgreement', 200, self::agreement('memberAgreement', 'Members agreement', 2));
+
+        $page = (string) $this->get('/admin/agreements')->getContent();
+        $this->call('PATCH', '/admin/agreements/memberAgreement', ['name' => 'Members agreement', 'signaturesExpire' => 'no'], [], [], InPlace::fromModal($list))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('agreementsList'))->assertOk()->getContent();
+        $elsewhere = $this->call('PATCH', '/admin/agreements/memberAgreement', ['name' => 'Members agreement', 'signaturesExpire' => 'no'], [], [], InPlace::fromModal('https://elsewhere.example/admin/agreements?cursor=second'));
+
+        foreach (['addAgreement', 'changeAgreement', 'publishVersion'] as $opener) {
+            $this->assertMatchesRegularExpression('#data-mh-modal(="")? data-mh-target="agreementsList" data-testid="'.$opener.'"#', $page);
+        }
+        $this->assertStringContainsString('Members agreement', InPlace::part($html, 'agreementsList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Members agreement was changed.</div>', $html);
+        $this->assertSame('second', $this->api->callsTo('GET', '/api/v1/agreements')[1]['query']['cursor'] ?? null, 'The list is read again at the page the person had.');
+        $elsewhere->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/admin/agreements'));
+    }
+
+    public function test_an_agreement_added_in_the_modal_closes_into_the_list(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $list = url('/admin/agreements');
+        $this->api->answer('POST', '/api/v1/agreements', 201, self::agreement('liabilityWaiver', 'Liability waiver', 1));
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 1)]));
+
+        $this->call('POST', '/admin/agreements', ['name' => 'Liability waiver', 'key' => 'liabilityWaiver', 'text' => 'First line.', 'signaturesExpire' => 'no'], [], [], InPlace::fromModal($list))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('agreementsList'))->getContent();
+
+        $this->assertStringContainsString('Liability waiver', InPlace::part($html, 'agreementsList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Liability waiver is published. People sign it from now on.</div>', $html);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/agreements'));
+    }
+
+    public function test_a_version_published_in_the_modal_closes_into_the_list_and_a_refused_change_after_it_is_a_notice(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $list = url('/admin/agreements');
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 1)]));
+        $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 201, self::version('liabilityWaiver', 2, 'Words.', true));
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 201, [...self::version('liabilityWaiver', 3, 'New words.', true), 'signAgainBy' => '2030-02-01']);
+        $this->api->answer('PATCH', '/api/v1/agreements/liabilityWaiver', 400, A::refusal('malformed', 'A signature counts for at most 36525 days.', ['signatureLifetimeDays' => 'Too many.']));
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 3)]));
+
+        $this->call('POST', '/admin/agreements/liabilityWaiver/versions', ['text' => 'Words.', 'signaturesExpire' => 'no'], [], [], InPlace::fromModal($list))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('POST', '/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-02-01', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '99999'], [], [], InPlace::fromModal($list))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('agreementsList'))->getContent();
+
+        $this->assertStringContainsString('Version 3', InPlace::part($html, 'agreementsList'));
+        $this->assertStringContainsString('role="alert" data-mh-notice data-testid="expiryNotChanged">Version 3 of Liability waiver is published. Everyone who signed an earlier version must sign it by 1 Feb 2030. Whether signatures expire was not changed: A signature counts for at most 36525 days.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="refusal"', $html, 'It is no refusal of a form.');
+        $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/agreements/liabilityWaiver/versions'), 'Each version is published once.');
     }
 
     /**

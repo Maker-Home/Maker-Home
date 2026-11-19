@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/agreements` and `PATCH /admin/agreements/{agreementKey}`: make an agreement with the text
  * of its first version, or change one's name, whether it holds memberships and how long a signature
- * counts (docs/design.md AGR-1, AGR-3), from its form, and go back to the list. A refusal goes back to
+ * counts (docs/design.md AGR-1, AGR-3), from its form, and go back to the list, at the page of it the
+ * person had ({@see RefererPage}), which the modal then redraws in place. A refusal goes back to
  * the form in the API's words, with what was typed put back.
  */
 final readonly class SaveAgreement
@@ -65,7 +67,9 @@ final readonly class SaveAgreement
             return $this->outcome->refused($request, $saved, $agreementKey === null ? 'createAgreement' : 'changeAgreement', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.agreements.index'), $agreementKey === null
+        $list = $this->urls->route('admin.agreements.index');
+
+        return $this->outcome->done($request, RefererPage::at($request, $list) ?? $list, $agreementKey === null
             ? $saved->name.' is published. People sign it from now on.'
             : $saved->name.' was changed.');
     }

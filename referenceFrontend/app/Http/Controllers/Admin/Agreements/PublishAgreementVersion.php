@@ -14,6 +14,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,18 +23,24 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /admin/agreements/{agreementKey}/versions`: publish a new version of an agreement from its form
- * (docs/design.md AGR-1, AGR-3, W-18), and go back to the list. Its text takes effect at once. Where the
+ * (docs/design.md AGR-1, AGR-3, W-18), and go back to the list, at the page of it the person had
+ * ({@see RefererPage}), which the modal then redraws in place. Its text takes effect at once. Where the
  * form's tick asks everyone to sign again, the day it gives is sent as `signAgainBy`, and everyone who
  * signed an earlier version must sign this one by then; unticked, nothing is sent and they stay current.
  * The form also answers whether signatures expire:
  * where that answer is not what the agreement says now, the agreement is changed to it once the version
- * is published. A refusal of the version goes back to the form in the API's words; a refusal of the
- * change after it is said on the list, beside the sentence that the version is published.
+ * is published. A refusal of the version goes back to the form in the API's words. A refusal of the
+ * change after it is no refusal of the form, since the version was published: it is answered as a save,
+ * whose one sentence says the version is published and why the expiry was not changed, in the API's
+ * words, kept for the list ({@see self::NOT_CHANGED}), which says it as a notice that stays.
  */
 final readonly class PublishAgreementVersion
 {
     /** The form's name on its page. */
     public const string FORM = 'agreementVersion';
+
+    /** The name the sentence of a version published with its expiry not changed is kept under for the list. */
+    public const string NOT_CHANGED = 'agreementExpiryNotChanged';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -83,7 +90,8 @@ final readonly class PublishAgreementVersion
         if ($published instanceof Refusal) {
             return $this->outcome->refused($request, $published, 'publishAgreementVersion', self::FORM, $backTo);
         }
-        $list = $this->urls->route('admin.agreements.index');
+        $index = $this->urls->route('admin.agreements.index');
+        $list = RefererPage::at($request, $index) ?? $index;
         $by = $published->signAgainBy ?? $signAgainBy;
         $done = 'Version '.$published->number.' of '.$agreement->name.' is published. Everyone who signed an earlier version '
             .($by === null ? 'stays current.' : 'must sign it by '.MembershipWords::day($by).'.');
@@ -92,8 +100,7 @@ final readonly class PublishAgreementVersion
         }
         $changed = $this->api->changeAgreement($agreementKey, new ChangeAgreementRequest(signatureLifetimeDays: $lifetime));
         if ($changed instanceof Refusal) {
-            $this->feedback->done($done.' Whether signatures expire was not changed.');
-            $this->feedback->refused($this->refusals->forPerson($changed, 'changeAgreement'));
+            $this->feedback->keep(self::NOT_CHANGED, ['sentence' => $done.' Whether signatures expire was not changed: '.$this->refusals->forPerson($changed, 'changeAgreement')->message]);
 
             return new RedirectResponse($list, 303);
         }

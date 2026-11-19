@@ -3,14 +3,15 @@
     each costs and how often, how it renews, how many it covers, how long its grace lasts and who can join
     on it, in a treasurer's words (App\Support\Admin\MembershipWords). New plan opens in a modal, and is
     drawn disabled, with the kit's sentence, for a person who may not make one ($mayManage); and the page leads back to the list of people for a person who
-    may list them ($mayListPeople), which is where members are found by plan (D238).
+    may list them ($mayListPeople), which is where members are found by plan (D238). New plan's opener names
+    the list as the part under the modal, though a plan saved goes to its own page.
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin title="Plans">
     <x-page-header title="Plans" :back="$mayListPeople ? route('admin.people.index') : null" back-label="People">
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New plan" testid="newPlan">
-                <a class="btn btn-primary" href="{{ route('admin.plans.create') }}" data-mh-modal data-testid="newPlan">New plan</a>
+                <a class="btn btn-primary" href="{{ route('admin.plans.create') }}" data-mh-modal data-mh-target="plansList" data-testid="newPlan">New plan</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -21,7 +22,7 @@
                 No plan yet.
                 <x-slot:action>
                     <x-permitted-action :when="$mayManage" label="New plan" testid="newPlanEmpty">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.plans.create') }}" data-mh-modal data-testid="newPlanEmpty">New plan</a>
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.plans.create') }}" data-mh-modal data-mh-target="plansList" data-testid="newPlanEmpty">New plan</a>
                     </x-permitted-action>
                 </x-slot:action>
             </x-empty>

@@ -2,7 +2,8 @@
 // desktop and at 360 pixels: an agreement added through the modal over the list, with "no" chosen to the
 // question whether signatures expire; a new version published with the question asked again and answered
 // yes with a number of days, which the list then shows; the new version read whole, with the way back to
-// the first; and a person who may not manage agreements shown no entry for them in the menu.
+// the first; and a person who may not manage agreements shown no entry for them in the menu. Each modal's
+// save closes into the list redrawn in place: a mark set on the window before them survives.
 //
 // The specs share one database, so each names what it makes with a word of its own.
 
@@ -27,6 +28,9 @@ for (const width of [null, NARROWEST]) {
         const name = `Waiver ${word}`;
         const modal = page.getByTestId('modalDialog');
 
+        await page.evaluate(() => {
+            window.mhNotLoaded = true;
+        });
         await page.getByRole('link', { name: 'Add agreement' }).click();
         await expect(modal).toBeVisible();
         await expect(modal.getByLabel('No, a signature never expires')).toBeChecked();
@@ -52,9 +56,10 @@ for (const width of [null, NARROWEST]) {
         await checkAccessibility(page);
         await modal.getByRole('button', { name: 'Publish version 2' }).click();
         await expect(modal).toBeHidden();
-        await expect(page.getByTestId('done')).toContainText('A signature now counts for 365 days.');
+        await expect(page.getByTestId('notice').filter({ hasText: 'A signature now counts for 365 days.' })).toBeVisible();
         await expect(row).toContainText('Version 2');
         await expect(row).toContainText('For 365 days');
+        expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 
         await row.getByRole('link', { name: 'Version 2' }).click();
         await expect(page.getByTestId('agreementVersionText')).toContainText('I wear eye protection.');

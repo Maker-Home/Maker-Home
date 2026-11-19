@@ -10,6 +10,7 @@ use App\ApiClient\ChangeItemUnitRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/store/{itemId}/units` and `PATCH /admin/store/units/{itemUnitId}`: add a unit
  * to an item, free from then on, or change a unit's number or where it is (docs/design.md SVC-1,
- * addItemUnit, changeItemUnit), and go back to the item's units. A refusal, such as a number
+ * addItemUnit, changeItemUnit), and go back to the item's units, at the page of them the person had; a unit
+ * changed from its own page goes back to that page ({@see RefererPage}), which the modal then redraws in
+ * place. A refusal, such as a number
  * another unit has, goes back to the form in the API's words, with what was typed put back.
  */
 final readonly class SaveUnit
@@ -49,7 +52,9 @@ final readonly class SaveUnit
             return $this->outcome->refused($request, $added, 'addItemUnit', self::FORM, $this->urls->route('admin.store.units.new', ['itemId' => $itemId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $itemId]), 'Unit '.$added->number.' was added. It is free.');
+        $units = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $units) ?? $units, 'Unit '.$added->number.' was added. It is free.');
     }
 
     /**
@@ -65,6 +70,9 @@ final readonly class SaveUnit
             return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $this->urls->route('admin.store.unit.edit', ['itemUnitId' => $itemUnitId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $changed->itemId]), 'Unit '.$changed->number.' was changed.');
+        $units = $this->urls->route('admin.store.show', ['itemId' => $changed->itemId]);
+        $page = RefererPage::at($request, $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId])) ?? RefererPage::at($request, $units);
+
+        return $this->outcome->done($request, $page ?? $units, 'Unit '.$changed->number.' was changed.');
     }
 }

@@ -24,6 +24,13 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowUnit
 {
+    /**
+     * The parts a press on the page redraws (public/assets/parts.js): the unit's card, where "It is empty"
+     * and Delete are pressed and their refusals are drawn, and the header, which names the unit's number
+     * and offers Edit, whose save redraws both.
+     */
+    public const string UNIT = 'unitFacts unitHead';
+
     /** The page's title, before the unit's number. */
     public const string TITLE = 'Unit';
 

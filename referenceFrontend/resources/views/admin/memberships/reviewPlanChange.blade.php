@@ -8,7 +8,8 @@
     payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again.
     Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
     Cancel leads back with nothing done. Where the API refuses the change, its words stand in place of the
-    review and there is no Confirm. The refusal of a press is drawn at the top.
+    review and there is no Confirm. The refusal of a press is drawn at the top. The review is a step of the
+    change, which may charge the payer, so Confirm is a page of its own (data-mh-page), never sent in place.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -40,7 +41,7 @@
             @endif
             <p class="text-secondary">The payer is not asked. You may be asked to confirm it is you.</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm">
+                <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
