@@ -171,6 +171,8 @@ final class RefusalCodes
         'passNotIssued' => 422,
         'walkInCodeRefused' => 422,
         'priceChanged' => 409,
+        'notWaiting' => 409,
+        'signatureRequestRefused' => 422,
         'tooEarly' => 409,
         'ageLineExcludes' => 422,
         // The plugins part.

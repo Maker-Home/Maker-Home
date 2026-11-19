@@ -39,6 +39,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\Memberships\MembershipInvitation' => ['first_name' => 'the name a payer typed to invite someone, which no person\'s record holds until they accept', 'last_name' => 'as the first name', 'email' => 'the address a payer typed to invite someone, which is no person\'s on record until they accept'],
         'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
         'App\Models\LegacySubscriptions\LegacySubscription' => ['payer_email' => 'the payer\'s address at the payment company, which a notice is matched by, and which no answer gives yet'],
+        'App\Models\Registrations\SignatureRequest' => ['sent_to_address' => 'the address a link to sign the waiver went to, which may be typed and so no person\'s on record, and which no answer gives whole'],
         'App\Models\Registrations\Registration' => ['no_show_excuse_reason' => 'an admin\'s words when a no-show was excused, which only a caller who sees who is registered for every event is given, on the registration'],
         'App\Models\Access\AccessRecord' => [
             'person_id' => 'who came in at a check, which only the access record\'s own read gives, under its permission, a recent reauthentication and the steward\'s limit',

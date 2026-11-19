@@ -62,6 +62,8 @@ use App\Services\Registrations\RegistrationQuotes;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\RegistrationsReferenceHolder;
+use App\Services\Registrations\SignatureRequestPathResolver;
+use App\Services\Registrations\SignatureRequestReferenceHolder;
 use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
 use App\Services\Registrations\WaitlistPathResolver;
@@ -168,11 +170,13 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('eventRegistrationId', fn (): PathRecordResolver => $this->app->make(RegistrationPathResolver::class));
         $this->app->make(PathRecords::class)->register('eventWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(WaitlistPathResolver::class));
         $this->app->make(PathRecords::class)->register('eventWalkInCodeId', fn (): PathRecordResolver => $this->app->make(EventWalkInCodePathResolver::class));
+        $this->app->make(PathRecords::class)->register('signatureRequestId', fn (): PathRecordResolver => $this->app->make(SignatureRequestPathResolver::class));
         foreach (['eventCheckInId', 'meetingId'] as $parameter) {
             $this->app->make(PathRecords::class)->register($parameter, fn (): PathRecordResolver => $this->app->make(CheckInPathResolver::class, ['parameter' => $parameter]));
         }
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventWalkInCodeReferenceHolder::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignatureRequestReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
@@ -200,6 +204,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::ATTENDANCE_DUE_DAYS, fn (string|int|bool|array $value): ?string => RegistrationSettings::attendanceDueDaysProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(EventsSettings::INSTRUCTOR_DAYS_AFTER_END)));
         $checks->lockFirst(RegistrationSettings::ATTENDANCE_DUE_DAYS, EventsSettings::ATTENDANCE_DAYS_LOCK);
         $checks->add(RegistrationSettings::WALK_IN_CODE_SECONDS, SettingChecks::atLeast(60));
+        $checks->add(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS, SettingChecks::atLeast(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $listeners = $this->app->make(HookListeners::class);

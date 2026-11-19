@@ -10596,6 +10596,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Show code to sign.
+     *
+     * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.attendance.take.
+     *
+     * @param  string  $eventCheckInId  The event check in's id.
+     * @param  CreateSignatureRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createSignatureRequest(string $eventCheckInId, CreateSignatureRequestRequest $body, ?string $idempotencyKey = null): SignatureRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventCheckIns/{eventCheckInId}/signatureRequests', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a registration for an event.
      *
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.
@@ -11141,6 +11166,34 @@ final readonly class ApiClient
     }
 
     /**
+     * List a class's signature requests, newest first, each with where it stands, whom it is for and who made it.
+     *
+     * `GET /api/v1/events/{eventId}/signatureRequests`, permission events.roster.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null): SignatureRequestList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/signatureRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the places on an event's waitlist, for admins.
      *
      * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.registration.viewAll.
@@ -11334,6 +11387,55 @@ final readonly class ApiClient
         }
 
         return WaitlistEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a signature request.
+     *
+     * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.
+     *
+     * @param  string  $signatureRequestId  The signature request's id.
+     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller who reads the class's roster.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSignatureRequest(string $signatureRequestId, ?string $secret = null): SignatureRequest|Refusal
+    {
+        $query = [];
+        if ($secret !== null) {
+            $query['secret'] = $secret;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/signatureRequests/{signatureRequestId}', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign the waiver through a signature request.
+     *
+     * `POST /api/v1/signatureRequests/{signatureRequestId}/agreementSignatures`, public.
+     *
+     * @param  string  $signatureRequestId  The signature request's id.
+     * @param  SignSignatureRequestAgreementRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signSignatureRequestAgreement(string $signatureRequestId, #[\SensitiveParameter] SignSignatureRequestAgreementRequest $body, ?string $idempotencyKey = null): SignatureRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/signatureRequests/{signatureRequestId}/agreementSignatures', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**

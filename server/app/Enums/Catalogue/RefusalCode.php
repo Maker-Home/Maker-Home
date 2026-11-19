@@ -639,6 +639,19 @@ enum RefusalCode: string
     case PriceChanged = 'priceChanged';
 
     /**
+     * The person is not waiting on the waiver at a class's check-in, so no signature request is made for
+     * them: they are checked in already, or the event asks no waiver (AGR-6).
+     */
+    case NotWaiting = 'notWaiting';
+
+    /**
+     * The signature request does not let the person sign: it ran out, was signed already, was replaced by
+     * a newer code, or the class or its maker no longer takes attendance. One answer whatever the cause,
+     * and the instructor makes a new one (AGR-6).
+     */
+    case SignatureRequestRefused = 'signatureRequestRefused';
+
+    /**
      * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
      * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
      * opened on the wrong day is caught. Send allowEarly to take it anyway.
@@ -1046,6 +1059,7 @@ enum RefusalCode: string
             self::AlreadyCheckedIn,
             self::AttendanceSubmitted,
             self::PriceChanged,
+            self::NotWaiting,
             self::TooEarly,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
@@ -1057,6 +1071,7 @@ enum RefusalCode: string
             self::RegistrationNotHere,
             self::PassNotIssued,
             self::WalkInCodeRefused,
+            self::SignatureRequestRefused,
             self::AgeLineExcludes => RefusalType::Rule,
             // The class requests part.
             self::ClassScheduled,

@@ -14,6 +14,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
 use App\Support\Audit\AuditReference;
 use App\Support\Audit\PersonField;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A signature (docs/design.md AGR-2, AGR-8): the person it is for, the version signed, where and when,
- * the name as signed, and, for a child, the guardian who signed. The text signed is the version's, kept
+ * the name as signed, and, for a child, the guardian who signed, and the signature request it was given
+ * through at a class's check-in (AGR-6), where it was. The text signed is the version's, kept
  * as it was. A signature is evidence: it is never changed and never removed, a person's other details
  * deleted included (SEC-5, D147); a merge alone moves the people it names. Written only through
  * {@see AgreementBook}.
@@ -39,11 +41,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property AgreementSigningPlace $place
  * @property string $name_as_signed
  * @property CarbonImmutable $signed_at
+ * @property bool $signed_by_guardian_not_on_record Whether a parent or guardian not on record signed it for a person under 18, in the name as signed, through a signature request at a class's check-in; false for every other.
+ * @property ?int $signature_request_id The signature request it was given through, at a class's check-in; null for one given any other way.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('agreement_signatures')]
-#[Fillable(['agreement_version_id', 'person_id', 'guardian_person_id', 'place', 'name_as_signed', 'signed_at'])]
+#[Fillable(['agreement_version_id', 'person_id', 'guardian_person_id', 'place', 'name_as_signed', 'signed_at', 'signature_request_id', 'signed_by_guardian_not_on_record'])]
 final class AgreementSignature extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -69,6 +73,8 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
             'place' => AuditClass::Ordinary,
             'name_as_signed' => AuditClass::Sensitive,
             'signed_at' => AuditClass::Ordinary,
+            'signature_request_id' => AuditClass::Ordinary,
+            'signed_by_guardian_not_on_record' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -87,6 +93,7 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
             'agreement_version_id' => AuditReference::toRecord(AgreementVersion::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'guardian_person_id' => AuditReference::toOwner(Person::class),
+            'signature_request_id' => AuditReference::toRecord(SignatureRequest::class),
         ];
     }
 
@@ -142,6 +149,8 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
             'agreement_version_id' => 'integer',
             'person_id' => 'integer',
             'guardian_person_id' => 'integer',
+            'signature_request_id' => 'integer',
+            'signed_by_guardian_not_on_record' => 'boolean',
             'place' => AgreementSigningPlace::class,
             'signed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

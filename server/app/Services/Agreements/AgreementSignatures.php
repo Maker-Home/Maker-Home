@@ -31,7 +31,9 @@ use Illuminate\Database\ConnectionInterface;
  * who signs held against a merge (MEM-14), under the shared lock on its agreement that publishing waits
  * for, and only of the version that is current then. A merge of either that commits first leaves nothing recorded; one
  * that comes after moves the signature to the person kept. A person known to be under 18 does not
- * sign for themselves: a guardian on record signs for them, and is named on the signature. A guardian's
+ * sign for themselves: a guardian on record signs for them, and is named on the signature; or, through a
+ * signature request at a class's check-in alone, a parent or guardian signs in the name they type, with
+ * no guardian on record named, and the signature is marked so (AGR-6, AGR-8). Both count alike. A guardian's
  * reach ends on the child's eighteenth birthday, and so does what their signature counts for; it stays on
  * record, as every signature does. A version published to require everyone to sign again keeps a day:
  * from that day, in the organization's days, a signature of an earlier version no longer counts.
@@ -53,6 +55,7 @@ final readonly class AgreementSignatures implements Agreements
      * @param  HookAnnouncer  $hooks  Announces a signature.
      * @param  StandingPeople  $standing  Holds the signer's rows against a merge for the write.
      * @param  AgreementHolds  $holds  Which agreements a cover is held to.
+     * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -63,6 +66,7 @@ final readonly class AgreementSignatures implements Agreements
         private HookAnnouncer $hooks,
         private StandingPeople $standing,
         private AgreementHolds $holds,
+        private GuardianNotOnRecordColumn $notOnRecord,
     ) {}
 
     /**
@@ -178,7 +182,7 @@ final readonly class AgreementSignatures implements Agreements
             );
         }
         $now = $signature->signedAt ?? $this->days->now();
-        $refusal = $this->signerRefusal($signature->person, $signature->guardian, $now);
+        $refusal = $signature->guardianNotOnRecord ? $this->notOnRecordRefusal($signature, $now) : $this->signerRefusal($signature->person, $signature->guardian, $now);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -189,6 +193,10 @@ final readonly class AgreementSignatures implements Agreements
             'place' => $signature->place,
             'name_as_signed' => $signature->nameAsSigned,
             'signed_at' => $now,
+            // Written only where a request is named, so a signature given any other way is kept as before.
+            ...($signature->signatureRequestKey === null ? [] : ['signature_request_id' => $signature->signatureRequestKey]),
+            // While the column's migration is pending, a signature is kept without it, and none is so marked.
+            ...($this->notOnRecord->isThere() ? ['signed_by_guardian_not_on_record' => $signature->guardianNotOnRecord] : []),
         ]);
         $record->save();
         $this->hooks->announce(HookName::AgreementSigned, [
@@ -302,7 +310,9 @@ final readonly class AgreementSignatures implements Agreements
             foreach ($signatures['byAgreement'][$agreement->id] ?? [] as $signature) {
                 $lifetime = $agreement->signature_lifetime_days;
                 $inTime = $lifetime === null || $signature->signed_at->addDays($lifetime) > $at;
-                $counts = $signature->guardian_person_id === null ? $this->signedAsAdult($person, $signature) : $guardianCounts;
+                // A guardian's signature, on record or not, counts while the person is under 18 (AGR-8).
+                $byGuardian = $signature->guardian_person_id !== null || $signature->getAttribute('signed_by_guardian_not_on_record') === true;
+                $counts = $byGuardian ? $guardianCounts : $this->signedAsAdult($person, $signature);
                 $recentEnough = ($signatures['numbers'][$signature->agreement_version_id] ?? 0) >= $lowest;
                 if ($inTime && $counts && $recentEnough) {
                     $current[$agreement->id] = true;
@@ -426,6 +436,31 @@ final readonly class AgreementSignatures implements Agreements
             ->where('created_at', '<=', $at->format(self::MOMENT_FORMAT))->orderByDesc('number')->first();
 
         return $newer ?? $version;
+    }
+
+    /**
+     * Why a signature by a parent or guardian not on record may not be recorded, if it may not: it is taken
+     * only for a person under 18, through a signature request at a class's check-in, naming no guardian,
+     * once the column that keeps it is there (AGR-6, AGR-8). Every other way of signing refuses it as a
+     * person under 18 signing without a guardian on record is refused.
+     *
+     * @param  SignatureToRecord  $signature  The signature, marked as by a guardian not on record.
+     * @param  \DateTimeImmutable  $now  The moment of signing.
+     */
+    private function notOnRecordRefusal(SignatureToRecord $signature, \DateTimeImmutable $now): ?Refusal
+    {
+        $age = $this->ages->ageOn($signature->person, $now);
+        $taken = $age !== null && $age < self::ADULT_AGE
+            && $signature->guardian === null
+            && $signature->place === AgreementSigningPlace::CheckIn
+            && $signature->signatureRequestKey !== null
+            && $this->notOnRecord->isThere();
+
+        return $taken ? null : new Refusal(
+            RefusalCode::GuardianNeeded,
+            'Only a guardian on record signs for a person under 18.',
+            'A signature by a guardian not on record is taken only for a person under 18, through a signature request at a class\'s check-in.',
+        );
     }
 
     /**

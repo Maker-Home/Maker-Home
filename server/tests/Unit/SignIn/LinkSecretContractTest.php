@@ -6,6 +6,7 @@ namespace Tests\Unit\SignIn;
 
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
+use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Services\Contract\ContractFiles;
 use App\Support\Api\OperationDeclarations;
 use Tests\TestCase;
@@ -30,7 +31,7 @@ final class LinkSecretContractTest extends TestCase
         $this->assertIsArray($schema);
 
         $this->assertTrue($schema['properties']['secret']['x-secret'] ?? false, 'The secret is a secret.');
-        $this->assertSame([ExchangeSinglePurposeLink::class, UnsubscribeOneClick::class], OperationDeclarations::PUBLIC_LINK_SECRETS);
+        $this->assertSame([ExchangeSinglePurposeLink::class, UnsubscribeOneClick::class, SignSignatureRequestAgreement::class], OperationDeclarations::PUBLIC_LINK_SECRETS);
     }
 
     public function test_the_secret_of_a_one_click_unsubscribe_is_marked_secret_on_a_public_operation_any_client_may_call(): void

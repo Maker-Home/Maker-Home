@@ -27,11 +27,13 @@ use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\CreateEventWalkInCode;
+use App\Http\Controllers\Api\Registrations\CreateSignatureRequest;
 use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
 use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
+use App\Http\Controllers\Api\Registrations\ListEventSignatureRequests;
 use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListEventWalkInCodes;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
@@ -41,6 +43,7 @@ use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\ReadEventWalkInCode;
+use App\Http\Controllers\Api\Registrations\ReadSignatureRequest;
 use App\Http\Controllers\Api\Registrations\RecordRegistrationIdentityCheck;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
@@ -48,6 +51,7 @@ use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SetRegistrationOrientationPhoto;
+use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
 use App\Http\Middleware\AnswerStatus;
@@ -341,4 +345,45 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+]);
+// Show code to sign: a code for one person who waits on the waiver, made by an instructor of the class
+// through the relationship or an admin who takes any class's attendance (AGR-6). A person the roster does
+// not give the caller is answered not found before the body is read.
+Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::CheckIn),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    // agreementNeeded: the event asks the waiver, and none is set up.
+    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::AgreementNeeded),
+    // A press sent twice with one key makes one request, and the secret the first answer gave stands (API-4).
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// A class's signature requests, to its instructors and an admin who reads its roster.
+Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRosterView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Anyone who holds a code reads its request with its secret; a wrong secret is counted as a refused
+// credential. A caller who reads the class's roster reads it without one.
+Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    // overLimit: an address past its number of refused credentials, each a wrong secret.
+    DeclareRefusals::using(RefusalCode::OverLimit),
+]);
+// Sign the waiver through a request with its code's secret, on the person's own phone.
+Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [SignSignatureRequestAgreement::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    // overLimit: an address past its number of refused credentials, each a wrong secret.
+    DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::OverLimit, RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent),
+    KeepIdempotency::class,
 ]);

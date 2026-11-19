@@ -1,0 +1,438 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\Events\Teaching;
+use App\Contracts\People\PersonAges;
+use App\Contracts\People\Suspensions;
+use App\Contracts\RandomSource;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Registrations\SignatureRequestDelivery;
+use App\Enums\Registrations\SignatureRequestStatus;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\Registration;
+use App\Models\Registrations\SignatureRequest;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
+use App\Services\Permissions\RoleHoldings;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use App\Support\Registrations\MadeSignatureRequest;
+use App\Support\Registrations\RegistrationSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Signature requests (docs/design.md AGR-6): the one place a request is made and signed through, and where
+ * each stands, worked out each time and never stored ({@see statusesOf()}).
+ *
+ * An instructor's press, or an admin's who takes any class's attendance, makes a request for one person
+ * who waits on the waiver at a class's check-in. A code's secret, 256 random bits, is shown once, in the
+ * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
+ * is no credential. A new code for the same check-in ends the one before it, by the rule of where a
+ * request stands, with nothing stored.
+ *
+ * Signing locks the request, asks that it is `open`, and records the signature through the agreements
+ * part's one path, naming the request, in one transaction: of two at once one signs and the other is
+ * refused. The signature is announced as every signature is, and the check-in follows it.
+ */
+final readonly class SignatureRequests
+{
+    /** How many random bytes a code's secret has: 256 bits. */
+    public const int SECRET_BYTES = 32;
+
+    /** The age from which a person signs for themselves. */
+    private const int ADULT_AGE = 18;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction a request is made and signed in.
+     * @param  Teaching  $teaching  Whether its maker teaches the class.
+     * @param  RoleHoldings  $holdings  Whether its maker takes every class's attendance by a role.
+     * @param  Suspensions  $suspensions  Whether its maker is suspended.
+     * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
+     * @param  CheckIns  $checkIns  Whether a person is current in the waiver an event asks.
+     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  Agreements  $agreements  Records the signature.
+     * @param  RandomSource  $random  The secret.
+     * @param  SettingsReader  $settings  How long a code is good for.
+     * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  EventDays  $days  The moment now.
+     * @param  CursorPager  $pager  Pages a list.
+     * @param  LoggerInterface  $log  The log.
+     * @param  PersonAges  $ages  Whether the person is under 18, signed for by a parent or guardian.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private Teaching $teaching,
+        private RoleHoldings $holdings,
+        private Suspensions $suspensions,
+        private RegistrationChecks $checks,
+        private CheckIns $checkIns,
+        private AgreementBook $book,
+        private Agreements $agreements,
+        private RandomSource $random,
+        private SettingsReader $settings,
+        private RefusedCredentialLimit $refused,
+        private EventDays $days,
+        private CursorPager $pager,
+        private LoggerInterface $log,
+        private PersonAges $ages,
+    ) {}
+
+    /**
+     * The fingerprint a code's secret is kept as.
+     *
+     * @param  string  $secret  The secret.
+     */
+    public static function fingerprint(#[\SensitiveParameter] string $secret): string
+    {
+        return hash('sha256', 'signatureRequestSecret:'.$secret);
+    }
+
+    /**
+     * A request by its public id; null for none.
+     *
+     * @param  string  $publicId  Its public id.
+     */
+    public function find(string $publicId): ?SignatureRequest
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? SignatureRequest::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * The class a request is for: the event of its check-in.
+     *
+     * @param  SignatureRequest  $request  The request.
+     */
+    public function eventOf(SignatureRequest $request): Event
+    {
+        return Event::query()->whereKey(EventCheckIn::query()->whereKey($request->event_check_in_id)->firstOrFail()->instructedEventKey())->firstOrFail();
+    }
+
+    /**
+     * Make a code for a person who waits on the waiver, under the event's lock, taken as a check-in takes
+     * it: the event for share, then the registration and the check-in for update. Its maker is asked again
+     * to teach the class or to take every class's attendance, and the class to be neither canceled nor
+     * submitted, and the person to wait on the waiver still.
+     *
+     * @param  EventCheckIn  $checkIn  The check-in the path names.
+     * @param  Person  $by  The instructor or admin who pressed.
+     * @return MadeSignatureRequest|Refusal A refusal: `notFound` for a maker who no longer may, as the
+     *                                      permission step answers one; `eventCanceled`;
+     *                                      `attendanceSubmitted`; `agreementNeeded` for a waiver not set
+     *                                      up; `notWaiting` for a person checked in, or an event that asks
+     *                                      no waiver.
+     */
+    public function makeCode(EventCheckIn $checkIn, Person $by): MadeSignatureRequest|Refusal
+    {
+        return $this->database->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
+            $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
+            $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
+            $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
+            if ($stored === null || ! $this->mayTake($by->id, $event->id)) {
+                return StandardRefusals::notFound();
+            }
+            if ($event->canceled_at !== null) {
+                return EventBook::canceled();
+            }
+            if ($event->attendance_submitted_at !== null) {
+                return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs the waiver at its check-in.', 'The event\'s attendance is submitted.');
+            }
+            $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+            $version = $this->checks->waiverVersion($event);
+            if ($version instanceof Refusal) {
+                return $version;
+            }
+            if ($version === null || $stored->checked_in_at !== null || $this->checkIns->waiverCurrent($event, $person) !== false) {
+                return new Refusal(RefusalCode::NotWaiting, "{$person->name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
+            }
+            $now = CarbonImmutable::instance($this->days->now());
+            $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
+            $request = new SignatureRequest([
+                'event_check_in_id' => $stored->id,
+                'delivery' => SignatureRequestDelivery::Code,
+                'made_by_person_id' => $by->id,
+                'secret_fingerprint' => self::fingerprint($secret),
+                'sent_to_address' => null,
+                'address_typed' => false,
+                'expires_at' => $now->addSeconds(max(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS))),
+            ]);
+            $request->save();
+            $this->log->info('A signature request was made', ['signatureRequestId' => $request->public_id, 'eventCheckInId' => $stored->public_id, 'eventId' => $event->public_id]);
+
+            return new MadeSignatureRequest($request, $secret);
+        });
+    }
+
+    /**
+     * Whether a secret is a code's own: true, or the refusal `notFound`, exactly as for a request that does
+     * not exist, once the wrong secret is counted against the caller's address; `overLimit` once the
+     * address is past its number of refused credentials. A request with no code, an email's, has no secret
+     * of its own here, so every secret sent for it is wrong.
+     *
+     * @param  SignatureRequest  $request  The request its path names.
+     * @param  string  $secret  The secret sent.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    public function proven(SignatureRequest $request, #[\SensitiveParameter] string $secret, string $callerAddress): true|Refusal
+    {
+        if ($request->secret_fingerprint !== null && hash_equals($request->secret_fingerprint, self::fingerprint($secret))) {
+            return true;
+        }
+        $over = $this->refused->refusedCredential($callerAddress);
+
+        return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+    }
+
+    /**
+     * Sign the waiver through a request, its secret proven, in one transaction: the request locked, asked
+     * to be `open`, and the signature recorded for its person at the check-in, naming the request. The
+     * name is taken as typed, and for a person under 18 it is a parent's or guardian's.
+     *
+     * @param  SignatureRequest  $request  The request.
+     * @param  string  $agreementKey  The key of the agreement signed.
+     * @param  int  $versionNumber  The version read and signed.
+     * @param  string  $nameAsSigned  The name as typed.
+     * @return SignatureRequest|Refusal A refusal: `signatureRequestRefused` for a request that is not
+     *                                  open; `unknownReference` naming `agreementKey` or `versionNumber`
+     *                                  for an agreement that is not the one the request asks, or a
+     *                                  version not on file; `versionNotCurrent`. A person under 18
+     *                                  is signed for by a parent or guardian in the name typed, marked
+     *                                  as by a guardian not on record, and never refused for it.
+     */
+    public function sign(SignatureRequest $request, string $agreementKey, int $versionNumber, string $nameAsSigned): SignatureRequest|Refusal
+    {
+        return $this->database->transaction(function () use ($request, $agreementKey, $versionNumber, $nameAsSigned): SignatureRequest|Refusal {
+            $locked = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestStatus::Open) {
+                return self::refused();
+            }
+            $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
+            $event = $this->eventOf($locked);
+            $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->event_registration_id)->value('person_id'))->firstOrFail();
+            $waiver = $this->checks->waiverVersion($event);
+            if (! $waiver instanceof AgreementVersion) {
+                return self::refused();
+            }
+            $agreement = $this->book->find($agreementKey);
+            if ($agreement === null || $agreement->id !== $waiver->agreement_id) {
+                return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'agreementKey is not the key of the waiver the request asks.', ['agreementKey' => 'Not the agreement this request asks.']);
+            }
+            $version = $this->book->findVersion($agreement, $versionNumber);
+            if ($version === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
+            }
+            // A person under 18 is signed for by a parent or guardian, in the name typed, with no guardian on record named.
+            $age = $this->ages->age($person);
+            $signed = $this->agreements->record(new SignatureToRecord($version, $person, $nameAsSigned, AgreementSigningPlace::CheckIn, signatureRequestKey: $locked->id, guardianNotOnRecord: $age !== null && $age < self::ADULT_AGE));
+            if ($signed instanceof Refusal) {
+                return $signed;
+            }
+            $this->log->info('The waiver was signed through a signature request', ['signatureRequestId' => $locked->public_id, 'signatureId' => $signed->public_id]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * The refusal of a request that does not let a person sign, one answer whatever the cause.
+     */
+    public static function refused(): Refusal
+    {
+        return new Refusal(RefusalCode::SignatureRequestRefused, 'This no longer works. Ask your instructor for a new code.', 'The signature request is not open.');
+    }
+
+    /**
+     * One page of an event's requests, newest first.
+     *
+     * @param  Event  $event  The event.
+     * @param  PageRequest  $page  The page.
+     * @return Page<SignatureRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Event $event, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = SignatureRequest::query()
+            ->whereIn('event_check_in_id', EventCheckIn::query()->whereIn('event_registration_id', Registration::query()->where('event_id', $event->id)->select('id'))->select('id'))
+            ->orderByDesc('id');
+
+        /** @var Page<SignatureRequest>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * The signatures given through some requests, by the requests' row keys, in one statement.
+     *
+     * @param  list<SignatureRequest>  $requests  The requests.
+     * @return array<int, AgreementSignature>
+     */
+    public function signaturesOf(array $requests): array
+    {
+        if ($requests === []) {
+            return [];
+        }
+        $signatures = [];
+        foreach (AgreementSignature::query()->whereIn('signature_request_id', array_map(static fn (SignatureRequest $request): int => $request->id, $requests))->orderBy('id')->get() as $signature) {
+            $signatures[(int) $signature->signature_request_id] ??= $signature;
+        }
+
+        return $signatures;
+    }
+
+    /**
+     * Where each of some requests stands now, by the first that fits, in a fixed number of statements for
+     * each event and each maker:
+     *
+     * - `signed`: a signature names it;
+     * - `open`: it has not run out; its check-in still waits, not checked in and its person not current in
+     *   the waiver the event asks; the event is neither canceled nor submitted; its maker is not suspended
+     *   and still teaches the class or takes every class's attendance by a role; and, for a code, it is the
+     *   newest code of its check-in;
+     * - `ended`: otherwise.
+     *
+     * @param  list<SignatureRequest>  $requests  The requests.
+     * @return array<int, SignatureRequestStatus> By the requests' row keys.
+     */
+    public function statusesOf(array $requests): array
+    {
+        if ($requests === []) {
+            return [];
+        }
+        $now = CarbonImmutable::instance($this->days->now());
+        $signed = $this->signaturesOf($requests);
+        $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->event_check_in_id, $requests)));
+        $checkIns = EventCheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
+        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
+        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
+        $waiting = $this->waitingOf($checkIns, $registrations, $events);
+        $newest = [];
+        foreach (SignatureRequest::query()->whereIn('event_check_in_id', $checkInKeys)->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('event_check_in_id, max(id) as newest')->groupBy('event_check_in_id')->toBase()->get() as $row) {
+            $newest[(int) $row->event_check_in_id] = (int) $row->newest;
+        }
+        $makerKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->made_by_person_id, $requests)));
+        $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($events), $now);
+
+        $statuses = [];
+        foreach ($requests as $request) {
+            $checkIn = $checkIns[$request->event_check_in_id] ?? null;
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
+            $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
+            $statuses[$request->id] = match (true) {
+                isset($signed[$request->id]) => SignatureRequestStatus::Signed,
+                $event !== null
+                    && $request->expires_at > $now
+                    && isset($waiting[$request->event_check_in_id])
+                    && $event->canceled_at === null
+                    && $event->attendance_submitted_at === null
+                    && isset($mayTake[$event->id.':'.$request->made_by_person_id])
+                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->event_check_in_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
+                default => SignatureRequestStatus::Ended,
+            };
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * Whether a person may make a request for a class now: they teach it, or a role gives them every
+     * class's attendance, as {@see makersWhoMayTake()} asks it.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    private function mayTake(int $personKey, int $eventKey): bool
+    {
+        return isset($this->makersWhoMayTake([$personKey], [$eventKey], CarbonImmutable::instance($this->days->now()))[$eventKey.':'.$personKey]);
+    }
+
+    /**
+     * The makers who still may let a person sign at each of some classes: not suspended, and teaching the
+     * class or holding `events.attendance.take` for every class by a role.
+     *
+     * @param  list<int>  $makerKeys  The makers' row keys.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  CarbonImmutable  $now  The moment asked about.
+     * @return array<string, true> By `eventKey:makerKey`.
+     */
+    private function makersWhoMayTake(array $makerKeys, array $eventKeys, CarbonImmutable $now): array
+    {
+        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $may = [];
+        foreach ($makerKeys as $makerKey) {
+            if (isset($suspended[$makerKey])) {
+                continue;
+            }
+            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsAttendanceTake);
+            foreach ($everywhere ? $eventKeys : $this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
+                $may[$eventKey.':'.$makerKey] = true;
+            }
+        }
+
+        return $may;
+    }
+
+    /**
+     * Which of some check-ins still wait on the waiver: not checked in, and their person not current in
+     * the waiver their event asks, asked once for each event.
+     *
+     * @param  array<int, EventCheckIn>  $checkIns  The check-ins, by their row keys.
+     * @param  array<int, Registration>  $registrations  Their registrations, by their row keys.
+     * @param  array<int, Event>  $events  Their events, by their row keys.
+     * @return array<int, true> By the check-ins' row keys.
+     */
+    private function waitingOf(array $checkIns, array $registrations, array $events): array
+    {
+        $unsigned = [];
+        $byEvent = [];
+        foreach ($checkIns as $checkIn) {
+            $registration = $registrations[$checkIn->event_registration_id] ?? null;
+            if ($checkIn->checked_in_at === null && $registration !== null) {
+                $byEvent[$registration->event_id][] = $checkIn;
+            }
+        }
+        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
+        $waiting = [];
+        foreach ($byEvent as $eventKey => $theirs) {
+            $version = isset($events[$eventKey]) ? $this->checks->waiverVersion($events[$eventKey]) : null;
+            if (! $version instanceof AgreementVersion) {
+                continue;
+            }
+            $ofPeople = [];
+            foreach ($theirs as $checkIn) {
+                $person = $people[$registrations[$checkIn->event_registration_id]->person_id] ?? null;
+                if ($person !== null) {
+                    $ofPeople[$person->id] = $person;
+                }
+            }
+            foreach ($this->checks->notCurrent($version, array_values($ofPeople)) as $person) {
+                $unsigned[$eventKey][$person->id] = true;
+            }
+            foreach ($theirs as $checkIn) {
+                if (isset($unsigned[$eventKey][$registrations[$checkIn->event_registration_id]->person_id])) {
+                    $waiting[$checkIn->id] = true;
+                }
+            }
+        }
+
+        return $waiting;
+    }
+}

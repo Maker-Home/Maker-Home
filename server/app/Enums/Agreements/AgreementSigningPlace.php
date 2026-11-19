@@ -24,4 +24,7 @@ enum AgreementSigningPlace: string
 
     /** On paper, recorded afterwards by an admin against the person, with its scan (AGR-7). */
     case Paper = 'paper';
+
+    /** At a class's check-in, on the person's own phone, through a signature request the instructor made (AGR-6). */
+    case CheckIn = 'checkIn';
 }

@@ -17,6 +17,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\RateLimitTargetType;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
+use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -108,6 +109,7 @@ final readonly class OperationDeclarations
     public const array PUBLIC_LINK_SECRETS = [
         ExchangeSinglePurposeLink::class,
         UnsubscribeOneClick::class,
+        SignSignatureRequestAgreement::class,
     ];
 
     /** How a controller's folder begins when every operation in it is first-party only. */

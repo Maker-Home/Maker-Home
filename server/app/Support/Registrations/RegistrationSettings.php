@@ -52,6 +52,15 @@ final readonly class RegistrationSettings
     /** The default seconds an event walk-in code is good for: ten minutes. */
     public const int DEFAULT_WALK_IN_CODE_SECONDS = 600;
 
+    /** How many seconds a signature request's code, shown on the instructor's card, is good for once made, 60 at least (AGR-6). */
+    public const string SIGNATURE_REQUEST_CODE_SECONDS = 'signatureRequestCodeSeconds';
+
+    /** The default seconds a signature request's code is good for: ten minutes. */
+    public const int DEFAULT_SIGNATURE_REQUEST_CODE_SECONDS = 600;
+
+    /** The fewest seconds a signature request's code is good for. */
+    public const int LEAST_SIGNATURE_REQUEST_CODE_SECONDS = 60;
+
     /** How many days after an event's last meeting ends its attendance is due, 1 at least (EVT-24). */
     public const string ATTENDANCE_DUE_DAYS = 'eventAttendanceDueDays';
 
@@ -89,6 +98,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::WAITLIST_ENTRIES_PER_ADDRESS, SettingType::Integer, 2),
             new SettingDeclaration(self::ATTENDANCE_DUE_DAYS, SettingType::Integer, self::DEFAULT_ATTENDANCE_DUE_DAYS),
             new SettingDeclaration(self::WALK_IN_CODE_SECONDS, SettingType::Integer, self::DEFAULT_WALK_IN_CODE_SECONDS),
+            new SettingDeclaration(self::SIGNATURE_REQUEST_CODE_SECONDS, SettingType::Integer, self::DEFAULT_SIGNATURE_REQUEST_CODE_SECONDS),
         ];
     }
 
