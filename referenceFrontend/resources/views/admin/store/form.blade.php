@@ -1,8 +1,10 @@
 {{--
     The form that adds an item or edits one (App\Http\Controllers\Admin\Store\ShowItemForm, SVC-1, SVC-3,
     POR-20, PAY-18). $item is the item edited, or null for a new one; $currency the organization's
-    currency, every amount's, or null where it could not be read; $classes the tax classes where the person
-    may set one and at least one is taxed, or null, with $classesRefusal where they could not be read. In order: the name, the
+    currency, every amount's, or null where it could not be read; $classes the tax classes where at least
+    one is taxed, an empty list where the person may not read them, or null, with $classesRefusal where they
+    could not be read; the tax class and on whose advice are drawn disabled, with the kit's sentence, where
+    the person may not set it ($mayTax). In order: the name, the
     description, whether it is a donation (a new one alone), who can buy it, whether it has numbered units (a
     new one alone), the prices, one row for each price the item has and three empty rows under them, each
     row a term, an amount or, for a donation, Any amount, and Remove (every item, a donation or not, may be
@@ -154,17 +156,23 @@
             <div @if ($item === null) data-mh-shown-when="donation:0" @endif data-testid="taxClassField">
                 <div class="mb-3">
                     <label class="form-label" for="{{ $form }}-taxClassKey">Tax class</label>
-                    <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, SaveItem::TAX_CLASS) !== null]) id="{{ $form }}-taxClassKey" name="{{ SaveItem::TAX_CLASS }}">
-                        <option value="" @selected($chosenClass === '')>Default</option>
+                    @php($taxHint = $mayTax ? null : \App\Support\Kit\NoPermission::WORDS)
+                    <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, SaveItem::TAX_CLASS) !== null]) id="{{ $form }}-taxClassKey" name="{{ SaveItem::TAX_CLASS }}" data-testid="taxClass" {{ $mayTax ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $form }}-taxClassKeyHint" @endif>
+                        @if ($classes !== [] || $chosenClass === '')
+                            <option value="" @selected($chosenClass === '')>Default</option>
+                        @endif
                         @foreach ($classes as $class)
                             <option value="{{ $class->key }}" @selected($chosenClass === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
                         @endforeach
                     </select>
+                    @if ($taxHint !== null)
+                        <div class="form-hint" id="{{ $form }}-taxClassKeyHint">{{ $taxHint }}</div>
+                    @endif
                     @if ($faults->fieldFor($form, SaveItem::TAX_CLASS) !== null)
                         <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, SaveItem::TAX_CLASS) }}</div>
                     @endif
                 </div>
-                @include('admin.shared.field', ['form' => $form, 'field' => SaveItem::ADVISED_BY, 'name' => SaveItem::ADVISED_BY, 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => ''])
+                @include('admin.shared.field', ['form' => $form, 'field' => SaveItem::ADVISED_BY, 'name' => SaveItem::ADVISED_BY, 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => '', 'noPermission' => ! $mayTax])
             </div>
         @endif
         <label class="form-check">

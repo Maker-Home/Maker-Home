@@ -26,15 +26,15 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/store/{itemId}`: one item of the Store (docs/design.md SVC-1, SVC-4, SVC-6, SVC-12, POR-20)
  * with its cards. Pictures: its pictures in order, from the item's own answer, each small with Make first
- * and Remove, and the form that adds one, for a person who may manage items; each picture is fetched by the
+ * and Remove, and the form that adds one; each picture is fetched by the
  * browser. Units, for an item with numbered units and a person who may see them: a page of its
  * units, retired ones among them (listItemUnits), each with its number, where it is, whether it is free,
  * held or retired, and who holds a held one. Recurring, for a person who may list recurring items: the
  * item's recurring items (listRecurringItems for the item, to the end of its pages), each with its person,
  * unit, amount, term, status and paid-through day; a recurring item whose unit was not yet found empty holds
  * that unit. Waitlist, for an item with numbered units and the same person: the entries still waiting or
- * offered (listItemWaitlistEntries). Edit is drawn where the person may manage items; Add a unit and a unit's
- * Edit where they may manage units. One call for the item, and one or more for each card drawn.
+ * offered (listItemWaitlistEntries). Edit and the pictures' presses are drawn disabled where the person may
+ * not manage items, and Add a unit and a unit's Edit where they may not manage units. One call for the item, and one or more for each card drawn.
  */
 final readonly class ShowItem
 {

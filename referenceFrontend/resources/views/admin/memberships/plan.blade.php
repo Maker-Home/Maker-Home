@@ -1,33 +1,34 @@
 {{--
     One plan (App\Http\Controllers\Admin\Memberships\ShowPlan, MEM-3): its actions lead, in the page's
-    header (the people on it, in the list of people, for a person who may list them); what it costs and how it renews, in a
-    treasurer's words (App\Support\Admin\MembershipWords), stand in the summary; and the form that changes
-    it is the main column, for a person who may manage plans.
+    header (the people on it, in the list of people); what it costs and how it renews, in a treasurer's
+    words (App\Support\Admin\MembershipWords), stand in the summary; and the form that changes it is the
+    main column. People on this plan, and the form's fields inside a disabled fieldset with its submit, are
+    drawn disabled, with the kit's sentence, for a person who lacks the permission.
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin :title="$plan->name">
     <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
         {{ MembershipWords::price($plan->price, $plan->term) }}
-        @if ($mayListPeople)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayListPeople" label="People on this plan" testid="planMemberships">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @if ($mayManage)
-        <x-split>
-            <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
-            <x-card title="Edit the plan" id="changeTitle">
-                @include('admin.shared.formRefusal', ['form' => 'plan'])
-                <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm">
-                    @csrf
+    <x-split>
+        <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
+        <x-card title="Edit the plan" id="changeTitle">
+            @include('admin.shared.formRefusal', ['form' => 'plan'])
+            <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm">
+                @csrf
+                <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     @include('admin.memberships.planFields', ['form' => 'plan', 'drawn' => true])
-                    <button type="submit" class="btn btn-primary mt-3">Save the plan</button>
-                </form>
-            </x-card>
-        </x-split>
-    @else
-        @include('admin.memberships.planSummary')
-    @endif
+                    <x-permitted-action :when="$mayManage" label="Save the plan" testid="savePlan" class="mt-3">
+                        <button type="submit" class="btn btn-primary mt-3" data-testid="savePlan">Save the plan</button>
+                    </x-permitted-action>
+                </fieldset>
+            </form>
+        </x-card>
+    </x-split>
 </x-layouts.admin>

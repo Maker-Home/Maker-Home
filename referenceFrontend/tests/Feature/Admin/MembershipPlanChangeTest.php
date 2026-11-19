@@ -88,12 +88,12 @@ final class MembershipPlanChangeTest extends AdminTestCase
             ->assertDontSee('/plan/PlanPlanPlanPlanPlan01"', false);
     }
 
-    public function test_who_may_not_change_a_membership_is_not_offered_change_plan(): void
+    public function test_who_may_not_change_a_membership_is_drawn_change_plan_disabled(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
 
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="changePlanLink"', false);
+        self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'changePlanLink');
     }
 
     public function test_confirming_through_a_recent_reauthentication_sends_the_change_once_and_says_the_card_is_charged(): void

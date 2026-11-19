@@ -25,11 +25,13 @@ use Illuminate\Http\Response;
  * why one ended it early where one did. A membership that covers a household is answered as its payer's
  * (R207), so the page names the household and the person who pays for it. While the import source is in
  * charge of its dates and standing they are shown read-only, with the reason and when the source last
- * brought it (MIG-25, MIG-29). A holder of the permission to assign memberships is offered the form that
- * ends one that has not ended, assigned or paid for ({@see EndMembership}), which is how a wrong
- * assignment is undone. A paid membership whose renewal is on hold because its last term was refunded
- * or voided says so, and offers, to whoever may run billing, to resume it ({@see ResumeRenewal}), and
- * beside it the end (PAY-6, PAY-10, R567). A holder of the permission to change memberships is offered to cancel
+ * brought it (MIG-25, MIG-29). The form that ends one that has not ended, assigned or paid for
+ * ({@see EndMembership}) is how a wrong assignment is undone, for a holder of the permission to assign
+ * memberships. A paid membership whose renewal is on hold because its last term was refunded or voided
+ * says so, and offers to resume it ({@see ResumeRenewal}), for whoever may run billing, and beside it the
+ * end (PAY-6, PAY-10, R567). Each press is drawn disabled, with the kit's sentence, for a person who lacks
+ * its permission, and left out where the membership's state rules it out: each `may` flag is the
+ * permission alone, and the state is a flag of its own. A holder of the permission to change memberships is offered to cancel
  * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
  * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9), and to change its plan
  * ({@see ShowChangeMembershipPlan}), or cancel a change scheduled for the end of the paid term
@@ -68,13 +70,15 @@ final readonly class ShowMembership
 
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
-            'mayEnd' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'mayEnd' => $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'endable' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true,
             'heldFor' => self::heldFor($membership),
             'mayResume' => $this->access->holds(PermissionKey::MoneyBillingRun),
-            'mayCancel' => MembershipChoices::mayCancel($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
-            'mayKeep' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipChange),
-            'mayChangePlan' => MembershipChoices::mayChangePlan($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
-            'mayCancelPlanChange' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'mayChange' => $this->access->holds(PermissionKey::MembersMembershipChange),
+            'cancelable' => MembershipChoices::mayCancel($membership),
+            'keepable' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true,
+            'planChangeable' => MembershipChoices::mayChangePlan($membership),
+            'planChangeCancelable' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled,
             'planPeople' => $this->planPeople->values($request, $membership, false),
         ])->render());
     }

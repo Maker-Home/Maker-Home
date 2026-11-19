@@ -1,27 +1,29 @@
 {{--
     The plans (App\Http\Controllers\Admin\Memberships\ListPlans, MEM-3), paged by the API's cursor: what
     each costs and how often, how it renews, how many it covers, how long its grace lasts and who can join
-    on it, in a treasurer's words (App\Support\Admin\MembershipWords). New plan opens in a modal for a
-    person who may make one ($mayManage), and the page leads back to the list of people for a person who
+    on it, in a treasurer's words (App\Support\Admin\MembershipWords). New plan opens in a modal, and is
+    drawn disabled, with the kit's sentence, for a person who may not make one ($mayManage); and the page leads back to the list of people for a person who
     may list them ($mayListPeople), which is where members are found by plan (D238).
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin title="Plans">
     <x-page-header title="Plans" :back="$mayListPeople ? route('admin.people.index') : null" back-label="People">
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="New plan" testid="newPlan">
                 <a class="btn btn-primary" href="{{ route('admin.plans.create') }}" data-mh-modal data-testid="newPlan">New plan</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <div class="card">
         @if ($plans->items === [])
             <x-empty testid="noPlans">
                 No plan yet.
-                @if ($mayManage)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plans.create') }}" data-mh-modal>New plan</a></x-slot:action>
-                @endif
+                <x-slot:action>
+                    <x-permitted-action :when="$mayManage" label="New plan" testid="newPlanEmpty">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.plans.create') }}" data-mh-modal data-testid="newPlanEmpty">New plan</a>
+                    </x-permitted-action>
+                </x-slot:action>
             </x-empty>
         @else
             <x-table label="Plans" :headings="['Plan', 'Price', 'Renews', 'Covers', 'Grace period', 'Who can join']" data-testid="plans">

@@ -132,7 +132,7 @@ abstract class AdminTestCase extends TestCase
      * @param  TestResponse<Response>  $response  The page.
      * @param  string  $testid  The control's `data-testid`.
      */
-    protected static function assertControlDisabled(TestResponse $response, string $testid): void
+    public static function assertControlDisabled(TestResponse $response, string $testid): void
     {
         $controls = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR)->querySelectorAll('[data-testid="'.$testid.'"]');
         self::assertGreaterThan(0, count($controls), 'The page draws '.$testid.'.');

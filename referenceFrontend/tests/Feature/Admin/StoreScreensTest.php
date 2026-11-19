@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
@@ -105,14 +106,15 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items'), 'The page makes one call.');
     }
 
-    public function test_a_person_who_may_only_see_units_is_offered_no_new_item_and_no_edit(): void
+    public function test_a_person_who_may_only_see_units_is_drawn_new_item_and_edit_disabled(): void
     {
         $this->signInHolding(['members.itemUnit.view']);
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
 
-        $page = $this->get('/admin/store');
+        $page = $this->get('/admin/store')->assertSee('href="http://localhost/admin/store"', false);
 
-        $page->assertSee('href="http://localhost/admin/store"', false)->assertDontSee('data-testid="addItem"', false)->assertDontSee('data-testid="editItem"', false);
+        AdminTestCase::assertControlDisabled($page, 'addItem');
+        AdminTestCase::assertControlDisabled($page, 'editItem');
     }
 
     public function test_a_role_without_any_of_the_store_permissions_is_shown_no_entry(): void
@@ -169,12 +171,22 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'));
     }
 
-    public function test_a_person_who_may_not_set_tax_classes_is_asked_none_and_the_table_is_not_read(): void
+    public function test_a_person_who_may_not_see_the_tax_table_is_drawn_the_tax_class_disabled_and_the_table_is_not_read(): void
     {
         $this->signInHolding(['money.item.manage']);
-
-        $this->get('/admin/store/new')->assertDontSee('Tax class')->assertDontSee('name="taxClassKey"', false);
+        $blind = $this->get('/admin/store/new')->assertOk();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClassKey"[^>]*data-testid="taxClass" disabled[^>]*>\s*<option value="" selected>Default<\/option>\s*<\/select>/', (string) $blind->getContent());
+        $blind->assertSee(NoPermission::WORDS);
+    }
+
+    public function test_a_person_who_may_see_the_tax_table_and_not_set_it_is_drawn_its_classes_disabled(): void
+    {
+        $this->signInHolding(['money.item.manage', 'money.taxTable.view']);
+        $this->api->answer('GET', '/api/v1/taxTable', 200, ['classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $seen = (string) $this->get('/admin/store/new')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClassKey"[^>]*data-testid="taxClass" disabled[^>]*>.*Supplies<\/option>/s', $seen);
+        $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $seen);
     }
 
     public function test_an_item_bought_once_is_sent_with_its_one_time_price(): void
@@ -404,8 +416,11 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/store/'.$toteId);
 
-        $page->assertSee('data-testid="unitStatus">Held<', false)->assertDontSee('data-testid="unitHolder"', false)->assertDontSee('data-testid="addUnit"', false)->assertDontSee('data-testid="editUnit"', false);
-        $page->assertDontSee('data-testid="recurring"', false)->assertDontSee('data-testid="waitlist"', false)->assertDontSee('data-testid="editItem"', false);
+        $page->assertSee('data-testid="unitStatus">Held<', false)->assertDontSee('data-testid="unitHolder"', false);
+        $page->assertDontSee('data-testid="recurring"', false)->assertDontSee('data-testid="waitlist"', false);
+        foreach (['addUnit', 'editUnit', 'editItem'] as $control) {
+            AdminTestCase::assertControlDisabled($page, $control);
+        }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems'));
     }
 
@@ -727,7 +742,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('src="'.url('/admin/store/'), $html);
     }
 
-    public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_offered_nothing_to_change(): void
+    public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_drawn_the_pictures_presses_disabled(): void
     {
         $this->signInHolding(['members.itemUnit.view']);
         $toteId = A::id('tote');
@@ -736,8 +751,11 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([]));
 
-        $this->get('/admin/store/'.$toteId)->assertSee(A::id('pic2'), false)->assertDontSee('data-testid="makeFirst"', false)
-            ->assertDontSee('data-testid="removePicture"', false)->assertDontSee('data-testid="addPicture"', false);
+        $page = $this->get('/admin/store/'.$toteId)->assertSee(A::id('pic2'), false);
+        foreach (['makeFirst', 'removePicture', 'addPictureSubmit'] as $control) {
+            AdminTestCase::assertControlDisabled($page, $control);
+        }
+        $this->assertMatchesRegularExpression('/data-testid="addPicture">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The picture field is drawn inside a disabled fieldset.');
         $this->get('/admin/store/'.$toteId)->assertSeeInOrder(['Pictures', 'No pictures yet.']);
     }
 
@@ -826,6 +844,35 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('The picture was removed.', session('admin.done'));
         $this->assertBackWithRefusal($this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1')), '/admin/store/'.$toteId, 'There is no such picture.');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
+    }
+
+    public function test_the_stores_pages_draw_each_control_a_person_may_not_use_disabled(): void
+    {
+        $toteId = A::id('tote');
+        $unitId = A::id('unit');
+        $holdingId = A::id('holding');
+        $this->assertControlsDisabledNotLeftOut('/admin/store', [PermissionKey::MembersItemUnitView], function (): void {
+            $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/store/'.$toteId, [PermissionKey::MembersItemUnitView], function () use ($toteId): void {
+            $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]));
+            $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote', ['held' => true]), S::unit('free', 'tote', ['number' => '15'])]));
+            $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
+            $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 200, A::list([self::entry('first', 'First Waiting', 'waiting', 1)]));
+        }, ['unitHolder', 'openRecurring']);
+        $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null]);
+        foreach ([['unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $expired, 'paid' => false], ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]] as $read) {
+            $this->assertControlsDisabledNotLeftOut('/admin/store/units/'.$unitId, [PermissionKey::MembersItemUnitView], function () use ($unitId, $read): void {
+                $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, $read);
+            });
+        }
+        $this->assertControlsDisabledNotLeftOut('/admin/store/recurring/'.$holdingId, [PermissionKey::MembersRecurringItemView], function () use ($holdingId): void {
+            $this->api->answer('GET', '/api/v1/recurringItems/'.$holdingId, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true]]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/store/'.$toteId.'/edit', [PermissionKey::MoneyItemManage], function () use ($toteId): void {
+            $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+            $this->api->answer('GET', '/api/v1/taxTable', 200, ['classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        });
     }
 
     public function test_the_old_addresses_are_gone(): void

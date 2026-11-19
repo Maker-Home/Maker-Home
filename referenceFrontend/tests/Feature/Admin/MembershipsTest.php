@@ -304,12 +304,12 @@ final class MembershipsTest extends AdminTestCase
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
     }
 
-    public function test_the_end_form_is_not_offered_to_a_person_who_may_not_assign(): void
+    public function test_the_end_form_is_drawn_disabled_for_a_person_who_may_not_assign(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true]));
 
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
+        self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'endForm');
     }
 
     public function test_a_membership_ended_early_shows_why_and_a_households_shows_who_pays_and_when_the_source_last_brought_it(): void
@@ -457,7 +457,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/plans')->assertOk();
 
         $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/people">', false)->assertDontSee('admin/memberships', false);
-        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal>New plan</a>', false);
+        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal data-testid="newPlanEmpty">New plan</a>', false);
     }
 
     public function test_the_plans_offer_no_new_plan_and_no_way_back_to_who_may_do_neither(): void
@@ -534,7 +534,8 @@ final class MembershipsTest extends AdminTestCase
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'data-testid="plan"'), strpos($html, 'data-testid="planMemberships"'), 'The action leads, ahead of the plan.');
         $page->assertSee('data-testid="price">$25.00 a year</dd>', false)->assertSee('Every year')->assertSee('3 people')->assertSee('Assigned by an admin');
-        $page->assertDontSee('data-testid="planForm"', false)->assertDontSee('Edit the plan');
+        self::assertControlDisabled($page, 'savePlan');
+        $this->assertMatchesRegularExpression('/data-testid="planForm">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
     }
 
     public function test_ending_a_membership_early_is_an_are_you_sure_box_drawn_open_again_after_a_refusal(): void
@@ -580,14 +581,15 @@ final class MembershipsTest extends AdminTestCase
         $this->assertCount(2, $this->api->callsTo('DELETE', $path.'/renewalHold'));
     }
 
-    public function test_a_renewal_on_hold_offers_no_resume_to_who_may_not_run_billing_and_a_voided_term_is_said_so(): void
+    public function test_a_renewal_on_hold_draws_resume_disabled_for_who_may_not_run_billing_and_a_voided_term_is_said_so(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => ['termVoided']]));
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => ['legacySubscription']]));
 
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Renewal is on hold: the last term was voided.')
-            ->assertDontSee('data-testid="resumeRenewalForm"', false)->assertDontSee('data-testid="endForm"', false);
+        $held = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Renewal is on hold: the last term was voided.');
+        self::assertControlDisabled($held, 'resumeRenewalForm');
+        self::assertControlDisabled($held, 'endForm');
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="renewalHold"', false);
     }
 
@@ -629,15 +631,37 @@ final class MembershipsTest extends AdminTestCase
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/keep" data-testid="keepForm"', false)->assertDontSee('data-testid="cancelForm"', false);
     }
 
-    public function test_who_may_not_change_a_membership_is_offered_neither_to_cancel_nor_to_keep_it(): void
+    public function test_who_may_not_change_a_membership_is_drawn_cancel_and_keep_disabled(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="canceled"', false)->assertDontSee('data-testid="keepForm"', false);
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="cancelForm"', false);
+        self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="canceled"', false), 'keepForm');
+        self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'cancelForm');
+    }
+
+    public function test_the_plans_and_a_membership_draw_each_control_a_person_may_not_use_disabled(): void
+    {
+        $plans = [PermissionKey::MembersPlanView];
+        $this->assertControlsDisabledNotLeftOut('/admin/plans', $plans, function (): void {
+            $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/plans', $plans, function (): void {
+            $this->api->answer('GET', '/api/v1/plans', 200, self::page([]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/plans/'.self::PLAN, $plans, function (): void {
+            $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN));
+        });
+        $change = ['id' => 'ChangeChangeChange0001', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'name' => 'Sample plan'],
+            'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
+            'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
+        foreach ([['pendingPlanChange' => $change], ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')], ['renewalHoldReasons' => ['termRefunded']]] as $fields) {
+            $this->assertControlsDisabledNotLeftOut('/admin/memberships/'.self::MEMBERSHIP, [PermissionKey::MembersMembershipView], function () use ($fields): void {
+                $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, $fields));
+            });
+        }
     }
 
     public function test_keeping_a_membership_sends_it_and_says_it_renews(): void

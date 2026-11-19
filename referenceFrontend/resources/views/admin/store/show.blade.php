@@ -7,10 +7,12 @@
     $recurring is the item's recurring items, a refusal, or null where the person may not list them: each row
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
-    waitlist. $mayManage draws Edit; $mayManageUnits draws Add a unit and each unit's Edit, each opening its
-    form in a modal. The card Pictures shows the item's pictures small, in order; where $mayManage, each with
-    Make first (but the first) and Remove behind its "are you sure", and the form Add a picture, which sends
-    $pictureKey once, with its limits under the field and a refusal of the file in the API's words. On a
+    waitlist. Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
+    in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
+    first) and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
+    with its limits under the field and a refusal of the file in the API's words. Each of these is drawn
+    disabled, with the kit's sentence, for a person who lacks the permission: $mayManage for the item and
+    its pictures, $mayManageUnits for the units; the picture form's field inside a disabled fieldset. On a
     phone each table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
@@ -22,16 +24,16 @@
 <x-layouts.admin :title="$item->name">
     <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">
         <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
-        @if ($mayManage || ($mayManageUnits && $item->numbered))
-            <x-slot:actions>
-                @if ($mayManageUnits && $item->numbered)
+        <x-slot:actions>
+            @if ($item->numbered)
+                <x-permitted-action :when="$mayManageUnits" label="Add a unit" testid="addUnit">
                     <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-testid="addUnit">Add a unit</a>
-                @endif
-                @if ($mayManage)
-                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
-                @endif
-            </x-slot:actions>
-        @endif
+                </x-permitted-action>
+            @endif
+            <x-permitted-action :when="$mayManage" label="Edit" testid="editItem">
+                <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @if ($item->description !== null)
@@ -49,38 +51,42 @@
                     @foreach ($item->pictures as $picture)
                         <li class="mh-item-pictures__entry" data-testid="pictureEntry">
                             <img class="mh-item-pictures__small" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
-                            @if ($mayManage)
-                                <div class="d-flex flex-wrap gap-2">
-                                    @unless ($loop->first)
+                            <div class="d-flex flex-wrap gap-2">
+                                @unless ($loop->first)
+                                    <x-permitted-action :when="$mayManage" label="Make first" testid="makeFirst" small>
                                         <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst">
                                             @csrf
                                             @method('PUT')
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Make first<span class="visually-hidden"> picture {{ $loop->iteration }}</span></button>
                                         </form>
-                                    @endunless
+                                    </x-permitted-action>
+                                @endunless
+                                <x-permitted-action :when="$mayManage" label="Remove" testid="removePicture" small>
                                     <x-confirm-action :id="'removePicture'.$loop->iteration" testid="removePicture" label="Remove" small :title="'Remove picture '.$loop->iteration.'?'" confirm="Remove" method="delete"
                                                       :action="route('admin.store.pictures.remove', ['itemId' => $item->id, 'itemPictureId' => $picture->id])" :level="3">
                                         <p class="mb-0">It is no longer shown in the Store.</p>
                                     </x-confirm-action>
-                                </div>
-                            @endif
+                                </x-permitted-action>
+                            </div>
                         </li>
                     @endforeach
                 </ol>
             @endif
-            @if ($mayManage)
-                <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture">
-                    @csrf
+            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture">
+                @csrf
+                <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
                     <label class="form-label" for="item-picture">Picture</label>
                     <div class="d-flex flex-wrap gap-2">
                         <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $faults->refusalFor(AddItemPicture::FORM) !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
-                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required>
-                        <button type="submit" class="btn btn-primary">Add a picture</button>
+                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required data-testid="pictureFile">
+                        <x-permitted-action :when="$mayManage" label="Add a picture" testid="addPictureSubmit">
+                            <button type="submit" class="btn btn-primary" data-testid="addPictureSubmit">Add a picture</button>
+                        </x-permitted-action>
                     </div>
                     <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 2 MB. Shown to everyone who can see the item.</div>
-                </form>
-            @endif
+                </fieldset>
+            </form>
         </x-card>
         @if ($units !== null)
             <x-card title="Units" id="unitsTitle" flush testid="units">
@@ -89,7 +95,7 @@
                 @elseif ($units->items === [])
                     <x-empty testid="noUnits">No units yet.</x-empty>
                 @else
-                    <x-table label="Units" :headings="[...['Number', 'Location', 'Status', 'Assigned to'], ...($mayManageUnits ? ['Edit'] : [])]" :actions="$mayManageUnits">
+                    <x-table label="Units" :headings="['Number', 'Location', 'Status', 'Assigned to', 'Edit']" actions>
                         @foreach ($units->items as $unit)
                             @php($holder = $holders[$unit->id] ?? null)
                             <tr data-testid="unitRow">
@@ -104,13 +110,13 @@
                                         —
                                     @endif
                                 </td>
-                                @if ($mayManageUnits)
-                                    <td>
-                                        @if ($unit->retiredAt === null)
+                                <td>
+                                    @if ($unit->retiredAt === null)
+                                        <x-permitted-action :when="$mayManageUnits" label="Edit" testid="editUnit" small>
                                             <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
-                                        @endif
-                                    </td>
-                                @endif
+                                        </x-permitted-action>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </x-table>

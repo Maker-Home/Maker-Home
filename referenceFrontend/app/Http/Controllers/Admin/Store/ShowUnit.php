@@ -18,9 +18,9 @@ use Illuminate\Http\Response;
  * `GET /admin/store/units/{itemUnitId}`: one unit and who holds it (docs/design.md SVC-12, W-24,
  * readItemUnit), what answers "whose tote is this?": its number and where it is, whether it is free,
  * held or retired, and for a held one its holder, whether it is paid through today and the recurring item. One
- * call. Where the person may manage units it offers Change, Retire for a unit nobody holds, and "It is
- * empty" for a unit whose holding has ended or expired, which carries an idempotency key
- * ({@see IdempotencyKeys}) so a second press frees it once.
+ * call. It offers Edit, Delete for a unit nobody holds, and "It is empty" for a unit whose holding has
+ * ended or expired, which carries an idempotency key ({@see IdempotencyKeys}) so a second press frees it
+ * once; each is drawn disabled where the person may not manage units.
  */
 final readonly class ShowUnit
 {

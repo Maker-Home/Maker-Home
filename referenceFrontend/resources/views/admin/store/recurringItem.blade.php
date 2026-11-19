@@ -5,7 +5,8 @@
     its first term was given without charge and why. The page leads back to its item. One that still runs
     offers End, or Stop for a donation, working where the item says the person may end it
     ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
-    emptied offers "Unit is empty" where $mayEmpty, which sends $emptyKey once. Each "are you sure" is
+    emptied offers "Unit is empty", which sends $emptyKey once, drawn disabled, with the kit's sentence, where
+    the person may not manage units ($mayEmpty). Each "are you sure" is
     <x-confirm-action>.
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
@@ -68,15 +69,17 @@
                     </x-confirm-action>
                 </x-permitted-action>
             @endif
-            @if ($mayEmpty && ItemWords::waitsToBeEmptied($holding))
-                <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"
-                                  :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])">
-                    <x-slot:fields>
-                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emptyKey }}">
-                        <input type="hidden" name="{{ ConfirmUnitEmpty::FROM_HOLDING }}" value="{{ $holding->id }}">
-                    </x-slot:fields>
-                    <p class="mb-0">It is free from now on.</p>
-                </x-confirm-action>
+            @if (ItemWords::waitsToBeEmptied($holding))
+                <x-permitted-action :when="$mayEmpty" label="Unit is empty" testid="confirmEmpty">
+                    <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"
+                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])">
+                        <x-slot:fields>
+                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emptyKey }}">
+                            <input type="hidden" name="{{ ConfirmUnitEmpty::FROM_HOLDING }}" value="{{ $holding->id }}">
+                        </x-slot:fields>
+                        <p class="mb-0">It is free from now on.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
             @endif
         </div>
     </x-card>

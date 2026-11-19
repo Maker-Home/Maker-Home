@@ -3,7 +3,8 @@
     page of the API's list and $cursor the page's cursor. Each row names the item, with its first picture
     small beside it, lazily fetched past the first rows, and a link to its page,
     its type, its prices with how often each is paid, how many of its units are free, and whether it is
-    offered (StoreWords). $mayManage draws New item and, on each row, Edit, each opening its form in a modal.
+    offered (StoreWords). New item and, on each row, Edit each open the item's form in a modal, and are drawn disabled, with
+    the kit's sentence, for a person who may not manage items ($mayManage).
     On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListItems')
@@ -11,18 +12,18 @@
 @use('App\Support\Portal\StoreWords', 'PortalStoreWords')
 <x-layouts.admin :title="ListItems::TITLE">
     <x-page-header :title="ListItems::TITLE">
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="New item" testid="addItem">
                 <a class="btn btn-primary" href="{{ route('admin.store.new') }}" data-mh-modal data-testid="addItem">New item</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card title="Items" id="itemsTitle" flush testid="items">
         @if ($items->items === [])
             <x-empty testid="noItems">No items yet.</x-empty>
         @else
-            <x-table label="Items" :headings="[...['Name', 'Type', 'Prices', 'Units', 'Status'], ...($mayManage ? ['Edit'] : [])]" :actions="$mayManage">
+            <x-table label="Items" :headings="['Name', 'Type', 'Prices', 'Units', 'Status', 'Edit']" actions>
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
                         <td>
@@ -38,11 +39,11 @@
                         <td data-testid="itemPrices">{{ StoreWords::prices($item->prices) }}</td>
                         <td data-testid="itemUnits">{{ StoreWords::units($item) }}</td>
                         <td data-testid="itemStatus"><span @class(['badge', 'bg-success-lt' => $item->offered, 'bg-secondary-lt' => ! $item->offered])>{{ StoreWords::status($item) }}</span></td>
-                        @if ($mayManage)
-                            <td>
+                        <td>
+                            <x-permitted-action :when="$mayManage" label="Edit" testid="editItem" small>
                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit<span class="visually-hidden"> {{ $item->name }}</span></a>
-                            </td>
-                        @endif
+                            </x-permitted-action>
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

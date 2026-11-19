@@ -1,13 +1,14 @@
 {{--
     One membership (App\Http\Controllers\Admin\Memberships\ShowMembership, MEM-6, MEM-9, MEM-11). Its
-    action leads, in the page's header: $mayEnd offers "End membership" for one that has not ended,
-    assigned or paid for, the "are you sure" box of admin.memberships.endForm. $heldFor is why its
-    renewal is on hold, a term refunded or voided, or null: then the hold is said under the header, with
-    "Resume renewal" where $mayResume and the end box beside it in place of the header's. $mayCancel offers
-    "Cancel membership" for one that renews, the box of admin.memberships.cancelForm; one canceled says when it
-    ends, with "Keep membership" where $mayKeep. $mayChangePlan offers "Change plan", which leads to the plans
-    and their review; a change of plan that waits says so, with "Cancel change" for one scheduled where
-    $mayCancelPlanChange. The summary
+    action leads, in the page's header: "End membership" for one that has not ended ($endable), assigned
+    or paid for, the "are you sure" box of admin.memberships.endForm. $heldFor is why its renewal is on
+    hold, a term refunded or voided, or null: then the hold is said under the header, with "Resume
+    renewal" and the end box beside it in place of the header's. "Cancel membership" for one that renews
+    ($cancelable), the box of admin.memberships.cancelForm; one canceled says when it ends, with "Keep
+    membership" where $keepable. "Change plan" where $planChangeable, which leads to the plans and their
+    review; a change of plan that waits says so, with "Cancel change" for one scheduled
+    ($planChangeCancelable). Each is drawn disabled, with the kit's sentence, for a person who lacks its
+    permission: $mayEnd, $mayResume, and $mayChange for the rest. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; for a sponsored one
     (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
@@ -25,16 +26,22 @@
 <x-layouts.admin title="Membership">
     <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
         <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
-        @if (($mayEnd && $heldFor === null) || $mayCancel || $mayChangePlan)
+        @if (($endable && $heldFor === null) || $cancelable || $planChangeable)
             <x-slot:actions>
-                @if ($mayChangePlan)
-                    <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
+                @if ($planChangeable)
+                    <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
+                        <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
+                    </x-permitted-action>
                 @endif
-                @if ($mayCancel)
-                    @include('admin.memberships.cancelForm')
+                @if ($cancelable)
+                    <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
+                        @include('admin.memberships.cancelForm')
+                    </x-permitted-action>
                 @endif
-                @if ($mayEnd && $heldFor === null)
-                    @include('admin.memberships.endForm')
+                @if ($endable && $heldFor === null)
+                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                        @include('admin.memberships.endForm')
+                    </x-permitted-action>
                 @endif
             </x-slot:actions>
         @endif
@@ -42,45 +49,49 @@
     @include('admin.shared.done')
     @if ($membership->pendingPlanChange !== null)
         <div class="alert alert-info" role="status" data-testid="planChange">
-            <p @class(['mb-0' => ! $mayCancelPlanChange]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
+            <p @class(['mb-0' => ! $planChangeCancelable]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
             @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
-            @if ($mayCancelPlanChange)
-                <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-primary">Cancel change</button>
-                </form>
+            @if ($planChangeCancelable)
+                <x-permitted-action :when="$mayChange" label="Cancel change" testid="cancelPlanChangeForm">
+                    <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-primary">Cancel change</button>
+                    </form>
+                </x-permitted-action>
             @endif
         </div>
     @endif
     @if (MembershipChoices::isCanceled($membership))
         <div class="alert alert-info" role="status" data-testid="canceled">
-            <p @class(['mb-0' => ! $mayKeep]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
+            <p @class(['mb-0' => ! $keepable]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
             @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
-            @if ($mayKeep)
-                <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm">
-                    @csrf
-                    <button type="submit" class="btn btn-primary">Keep membership</button>
-                </form>
+            @if ($keepable)
+                <x-permitted-action :when="$mayChange" label="Keep membership" testid="keepForm">
+                    <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm">
+                        @csrf
+                        <button type="submit" class="btn btn-primary">Keep membership</button>
+                    </form>
+                </x-permitted-action>
             @endif
         </div>
     @endif
     @if ($heldFor !== null)
         <div class="alert alert-warning" role="status" data-testid="renewalHold">
-            <p @class(['mb-0' => ! $mayResume && ! $mayEnd]) data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
+            <p data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
             @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
-            @if ($mayResume || $mayEnd)
-                <div class="d-flex flex-wrap gap-2">
-                    @if ($mayResume)
-                        <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm">
-                            @csrf
-                            <button type="submit" class="btn btn-primary">Resume renewal</button>
-                        </form>
-                    @endif
-                    @if ($mayEnd)
+            <div class="d-flex flex-wrap gap-2">
+                <x-permitted-action :when="$mayResume" label="Resume renewal" testid="resumeRenewalForm">
+                    <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm">
+                        @csrf
+                        <button type="submit" class="btn btn-primary">Resume renewal</button>
+                    </form>
+                </x-permitted-action>
+                @if ($endable)
+                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
                         @include('admin.memberships.endForm')
-                    @endif
-                </div>
-            @endif
+                    </x-permitted-action>
+                @endif
+            </div>
         </div>
     @endif
     @if ($membership->inChargeElsewhere)

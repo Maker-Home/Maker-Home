@@ -32,7 +32,6 @@ final class DisabledControlsTest extends TestCase
         'app/Http/Controllers/Admin/Closures',
         'app/Http/Controllers/Admin/Courses',
         'app/Http/Controllers/Admin/Events',
-        'app/Http/Controllers/Admin/Memberships',
         'app/Http/Controllers/Admin/People',
         'app/Http/Controllers/Portal/Home',
         'app/Http/Controllers/Portal/Notifications',
@@ -41,9 +40,7 @@ final class DisabledControlsTest extends TestCase
         'resources/views/admin/courses',
         'resources/views/admin/eventCategories',
         'resources/views/admin/events',
-        'resources/views/admin/memberships',
         'resources/views/admin/people',
-        'resources/views/admin/store',
         'resources/views/portal',
         'resources/views/portal/registrations',
     ];

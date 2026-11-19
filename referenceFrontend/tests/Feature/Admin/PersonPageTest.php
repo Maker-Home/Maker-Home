@@ -410,6 +410,15 @@ final class PersonPageTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 
+    public function test_assign_item_is_drawn_disabled_for_an_admin_who_may_not_assign_items(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersRecurringItemView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'giveItem');
+    }
+
     public function test_every_membership_ever_held_is_read_only_when_the_page_shows_the_ended_ones_or_a_later_page_of_them(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);

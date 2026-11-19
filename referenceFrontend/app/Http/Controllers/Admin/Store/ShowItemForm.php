@@ -21,8 +21,9 @@ use Illuminate\Http\Response;
  * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
  * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
  * alone, since they never change. Every amount is in the organization's currency, read from the
- * organization. The tax class is asked only of a person who may set it (readTaxTable for its classes), only
- * while at least one class of the table is taxed (PAY-65, PAY-66), and never of a donation. An edit starts from the item as readItem gives it. The list opens it in a modal, and
+ * organization. The tax class is asked only while at least one class of the table is taxed (PAY-65, PAY-66),
+ * and never of a donation. It is drawn disabled, with the kit's sentence, for a person who may not set it:
+ * with its classes where they may read the table (readTaxTable), and empty where they may not. An edit starts from the item as readItem gives it. The list opens it in a modal, and
  * it is a page of its own with script off.
  */
 final readonly class ShowItemForm
@@ -60,12 +61,16 @@ final readonly class ShowItemForm
         }
         $classes = null;
         $classesRefusal = null;
-        if ($this->access->holds(PermissionKey::MoneyTaxTableManage) && $item?->donation !== true) {
-            $table = $this->api->readTaxTable();
-            if ($table instanceof Refusal) {
-                $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
-            } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
-                $classes = $table->classes;
+        if ($item?->donation !== true) {
+            if ($this->access->holds(PermissionKey::MoneyTaxTableManage) || $this->access->holds(PermissionKey::MoneyTaxTableView)) {
+                $table = $this->api->readTaxTable();
+                if ($table instanceof Refusal) {
+                    $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
+                } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
+                    $classes = $table->classes;
+                }
+            } else {
+                $classes = [];
             }
         }
 
@@ -74,6 +79,7 @@ final readonly class ShowItemForm
             'currency' => $this->organization->organization()?->currency,
             'classes' => $classes,
             'classesRefusal' => $classesRefusal,
+            'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage),
         ])->render());
     }
 }

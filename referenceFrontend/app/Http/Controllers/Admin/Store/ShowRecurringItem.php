@@ -19,8 +19,8 @@ use Illuminate\Http\Response;
  * readRecurringItem): who holds it and who pays, the item and how often it is charged, its unit,
  * where it stands, the day it began, its last paid day, what comes next, whether its first term was given
  * without charge and why. One call. A recurring item that still runs offers End, where the item says the
- * person may end it, and draws it disabled where not; one that has ended or expired with its unit not yet emptied offers "It is empty", where they
- * may manage units, with an idempotency key ({@see IdempotencyKeys}).
+ * person may end it, and draws it disabled where not; one that has ended or expired with its unit not yet emptied offers "It is empty", drawn
+ * disabled where they may not manage units, with an idempotency key ({@see IdempotencyKeys}).
  */
 final readonly class ShowRecurringItem
 {

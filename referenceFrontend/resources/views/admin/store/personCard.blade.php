@@ -2,8 +2,8 @@
     What a person holds, on their page (App\Http\Controllers\Admin\People\ShowPerson, SVC-2, SVC-5, SVC-12):
     $holdings is the first page of listPersonRecurringItems, a refusal where it was refused, or null where the
     admin may not see holdings, which draws nothing. Each row names the item with a link to the holding, the
-    unit, where it stands, its last paid day and what comes next. $mayGive draws Assign item, which opens
-    its form in a modal.
+    unit, where it stands, its last paid day and what comes next. Assign item opens its form in a modal,
+    and is drawn disabled, with the kit's sentence, for a person who may not assign items ($mayGive).
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
@@ -12,9 +12,11 @@
     <section class="card" aria-labelledby="recurringItemsTitle" data-testid="recurringItems">
         <div class="card-header">
             <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
-            @if ($mayGive)
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign item</a></div>
-            @endif
+            <div class="card-actions">
+                <x-permitted-action :when="$mayGive" label="Assign item" testid="giveItem">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign item</a>
+                </x-permitted-action>
+            </div>
         </div>
         @if ($holdings instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$holdings" /></div>
