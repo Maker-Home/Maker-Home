@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Http\Kernel;
@@ -36,12 +37,12 @@ final class KitRosterTest extends TestCase
             '<li class="mh-roster__row" data-testid="rosterRow">',
             '<span class="mh-roster__name" data-testid="rosterRowName">Sample Person</span>',
             '<div class="mh-roster__aside">',
-            '<form method="post" action="/roster/checkIn" class="mh-roster__form" data-testid="rosterRowCheckIn">',
+            '<form method="post" action="/roster/checkIn" class="mh-roster__form" data-testid="rosterRowCheckIn" data-mh-target="'.ShowTeachingCard::ROSTER.'">',
             'name="_token"',
             '<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="aSampleKey">',
             '<button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> Sample Person</span></button>',
             '</form>',
-            '<a class="btn btn-ghost-secondary mh-roster__more" href="/roster/person" data-mh-modal data-testid="rosterRowMore" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for Sample Person</span></a>',
+            '<a class="btn btn-ghost-secondary mh-roster__more" href="/roster/person" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for Sample Person</span></a>',
             '</li>',
         ]);
         $this->assertStringNotContainsString('_method', $html, 'Checking in is a plain POST.');
@@ -111,10 +112,10 @@ final class KitRosterTest extends TestCase
         $form = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$at" completion="/c" completion-form="/c/form" more="/m" />', $at);
         $notHere = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/c" />');
 
-        $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
+        $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion" data-mh-target="'.ShowTeachingCard::ROSTER.'">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
         $this->assertStringNotContainsString('data-testid="rosterRowTime"', $mark, 'With a button on the right, the time is in the line.');
         $this->assertSeeInOrderIn($done, ['data-testid="rosterRowCompletion"', 'value="DELETE"', '<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><svg', 'Completed<span class="visually-hidden">, for Sample Person. Press to undo</span></button>']);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/c/form" data-mh-modal>Mark completed', $form);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/c/form" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'">Mark completed', $form);
         $this->assertStringNotContainsString('Mark completed', $notHere, 'A person not here is never marked completed.');
     }
 
@@ -358,9 +359,9 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleScanAccepted"', 'mh-scan__answer--accepted', 'Sample Person is checked in.',
             'data-testid="sampleScanWarning"', 'mh-scan__answer--warning', 'already checked in',
             'data-testid="sampleScanRefused"', 'mh-scan__answer--refused', 'This code is too old.',
-            '<form id="sampleScanSend" method="post" action="'.$send.'">', 'data-testid="sampleScanForm"', 'form="sampleScanSend"',
+            '<form id="sampleScanSend" method="post" action="'.$send.'" data-mh-target="scanParts">', 'data-testid="sampleScanForm"', 'form="sampleScanSend"',
             'data-testid="codeParts"',
-            '<form id="sampleCodeNewCode" method="post" action="'.$send.'">', '<form id="sampleCodeClose" method="post" action="'.$send.'">', 'value="DELETE"', '<form id="sampleCodeLetIn" method="post" action="'.$send.'">',
+            '<form id="sampleCodeNewCode" method="post" action="'.$send.'" data-mh-target="codeParts">', '<form id="sampleCodeClose" method="post" action="'.$send.'" data-mh-target="codeParts">', 'value="DELETE"', '<form id="sampleCodeLetIn" method="post" action="'.$send.'" data-mh-target="codeParts">',
             'data-testid="sampleCodeOpen"', 'data-testid="sampleCodeOpenPlace"', 'The code</span>', 'The code lasts 10 minutes.', 'form="sampleCodeNewCode"', 'form="sampleCodeClose"',
             'data-testid="sampleCodePaying"', 'A person is paying.', 'form="sampleCodeLetIn"',
             'data-testid="sampleCodeUsed"', 'Sample Person is on the roster. Check them in.',

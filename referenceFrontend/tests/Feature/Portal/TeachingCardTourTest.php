@@ -101,7 +101,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn mh-btn--soft btn-sm" data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE, '#').'" data-testid="practiceStartOver">#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn mh-btn--soft btn-sm" data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE, '#').'" data-testid="practiceStartOver" data-mh-page>#s', $html);
         $this->assertStringNotContainsString('data-mh-tour-now', $html, 'Opened plainly, the card starts the tour by itself only the first time, by way of Take the tour.');
         $this->assertStringNotContainsString('data-testid="tourOffer"', $html);
         $this->assertStringNotContainsString('data-testid="tourAgain"', $html);

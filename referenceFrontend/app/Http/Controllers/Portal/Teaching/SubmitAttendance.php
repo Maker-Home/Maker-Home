@@ -12,8 +12,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{eventId}/meetings/{meetingId}/attendanceSubmission`: Submit attendance, under a class's
  * roster (docs/design.md POR-12, EVT-10, EVT-24), with the form's idempotency key. Submitted or refused,
- * the browser goes back to the roster at that meeting, whose summary then says "Attendance submitted", or
- * which shows the refusal at its top.
+ * the browser goes back to the roster at that meeting, whose summary then says "Attendance submitted",
+ * with the sentence that says so ({@see RosterActions::SUBMITTED}), or which shows the refusal beside
+ * Submit attendance.
  */
 final readonly class SubmitAttendance
 {
@@ -37,7 +38,7 @@ final readonly class SubmitAttendance
     {
         $card = $this->card($eventId, $meetingId);
 
-        return $this->actions->submit($request, $eventId, $card, $card, null);
+        return $this->actions->submit($request, $eventId, $card, $card);
     }
 
     /**

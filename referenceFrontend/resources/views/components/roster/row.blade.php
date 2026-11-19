@@ -28,7 +28,15 @@
     is drawn for a person here, the time stands on the right in its place.
 
     More (`more`, the person's sheet, <x-roster.sheet>) is a quiet button with three dots, "More for" and
-    the name to a screen reader, a link the modal opens; with script off it is a page of its own. Where
+    the name to a screen reader, a link the modal opens; with script off it is a page of its own.
+
+    Each form, the form that names the certifications and More name the parts of the teaching card their
+    answer redraws (data-mh-target, App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER), the
+    roster with its summary, its codes, Submit's count and the place of a check-in too early; the admin's
+    attendance page draws the same parts. A press acts in place there (public/assets/parts.js), and the
+    row keeps its place on the screen by the id the page gives it (`id`, passed to the row's element).
+    Where the page drew none of those parts, the forms are sent as ordinary forms. A refusal of the row's
+    own press (`refusal`, App\Support\Api\ShownRefusal) is drawn under its line, in the server's words. Where
     the marks can no longer be changed (`editable` false, the record's state) the row draws the words,
     "Completed" on the right where it is set, and no button, no More and no form. `testid` names the row.
     Show code to sign, Check in, Mark completed and More each name themselves for the guided tour of the
@@ -43,7 +51,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'testid' => 'rosterRow'])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -109,11 +117,14 @@
                 @endif
             </span>
         @endif
+        @if ($refusal !== null)
+            <div class="mt-1" data-testid="{{ $testid }}Refused"><x-refusal :refusal="$refusal" /></div>
+        @endif
     </div>
     <div class="mh-roster__aside">
         @if ($offersSigning)
             <x-permitted-action :when="$signsPermitted" label="Show code to sign" :testid="$testid.'SigningCode'">
-                <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode">
+                <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                     @csrf
                     <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
                     @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
@@ -124,7 +135,7 @@
             </x-permitted-action>
         @elseif ($offersCheckIn)
             <x-permitted-action :when="$permitted === true" label="Check in" :testid="$testid.'CheckIn'">
-                <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
+                <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                     @csrf
                     @if ($key !== null && $key !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
@@ -135,12 +146,12 @@
         @elseif ($opensForm)
             <x-permitted-action :when="$permitted === true" label="Mark completed" :testid="$testid.'Completion'">
                 <div class="mh-roster__form" data-testid="{{ $testid }}Completion">
-                    <a class="btn btn-outline-primary" href="{{ $completionForm }}" data-mh-modal>Mark completed<span class="visually-hidden"> for {{ $name }}</span></a>
+                    <a class="btn btn-outline-primary" href="{{ $completionForm }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">Mark completed<span class="visually-hidden"> for {{ $name }}</span></a>
                 </div>
             </x-permitted-action>
         @elseif ($offersCompletion)
             <x-permitted-action :when="$permitted === true" :label="$completed ? 'Completed' : 'Mark completed'" :testid="$testid.'Completion'">
-                <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion">
+                <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                     @csrf
                     @if ($completed)
                         @method('DELETE')
@@ -157,7 +168,7 @@
             <span class="mh-roster__mark mh-roster__mark--in" data-testid="{{ $testid }}Time"><x-icon name="circle-check" /> <span class="visually-hidden">Checked in </span><time datetime="{{ $inAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $inAt->setTimezone($organizationTime->zone())->format('g:i') }}</time></span>
         @endif
         @if ($offersMore)
-            <a class="btn btn-ghost-secondary mh-roster__more" href="{{ $more }}" data-mh-modal data-testid="{{ $testid }}More" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for {{ $name }}</span></a>
+            <a class="btn btn-ghost-secondary mh-roster__more" href="{{ $more }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}" data-testid="{{ $testid }}More" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for {{ $name }}</span></a>
         @endif
     </div>
 </li>

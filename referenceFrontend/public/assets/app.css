@@ -3394,7 +3394,13 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     min-width: 0;
 }
 
-.mh-teach__top > #scanPanel {
+/* The card's parts that a press redraws (public/assets/parts.js) are drawn as their contents, so the
+   column's gaps are the same as without them, and a part that shows nothing takes no gap. */
+.mh-teach__top > [data-mh-part] {
+    display: contents;
+}
+
+.mh-teach__top #scanPanel {
     margin-bottom: 0;
 }
 

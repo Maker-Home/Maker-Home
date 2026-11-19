@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\ApiClient\ApiTransport;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 use Tests\Support\RoutedApiTransport;
 
 /**
@@ -110,7 +113,7 @@ final class PracticeClassTest extends PortalTestCase
         }
         $page->assertSeeText('0 checked in, 0 completed, 3 did not come.');
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/sample/checkIn"', $html);
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/sample" data-mh-modal data-testid="rosterRowMore"', $html);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/sample" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', $html);
         $this->get(self::CARD.'/people/noIdCheck/identityCheck')->assertNotFound();
     }
 
@@ -213,9 +216,9 @@ final class PracticeClassTest extends PortalTestCase
         $html = (string) $this->get(self::CARD)->assertOk()->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="Practice code to sign"></span>', $html);
         $this->assertStringContainsString('<li>For Person without a waiver only. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/people/noWaiver/signatureRequests" id="signingNewCode">', $html);
-        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/signingCode" id="signingClose">', $html);
-        $this->assertStringContainsString('id="signingPanel" data-mh-walk-in-live="false"', $html, 'The practice card is never read again.');
+        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/people/noWaiver/signatureRequests" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
+        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'The practice card is never read again.');
 
         $this->put(self::CARD.'/people/noWaiver/waiver', ['fromSheet' => '1'])->assertRedirect(self::CARD);
         $page = $this->get(self::CARD)->assertOk();
@@ -262,7 +265,7 @@ final class PracticeClassTest extends PortalTestCase
 
         $sheet = $this->get($guests)->assertOk();
         $sheet->assertSeeTextInOrder(['Person with guests', 'Checked in', 'Guests here: 3 of 3', 'Fewer', 'Late', 'Left early', 'Undo check-in']);
-        $this->patch($guests.'/checkIn', ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->patch($guests.'/checkIn', ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect($guests);
         $this->assertStringContainsString('2 of 3 guests here', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person with guests'));
 
         $this->get($guests)->assertOk()->assertSee('name="late" value="1"', false);
@@ -291,7 +294,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->post(self::CARD.'/walkInCodes')->assertRedirect(self::CARD);
         $html = (string) $this->get(self::CARD)->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="Practice code"></span>', $html);
-        $this->assertStringContainsString('data-mh-walk-in-live="false"', $html);
+        $this->assertStringNotContainsString('data-mh-read-again', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertStringContainsString('data-testid="codePanelNewCode">New code</button>', $html);
         $this->assertStringNotContainsString('data-testid="addWalkIn"', $html, 'The open code stands in Add a walk-in\'s place.');
@@ -363,6 +366,47 @@ final class PracticeClassTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="askToMove"', (string) $page->getContent());
     }
 
+    public function test_each_press_of_the_practice_card_acts_in_place_by_the_real_cards_parts_and_says_what_was_done(): void
+    {
+        $this->signInTeaching();
+        $card = 'http://localhost'.self::CARD;
+        $person = self::CARD.'/people/sample';
+        $this->get(self::CARD)->assertOk();
+        $presses = [
+            ['PUT', self::CARD.'/start', [], ShowTeachingCard::TIME, null],
+            ['POST', $person.'/checkIn', [], ShowTeachingCard::ROSTER, 'Sample Person is checked in.'],
+            ['PUT', $person.'/completion', [], ShowTeachingCard::ROSTER, 'Sample Person is marked completed.'],
+            ['POST', self::CARD.'/scan', [], ShowTeachingCard::SCAN, null],
+            ['POST', self::CARD.'/walkInCodes', [], ShowTeachingCard::SCAN, null],
+            ['POST', self::CARD.'/attendanceSubmission', [], ShowTeachingCard::WHOLE, 'Attendance submitted'],
+        ];
+        foreach ($presses as [$method, $address, $fields, $target, $done]) {
+            $this->call($method, $address, $fields, [], [], InPlace::pressed($target, $card))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $card);
+            $html = (string) $this->get(self::CARD, InPlace::read($target))->assertOk()->getContent();
+            InPlace::parts($html, $target);
+            if ($done !== null) {
+                $this->assertStringContainsString('data-mh-notice data-testid="done">'.$done.'</div>', $html, $address);
+            }
+        }
+
+        $this->get(self::CARD.'/people/guests')->assertOk();
+        $this->call('PATCH', self::CARD.'/people/guests/checkIn', ['late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal($card))->assertNoContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Person with guests is marked late.</div>', (string) $this->get(self::CARD)->getContent());
+    }
+
+    public function test_the_practice_sheets_guests_steps_come_back_to_the_sheet(): void
+    {
+        $this->signInTeaching();
+        $guests = self::CARD.'/people/guests';
+        $this->post($guests.'/checkIn');
+
+        $this->call('PATCH', $guests.'/checkIn', ['guestsPresent' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal('http://localhost'.self::CARD))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$guests);
+        $sheet = (string) $this->get($guests, ['MH-Modal' => '1'])->assertOk()->getContent();
+        $this->assertStringContainsString('<span>Guests here: 1 of 3</span>', $sheet);
+        $this->assertSame(2, substr_count($sheet, 'data-mh-step>'));
+    }
+
     public function test_every_practice_route_calls_nothing_beyond_the_page_frames_own_reads(): void
     {
         $this->signInTeaching();
@@ -424,7 +468,7 @@ final class PracticeClassTest extends PortalTestCase
      */
     private function rowOf(string $html, string $name): string
     {
-        preg_match_all('#<li class="mh-roster__row[^"]*" data-testid="rosterRow">.*?</li>#s', $html, $rows);
+        preg_match_all('#<li class="mh-roster__row[^"]*" id="rosterRow-[^"]+" data-testid="rosterRow">.*?</li>#s', $html, $rows);
         foreach ($rows[0] as $row) {
             if (str_contains($row, 'data-testid="rosterRowName">'.$name.'</span>')) {
                 return $row;

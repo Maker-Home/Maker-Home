@@ -15,6 +15,7 @@ use App\ApiClient\RecordRegistrationIdentityCheckRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\ApiClient\Registrant;
 use App\ApiClient\SetRegistrationCompletionRequest;
 use App\Contracts\RandomSource;
 use App\Enums\ScanTone;
@@ -33,7 +34,8 @@ use Illuminate\Http\UploadedFile;
 /**
  * The marks of a roster (docs/design.md POR-12, EVT-9, EVT-10, EVT-24, AGR-6), for any page that takes
  * attendance: each press calls its one operation and goes back to the page it names. A mark set goes back
- * with nothing to say, since the row shows it; a refusal goes back with the server's words, kept under the
+ * with one sentence that says what was marked, with the person's name ({@see self::markedLine()}), which
+ * a press made in place says as a notice where the person is looking; a refusal goes back with the server's words, kept under the
  * form's name ({@see self::form()}), or with the dialog that confirms it is you where the second factor is
  * needed again ({@see FormOutcome}). Submitting attendance goes to the page given for it, with
  * {@see self::SUBMITTED} where that page does not say so by itself.
@@ -103,6 +105,21 @@ final readonly class RosterActions
 
     /** What the panel says where the server may have taken a scan and gave no answer. */
     public const string MAY_HAVE_GONE_THROUGH = 'This may have gone through. Check the roster.';
+
+    /** What a page says once a check-in is undone, whose answer names nobody. */
+    public const string UNDONE = 'The check-in is undone.';
+
+    /** Late, as the sentence that it was set names it ({@see self::markedLine()}). */
+    public const string MARK_LATE = 'late';
+
+    /** Left early, as the sentence that it was set names it. */
+    public const string MARK_LEFT_EARLY = 'as leaving early';
+
+    /** A no-show, as the sentence that it was set names it. */
+    public const string MARK_NO_SHOW = 'a no-show';
+
+    /** Completed, as the sentence that it was set names it. */
+    public const string MARK_COMPLETED = 'completed';
 
     /** How many random bytes a scan's idempotency key is made of. */
     private const int KEY_BYTES = 16;
@@ -196,6 +213,20 @@ final readonly class RosterActions
     }
 
     /**
+     * What a page says once a mark of a person is set or cleared, said where the person is looking
+     * (public/assets/parts.js): "{name} is marked late.", or "{name} is no longer marked late.". The
+     * practice class says it with a made-up name.
+     *
+     * @param  string  $name  The person's name.
+     * @param  string  $mark  The mark, as the sentence names it ({@see self::MARK_LATE} and the others).
+     * @param  bool  $set  Whether it was set, or cleared.
+     */
+    public static function markedLine(string $name, string $mark, bool $set): string
+    {
+        return $name.($set ? ' is marked ' : ' is no longer marked ').$mark.'.';
+    }
+
+    /**
      * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key, and with
      * `allowEarly` where the form confirms it or the class was confirmed early already. Taken, the page
      * says so in the scan panel's words: "{name} is checked in.", or that they arrived and wait on the
@@ -283,7 +314,9 @@ final readonly class RosterActions
      * Set or clear Late or Left early on a check-in (`changeEventCheckIn`): the field the form sends, `1`
      * to set it and `0` to clear it. A field with any other value is not sent. How many guests came
      * ({@see self::GUESTS_PRESENT}) is sent where the form sends a whole number, and the server holds it
-     * to the guests the registration brings.
+     * to the guests the registration brings. Done, the page says what was marked, with the name; a count
+     * of guests sent from the person's sheet goes back to the sheet, which stays open for the next step,
+     * as its refusal does.
      *
      * @param  Request  $request  The form.
      * @param  string  $checkInId  The check-in.
@@ -293,9 +326,23 @@ final readonly class RosterActions
      */
     public function changeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest(self::mark($request, self::LATE), self::mark($request, self::LEFT_EARLY), self::count($request, self::GUESTS_PRESENT)));
+        $late = self::mark($request, self::LATE);
+        $leftEarly = self::mark($request, self::LEFT_EARLY);
+        $guests = self::count($request, self::GUESTS_PRESENT);
+        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest($late, $leftEarly, $guests));
+        if (! $answer instanceof EventCheckIn) {
+            return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        }
+        if (is_int($guests) && $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1') {
+            return new RedirectResponse($sheetAt, 303);
+        }
+        $done = match (true) {
+            is_bool($late) => self::markedLine($answer->person->name, self::MARK_LATE, $late),
+            is_bool($leftEarly) => self::markedLine($answer->person->name, self::MARK_LEFT_EARLY, $leftEarly),
+            default => null,
+        };
 
-        return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        return $done === null ? new RedirectResponse($backTo, 303) : $this->outcome->done($request, $backTo, $done);
     }
 
     /**
@@ -309,7 +356,7 @@ final readonly class RosterActions
      */
     public function removeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->removeEventCheckIn($checkInId), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->removeEventCheckIn($checkInId), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt, static fn (): string => self::UNDONE);
     }
 
     /**
@@ -323,7 +370,8 @@ final readonly class RosterActions
      */
     public function markNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt,
+            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_NO_SHOW, true));
     }
 
     /**
@@ -337,7 +385,8 @@ final readonly class RosterActions
      */
     public function clearNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt,
+            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, self::MARK_NO_SHOW, false));
     }
 
     /**
@@ -360,7 +409,8 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
         }
 
-        return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo);
+        return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
+            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_COMPLETED, true));
     }
 
     /**
@@ -418,7 +468,8 @@ final readonly class RosterActions
      */
     public function clearCompletion(Request $request, string $registrationId, string $backTo): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo);
+        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
+            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, self::MARK_COMPLETED, false));
     }
 
     /**
@@ -443,7 +494,7 @@ final readonly class RosterActions
 
     /**
      * Back to the page: with the refusal where there is one, which goes back to the person's sheet where
-     * the form was sent from it.
+     * the form was sent from it; otherwise with what was done, in the words the answer gives.
      *
      * @param  Request  $request  The form.
      * @param  object|true  $answer  The operation's answer: a refusal, or what it did.
@@ -451,8 +502,9 @@ final readonly class RosterActions
      * @param  string  $form  The form's name.
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet; null for none.
+     * @param  ?\Closure(mixed): string  $done  What the page says once it is done, from the answer; null for nothing.
      */
-    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
+    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null, ?\Closure $done = null): RedirectResponse
     {
         if ($answer instanceof Refusal) {
             $fromSheet = $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1';
@@ -460,7 +512,7 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, $operation, $form, $fromSheet ? $sheetAt : $backTo);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $done === null ? new RedirectResponse($backTo, 303) : $this->outcome->done($request, $backTo, $done($answer));
     }
 
     /**

@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Events\RosterActions;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
@@ -140,7 +144,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
         $page->assertSeeTextInOrder(['Safety class one', 'When', 'Where', 'Area one', 'Registered', '3', 'Checked in', '1']);
         $page->assertSeeTextInOrder(['Amy Arrived', 'Late', 'Mark completed', 'Bob Absent', 'No-show', 'Check in']);
-        $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-testid="rosterRowMore"', false);
+        $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         $page->assertDontSeeText('Held Unpaid');
         $page->assertSee('src="http://localhost/admin/events/'.self::EVENT.'/attendance/registrations/'.A::id('amy').'/photo"', false);
         $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
@@ -190,6 +194,26 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/checkIns')[0]['headers']['Idempotency-Key'] ?? null);
     }
 
+    public function test_a_check_in_on_the_admins_roster_acts_in_place_by_the_rosters_parts_from_either_of_its_addresses(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->api->fallback('POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, self::checkIn('amy', 'Amy Arrived'));
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('bob', 'Bob Absent')], [self::checkIn('amy', 'Amy Arrived')]);
+
+        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::roster()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::roster());
+        $html = (string) $this->get(self::roster(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
+        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'"#', $parts['cardRoster']);
+        $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'The rows and More name the same parts here as on the card.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is checked in.</div>', $html);
+
+        $whole = 'http://localhost/admin/events/'.self::EVENT.'/attendance';
+        $this->call('POST', self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $whole))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $whole);
+    }
+
     public function test_an_event_of_several_meetings_offers_each_by_date_and_reads_the_one_chosen(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
@@ -212,13 +236,13 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertSame(A::id('meeting1'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[1]['query']['meetingId']);
     }
 
-    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting_with_no_second_sentence(): void
+    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting_saying_so(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute'))['event']);
 
         $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
-            ->assertSessionMissing(AdminFeedback::DONE);
+            ->assertSessionHas(AdminFeedback::DONE, RosterActions::SUBMITTED);
 
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
     }
@@ -248,7 +272,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
-    public function test_a_refused_mark_is_shown_at_the_top_in_the_servers_words(): void
+    public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 409, A::refusal('attendanceSubmitted', 'This class\'s attendance is already submitted.'));
@@ -256,8 +280,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->from(self::roster())->put(self::person('amy').'/completion')->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
-        $this->get(self::roster())->assertOk()->assertSee('data-testid="markRefused"', false)
-            ->assertSeeTextInOrder(['This class\'s attendance is already submitted.', 'Amy Arrived']);
+        $this->get(self::roster())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)
+            ->assertSeeTextInOrder(['Amy Arrived', 'This class\'s attendance is already submitted.']);
     }
 
     public function test_a_check_in_too_early_opens_the_confirm_box_whose_button_sends_it_again_confirmed(): void
@@ -269,9 +293,9 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->from(self::roster())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
-        $html = (string) $this->get(self::roster())->assertOk()->assertDontSee('data-testid="markRefused"', false)->getContent();
+        $html = (string) $this->get(self::roster())->assertOk()->assertDontSee('data-testid="rosterRowRefused"', false)->getContent();
         $this->assertStringContainsString(e($words), $html);
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn">.*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
     }
 
     public function test_the_events_page_offers_take_attendance_and_says_when_it_was_submitted(): void
@@ -356,7 +380,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
 
         $this->get(self::roster())->assertOk()
-            ->assertSee('href="'.self::person('amy').'/completion" data-mh-modal>Mark completed', false);
+            ->assertSee('href="'.self::person('amy').'/completion" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'">Mark completed', false);
 
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([$amy]));
@@ -400,7 +424,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', $made, 201, [...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
 
         $roster = (string) $this->get(self::roster())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($at, '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode">#', $roster);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($at, '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">#', $roster);
         $this->post($at, ['delivery' => 'code', 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::roster());
         $this->assertSame(['delivery' => 'code'], $this->api->callsTo('POST', $made)[0]['body']);
 
@@ -409,7 +433,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $html = (string) $this->get(self::roster())->assertOk()->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('code').'&secret=AdminSecretAdminSecretAdminSecretAdminSec1').'"></span>', $html);
         $this->assertStringContainsString('<li>For Zed Waiting only. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signingCode" id="signingClose">', $html);
+        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'), 'Above the roster.');
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
 

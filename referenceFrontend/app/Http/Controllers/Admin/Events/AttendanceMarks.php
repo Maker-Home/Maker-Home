@@ -162,7 +162,8 @@ final readonly class AttendanceMarks
 
     /**
      * Submit attendance, with the form's idempotency key: back to the roster at the meeting, whose own
-     * line then says it is submitted, so no sentence is flashed for it; or the refusal.
+     * line then says it is submitted, with the sentence that says so, which a press made in place says as
+     * a notice; or the refusal.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -172,7 +173,7 @@ final readonly class AttendanceMarks
     {
         $roster = $this->roster($eventId, $meetingId);
 
-        return $this->actions->submit($request, $eventId, $roster, $roster, null);
+        return $this->actions->submit($request, $eventId, $roster, $roster);
     }
 
     /**

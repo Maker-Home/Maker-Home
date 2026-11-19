@@ -48,6 +48,9 @@ final readonly class ShowTeaching
     /** The page's title, which is its entry in the member's menu. */
     public const string TITLE = 'Teaching';
 
+    /** The part the instructor's cards are drawn in, which each of their presses and forms redraws in place. */
+    public const string BOARD = 'teachingBoard';
+
     /**
      * @param  TeachingClasses  $classes  The classes the person teaches.
      * @param  PortalPerson  $person  Who is signed in, and whether they may schedule a class.

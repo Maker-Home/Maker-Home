@@ -8,7 +8,9 @@
     acts (`refusal`) is drawn under it in the server's words. Then, for a person here who brings guests,
     "Guests here: 2 of 3" (`guests`: `present`, `of`) with Fewer and More, each a PATCH to
     `guests['action']` carrying `guestsPresent` one lower or one higher, each drawn only where it has
-    somewhere to go. Then, for a person waiting on the waiver where the page gives `email`, Email the link:
+    somewhere to go. Each is a step (data-mh-step): its answer comes back to this sheet, and in the modal
+    the sheet stays open and is drawn again with the new count, so 3 to 1 is two presses; the parts its
+    opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn. Then, for a person waiting on the waiver where the page gives `email`, Email the link:
     the heading, "Send to" the address on record in part (`email['hint']`) where there is one, the line
     that their parent or guardian on record gets it (`email['guardian']`), a field for another address,
     and Send, a POST to `email['action']` with `delivery` `email`, the address typed and the key
@@ -63,7 +65,7 @@
             @foreach ($steps as $step)
                 @if ($step['to'] >= 0 && $step['to'] <= (int) $guests['of'])
                     <x-permitted-action :when="($guests['permitted'] ?? true) === true" :label="$step['words']" :testid="$testid.'Guests'.$step['testid']">
-                        <form method="post" action="{{ $guests['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}">
+                        <form method="post" action="{{ $guests['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}" data-mh-step>
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="{{ RosterActions::GUESTS_PRESENT }}" value="{{ $step['to'] }}">

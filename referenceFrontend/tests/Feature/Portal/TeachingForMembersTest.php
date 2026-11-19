@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
@@ -177,8 +178,8 @@ final class TeachingForMembersTest extends PortalTestCase
         $rows = explode('data-testid="courseNeedsTeachers"', $card);
         $this->assertStringContainsString('data-testid="applicationWaiting">Waiting for an answer</span>', $rows[1]);
         $this->assertStringNotContainsString('<button', $rows[1]);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('resting').'/instructor">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $rows[2]);
-        $this->assertStringContainsString('<a class="btn btn-sm btn-primary" href="http://localhost/portal/teaching/applications/new?courseId='.A::id('open').'" data-mh-modal data-testid="applyToTeach">I can teach that!</a>', $rows[3]);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('resting').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $rows[2]);
+        $this->assertStringContainsString('<a class="btn btn-sm btn-primary" href="http://localhost/portal/teaching/applications/new?courseId='.A::id('open').'" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="applyToTeach">I can teach that!</a>', $rows[3]);
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="applyToTeach">I can teach that!#', $rows[4]);
     }
 
@@ -199,7 +200,7 @@ final class TeachingForMembersTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#Laser cutting</td>\s*<td[^>]*>I build furniture at home.</td>\s*<td[^>]*>'.preg_quote($this->now->modify('-2 days')->format('D j F'), '#').'</td>#', $card);
         $this->assertStringContainsString('Withdraw your application?', $card);
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'">.*?name="_method" value="DELETE"#s', $card);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowTeaching::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
         $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, [...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/applications/'.A::id('mine'))->assertStatus(303)->assertRedirect(url('/portal/teaching'));

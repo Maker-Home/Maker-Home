@@ -16,14 +16,20 @@
     Under Classes, the instructor's cards (App\Services\Portal\TeachingBoard): "Classes that need a
     teacher" ($needs, portal.teaching.needTeacher) and "Courses you teach" ($taught,
     portal.teaching.coursesYouTeach), each drawn only where it is not null. A refusal of Withdraw or of
-    Mark active ($pressRefused) is drawn at the top, in the server's words.
+    Mark active ($pressRefused) is drawn over them, in the server's words.
 
     The Classes card and the instructor's cards are drawn for a teacher alone ($teacher). For a person who
     is not, the organization's words about teaching ($about, its lines) stand first, in a plain card with no
     title, as plain text with each line break kept, and are not drawn while there are none. Every person is
     then shown "Courses that need teachers" ($needed, portal.teaching.coursesNeedTeachers) and, where it is
     not null, "Your applications" ($applications, portal.teaching.applications), whose Withdraw is refused
-    at the top as well.
+    there as well.
+
+    Those cards are one part (#teachingBoard, App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD),
+    which each of their presses and forms names: Withdraw (behind the kit's "are you sure"), Mark active
+    and Mark not active, Offer to teach and I can teach that!, each opening its form in the modal. Each
+    acts in place (public/assets/parts.js): the cards are drawn again, with the refusal over them, and a
+    notice says what was done. Schedule a class and each class are links to pages of their own.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 @use('App\Services\Portal\PracticeClass')
@@ -41,9 +47,6 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @if ($pressRefused !== null)
-        <div class="mb-3" data-testid="pressRefused"><x-refusal :refusal="$pressRefused" /></div>
-    @endif
     @if ($practiceDone !== null)
         <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
     @endif
@@ -95,16 +98,21 @@
             @endif
         </x-card>
     @endif
-    @if ($needs !== null)
-        @include('portal.teaching.needTeacher')
-    @endif
-    @if ($taught !== null)
-        @include('portal.teaching.coursesYouTeach')
-    @endif
-    @if ($needed !== null)
-        @include('portal.teaching.coursesNeedTeachers')
-    @endif
-    @if ($applications !== null)
-        @include('portal.teaching.applications')
-    @endif
+    <div id="teachingBoard" data-mh-part>
+        @if ($pressRefused !== null)
+            <div class="mb-3" data-testid="pressRefused"><x-refusal :refusal="$pressRefused" /></div>
+        @endif
+        @if ($needs !== null)
+            @include('portal.teaching.needTeacher')
+        @endif
+        @if ($taught !== null)
+            @include('portal.teaching.coursesYouTeach')
+        @endif
+        @if ($needed !== null)
+            @include('portal.teaching.coursesNeedTeachers')
+        @endif
+        @if ($applications !== null)
+            @include('portal.teaching.applications')
+        @endif
+    </div>
 </x-layouts.portal>

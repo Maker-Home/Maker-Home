@@ -439,6 +439,7 @@ final readonly class PracticeClass
         if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
             $state['signing'] = CodePanelState::Ended->value;
         }
+        $state['once']['done'] = RosterActions::UNDONE;
         $this->keep($state);
     }
 
@@ -454,7 +455,12 @@ final readonly class PracticeClass
     public function changeCheckIn(string $id, ?bool $late, ?bool $leftEarly, ?int $guestsPresent): void
     {
         $marks = array_filter(['late' => $late, 'leftEarly' => $leftEarly, 'guestsPresent' => $guestsPresent === null ? null : max(0, min(self::PEOPLE[$id]['guests'], $guestsPresent))], static fn (bool|int|null $value): bool => $value !== null);
-        $this->mark($id, $marks);
+        $name = self::PEOPLE[$id]['name'];
+        $this->mark($id, $marks, match (true) {
+            $late !== null => RosterActions::markedLine($name, RosterActions::MARK_LATE, $late),
+            $leftEarly !== null => RosterActions::markedLine($name, RosterActions::MARK_LEFT_EARLY, $leftEarly),
+            default => null,
+        });
     }
 
     /**
@@ -465,7 +471,7 @@ final readonly class PracticeClass
      */
     public function noShow(string $id, bool $set): void
     {
-        $this->mark($id, ['noShow' => $set]);
+        $this->mark($id, ['noShow' => $set], RosterActions::markedLine(self::PEOPLE[$id]['name'], RosterActions::MARK_NO_SHOW, $set));
     }
 
     /**
@@ -479,7 +485,7 @@ final readonly class PracticeClass
     {
         $state = $this->state();
         $checkedIn = is_int($state['people'][$id]['in'] ?? null);
-        $this->mark($id, ['completed' => $set && $checkedIn]);
+        $this->mark($id, ['completed' => $set && $checkedIn], $checkedIn ? RosterActions::markedLine(self::PEOPLE[$id]['name'], RosterActions::MARK_COMPLETED, $set) : null);
     }
 
     /**
@@ -536,6 +542,7 @@ final readonly class PracticeClass
         $state['ended'] ??= $now;
         $state['walkIn'] = null;
         $state['signing'] = null;
+        $state['once']['done'] = RosterActions::SUBMITTED;
         $this->keep($state);
     }
 
@@ -689,15 +696,20 @@ final readonly class PracticeClass
     }
 
     /**
-     * Change some of a person's marks, as a press on the card.
+     * Change some of a person's marks, as a press on the card, and say what was marked as the real card
+     * does.
      *
      * @param  string  $id  The person.
      * @param  array<string, bool|int|null>  $marks  The marks to change.
+     * @param  ?string  $done  What the card says once they are changed; null for nothing.
      */
-    private function mark(string $id, array $marks): void
+    private function mark(string $id, array $marks, ?string $done = null): void
     {
         $state = $this->pressed();
         $state['people'][$id] = [...(is_array($state['people'][$id] ?? null) ? $state['people'][$id] : []), ...$marks];
+        if ($done !== null) {
+            $state['once']['done'] = $done;
+        }
         $this->keep($state);
     }
 

@@ -18,7 +18,7 @@
                     <td>{{ $application->applied }}</td>
                     <td>
                         <x-confirm-action :id="'withdrawApplication'.$loop->index" testid="withdrawApplication" label="Withdraw" title="Withdraw your application?" confirm="Withdraw" method="delete"
-                                          :action="$application->withdraw" small />
+                                          :action="$application->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD" />
                     </td>
                 </tr>
             @endforeach

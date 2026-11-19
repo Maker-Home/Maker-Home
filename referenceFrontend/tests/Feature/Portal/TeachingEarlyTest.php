@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * A check-in, a scan and Start class too early, on the teacher card (docs/design.md EVT-9, INS-2), with
@@ -62,11 +64,11 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
         $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy')], $this->api->callsTo('POST', $this->checkIns())[0]['body']);
 
-        $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="markRefused"', false);
+        $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="rosterRowRefused"', false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="earlyCheckInBox" data-mh-confirm-action\s+open\s+data-mh-confirm-action-opens\s*>#', $html, 'Drawn open, so with script off it stands in the page, and marked to open as a modal.');
         $this->assertStringContainsString(e(self::CHECK_IN_WORDS), $html);
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn">.*?name="allowEarly" value="1".*?name="idempotencyKey" value="[0-9a-f]{32}".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?name="idempotencyKey" value="[0-9a-f]{32}".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
         $this->assertDoesNotMatchRegularExpression('#name="idempotencyKey" value="'.str_repeat('a', 32).'"#', $html, 'The confirmed press is a new one, with a key of its own.');
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['allowEarly' => '1', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
@@ -78,6 +80,20 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="earlyCheckIn"', false);
     }
 
+    public function test_a_check_in_too_early_in_place_draws_its_confirm_box_in_the_place_the_check_in_redraws_naming_the_same_parts(): void
+    {
+        $this->api->answer('POST', $this->checkIns(), 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
+
+        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+            ->assertRedirect(self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $early = InPlace::parts($html, ShowTeachingCard::ROSTER)['cardEarly'];
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="earlyCheckInBox"[^>]*\sdata-mh-confirm-action-opens#', $early, 'The box stands in the part, marked to open in the dialog once it is drawn.');
+        $this->assertMatchesRegularExpression('#action="'.preg_quote(self::person('amy'), '#').'/checkIn" data-mh-target="'.ShowTeachingCard::ROSTER.'">#', $early);
+        $this->assertStringNotContainsString('data-testid="rosterRowRefused"', $html, 'The box says it, in place of the row.');
+    }
+
     public function test_a_scan_too_early_sent_as_the_script_sends_it_answers_in_the_panels_line_with_check_in_and_the_next_scans_are_sent_confirmed(): void
     {
         $this->api->answer('POST', $this->checkIns(), 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
@@ -87,9 +103,9 @@ final class TeachingEarlyTest extends PortalTestCase
         $page = $this->followingRedirects()->post(self::card().'/scan', ['credential' => 'scanned-code-text'], ['Accept' => 'text/html'])->assertOk();
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--warning" role="status" data-testid="scanPanelAnswer">.*?'.preg_quote(e(self::CHECK_IN_WORDS), '#').'<span class="d-block mt-2"><button type="submit" form="scanEarly" class="btn btn-primary" data-testid="scanEarly">Check in</button></span></p>#s', $html, 'The line the script takes holds the words and Check in.');
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanEarly" hidden>.*?name="allowEarly" value="1"#s', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanEarly" hidden data-mh-target="'.ShowTeachingCard::SCAN.'">.*?name="allowEarly" value="1"#s', $html);
         $this->assertStringNotContainsString('data-testid="earlyCheckIn"', $html);
-        $this->assertStringNotContainsString('data-testid="markRefused"', $html, 'The script takes it as this card.');
+        $this->assertStringNotContainsString('data-testid="scanRefused"', $html, 'The script takes it as this card.');
         $this->assertStringNotContainsString('scanned-code-text', $html);
 
         $this->post(self::card().'/scan', ['allowEarly' => '1'])->assertRedirect(self::card());
@@ -146,7 +162,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('PUT', $start)[0]['body']);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertStringContainsString('Start it anyway?', $html);
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::card(), '#').'/start">.*?name="_method" value="PUT".*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Start class</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::card(), '#').'/start" data-mh-target="'.ShowTeachingCard::TIME.'" >.*?name="_method" value="PUT".*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Start class</button>#s', $html);
 
         $this->from(self::card())->put(self::card().'/start', ['allowEarly' => '1'])->assertRedirect(self::card());
         $this->assertSame(['allowEarly' => true], $this->api->callsTo('PUT', $start)[1]['body']);
@@ -160,7 +176,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
 
-        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)->assertDontSee('data-testid="earlyCheckIn"', false)
+        $this->get(self::card())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)->assertDontSee('data-testid="earlyCheckIn"', false)
             ->assertSeeText('You can\'t check people in until 5:00 pm on Friday, December 4.');
     }
 

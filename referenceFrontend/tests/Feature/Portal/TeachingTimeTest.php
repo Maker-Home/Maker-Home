@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -11,6 +13,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * The instructor's own time on a class's card (docs/design.md POR-12, INS-2), with the client faked: the
@@ -216,7 +219,36 @@ final class TeachingTimeTest extends PortalTestCase
         }
     }
 
-    public function test_a_refused_press_is_shown_at_the_top_in_the_servers_words(): void
+    public function test_start_class_in_place_redraws_the_top_with_the_time_and_offers_end_class(): void
+    {
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $this->api->answer('PUT', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/start', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null));
+        $this->scriptClass(3, [], true);
+        $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
+
+        $this->call('PUT', self::card().'/start', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $parts = InPlace::parts((string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent(), ShowTeachingCard::TIME);
+        $this->assertStringContainsString('Started 6:02 pm', $parts['cardFacts']);
+        $this->assertStringNotContainsString('Start class</button>', $parts['cardTime']);
+        $this->assertMatchesRegularExpression('#action="'.preg_quote(self::card(), '#').'/end" data-mh-target="'.ShowTeachingCard::TIME.'"\s*>#', $parts['cardTime'], 'End class asks first, and names the same parts.');
+    }
+
+    public function test_end_class_in_place_redraws_the_top_with_both_times(): void
+    {
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $this->api->answer('PUT', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/end', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05'));
+        $this->scriptClass(3, [], true);
+        $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05')]);
+
+        $this->call('PUT', self::card().'/end', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $parts = InPlace::parts((string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent(), ShowTeachingCard::TIME);
+        $this->assertStringContainsString('8:05 pm', $parts['cardFacts']);
+        $this->assertStringNotContainsString('End class', $parts['cardTime']);
+    }
+
+    public function test_a_refused_press_is_shown_over_start_class_in_the_servers_words(): void
     {
         $this->scriptClass();
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', null, null)]);
@@ -224,7 +256,7 @@ final class TeachingTimeTest extends PortalTestCase
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
 
-        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
+        $this->get(self::card())->assertOk()->assertSee('data-testid="timeRefused"', false)
             ->assertSeeTextInOrder(['This meeting is not on today.', 'Start class']);
     }
 

@@ -4,7 +4,7 @@
 // summary, Scan a code and the first names; Start class, a check-in, More with Late, Mark completed and
 // Submit are tried in order; the person without a waiver waits at the top, Show code to sign draws its code
 // and Email the link sets the row's line, and they move to Here once the press that stands for signing is
-// made, the code panel saying so. Submitting draws the card as submitted; the list then says so, and the
+// made, the code panel saying so. Each press acts in place, its sentence said in a notice. Submitting draws the card as submitted; the list then says so, and the
 // browser keeps that it was done: the row moves to the foot of the list, dimmed, and stays a link, on that
 // page and the next.
 
@@ -67,7 +67,7 @@ test.describe('at 360 pixels', () => {
 
         const sample = page.getByTestId('notHereYetGroup').getByTestId('rosterRow').filter({ hasText: 'Sample Person' });
         await sample.getByRole('button', { name: 'Check in Sample Person' }).click();
-        await expect(page.getByTestId('done')).toHaveText('Sample Person is checked in.');
+        await expect(page.getByTestId('notice').filter({ hasText: 'Sample Person is checked in.' })).toBeVisible();
         const here = page.getByTestId('hereGroup').getByTestId('rosterRow').filter({ hasText: 'Sample Person' });
         await expect(here).toBeVisible();
 
@@ -88,7 +88,7 @@ test.describe('at 360 pixels', () => {
         await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
         await expect(page.getByTestId('modalDialog')).toContainText('Send to p•••@e•••.com');
         await page.getByTestId('modalDialog').getByRole('button', { name: 'Send' }).click();
-        await expect(page.getByTestId('done')).toHaveText('Link sent.');
+        await expect(page.getByTestId('notice').filter({ hasText: 'Link sent.' })).toBeVisible();
         await expect(page.getByTestId('waitingGroup')).toContainText('Link sent to p•••@e•••.com at');
         await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
         await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();

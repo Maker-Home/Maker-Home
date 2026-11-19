@@ -145,7 +145,8 @@ final readonly class PracticeMarks
     }
 
     /**
-     * Late, Left early, and the guests here lowered or raised: each field the form sent.
+     * Late, Left early, and the guests here lowered or raised: each field the form sent. A count of guests
+     * sent from the person's sheet goes back to the sheet, as on a real class.
      *
      * @param  Request  $request  The form.
      * @param  string  $person  The person.
@@ -161,6 +162,9 @@ final readonly class PracticeMarks
             self::toggle($request, RosterActions::LEFT_EARLY),
             $guests === null ? null : FormInput::wholeNumberOf($guests),
         );
+        if ($guests !== null && FormInput::sent($request, RosterActions::FROM_SHEET) === '1') {
+            return new RedirectResponse($this->urls->route('portal.teaching.practice.person', ['person' => $person]), 303);
+        }
 
         return $this->card();
     }

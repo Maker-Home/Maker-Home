@@ -10,45 +10,32 @@
 // a canvas that is not on the page, at most MAX_SIDE pixels on the longer side and at most one frame each
 // FRAME_MS.
 //
-// A text read is put into the page's scan form, the form is sent with fetch, and the field is emptied at
-// once. One scan is on its way at a time, the same text is never sent twice in a row, and after an answer
-// nothing is read for QUIET_MS. From the page that comes back, the answer line, the class's facts, the
-// roster and the count of Submit attendance are taken in place, each by its id, and the camera's view is
-// left open for the next person; while a control of the roster holds the focus, or a dialog or a box of
-// it is open, the roster is left as it is. A page that is not this card (a sign-in, the dialog that
-// confirms it is you) is gone to. No answer within WAIT_MS ends the request, says that it may have gone
-// through, and reads the card again. Where the device can, it buzzes once for a code accepted and twice
-// for any other answer.
+// A text read is put into the page's scan form and sent by the page's own sending, form.requestSubmit(),
+// and the field is emptied at once. The form names the parts of the page its answer redraws
+// (data-mh-target), so public/assets/parts.js sends it and draws the answer in place: the panel with its
+// answer line and its offers, and on the card the roster, its summary and Submit's count. With that
+// script missing, the form is sent as an ordinary form and the page is drawn whole. One scan is on its
+// way at a time, the same text is never sent twice in a row, and once its answer is drawn (the event
+// mh:parts, for the part that holds the panel), or after WAIT_MS and the quiet time, nothing is read for
+// QUIET_MS. Where the device can, it buzzes once for a code accepted and twice for any other answer.
 //
-// Where the scan form names the parts of the page its answer redraws (data-mh-target), the text read is
-// sent by the page's own sending, form.requestSubmit(), and public/assets/parts.js sends it and redraws
-// those parts; this file still holds one scan at a time, the quiet time and the buzz, and counts the scan
-// as answered once the parts are redrawn (the event mh:parts), or after WAIT_MS and the quiet time.
+// The camera stays open across every redraw of the panel: the panel, its form, its field, its button and
+// its view are found again by their ids each time they are used, and once the panel is redrawn the
+// camera's video element, which this file keeps, is put back into the new panel's view, which is shown
+// again while the camera is open.
 //
-// Nothing is built from text: nodes are adopted from the parsed answer and a script in it never runs.
-// Nothing is kept: no text read goes into a browser store, the page's address or the console, and this
-// file talks to no address but the frontend's own.
+// This file reads no answer and builds nothing from text. Nothing is kept: no text read goes into a
+// browser store, the page's address or the console, and this file talks to no address but the
+// frontend's own.
 'use strict';
 
 (() => {
-    const panel = document.getElementById('scanPanel');
-    const form = document.getElementById('scanForm');
-    if (!(panel instanceof HTMLElement) || !(form instanceof HTMLFormElement)) {
+    const drawn = document.getElementById('scanPanel');
+    const video = drawn instanceof HTMLElement ? drawn.querySelector('video[data-mh-scan-video]') : null;
+    if (!(drawn instanceof HTMLElement) || !(video instanceof HTMLVideoElement) || !(document.getElementById('scanForm') instanceof HTMLFormElement)) {
         return;
     }
-    const button = panel.querySelector('button[aria-controls]');
-    const view = button ? document.getElementById(button.getAttribute('aria-controls') || '') : null;
-    const video = panel.querySelector('video[data-mh-scan-video]');
-    const line = panel.querySelector('[role="status"]');
-    const field = form.elements.namedItem('credential');
-    const lost = document.getElementById('scanLost');
-    const noCamera = document.getElementById('scanNoCamera');
-    if (!(button instanceof HTMLButtonElement) || !(view instanceof HTMLElement) || !(video instanceof HTMLVideoElement) || !(line instanceof HTMLElement)
-        || !(field instanceof HTMLInputElement) || !(lost instanceof HTMLTemplateElement) || !(noCamera instanceof HTMLTemplateElement)) {
-        return;
-    }
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof fetch !== 'function'
-        || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
         return;
     }
 
@@ -61,20 +48,17 @@
     /** The milliseconds after an answer during which nothing is read. */
     const QUIET_MS = 1500;
 
-    /** The milliseconds a scan waits for its answer. */
-    const WAIT_MS = 10000;
+    /** The milliseconds a scan waits for its answer to be drawn before the next may be read. */
+    const WAIT_MS = 15000;
 
     /** The class of the answer line in each tone, as the kit's panel draws it. */
     const LINE_CLASS = 'mh-scan__answer';
 
-    /** The ids of the parts of the card taken from the page a scan comes back to, the roster aside. */
-    const PARTS = ['cardFacts', 'submitCounts'];
-
-    /** The id of the roster. */
-    const ROSTER = 'cardRoster';
-
     /** The camera's stream while the view is open; null while it is closed. */
     let stream = null;
+
+    /** Whether the view is open, which it stays across a redraw of the panel. */
+    let viewOpen = false;
 
     /** Counts each opening, so a camera granted after the view was closed is stopped at once. */
     let opening = 0;
@@ -97,8 +81,58 @@
     /** The decoder being loaded or loaded; null until it is first asked for. */
     let decoder = null;
 
-    /** The timer that counts a scan sent in place as answered where no redraw came; null for none. */
+    /** The timer that counts a scan as answered where no redraw came; null for none. */
     let unanswered = null;
+
+    /**
+     * The scan panel as the page holds it now.
+     *
+     * @returns {HTMLElement|null}
+     */
+    const panel = () => {
+        const found = document.getElementById('scanPanel');
+        return found instanceof HTMLElement ? found : null;
+    };
+
+    /**
+     * The scan form as the page holds it now.
+     *
+     * @returns {HTMLFormElement|null}
+     */
+    const form = () => {
+        const found = document.getElementById('scanForm');
+        return found instanceof HTMLFormElement ? found : null;
+    };
+
+    /**
+     * The panel's button, which opens and closes the view, as the page holds it now.
+     *
+     * @returns {HTMLButtonElement|null}
+     */
+    const button = () => {
+        const found = panel()?.querySelector('button[aria-controls]');
+        return found instanceof HTMLButtonElement ? found : null;
+    };
+
+    /**
+     * The view the button opens, as the page holds it now.
+     *
+     * @returns {HTMLElement|null}
+     */
+    const view = () => {
+        const found = document.getElementById(button()?.getAttribute('aria-controls') || '');
+        return found instanceof HTMLElement ? found : null;
+    };
+
+    /**
+     * The panel's answer line, as the page holds it now.
+     *
+     * @returns {HTMLElement|null}
+     */
+    const line = () => {
+        const found = panel()?.querySelector('[role="status"]');
+        return found instanceof HTMLElement ? found : null;
+    };
 
     /**
      * Whether an address is the frontend's own.
@@ -114,14 +148,14 @@
         }
     };
 
-    /**
-     * Show a line of the page's own in the answer line, as a warning.
-     *
-     * @param {HTMLTemplateElement} template The line.
-     */
-    const say = (template) => {
-        line.className = `${LINE_CLASS} ${LINE_CLASS}--warning`;
-        line.replaceChildren(template.content.cloneNode(true));
+    /** Show in the answer line, as a warning, that the camera could not be opened. */
+    const sayNoCamera = () => {
+        const shown = line();
+        const template = document.getElementById('scanNoCamera');
+        if (shown !== null && template instanceof HTMLTemplateElement) {
+            shown.className = `${LINE_CLASS} ${LINE_CLASS}--warning`;
+            shown.replaceChildren(template.content.cloneNode(true));
+        }
     };
 
     /**
@@ -131,12 +165,23 @@
         if (typeof navigator.vibrate !== 'function') {
             return;
         }
-        const shown = panel.querySelector('[role="status"]') || line;
+        const shown = line();
         try {
-            navigator.vibrate(shown.classList.contains(`${LINE_CLASS}--accepted`) ? 120 : [80, 80, 80]);
+            navigator.vibrate(shown !== null && shown.classList.contains(`${LINE_CLASS}--accepted`) ? 120 : [80, 80, 80]);
         } catch {
             // The device cannot buzz now.
         }
+    };
+
+    /**
+     * Show the view and set the button as the camera stands, on the panel the page holds now.
+     */
+    const showView = () => {
+        const shown = view();
+        if (shown !== null) {
+            shown.hidden = !viewOpen;
+        }
+        button()?.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
     };
 
     /** Stop the camera and close the view. */
@@ -153,8 +198,8 @@
         video.srcObject = null;
         read = null;
         last = null;
-        view.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
+        viewOpen = false;
+        showView();
     };
 
     /**
@@ -169,7 +214,7 @@
                     resolve(window.jsQR);
                     return;
                 }
-                const address = panel.getAttribute('data-mh-scan-decoder') || '';
+                const address = panel()?.getAttribute('data-mh-scan-decoder') || '';
                 if (address === '' || !ownAddress(address)) {
                     resolve(null);
                     return;
@@ -230,137 +275,7 @@
         };
     };
 
-    /**
-     * The answer read as a document, where it is a page.
-     *
-     * @param {Response} answer The answer.
-     * @returns {Promise<Document|null>}
-     */
-    const pageOf = async (answer) => {
-        if (!answer.ok || !(answer.headers.get('Content-Type') || '').includes('text/html')) {
-            return null;
-        }
-        return new DOMParser().parseFromString(await answer.text(), 'text/html');
-    };
-
-    /**
-     * Whether a page is this card as it stands: its scan form sends where this one does, and it shows
-     * no refusal of the scan at the top and no dialog that confirms it is you.
-     *
-     * @param {Document} page The page.
-     * @returns {boolean}
-     */
-    const isThisCard = (page) => {
-        const theirs = page.getElementById('scanForm');
-        return theirs !== null && theirs.getAttribute('action') === form.getAttribute('action')
-            && page.querySelector('dialog[data-mh-confirm]') === null && page.getElementById('markRefused') === null;
-    };
-
-    /**
-     * Whether a person is in the middle of something on the roster: a control of it holds the focus, or
-     * a box of it or a dialog is open.
-     *
-     * @returns {boolean}
-     */
-    const rosterBusy = () => {
-        const roster = document.getElementById(ROSTER);
-        const focused = document.activeElement;
-        return roster !== null && ((focused instanceof Element && focused !== document.body && roster.contains(focused))
-            || roster.querySelector('details[open]') !== null || document.querySelector('dialog[open]') !== null);
-    };
-
-    /**
-     * Move the nodes of an element of the page into the element of the same id here.
-     *
-     * @param {Document} page The page.
-     * @param {string} id The id.
-     */
-    const swap = (page, id) => {
-        const here = document.getElementById(id);
-        const there = page.getElementById(id);
-        if (here !== null && there !== null) {
-            here.replaceChildren(...Array.from(there.childNodes).map((node) => document.adoptNode(node)));
-        }
-    };
-
-    /**
-     * Take the card's parts from the page, in place.
-     *
-     * @param {Document} page The page, which is this card.
-     * @param {boolean} answered Whether the page is the answer to a scan, whose line is taken even when it is empty.
-     */
-    const take = (page, answered) => {
-        const theirs = page.getElementById('scanPanel');
-        const fresh = theirs ? theirs.querySelector('[role="status"]') : null;
-        if (fresh !== null && (answered || fresh.childNodes.length > 0)) {
-            line.className = fresh.className;
-            line.replaceChildren(...Array.from(fresh.childNodes).map((node) => document.adoptNode(node)));
-        }
-        PARTS.forEach((id) => swap(page, id));
-        if (!rosterBusy()) {
-            swap(page, ROSTER);
-        }
-    };
-
-    /**
-     * Fetch a page, ended after WAIT_MS.
-     *
-     * @param {string} address The address.
-     * @param {RequestInit} options How.
-     * @returns {Promise<{answer: Response, page: Document|null}|null>} Null where no answer came.
-     */
-    const fetchPage = async (address, options) => {
-        const ending = new AbortController();
-        const timer = window.setTimeout(() => ending.abort(), WAIT_MS);
-        try {
-            const answer = await fetch(address, { ...options, headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: ending.signal });
-            return { answer, page: await pageOf(answer) };
-        } catch {
-            return null;
-        } finally {
-            window.clearTimeout(timer);
-        }
-    };
-
-    /**
-     * Send a text read and take what comes back.
-     *
-     * @param {string} text The text.
-     */
-    const send = async (text) => {
-        busy = true;
-        last = text;
-        field.value = text;
-        const body = new URLSearchParams(new FormData(form));
-        field.value = '';
-        const sent = await fetchPage(form.action, { method: 'POST', body });
-        if (sent !== null && sent.page !== null && !isThisCard(sent.page)) {
-            window.location.assign(sent.answer.url || window.location.href);
-            return;
-        }
-        if (sent !== null && sent.page !== null) {
-            take(sent.page, true);
-        } else {
-            say(lost);
-            const again = await fetchPage(window.location.href, { method: 'GET' });
-            if (again !== null && again.page !== null && isThisCard(again.page)) {
-                take(again.page, false);
-            }
-        }
-        buzz();
-        quietUntil = Date.now() + QUIET_MS;
-        busy = false;
-    };
-
-    /**
-     * Whether a text read is sent by the page's own sending, for the parts' script to send in place.
-     *
-     * @returns {boolean}
-     */
-    const inPlace = () => form.hasAttribute('data-mh-target') && document.documentElement.hasAttribute('data-mh-parts')
-        && typeof form.requestSubmit === 'function';
-
-    /** A scan sent in place is answered: buzz, and read nothing for the quiet time. */
+    /** A scan is answered: buzz, and read nothing for the quiet time. */
     const answered = () => {
         if (unanswered === null) {
             return;
@@ -373,16 +288,25 @@
     };
 
     /**
-     * Send a text read by the page's own sending, and wait for its parts to be redrawn.
+     * Send a text read by the page's own sending, and wait for its answer to be drawn.
      *
      * @param {string} text The text.
      */
-    const sendInPlace = (text) => {
+    const send = (text) => {
+        const sending = form();
+        const field = sending ? sending.elements.namedItem('credential') : null;
+        if (sending === null || !(field instanceof HTMLInputElement)) {
+            return;
+        }
         busy = true;
         last = text;
         field.value = text;
         unanswered = window.setTimeout(answered, WAIT_MS + QUIET_MS);
-        form.requestSubmit();
+        if (typeof sending.requestSubmit === 'function') {
+            sending.requestSubmit();
+        } else {
+            sending.submit();
+        }
         field.value = '';
     };
 
@@ -403,11 +327,7 @@
             if (typeof text === 'string' && stream !== null && read === reading) {
                 text = text.replace(/\r?\n$/, '');
                 if (text.trim() !== '' && text !== last) {
-                    if (inPlace()) {
-                        sendInPlace(text);
-                    } else {
-                        send(text);
-                    }
+                    send(text);
                 }
             }
         }
@@ -420,8 +340,8 @@
     const open = async () => {
         opening += 1;
         const mine = opening;
-        view.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
+        viewOpen = true;
+        showView();
         let granted = null;
         try {
             granted = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
@@ -436,7 +356,7 @@
         }
         if (granted === null) {
             close();
-            say(noCamera);
+            sayNoCamera();
             return;
         }
         stream = granted;
@@ -452,15 +372,46 @@
         }
         if (reader === null) {
             close();
-            say(noCamera);
+            sayNoCamera();
             return;
         }
         read = reader;
         tick();
     };
 
-    button.addEventListener('click', () => {
-        if (button.getAttribute('aria-expanded') === 'true') {
+    /**
+     * Once the parts of the page are redrawn: where the panel was among them, put the camera's video
+     * back into its view, show the panel and its view as they stood, and count a scan on its way as
+     * answered.
+     *
+     * @param {Event} event The event mh:parts, with the ids of the parts redrawn.
+     */
+    const redrawn = (event) => {
+        const ids = event instanceof CustomEvent && event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];
+        const here = panel();
+        if (here === null || !ids.some((id) => document.getElementById(id)?.contains(here))) {
+            return;
+        }
+        here.hidden = false;
+        const placed = here.querySelector('video[data-mh-scan-video]');
+        if (placed instanceof HTMLVideoElement && placed !== video) {
+            placed.replaceWith(video);
+        }
+        showView();
+        if (stream !== null && video.paused) {
+            video.play().catch(() => {
+                // The picture shows once the browser plays it again.
+            });
+        }
+        answered();
+    };
+
+    document.addEventListener('click', (event) => {
+        const pressed = event.target instanceof Element ? event.target.closest('button[aria-controls]') : null;
+        if (pressed === null || pressed !== button()) {
+            return;
+        }
+        if (viewOpen) {
             close();
         } else {
             open();
@@ -472,6 +423,6 @@
         }
     });
     window.addEventListener('pagehide', close);
-    document.addEventListener('mh:parts', answered);
-    panel.hidden = false;
+    document.addEventListener('mh:parts', redrawn);
+    drawn.hidden = false;
 })();

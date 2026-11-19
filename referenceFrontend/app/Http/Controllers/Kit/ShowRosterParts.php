@@ -26,6 +26,9 @@ use Illuminate\Contracts\View\View;
  */
 final readonly class ShowRosterParts
 {
+    /** The part a scan of the live scan panel redraws: the panel, with its answer. */
+    public const string SCAN = 'liveScanPart';
+
     /** The sample photo: a plain picture of a head and shoulders, drawn inline so it needs no file. */
     private const string PHOTO = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%235b6f86%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2218%22%20fill%3D%22%23c9d3de%22%2F%3E%3Cpath%20d%3D%22M14%2096c4-22%2018-32%2034-32s30%2010%2034%2032z%22%20fill%3D%22%23c9d3de%22%2F%3E%3C%2Fsvg%3E';
 

@@ -31,9 +31,9 @@
                     </div>
                     @if ($need->withdraw !== null)
                         <x-confirm-action :id="'withdrawOffer'.$index" testid="withdrawOffer" label="Withdraw" title="Withdraw your offer?" confirm="Withdraw" method="delete"
-                                          :action="$need->withdraw" small />
+                                          :action="$need->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD" />
                     @elseif ($need->offer !== null)
-                        <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-testid="offerToTeach">Offer to teach</a>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="offerToTeach">Offer to teach</a>
                     @endif
                 </div>
             @endforeach

@@ -22,6 +22,7 @@ use App\Services\Portal\TeachingTime;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
@@ -60,7 +61,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * a certification, Mark completed, or the form that names which were earned where it grants more than one;
  * and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
  * posts to a route of this page and comes back to the roster at the same meeting ({@see RosterActions}).
- * A refusal of one is shown at the top, in the server's words; a check-in or Start class answered as too
+ * A refusal of one is shown beside it, in the server's words; a check-in or Start class answered as too
  * early opens the kit's confirm box with the server's words and one button that sends it again confirmed
  * ({@see EarlyCheckIns}). Submit attendance stands at the foot of the roster once the last meeting has
  * started, behind a box that counts what is about to be submitted; for a timed class it reads Submit
@@ -87,8 +88,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * signature requests one more where someone waits on the waiver or a code to sign is kept; each read of
  * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
  * {@see TeachingSignatureRequests::dropRunOut()}).
- * A read the script marks as its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press
- * flashed for the page it was flashed for. While the person's second factor is not live the server
+ * Every press acts in place (public/assets/parts.js): each names the parts of the card its answer
+ * redraws, by the sets of this class ({@see self::ROSTER}, {@see self::SCAN}, {@see self::TIME},
+ * {@see self::FOOT}, {@see self::WHOLE}), and its refusal is drawn beside it ({@see self::refusals()}).
+ * While a walk-in's code, a person paying, or a code or a link to sign is open, the codes and the roster
+ * read themselves again. While the person's second factor is not live the server
  * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  */
 final readonly class ShowTeachingCard
@@ -96,8 +100,31 @@ final readonly class ShowTeachingCard
     /** The page's title where the class cannot be read. */
     public const string TITLE = 'Teaching';
 
-    /** The header public/assets/portal/walkIn.js reads the card again with. */
-    public const string REFRESH_HEADER = 'MH-Refresh';
+    /**
+     * The parts of the card a mark of the roster redraws (public/assets/parts.js): the place of a check-in
+     * too early, the summary, the codes, the roster and Submit attendance with its count, which show the
+     * same people. Each row's press and its sheet, Show code to sign and the code to sign's New code and
+     * Close name it; the admin's attendance page draws the same parts, so the row and the sheet are one.
+     */
+    public const string ROSTER = 'cardEarly cardFacts cardCodes cardRoster cardSubmit';
+
+    /** The parts a scan redraws: the roster's, with the scan panel and its answer; Add a walk-in, which a scan's answer offers, and its code's New code and Close name it too. */
+    public const string SCAN = 'cardEarly cardFacts cardScan cardCodes cardRoster cardSubmit';
+
+    /** The parts Start class and End class redraw: the place of a press too early, the summary with the person's own times, and the two buttons. */
+    public const string TIME = 'cardEarly cardFacts cardTime';
+
+    /** The part the class's requests redraw: the card's foot, with Ask to move, Ask to cancel and a request that waits. */
+    public const string FOOT = 'cardFoot';
+
+    /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
+    public const string WHOLE = 'cardFacts cardEarly cardTime cardScan cardCodes cardRoster cardSubmit cardFoot';
+
+    /** The seconds between two reads of the codes while a code or a link to sign is open. */
+    public const int READ_AGAIN_SECONDS = 5;
+
+    /** The seconds between two reads of the roster while a code or a link to sign is open, unlike the codes', so their reads seldom meet. */
+    public const int ROSTER_READ_AGAIN_SECONDS = 7;
 
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';
@@ -152,9 +179,6 @@ final readonly class ShowTeachingCard
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
-        if ($request->headers->has(self::REFRESH_HEADER)) {
-            $this->session->reflash();
-        }
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
         $event = $this->api->readEvent($eventId);
@@ -173,6 +197,7 @@ final readonly class ShowTeachingCard
         $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting, $submittable);
         $walkIn = $permitted && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
         $faults = FormFaults::fromSession($this->session);
+        $early = $meeting === null ? null : $this->early($request, $faults, $eventId, $meeting->id);
         $roster = is_array($lines) && $meeting !== null;
         $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [];
         $signing = $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null ? $this->signing->of(
@@ -196,9 +221,11 @@ final readonly class ShowTeachingCard
             'walkIn' => $walkIn,
             'walkInWithheld' => ! $permitted && $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null,
             'signing' => $signing,
+            'live' => ($walkIn['live'] ?? false) || ($signing['live'] ?? false),
             'time' => $time['line'],
             'faults' => $faults,
-            'early' => $meeting === null ? null : $this->early($request, $faults, $eventId, $meeting->id),
+            'early' => $early,
+            'refused' => self::refusals($faults, $early !== null),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
@@ -227,6 +254,50 @@ final readonly class ShowTeachingCard
             $form === TeachingTime::START_FORM => ['action' => $this->urls->route('portal.teaching.start', $at), 'method' => 'put', 'confirm' => 'Start class', 'key' => null],
             default => null,
         });
+    }
+
+    /**
+     * Where the refusal of the last press is drawn: beside the control that was pressed, inside the part
+     * its press redraws (docs/codingStandards.md, Pages), by the name of the form it refused. A row's own
+     * press, Check in, Mark completed or Completed, and Show code to sign or the code to sign's New code,
+     * in that person's row (`rows`, by the registration); Start class and End class over the two buttons
+     * (`time`); a scan in the scan's place (`scan`); Add a walk-in and its code's New code and Close by the
+     * walk-in's panel (`walkIn`); Submit attendance over its button (`submit`); Withdraw in the card's foot
+     * (`foot`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
+     * check-in or Start class too early draws its confirm box in place of any. The practice class, which
+     * refuses nothing, and the admin's attendance page draw theirs by it too.
+     *
+     * @param  FormFaults  $faults  What the last form left.
+     * @param  bool  $early  Whether the last press was answered as too early, which its confirm box shows.
+     * @return array{rows: array<string, ShownRefusal>, time: ?ShownRefusal, scan: ?ShownRefusal, walkIn: ?ShownRefusal, submit: ?ShownRefusal, foot: ?ShownRefusal, page: ?ShownRefusal}
+     */
+    public static function refusals(FormFaults $faults, bool $early): array
+    {
+        $placed = ['rows' => [], 'time' => null, 'scan' => null, 'walkIn' => null, 'submit' => null, 'foot' => null, 'page' => null];
+        $form = $faults->form;
+        $refusal = $faults->refusal;
+        if ($early || $form === null || $refusal === null) {
+            return $placed;
+        }
+        foreach (['checkIn', 'completion', 'signingCode'] as $control) {
+            $prefix = RosterActions::form($control, '');
+            if (str_starts_with($form, $prefix) && strlen($form) > strlen($prefix)) {
+                $placed['rows'][substr($form, strlen($prefix))] = $refusal;
+
+                return $placed;
+            }
+        }
+        $place = match ($form) {
+            TeachingTime::START_FORM, TeachingTime::END_FORM => 'time',
+            RosterActions::SCANNED => 'scan',
+            TeachingWalkIns::FORM => 'walkIn',
+            RosterActions::SUBMIT_FORM => 'submit',
+            WithdrawChangeRequest::FORM => 'foot',
+            default => 'page',
+        };
+        $placed[$place] = $refusal;
+
+        return $placed;
     }
 
     /**
@@ -425,7 +496,7 @@ final readonly class ShowTeachingCard
      * a request of the class waits.
      *
      * @param  CalendarEvent  $event  The class.
-     * @return ?array{move: string, cancel: string, moveWords: string, cancelWords: string} Null where neither is drawn.
+     * @return ?array{move: string, cancel: string, moveWords: string, cancelWords: string, atOnce: bool} Null where neither is drawn; `atOnce` where the change is made at once, so its form, saved, leads to the page drawn whole.
      */
     private function ask(CalendarEvent $event): ?array
     {
@@ -439,6 +510,7 @@ final readonly class ShowTeachingCard
             'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
             'moveWords' => $atOnce ? 'Move' : self::ASK_TO_MOVE,
             'cancelWords' => $atOnce ? 'Cancel class' : self::ASK_TO_CANCEL,
+            'atOnce' => $atOnce,
         ];
     }
 

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * An instructor's request to move or cancel a class, on the member's side (docs/design.md EVT-11,
@@ -140,8 +143,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $page = $this->get(self::card());
 
         self::assertPortalPage($page);
-        $page->assertSee('href="'.self::card('/changeRequests/move').'" data-mh-modal data-testid="askToMove">Ask to move</a>', false)
-            ->assertSee('href="'.self::card('/changeRequests/cancel').'" data-mh-modal data-testid="askToCancel">Ask to cancel</a>', false)
+        $page->assertSee('href="'.self::card('/changeRequests/move').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askToMove">Ask to move</a>', false)
+            ->assertSee('href="'.self::card('/changeRequests/cancel').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askToCancel">Ask to cancel</a>', false)
             ->assertDontSee('data-testid="changeRequestPending"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests'));
     }
@@ -171,6 +174,39 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->scriptCard($this->taught());
         $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request withdrawn');
         $this->get(self::card())->assertOk()->assertDontSeeText('Request withdrawn');
+    }
+
+    public function test_withdraw_in_place_redraws_the_foot_on_the_meetings_address_it_was_pressed_on(): void
+    {
+        $this->signInTeaching();
+        $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
+        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 204);
+
+        $this->call('DELETE', self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), [], [], [], InPlace::pressed(ShowTeachingCard::FOOT, $meetingCard))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+        $this->scriptCard($this->taught());
+        $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
+
+        $foot = InPlace::part($html, 'cardFoot');
+        $this->assertStringNotContainsString('data-testid="changeRequestPending"', $foot);
+        $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askToMove">Ask to move</a>', $foot);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Request withdrawn</div>', $html);
+    }
+
+    public function test_ask_to_cancel_sent_from_the_modal_closes_into_the_foot_of_the_card_it_was_opened_over(): void
+    {
+        $this->signInTeaching();
+        $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
+
+        $this->call('POST', self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.'], [], [], InPlace::fromModal($meetingCard))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+        $this->scriptCard($this->taught('cancel'));
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+        $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="changeRequestPending"', InPlace::part($html, 'cardFoot'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Request sent</div>', $html);
     }
 
     public function test_ask_to_move_draws_each_meeting_as_it_stands_and_the_areas_with_the_present_one_chosen(): void
@@ -310,8 +346,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $page = $this->get(self::card());
 
         $page->assertOk()
-            ->assertSee('href="'.self::card('/changeRequests/move').'" data-mh-modal data-testid="askToMove">Move</a>', false)
-            ->assertSee('href="'.self::card('/changeRequests/cancel').'" data-mh-modal data-testid="askToCancel">Cancel class</a>', false)
+            ->assertSee('href="'.self::card('/changeRequests/move').'" data-mh-modal data-mh-page data-testid="askToMove">Move</a>', false)
+            ->assertSee('href="'.self::card('/changeRequests/cancel').'" data-mh-modal data-mh-page data-testid="askToCancel">Cancel class</a>', false)
             ->assertDontSeeText('Ask to move');
     }
 

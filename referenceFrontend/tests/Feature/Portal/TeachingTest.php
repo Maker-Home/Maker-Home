@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -11,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
@@ -443,7 +447,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code to sign alone.');
         $this->assertStringContainsString('>Show code to sign<span', self::groupOf($html, 'waiting'));
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
-            $page->assertSee('href="'.self::person($word).'" data-mh-modal data-testid="rosterRowMore"', false);
+            $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         }
         $page->assertSee('src="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/registrations/'.A::id('amy').'/photo"', false);
         $this->assertSame($meeting, $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['query']['meetingId']);
@@ -506,7 +510,7 @@ final class TeachingTest extends PortalTestCase
         $this->get(self::person('noSuchPerson'))->assertNotFound();
     }
 
-    public function test_late_and_fewer_guests_each_take_two_presses_and_a_refusal_on_the_sheet_comes_back_to_the_sheet(): void
+    public function test_late_closes_the_sheet_saying_so_fewer_guests_comes_back_to_the_sheet_and_a_refusal_on_the_sheet_comes_back_to_it(): void
     {
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
@@ -514,8 +518,10 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
 
-        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1', 'fromSheet' => '1'])->assertRedirect(self::card());
-        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::card());
+        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1', 'fromSheet' => '1'])->assertRedirect(self::card())
+            ->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is marked late.');
+        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::person('amy'))
+            ->assertSessionMissing(AdminFeedback::DONE);
 
         $calls = $this->api->callsTo('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'));
         $this->assertSame([['late' => true], ['guestsPresent' => 2]], array_map(static fn (array $call): mixed => $call['body'], $calls));
@@ -563,7 +569,7 @@ final class TeachingTest extends PortalTestCase
 
         $roster = $this->get(self::card())->assertOk();
 
-        $roster->assertSee('<a class="btn btn-outline-primary" href="'.self::person('amy').'/completion" data-mh-modal>Mark completed', false);
+        $roster->assertSee('<a class="btn btn-outline-primary" href="'.self::person('amy').'/completion" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'">Mark completed', false);
         $roster->assertDontSee('<form method="post" action="'.self::person('amy').'/completion"', false);
         $roster->assertSeeTextInOrder(['Cat Completed', 'Table saw', 'Completed']);
 
@@ -580,7 +586,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(['certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
-    public function test_a_refused_mark_is_shown_at_the_top_in_the_servers_words_with_the_roster_as_it_stands(): void
+    public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words_with_the_roster_as_it_stands(): void
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
@@ -588,8 +594,8 @@ final class TeachingTest extends PortalTestCase
 
         $this->from(self::card())->put(self::person('amy').'/completion')->assertRedirect(self::card());
 
-        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
-            ->assertSeeTextInOrder(['This class\'s attendance is already submitted.', 'Not here yet (1)', 'Amy Arrived']);
+        $this->get(self::card())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)
+            ->assertSeeTextInOrder(['Not here yet (1)', 'Amy Arrived', 'This class\'s attendance is already submitted.']);
     }
 
     public function test_submit_attendance_counts_what_it_submits_and_comes_back_to_the_card_which_says_so_with_the_roster_in_words(): void
@@ -628,7 +634,7 @@ final class TeachingTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertSeeText('Attendance submitted')->assertDontSee('data-testid="rosterRefused"', false)->assertDontSeeText('No one is registered.');
     }
 
-    public function test_submit_attendance_refused_stays_on_the_roster_with_the_servers_words_at_the_top(): void
+    public function test_submit_attendance_refused_stays_on_the_roster_with_the_servers_words_over_its_button(): void
     {
         // The class's one meeting, this evening, has started, so its attendance can be submitted now.
         $this->travelTo($this->now->setTime(18, 30));
@@ -638,8 +644,8 @@ final class TeachingTest extends PortalTestCase
         $this->from(self::card())->post(self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
 
         $this->scriptGuests($this->tonightWithGuests());
-        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
-            ->assertSeeTextInOrder(['Amy Arrived is marked completed and has no ID check on record.', 'Amy Arrived', 'Submit attendance']);
+        $this->get(self::card())->assertOk()->assertSee('data-testid="submitRefused"', false)
+            ->assertSeeTextInOrder(['Amy Arrived', 'Amy Arrived is marked completed and has no ID check on record.', 'Submit attendance']);
     }
 
     public function test_the_card_shows_nothing_of_an_id_check_for_a_class_that_asks_one_and_its_forms_are_gone(): void
@@ -737,8 +743,12 @@ final class TeachingTest extends PortalTestCase
         foreach (['scanPanelButton', 'addWalkIn', 'submitBox', 'rosterRowCheckIn', 'rosterRowCompletion', 'rosterRowSigningCode'] as $testid) {
             self::assertControlDisabled($card, $testid);
         }
-        $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-testid="rosterRowMore"', false)
+        $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)
             ->assertDontSee('class="mh-roster__form"', false)->assertDontSee('/assets/portal/scan.js', false);
+        $html = (string) $card->getContent();
+        foreach (['cardScan' => 'scanPanelButton', 'cardCodes' => 'addWalkIn', 'cardSubmit' => 'submitBox', 'cardRoster' => 'rosterRowCheckIn'] as $part => $testid) {
+            $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="'.$testid.'"#', InPlace::part($html, $part), 'Drawn disabled inside the part a press redraws: '.$testid.'.');
+        }
 
         [$all, $fewer] = $drawn(fn (): TestResponse => $this->get(self::person('amy')));
         $this->assertSame([], self::controlsLeftOut($all, $fewer), 'Each act of the sheet is drawn, disabled, for a person who may not take the attendance.');
@@ -748,5 +758,129 @@ final class TeachingTest extends PortalTestCase
             self::assertControlDisabled($sheet, $testid);
         }
         $sheet->assertDontSee('name="fromSheet"', false);
+    }
+
+    public function test_a_check_in_in_place_redraws_the_roster_with_its_summary_and_says_so_with_the_name(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, self::checkIn('amy', 'Amy Arrived', $meeting));
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('bob', 'Bob Coming')], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
+
+        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
+        $this->assertMatchesRegularExpression('#Not here yet \(1\).*id="rosterRow-'.A::id('bob').'".*Here \(1\).*id="rosterRow-'.A::id('amy').'"#s', $parts['cardRoster'], 'The row stands under Here, by its id.');
+        $this->assertMatchesRegularExpression('#<span class="mh-teach__count">1</span> of 2 here#', $parts['cardFacts']);
+        $this->assertStringContainsString('<div class="alert alert-success" role="status" data-mh-notice data-testid="done">Amy Arrived is checked in.</div>', $html);
+        $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'Bob\'s Check in names the same parts.');
+    }
+
+    public function test_a_press_from_the_classs_own_address_comes_back_to_it_and_one_from_elsewhere_to_the_meetings(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $class = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
+        $this->api->fallback('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, self::checkIn('amy', 'Amy Arrived', $meeting));
+
+        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $class))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $class);
+        $this->from($class)->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($class);
+        $this->from('http://localhost/portal/teaching')->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
+        $this->from('http://elsewhere.example/portal/teaching/'.A::id(self::CLASS_WORD))->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect(self::card());
+    }
+
+    public function test_a_refused_mark_in_place_is_drawn_in_its_row_inside_the_roster(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 409, A::refusal('attendanceSubmitted', 'This class\'s attendance is already submitted.'));
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived'), self::registrant('bob', 'Bob Coming')]);
+
+        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+            ->assertRedirect(self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $roster = InPlace::part($html, 'cardRoster');
+        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?data-testid="rosterRowRefused">.*?This class\'s attendance is already submitted\..*?</li>#s', $roster, 'The refusal stands in Amy\'s row.');
+        $this->assertSame(1, substr_count($html, e('This class\'s attendance is already submitted.')), 'Nowhere else.');
+        $this->assertStringNotContainsString('data-mh-notice', $roster);
+    }
+
+    public function test_late_from_the_sheet_closes_it_into_the_roster_redrawn_and_says_so(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $late = self::checkIn('amy', 'Amy Arrived', $meeting, ['late' => true]);
+        $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $late);
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [$late]);
+
+        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?<span class="mh-roster__mark">Late</span>#s', InPlace::part($html, 'cardRoster'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is marked late.</div>', $html);
+    }
+
+    public function test_the_guests_steps_keep_the_sheet_open_and_redraw_its_count(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $two = self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2]);
+        $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $two);
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3])], [$two]);
+
+        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '2', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::person('amy'));
+        $sheet = (string) $this->get(self::person('amy'), ['MH-Modal' => '1'])->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span>Guests here: 2 of 3</span>', $sheet);
+        $this->assertSame(2, substr_count($sheet, 'data-mh-step>'), 'Fewer and More are steps.');
+        $this->assertStringNotContainsString('data-testid="done"', $sheet);
+    }
+
+    public function test_mark_completed_in_place_redraws_the_row_and_says_so(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $granted = [['id' => A::id('router'), 'name' => 'Router table']];
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
+        $done = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => $granted]);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $done);
+        $this->scriptRoster($event, [$done], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
+
+        $this->call('PUT', self::person('amy').'/completion', [], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?aria-pressed="true">.*?Completed#s', InPlace::part($html, 'cardRoster'));
+        $this->assertStringContainsString('1 completed', InPlace::part($html, 'cardFacts'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is marked completed.</div>', $html);
+    }
+
+    public function test_submit_attendance_in_place_redraws_the_whole_card_as_submitted_and_says_so(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Absent')];
+        $submitted = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['attendanceSubmittedAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 200, $submitted);
+        $this->scriptRoster($submitted, $people, [self::checkIn('amy', 'Amy Arrived', $meeting)]);
+
+        $this->call('POST', self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::WHOLE, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::WHOLE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowTeachingCard::WHOLE);
+        $this->assertStringContainsString('Attendance submitted', $parts['cardFacts']);
+        $this->assertStringContainsString('Did not come (1)', $parts['cardRoster']);
+        foreach (['cardScan', 'cardSubmit', 'cardTime'] as $emptied) {
+            $this->assertStringNotContainsString('<button', $parts[$emptied], $emptied.' offers nothing more.');
+        }
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Attendance submitted</div>', $html);
     }
 }

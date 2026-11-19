@@ -11,13 +11,16 @@
     (<x-roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
     sheet of a person waiting, with Email the link.
     The panel's button opens nothing and nothing reads a code. Each row's and the sheet's forms send to
-    $send, which keeps nothing and comes back here.
+    $send, which keeps nothing and comes back here: the scan panel's and the code panel's forms in place,
+    each redrawing its own section (#scanParts, #codeParts), and the row's as ordinary forms, since they
+    name the teaching card's parts, which this page does not draw.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
     and height, $components the component page in the member's layout.
 
     Under the samples, the teaching card's live scan panel (portal.teaching.scanPanel) with its script,
     public/assets/portal/scan.js: $scan's form sends a code to the kit's own address, which answers as the
-    card does to a code accepted, and the panel shows that answer.
+    card does to a code accepted, and the panel's part (#liveScanPart, App\Http\Controllers\Kit\ShowRosterParts::SCAN)
+    is redrawn in place with that answer, the camera kept open.
 --}}
 <x-layouts.portal title="Roster parts" width="reading">
     <x-slot:scripts>
@@ -27,7 +30,7 @@
         The scan panel, the code panel and the roster's row, in each of their states.
     </x-page-header>
 
-    <section class="mh-kit-part" aria-labelledby="scanPartsTitle" data-testid="scanParts">
+    <section class="mh-kit-part" aria-labelledby="scanPartsTitle" id="scanParts" data-mh-part data-testid="scanParts">
         <h2 class="mh-kit-part__title" id="scanPartsTitle">The scan panel</h2>
         <p class="mh-kit-part__line">The camera's view and what reads a code come with the page that uses it.</p>
         <div class="mh-kit-samples">
@@ -61,18 +64,18 @@
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Sending a form, with no camera</h3>
-                <form id="sampleScanSend" method="post" action="{{ $send }}">@csrf</form>
+                <form id="sampleScanSend" method="post" action="{{ $send }}" data-mh-target="scanParts">@csrf</form>
                 <x-scan-panel id="sampleScanForm" testid="sampleScanForm" form="sampleScanSend" />
             </div>
         </div>
     </section>
 
-    <section class="mh-kit-part" aria-labelledby="codePartsTitle" data-testid="codeParts">
+    <section class="mh-kit-part" aria-labelledby="codePartsTitle" id="codeParts" data-mh-part data-testid="codeParts">
         <h2 class="mh-kit-part__title" id="codePartsTitle">The code panel</h2>
         <p class="mh-kit-part__line">The code's drawing comes with the page that uses it. Each button sends its form to an address that keeps nothing.</p>
-        <form id="sampleCodeNewCode" method="post" action="{{ $send }}">@csrf</form>
-        <form id="sampleCodeClose" method="post" action="{{ $send }}">@method('DELETE')@csrf</form>
-        <form id="sampleCodeLetIn" method="post" action="{{ $send }}">@csrf</form>
+        <form id="sampleCodeNewCode" method="post" action="{{ $send }}" data-mh-target="codeParts">@csrf</form>
+        <form id="sampleCodeClose" method="post" action="{{ $send }}" data-mh-target="codeParts">@method('DELETE')@csrf</form>
+        <form id="sampleCodeLetIn" method="post" action="{{ $send }}" data-mh-target="codeParts">@csrf</form>
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open, the code shown</h3>
@@ -113,7 +116,9 @@
     <section class="mh-kit-part" aria-labelledby="liveScanTitle" data-testid="liveScan">
         <h2 class="mh-kit-part__title" id="liveScanTitle">The scan panel, live</h2>
         <p class="mh-kit-part__line">Any code read is answered as a code accepted. Nothing here is kept.</p>
-        @include('portal.teaching.scanPanel', ['scan' => $scan])
+        <div id="liveScanPart" data-mh-part>
+            @include('portal.teaching.scanPanel', ['scan' => $scan, 'kit' => true])
+        </div>
     </section>
 
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">

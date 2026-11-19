@@ -5,7 +5,8 @@
  * person teaches, a class's roster at one meeting, the photo of a person on it, a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
- * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at.
+ * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
+ * at the address of the roster it was pressed on (App\Http\Middleware\BackToRoster).
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
@@ -60,6 +61,7 @@ use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
 use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
+use App\Http\Middleware\BackToRoster;
 use App\Http\Middleware\RequireSignIn;
 use App\Services\Portal\PracticeClass;
 use Illuminate\Support\Facades\Route;
@@ -71,7 +73,7 @@ $registration = [...$meeting, 'eventRegistrationId' => $id];
 $checkIn = [...$registration, 'eventCheckInId' => $id];
 $person = '/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}';
 
-Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id): void {
+Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster::class.':portal.teaching.class'])->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id): void {
     Route::get('/', ShowTeaching::class);
     Route::get('/schedule', ShowScheduleClass::class)->name('.schedule');
     Route::post('/schedule', ScheduleClass::class)->name('.schedule.send');

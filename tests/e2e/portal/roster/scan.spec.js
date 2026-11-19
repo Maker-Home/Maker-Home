@@ -2,9 +2,10 @@
 // on a phone with touch. The camera is stood in for by a canvas's stream: the spec draws a QR code on a
 // canvas with the committed encoder (public/assets/vendor/qrcode-generator/) and hands its stream to the
 // page in place of the camera's. The suite's browser has no reader of its own, so the page loads the
-// decoder. Scan a code opens the panel, the code read is sent and its answer drawn, the same code held in
-// view is sent once while the next code shown is sent too, the view stays open for the next person, and
-// closing the panel stops the camera. A code too early is answered in the line with Check in, whose
+// decoder. Scan a code opens the panel, the code read is sent and its answer drawn in place, with no load
+// of the page (a mark set on the window survives), the camera kept open in the same view across the
+// redraw, the same code held in view is sent once while the next code shown is sent too, the view stays
+// open for the next person, and closing the panel stops the camera. A code too early is answered in the line with Check in, whose
 // press confirms with no code and asks for the code again.
 
 import { openPage } from '../../helpers/pages.js';
@@ -80,6 +81,8 @@ test('the live panel reads a code with the decoder, sends it once while it is he
 
     await page.evaluate(() => {
         window.standIn.text = 'MHP1.firstSampleCodeHeldInView';
+        window.mhNotLoaded = true;
+        window.mhVideo = document.querySelector('[data-testid="liveScan"] video[data-mh-scan-video]');
     });
     await button.click();
 
@@ -88,6 +91,11 @@ test('the live panel reads a code with the decoder, sends it once while it is he
     await expect(live.getByTestId('scanPanelAnswer')).toHaveText('Accepted: Sample Person is checked in.');
     expect(await page.evaluate(() => typeof window.jsQR), 'the decoder was loaded').toBe('function');
     expect(sent).toEqual(['MHP1.firstSampleCodeHeldInView']);
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'the scan was answered in place, with no load').toBe(true);
+    expect(await page.evaluate(() => {
+        const video = document.querySelector('[data-testid="liveScan"] video[data-mh-scan-video]');
+        return video === window.mhVideo && video.srcObject !== null && video.srcObject.active && !video.paused;
+    }), 'the camera stays open across the check-in, in the same view').toBe(true);
 
     await page.evaluate((after) => {
         window.setTimeout(() => {

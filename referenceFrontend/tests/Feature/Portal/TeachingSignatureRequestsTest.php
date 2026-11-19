@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -11,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -62,7 +65,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         $this->assertStringContainsString('data-testid="rosterRowHint">Ask them to sign it on their phone.</span>', $row);
 
         $this->scriptRequests([
@@ -81,11 +84,12 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptClass();
         $this->scriptRequests([$this->request('link', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertStringContainsString('<div id="signingPanel" data-mh-walk-in-live="true"', $html);
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardRoster" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS.'"#', $html, 'The roster reads itself again.');
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
 
         $this->scriptRequests([$this->request('link', 'ended', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
-        $this->assertStringContainsString('<div id="signingPanel" data-mh-walk-in-live="false"', (string) $this->get(self::card())->assertOk()->getContent());
+        $this->assertDoesNotMatchRegularExpression('#data-mh-read-again#', (string) $this->get(self::card())->assertOk()->getContent(), 'Nothing reads itself again.');
     }
 
     public function test_show_code_to_sign_makes_a_code_with_the_forms_key_and_the_panel_draws_it_open_under_the_walk_in(): void
@@ -110,13 +114,46 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             '<button type="submit" form="signingNewCode" class="btn btn-outline-primary" data-testid="signingCodePanelNewCode">New code</button>',
             '<button type="submit" form="signingClose" class="btn btn-outline-secondary" data-testid="signingCodePanelClose">Close</button>',
         ]);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
-        $this->assertStringContainsString('<div id="signingPanel" data-mh-walk-in-live="true"', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardRoster" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::ROSTER_READ_AGAIN_SECONDS.'"#', $html, 'The roster reads itself again.');
         $this->assertLessThan(strpos($html, 'id="signingPanel"'), strpos($html, 'id="walkInPaying"'), 'Under the walk-in.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'));
         $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');
         $this->assertStringNotContainsString(self::SECRET, $this->logged());
+    }
+
+    public function test_show_code_to_sign_in_place_draws_its_code_revealed_with_the_row(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->api->answer('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
+
+        $this->call('POST', $this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $this->scriptRequests([$this->request('first', 'open')]);
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
+        $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $parts['cardCodes'], 'The code to sign is scrolled to and focused.');
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $parts['cardCodes']);
+        $this->assertStringContainsString('Zed Waiting', $parts['cardRoster']);
+    }
+
+    public function test_email_the_link_from_the_sheet_closes_it_into_the_row_saying_where_the_link_went(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass(['waiverAddressHint' => 'z•••@e•••.org']);
+        $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
+
+        $this->call('POST', $this->requestsAt(), ['delivery' => 'email', 'email' => '', 'idempotencyKey' => str_repeat('d', 32), 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $this->scriptRequests([$this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="rosterRowHint">Link sent to z•••@e•••\.org at#', InPlace::part($html, 'cardRoster'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TeachingSignatureRequests::SENT.'</div>', $html);
     }
 
     public function test_the_panel_says_once_that_the_person_signed_or_that_the_code_ran_out(): void

@@ -33,7 +33,7 @@
                         @if ($course->waiting)
                             <span class="badge bg-warning-lt" data-testid="applicationWaiting">{{ CourseNeedingTeachers::WAITING }}</span>
                         @elseif ($course->markActive !== null)
-                            <form method="post" action="{{ $course->markActive }}">
+                            <form method="post" action="{{ $course->markActive }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="1">
@@ -41,7 +41,7 @@
                             </form>
                         @else
                             <x-permitted-action :when="$course->apply !== null" :label="CourseNeedingTeachers::APPLY" testid="applyToTeach" small>
-                                <a class="btn btn-sm btn-primary" href="{{ $course->apply }}" data-mh-modal data-testid="applyToTeach">{{ CourseNeedingTeachers::APPLY }}</a>
+                                <a class="btn btn-sm btn-primary" href="{{ $course->apply }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="applyToTeach">{{ CourseNeedingTeachers::APPLY }}</a>
                             </x-permitted-action>
                         @endif
                     </span>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeaching;
+use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -11,6 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * The instructor's cards on the Teaching page (docs/design.md POR-12, EVT-18, CERT-11), with the client
@@ -235,7 +238,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('1 person wants it', $card);
         $this->assertStringNotContainsString('Metal lathe', $card);
         $this->assertStringNotContainsString('Woodshop basics', $card);
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/offers/new?courseId='.A::id('laser').'" data-mh-modal data-testid="offerToTeach">Offer to teach</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/offers/new?courseId='.A::id('laser').'" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="offerToTeach">Offer to teach</a>', $card);
     }
 
     public function test_a_coming_class_of_a_course_taught_is_kept_with_when_and_where_and_one_of_another_course_is_dropped(): void
@@ -364,9 +367,9 @@ final class TeachingBoardTest extends PortalTestCase
         $content = (string) $this->get('/portal/teaching')->assertOk()->getContent();
 
         $this->assertStringContainsString('<a class="btn btn-sm btn-outline-primary" href="http://localhost/portal/teaching/offers/new?courseId='.A::id('weld').'"', $content);
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer0".*?action="http://localhost/portal/teaching/offers/'.A::id('courseOffer').'">.*?name="_method" value="DELETE"#s', $content);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/courses/'.A::id('laser').'/instructor">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Mark not active</button>#s', $content);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('weld').'/instructor">.*?name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $content);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer0".*?action="http://localhost/portal/teaching/offers/'.A::id('courseOffer').'" data-mh-target="'.ShowTeaching::BOARD.'" >.*?name="_method" value="DELETE"#s', $content);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/courses/'.A::id('laser').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Mark not active</button>#s', $content);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('weld').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $content);
     }
 
     public function test_courses_you_teach_says_active_or_not_and_each_mark_calls_for_the_person_and_says_so(): void
@@ -393,7 +396,23 @@ final class TeachingBoardTest extends PortalTestCase
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Marked active</div>', false);
     }
 
-    public function test_a_mark_with_another_value_is_refused_with_no_call_and_a_refusal_of_a_press_is_drawn_at_the_top(): void
+    public function test_mark_not_active_acts_in_place_redrawing_the_instructors_cards_and_saying_so(): void
+    {
+        $this->signInTeaching();
+        $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
+        $this->api->answer('PATCH', $path, 200, ['person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
+
+        $this->call('PATCH', '/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'], [], [], InPlace::pressed(ShowTeaching::BOARD, url('/portal/teaching')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/teaching'));
+        $this->drawAgain();
+        $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
+        $html = (string) $this->get('/portal/teaching', InPlace::read(ShowTeaching::BOARD))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#Laser cutting</span>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>.*?>Mark active</button>#s', InPlace::part($html, ShowTeaching::BOARD));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked not active</div>', $html);
+    }
+
+    public function test_a_mark_with_another_value_is_refused_with_no_call_and_a_refusal_of_a_press_is_drawn_over_the_cards(): void
     {
         $this->signInTeaching();
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
@@ -408,7 +427,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'])->assertRedirect(url('/portal/teaching'));
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
         $page = $this->get('/portal/teaching')->assertOk();
-        $page->assertSeeInOrder(['data-testid="pressRefused"', 'You are not an instructor of this course.', 'data-testid="teachingClasses"'], false);
+        $page->assertSeeInOrder(['data-testid="teachingClasses"', 'data-testid="pressRefused"', 'You are not an instructor of this course.', 'data-testid="coursesYouTeach"'], false);
     }
 
     public function test_each_read_refused_is_shown_in_its_card(): void

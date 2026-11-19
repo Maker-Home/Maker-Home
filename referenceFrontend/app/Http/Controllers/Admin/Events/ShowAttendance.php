@@ -9,6 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -41,8 +42,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
  * they are here, and More, the person's sheet ({@see ShowAttendancePerson}) with No-show, Late, Left
  * early, the guests, each Undo, and Check ID and Photo for an event with an ID check step; each a form that
- * posts to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. A refusal of one is
- * shown at the top, in the server's words; a check-in answered as too early opens the kit's confirm box
+ * posts to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. Each acts in
+ * place (public/assets/parts.js), by the parts the teaching card names and this page draws too
+ * ({@see ShowTeachingCard::ROSTER}), so the row and the sheet are one. A refusal of one is shown beside
+ * it, in the server's words ({@see ShowTeachingCard::refusals()}); a check-in answered as too early opens the kit's confirm box
  * with the server's words and one button that sends it again confirmed ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that counts
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
  * for that costs the page one call, made only where Submit is drawn and can be pressed.
@@ -50,8 +53,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * While the event is not canceled and its attendance not submitted, a person waiting on the waiver has
  * Show code to sign on their row, under the line of where their newest link went, and Email the link on
  * their sheet, each drawn disabled where the admin may not take the attendance; the code panel of the code
- * this browser made last stands above the roster, and public/assets/portal/walkIn.js draws it and reads the
- * page again while it is open or a link is ({@see TeachingSignatureRequests}). Reading the event's signature
+ * this browser made last stands above the roster, public/assets/portal/walkIn.js draws it, and the panel
+ * and the roster read themselves again while it is open or a link is ({@see TeachingSignatureRequests}). Reading the event's signature
  * requests costs the page one call, made only where someone waits or a code is kept.
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
@@ -66,6 +69,9 @@ final readonly class ShowAttendance
 {
     /** The page's title where the event cannot be read. */
     public const string TITLE = 'Take attendance';
+
+    /** The parts Submit attendance redraws: the whole page but the Class time card, the facts first, since a submitted roster offers nothing more to press. */
+    public const string WHOLE = 'cardFacts cardEarly cardCodes cardRoster cardSubmit';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -133,6 +139,12 @@ final readonly class ShowAttendance
             $managed->mayTakeAttendance === true,
         ) : null;
 
+        $faults = FormFaults::fromSession($this->session);
+        $early = $meeting === null ? null : EarlyCheckIns::box($faults, fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
+            'action' => $this->urls->route('admin.events.attendance.checkIn', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
+            'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
+        ] : null);
+
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
             'facts' => self::facts($event, $meeting, $zone),
@@ -146,10 +158,9 @@ final readonly class ShowAttendance
             'submitPermitted' => $managed->mayTakeAttendance === true,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
-            'early' => $meeting === null ? null : EarlyCheckIns::box(FormFaults::fromSession($this->session), fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
-                'action' => $this->urls->route('admin.events.attendance.checkIn', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
-                'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
-            ] : null),
+            'early' => $early,
+            'refused' => ShowTeachingCard::refusals($faults, $early !== null),
+            'live' => $signing['live'] ?? false,
         ])->render());
     }
 

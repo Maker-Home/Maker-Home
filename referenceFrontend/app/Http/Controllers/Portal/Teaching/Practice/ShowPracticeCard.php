@@ -116,6 +116,7 @@ final readonly class ShowPracticeCard
                 'cancel' => $this->route('changeRequests.cancel'),
                 'moveWords' => ShowTeachingCard::ASK_TO_MOVE,
                 'cancelWords' => ShowTeachingCard::ASK_TO_CANCEL,
+                'atOnce' => false,
             ],
             'practice' => [
                 'banner' => PracticeClass::BANNER, 'startOver' => $this->route('startOver'),

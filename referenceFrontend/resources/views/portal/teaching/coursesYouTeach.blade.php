@@ -22,7 +22,7 @@
                             <span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>
                         @endif
                     </div>
-                    <form method="post" action="{{ $course->change }}">
+                    <form method="post" action="{{ $course->change }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="{{ $course->active ? '0' : '1' }}">

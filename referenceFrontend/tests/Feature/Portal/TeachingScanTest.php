@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Kit\SendScanSample;
+use App\Http\Controllers\Kit\ShowRosterParts;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -15,6 +18,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -67,7 +71,7 @@ final class TeachingScanTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR\.js\?v=\d+" hidden>#', $html);
         $this->assertMatchesRegularExpression('#<video playsinline muted data-mh-scan-video></video>#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanForm" hidden>\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="credential" value="">\s*</form>#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanForm" hidden data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="credential" value="">\s*</form>#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/scan\.js\?v=\d+" defer></script>#', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="scanPanel"'), 'The panel stands above the roster.');
         $this->assertStringNotContainsString('idempotencyKey" value', substr($html, (int) strpos($html, 'id="scanForm"'), 400), 'The scan\'s form carries no key.');
@@ -138,9 +142,26 @@ final class TeachingScanTest extends PortalTestCase
 
             $page = $this->get(self::card())->assertOk();
             $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--'.$tone.'" role="status" data-testid="scanPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">'.$word.':</span>\s*'.preg_quote(e($words), '#').($offered === true ? preg_quote($offer, '#') : '').'</p>#s', (string) $page->getContent(), $words);
-            $page->assertDontSee('data-testid="markRefused"', false);
+            $page->assertDontSee('data-testid="scanRefused"', false);
         }
         $this->get(self::card())->assertOk()->assertSee('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', false);
+    }
+
+    public function test_a_scan_in_place_draws_its_answer_and_its_offer_in_the_panel_with_the_roster(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster(true);
+        $this->api->answer('POST', $this->checkIns(), 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]]);
+
+        $this->call('POST', self::card().'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::SCAN))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowTeachingCard::SCAN);
+        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\. A seat is free\..*?form="walkInNewCode"[^>]*>Add a walk-in</button>#s', $parts['cardScan'], 'The answer and its offer are drawn in the panel.');
+        $this->assertStringContainsString('<video playsinline="" muted="" data-mh-scan-video=""></video>', $parts['cardScan'], 'The panel holds the camera\'s view, which the script keeps.');
+        $this->assertStringContainsString('id="walkInNewCode" data-mh-target="'.ShowTeachingCard::SCAN.'"', $parts['cardCodes'], 'The offer sends the walk-in\'s form, which names the same parts.');
+        $this->assertStringContainsString('Amy Arrived', $parts['cardRoster']);
     }
 
     public function test_a_scan_refused_for_the_second_factor_leads_to_it_as_a_mark_does_and_keeps_no_code(): void
@@ -154,7 +175,7 @@ final class TeachingScanTest extends PortalTestCase
 
         $this->assertEmpty(session(Reauthentications::SESSION_KEY, []), 'No form waits for the dialog: the code is never kept.');
         $page = $this->get(self::card())->assertOk();
-        $page->assertSee('data-testid="markRefused"', false)->assertSeeText('Give your second factor again.')
+        $page->assertSee('data-testid="scanRefused"', false)->assertSeeText('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         $this->assertKeptNowhere($sent, $page);
     }
@@ -202,7 +223,7 @@ final class TeachingScanTest extends PortalTestCase
 
         $html = (string) $this->get('/components/roster')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--accepted" role="status" data-testid="scanPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">Accepted:</span>\s*Sample Person is checked in\.</p>#s', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="/components/roster/scan" id="scanForm" hidden>#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="/components/roster/scan" id="scanForm" hidden data-mh-target="'.ShowRosterParts::SCAN.'">#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/scan\.js\?v=\d+" defer></script>#', $html);
         $this->assertStringNotContainsString(self::CODE, $html);
     }
