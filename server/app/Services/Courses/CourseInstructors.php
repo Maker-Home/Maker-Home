@@ -27,6 +27,10 @@ use Illuminate\Database\ConnectionInterface;
  * so two additions at once take turns and the certification is made once. A person taken off the list
  * stays on the classes they are named on. A retired course takes nobody new, and a person is still taken
  * off it. Who is on the list is answered to the events part by {@see CourseInstructorCheck}.
+ *
+ * Of the people on the list, those chosen are active for the course ({@see CourseActiveInstructors}): a
+ * person added is active at once, one taken off is active no more, and in between the instructor or an
+ * admin marks them active or not active.
  */
 final readonly class CourseInstructors
 {
@@ -42,10 +46,12 @@ final readonly class CourseInstructors
     /**
      * @param  ConnectionInterface  $database  The transaction each change runs in.
      * @param  CertificationGrants  $grants  Defines, grants and revokes the certification, and says who holds it.
+     * @param  CourseActiveInstructors  $active  Who on the list is active for the course.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CertificationGrants $grants,
+        private CourseActiveInstructors $active,
     ) {}
 
     /**
@@ -68,7 +74,8 @@ final readonly class CourseInstructors
 
     /**
      * Add a person to a course's instructors, granting them its certification by hand and making the
-     * certification first where the course names none. A person on the list already is left as they are.
+     * certification first where the course names none, and makes them active for the course, a renewal of
+     * a holding that had ended among them. A person on the list already is left as they are, active or not.
      * The caller has its actor set.
      *
      * @param  ?Caller  $caller  Who is calling, who must be allowed to grant the certification, and to define one where it is yet to be made; null for a part that asks no caller, such as the samples.
@@ -104,14 +111,20 @@ final readonly class CourseInstructors
             if ($this->grants->holdersAmong($certification->id, [$person->id]) !== []) {
                 return true;
             }
+            $granted = $this->grants->grant($caller, $person, $certification);
+            if ($granted instanceof Refusal) {
+                return $granted;
+            }
+            $this->active->make($locked->id, $person->id);
 
-            return $this->grants->grant($caller, $person, $certification);
+            return true;
         });
     }
 
     /**
      * Take a person off a course's instructors: their holding of its certification ends, as a revocation
-     * with the reason {@see self::REMOVED_REASON}. The caller has its actor set.
+     * with the reason {@see self::REMOVED_REASON}, and they are active for it no more. The caller has its
+     * actor set.
      *
      * @param  Caller  $caller  Who is calling, who must be allowed to revoke the certification.
      * @param  Course  $course  The course.
@@ -130,8 +143,55 @@ final readonly class CourseInstructors
             if ($revoked instanceof Refusal) {
                 return $revoked;
             }
+            if (! $revoked) {
+                return StandardRefusals::notFound();
+            }
+            $this->active->end($course->id, $person->id);
 
-            return $revoked ? true : StandardRefusals::notFound();
+            return true;
         });
+    }
+
+    /**
+     * Mark a person on a course's list active or not active for it (CERT-11). The course's row is taken
+     * for update first, as an addition takes it. Left out, or as it stands already, nothing changes. It
+     * announces nothing and tells nobody. The caller has its actor set.
+     *
+     * @param  Course  $course  The course.
+     * @param  Person  $person  Who is marked.
+     * @param  ?bool  $active  Whether they are to be active; null leaves it as it stands.
+     * @return bool|Refusal Whether they are active now, or a refusal with code `notFound` for a person not on the list.
+     */
+    public function change(Course $course, Person $person, ?bool $active): bool|Refusal
+    {
+        return $this->database->transaction(function () use ($course, $person, $active): bool|Refusal {
+            $locked = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
+            if ($locked->instructor_certification_id === null || $this->grants->holdersAmong($locked->instructor_certification_id, [$person->id]) === []) {
+                return StandardRefusals::notFound();
+            }
+            $now = $this->active->activeAmong($locked->id, [$person->id]) !== [];
+            if ($active === null || $active === $now) {
+                return $now;
+            }
+            if ($active) {
+                $this->active->make($locked->id, $person->id);
+            } else {
+                $this->active->end($locked->id, $person->id);
+            }
+
+            return $active;
+        });
+    }
+
+    /**
+     * Which of some people on a course's list are active for it, read in one statement.
+     *
+     * @param  Course  $course  The course.
+     * @param  list<Person>  $people  People on its list.
+     * @return list<int> The row keys of those active.
+     */
+    public function activeOf(Course $course, array $people): array
+    {
+        return $this->active->activeAmong($course->id, array_map(static fn (Person $person): int => $person->id, $people));
     }
 }

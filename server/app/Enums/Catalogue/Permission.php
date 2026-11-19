@@ -1211,6 +1211,14 @@ enum Permission: string
     case EventsCourseInstructorView = 'events.courseInstructor.view';
 
     /**
+     * Mark a person on a course's list of instructors active or not active for it. An instructor marks
+     * themselves for a course they teach, while their second factor is live.
+     *
+     * @see docs/design.md CERT-11, EVT-18
+     */
+    case EventsCourseInstructorManage = 'events.courseInstructor.manage';
+
+    /**
      * Read the demand for a course: how many people want it, the days and times they asked for, its
      * waiting lists and its last classes, in numbers and never a name. A person on the course's list of
      * instructors reads the numbers of that course.
@@ -1824,6 +1832,7 @@ enum Permission: string
             self::EventsCourseView,
             self::EventsCourseManage,
             self::EventsCourseInstructorView,
+            self::EventsCourseInstructorManage,
             self::EventsDemandView,
             self::EventsEventViewAll,
             self::EventsEventManage,
@@ -2095,6 +2104,7 @@ enum Permission: string
             self::EventsEventViewAll => Level::View,
             self::EventsCategoryManage,
             self::EventsCourseManage,
+            self::EventsCourseInstructorManage,
             self::EventsEventManage => Level::Manage,
             self::EventsEventRead,
             // An instructor of a course schedules a class of it through a relationship alone.
@@ -2254,6 +2264,8 @@ enum Permission: string
             self::EventsCourseView => [Relationship::Audience],
             // Who teaches a course is read through a role alone.
             self::EventsCourseInstructorView => [],
+            // An instructor marks themselves active or not for a course they teach.
+            self::EventsCourseInstructorManage => [Relationship::Own, Relationship::CourseInstructor],
             // A person who teaches a course reads the numbers of its demand.
             self::EventsDemandView => [Relationship::CourseInstructor],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
@@ -2741,6 +2753,7 @@ enum Permission: string
             self::EventsCourseView,
             self::EventsCourseManage,
             self::EventsCourseInstructorView,
+            self::EventsCourseInstructorManage,
             self::EventsDemandView,
             self::EventsEventViewAll,
             self::EventsEventManage,

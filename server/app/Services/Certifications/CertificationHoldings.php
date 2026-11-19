@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
@@ -54,6 +55,7 @@ final readonly class CertificationHoldings
      * @param  CertificationStandings  $standings  Where a holding stands.
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
      * @param  IdentityChecks  $identityChecks  Whose identity check is on record.
+     * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -62,6 +64,7 @@ final readonly class CertificationHoldings
         private CertificationStandings $standings,
         private HookAnnouncer $hooks,
         private IdentityChecks $identityChecks,
+        private NewlyCertified $newlyCertified,
     ) {}
 
     /**
@@ -135,6 +138,9 @@ final readonly class CertificationHoldings
             if ($holding->wasRecentlyCreated === false) {
                 $holding->touch();
             }
+            if (! $renewal) {
+                $this->newlyCertified->certified($certification->id, $person->id);
+            }
             $this->hooks->announce(HookName::CertificationGranted, [
                 'personId' => $person->public_id,
                 'certificationId' => $certification->public_id,
@@ -188,6 +194,7 @@ final readonly class CertificationHoldings
                 'granted_at' => $now,
                 'period_starts_on' => $periodStartsOn,
             ]))->save();
+            $this->newlyCertified->certified($certification->id, $person->id);
 
             return true;
         });

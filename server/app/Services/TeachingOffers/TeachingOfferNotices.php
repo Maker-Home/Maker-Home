@@ -46,7 +46,7 @@ final readonly class TeachingOfferNotices
         InstructorsOfTeacherNeeded::WANTED => '4',
         InstructorsOfTeacherNeeded::CLASS_TITLE => 'Sample class',
         InstructorsOfTeacherNeeded::DAY => 'Saturday, May 4, 2030',
-        InstructorsOfTeacherNeeded::LINK => 'https://members.example.org/portal/teachingOffers',
+        InstructorsOfTeacherNeeded::LINK => 'https://members.example.org/portal/teaching',
         InstructorOfTeachingOffer::START => 'Saturday 4 May at 6:00 pm',
         InstructorOfTeachingOffer::REASON => 'Another instructor is teaching it.',
     ];

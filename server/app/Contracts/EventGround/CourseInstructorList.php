@@ -7,7 +7,8 @@ namespace App\Contracts\EventGround;
 /**
  * Who may teach a course, as the courses part answers it to the events part (docs/design.md CERT-11,
  * EVT-11): the people who hold the certification the course names for its teachers, current or due for
- * renewal, worked out each time and stored nowhere (P6). A class's instructors are chosen from them.
+ * renewal, worked out each time and stored nowhere (P6). A class's instructors are chosen from them. Of
+ * them, those active for the course are the ones told that it needs a teacher.
  */
 interface CourseInstructorList
 {
@@ -22,14 +23,15 @@ interface CourseInstructorList
     public function instructorsAmong(int $courseKey, array $personKeys): array;
 
     /**
-     * Everyone on a course's list of instructors today, by the rule {@see self::instructorsAmong()} asks of
-     * some people, found in one statement: those told that the course or a class of it needs a teacher
-     * (EVT-18). A course that names no certification for its teachers has nobody on it.
+     * The people on a course's list of instructors today, by the rule {@see self::instructorsAmong()} asks
+     * of some people, who are active for it (CERT-11), found in one statement: those told that the course
+     * or a class of it needs a teacher (EVT-18). A course that names no certification for its teachers has
+     * nobody on it.
      *
      * @param  int  $courseKey  The course's row key.
-     * @return list<int> The people's row keys, each once, in the order they were added.
+     * @return list<int> The people's row keys, each once, in the order they were added to the list.
      */
-    public function instructorsOf(int $courseKey): array;
+    public function activeInstructorsOf(int $courseKey): array;
 
     /**
      * The courses a person is on the list of instructors of and may schedule a class of (EVT-11): those

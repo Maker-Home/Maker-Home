@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
+use App\ApiClient\CourseInstructor;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
@@ -77,6 +78,8 @@ final readonly class EventInstructorCard
         }
         $named = array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $names);
 
-        return array_values(array_filter($listed->items, static fn (PersonSummary $person): bool => ! in_array($person->id, $named, true)));
+        $people = array_map(static fn (CourseInstructor $row): PersonSummary => $row->person, $listed->items);
+
+        return array_values(array_filter($people, static fn (PersonSummary $person): bool => ! in_array($person->id, $named, true)));
     }
 }

@@ -142,7 +142,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'certifications.holding.revoke', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['id' => A::id('avery'), 'name' => 'Avery Example']]));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]]));
 
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
 
@@ -156,7 +156,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['id' => A::id('avery'), 'name' => 'Avery Example']]));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]]));
         $plain = $this->get('/admin/courses/'.A::id('members'))->assertOk();
         $plain->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false)->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="removeInstructor"', false);
     }
@@ -178,7 +178,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertOk();
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
-        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['id' => A::id('avery'), 'name' => 'Avery Example']);
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]);
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertCount(1, $this->api->callsTo('PUT', $this->coursePath('members').'/instructors/'.A::id('avery')));
 

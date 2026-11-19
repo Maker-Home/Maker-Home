@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
+use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
 use App\Http\Controllers\Api\Courses\CreateCourse;
 use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Controllers\Api\Courses\ListCourses;
@@ -82,11 +83,20 @@ Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseManage),
+    CheckPermission::namingPerson(Permission::EventsCourseManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference),
+]);
+// An instructor marks themselves active or not active for a course they teach, while their second factor
+// is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship
+// courseInstructor reaches the course, and own the person, so an instructor reaches no one else's row.
+Route::patch('/courses/{courseId}/instructors/{personId}', [ChangeCourseInstructor::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsCourseInstructorManage),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsCourseManage),

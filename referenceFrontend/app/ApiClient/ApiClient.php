@@ -9927,7 +9927,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null): PersonSummaryList|Refusal
+    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null): CourseInstructorList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9941,7 +9941,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonSummaryList::fromArray(Decode::asObject($response->object()));
+        return CourseInstructorList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -9954,14 +9954,35 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addCourseInstructor(string $courseId, string $personId): PersonSummary|Refusal
+    public function addCourseInstructor(string $courseId, string $personId): CourseInstructor|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PersonSummary::fromArray(Decode::asObject($response->object()));
+        return CourseInstructor::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Mark an instructor of a course active or not active for it.
+     *
+     * `PATCH /api/v1/courses/{courseId}/instructors/{personId}`, permission events.courseInstructor.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $personId  The person's id.
+     * @param  ChangeCourseInstructorRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeCourseInstructor(string $courseId, string $personId, ChangeCourseInstructorRequest $body): CourseInstructor|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CourseInstructor::fromArray(Decode::asObject($response->object()));
     }
 
     /**

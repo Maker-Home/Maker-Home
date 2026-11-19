@@ -104,7 +104,8 @@
                 <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
             @else
                 <x-table label="Instructors" :headings="$instructors['mayRemove'] ? ['Name', 'Remove'] : ['Name']" :actions="$instructors['mayRemove']">
-                    @foreach ($instructors['list']->items as $instructor)
+                    @foreach ($instructors['list']->items as $row)
+                        @php($instructor = $row->person)
                         <tr data-testid="instructor">
                             <td>
                                 @if ($instructors['mayOpen'])

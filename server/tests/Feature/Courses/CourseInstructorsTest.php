@@ -36,7 +36,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $blake = $this->people->person(name: 'Blake Example');
 
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->callOperation('PUT', $this->pathOf($course, $blake), headers: $as)->assertStatus(200)->assertJsonPath('id', $blake->public_id)->assertJsonPath('name', 'Blake Example');
+        $this->callOperation('PUT', $this->pathOf($course, $blake), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $blake->public_id)->assertJsonPath('person.name', 'Blake Example')->assertJsonPath('active', true);
         $this->callOperation('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
         $this->assertSame('Instructor: '.$course->name, $certification->name);
@@ -44,10 +44,10 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertNull($certification->area_id);
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification', ['id' => $certification->public_id, 'name' => $certification->name]);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)
-            ->assertJsonPath('items', [['id' => $avery->public_id, 'name' => 'Avery Example'], ['id' => $blake->public_id, 'name' => 'Blake Example']]);
+            ->assertJsonPath('items', [['person' => ['id' => $avery->public_id, 'name' => 'Avery Example'], 'active' => true], ['person' => ['id' => $blake->public_id, 'name' => 'Blake Example'], 'active' => true]]);
 
         $grants = $this->stored(CertificationGrant::class)->count();
-        $this->callOperation('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200)->assertJsonPath('id', $avery->public_id);
+        $this->callOperation('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $avery->public_id);
         $this->assertSame($grants, $this->stored(CertificationGrant::class)->count(), 'One on the list already is answered as they stand.');
         $this->assertSame(1, $this->stored(Certification::class)->where('name', 'Instructor: '.$course->name)->count());
         $this->assertSame($admin->id, $this->stored(CertificationGrant::class)->orderByDesc('id')->value('granted_by_person_id'));
@@ -56,7 +56,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $avery->id)->where('certification_id', $certification->id)->sole();
         $this->assertSame("Taken off the course's instructors", $holding->revocation_reason);
         $this->assertSame($admin->id, $holding->revoked_by_person_id);
-        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$blake->public_id]);
+        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.person.id', [$blake->public_id]);
         $this->callOperation('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
@@ -74,7 +74,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->actors->actAs(FakeActorContext::person());
         $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $admin);
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('id', $person->public_id);
+        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
     }
 
     public function test_a_caller_who_manages_the_course_but_may_not_grant_is_refused_and_nothing_is_made(): void
@@ -102,7 +102,7 @@ final class CourseInstructorsTest extends CoursesTestCase
 
         $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$person->public_id]);
+        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.person.id', [$person->public_id]);
     }
 
     public function test_a_holding_expired_or_revoked_is_not_on_the_list(): void
@@ -125,7 +125,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->travelTo(now()->addDays(4));
         [, $as] = $this->courseAdmin();
 
-        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$kept->public_id]);
+        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.person.id', [$kept->public_id]);
         $this->travelBack();
     }
 
@@ -194,7 +194,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         [, $naming] = $this->courseAdmin();
         [, $blind] = $this->signedIn([Permission::EventsCourseView]);
 
-        $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $naming)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.name', 'Avery Example');
+        $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $naming)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.person.name', 'Avery Example');
         $hidden = $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $blind)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
         $this->assertStringNotContainsString('Example', (string) $hidden->getContent());
     }

@@ -23,8 +23,8 @@ use App\Support\System\SystemSettings;
 
 /**
  * Who is told that a course or a class needs a teacher (docs/design.md EVT-18, W-51, NTF-1): each person on
- * the list of instructors of the course the hook `course.teacherNeeded` or `event.teacherNeeded` names, by
- * the channels each chose, with the course's name and how many people want it, or the class's title and
+ * the list of instructors of the course the hook `course.teacherNeeded` or `event.teacherNeeded` names who
+ * is active for it (CERT-11), by the channels each chose, with the course's name and how many people want it, or the class's title and
  * day, and the address of the page where they offer to teach. The demand is a number and names nobody who
  * asked. The notice is sent after the hook, so what it names is read as it stands now: nobody is told of a
  * course or a class that needs no teacher any more.
@@ -47,13 +47,13 @@ final readonly class InstructorsOfTeacherNeeded implements NotificationReceivers
     public const string LINK = 'link';
 
     /** The path of the page of what needs a teacher on the member's side, under the frontend's address. */
-    public const string BOARD_PATH = '/portal/teachingOffers';
+    public const string BOARD_PATH = '/portal/teaching';
 
     /** How a day is written in the notice. */
     private const string DAY_WORDS = 'l, F j, Y';
 
     /**
-     * @param  CourseInstructorList  $courseInstructors  Who is on the course's list.
+     * @param  CourseInstructorList  $courseInstructors  Who on the course's list is active for it.
      * @param  TeacherNeeds  $needs  Whether the class still needs a teacher, and its first start.
      * @param  ClassDemand  $demand  How many people want the course.
      * @param  EventRules  $rules  The class's title.
@@ -72,7 +72,7 @@ final readonly class InstructorsOfTeacherNeeded implements NotificationReceivers
     ) {}
 
     /**
-     * Each of the course's instructors, while the course or the class still needs a teacher.
+     * Each of the course's active instructors, while the course or the class still needs a teacher.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -104,7 +104,7 @@ final readonly class InstructorsOfTeacherNeeded implements NotificationReceivers
             $values[self::WANTED] = (string) $demand->total;
         }
         $targets = [];
-        foreach (Person::query()->whereKey($this->courseInstructors->instructorsOf($course->id))->orderBy('id')->get()->all() as $person) {
+        foreach (Person::query()->whereKey($this->courseInstructors->activeInstructorsOf($course->id))->orderBy('id')->get()->all() as $person) {
             $targets[] = new NotificationTarget(Recipient::person($person), [...$this->values->of($person, $hook), ...$values]);
         }
 

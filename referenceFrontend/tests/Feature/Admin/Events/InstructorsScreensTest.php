@@ -28,7 +28,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([A::personSummary('avery', 'Avery Example'), A::personSummary('blake', 'Blake Example')]));
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

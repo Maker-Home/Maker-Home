@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CourseInstructorList;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\PersonSummaryList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -46,7 +46,7 @@ final readonly class CourseInstructorCard
      * @param  bool  $named  Whether the course names a certification for its teachers already.
      * @param  bool  $retired  Whether the course is retired, which takes no new instructor.
      * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
-     * @return array{list: PersonSummaryList|ShownRefusal, mayAdd: bool, mayRemove: bool, mayOpen: bool}
+     * @return array{list: CourseInstructorList|ShownRefusal, mayAdd: bool, mayRemove: bool, mayOpen: bool}
      */
     public function of(string $courseId, bool $named, bool $retired, ?string $cursor): array
     {

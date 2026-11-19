@@ -12,13 +12,15 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationStandings;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * Who is on a course's list of instructors, as the events part asks it when a class's instructors are set,
  * the permission function asks it for the relationship `courseInstructor`, and the read of who is calling
  * and the form that schedules a class ask which courses a person teaches (docs/design.md CERT-11, EVT-11):
  * a person who holds the certification the course names for its teachers, current or due for renewal, read
- * from their holdings each time (CERT-6, P6). It asks nothing
+ * from their holdings each time (CERT-6, P6). Of them, those with a row in `course_active_instructors`
+ * are active, and are the ones told that the course needs a teacher. It asks nothing
  * of a caller, so the permission function, which asks the events part who teaches, is not among what it
  * needs.
  */
@@ -28,11 +30,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that count, and today.
      * @param  CertificationStandings  $standings  The rule of a holding that counts, as a condition of a query.
      * @param  ConnectionInterface  $database  The courses a person teaches, read in one statement.
+     * @param  CourseActiveInstructorsTable  $table  Whether who is active for each course is kept yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationStandings $standings,
         private ConnectionInterface $database,
+        private CourseActiveInstructorsTable $table,
     ) {}
 
     /**
@@ -60,25 +64,30 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     }
 
     /**
-     * Everyone on a course's list.
+     * The people on a course's list who are active for it. While the migration that adds who is active is
+     * pending, everyone on the list.
      *
      * @param  int  $courseKey  The course's row key.
      * @return list<int>
      */
     #[\Override]
-    public function instructorsOf(int $courseKey): array
+    public function activeInstructorsOf(int $courseKey): array
     {
         $today = $this->holdings->today();
         [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
         [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-
-        return array_values(array_unique(array_map(intval(...), $this->database->table('courses')
+        $query = $this->database->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('courses.id', $courseKey)
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
-            ->orderBy('certification_holdings.id')
-            ->pluck('certification_holdings.person_id')->all())));
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+        if ($this->table->isThere()) {
+            $query->join('course_active_instructors', static function (JoinClause $join): void {
+                $join->on('course_active_instructors.course_id', '=', 'courses.id')->on('course_active_instructors.person_id', '=', 'certification_holdings.person_id');
+            });
+        }
+
+        return array_values(array_unique(array_map(intval(...), $query->orderBy('certification_holdings.id')->pluck('certification_holdings.person_id')->all())));
     }
 
     /**
