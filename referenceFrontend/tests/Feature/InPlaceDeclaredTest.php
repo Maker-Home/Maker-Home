@@ -40,20 +40,12 @@ use Tests\TestCase;
  * and nothing else, may name its target by the property (TARGET_BY_PROPERTY), and where each place that
  * draws it must give one the check can read.
  *
- * NOT_YET_SWEPT names each view the first two checks still find something in, by its file, so a new
- * view, or a view swept, that gains a press with no target fails at once; STILL_PARSING names each
- * script the last still finds. Each only shrinks, since an entry with nothing left to find fails the
- * check, and the last sweep removes both. SECRET_SAMPLES names the kit's samples of a form that is a page
- * by its secret and still names a target, which the kit's page draws so a walk in a browser can see the
- * script leave it to the browser, with how many it draws.
+ * Every view and every script is held to each check, with no exemption. SECRET_SAMPLES names the kit's
+ * samples of a form that is a page by its secret and still names a target, which the kit's page draws so
+ * a walk in a browser can see the script leave it to the browser, with how many it draws.
  */
 final class InPlaceDeclaredTest extends TestCase
 {
-    /** @var list<string> Each view, from the frontend's folder, the first two checks still find something in. */
-    private const array NOT_YET_SWEPT = [
-        'resources/views/portal/signInSecurity/reauthenticationLink.blade.php',
-    ];
-
     /** @var array<string, list<string>> The forms and boxes that register, pay, give money back or end a charge, by view, each by its test id. */
     private const array PAYING = [
         'resources/views/checkout/show.blade.php' => ['checkoutForm', 'checkoutRetryForm'],
@@ -66,11 +58,6 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/public/events/nonmemberSide.blade.php' => ['eventPurchaseForm', 'eventPurchasePay', 'eventPurchaseFinish'],
         'resources/views/public/events/waitlistButtons.blade.php' => ['eventTakeSeat'],
         'resources/views/public/registrations/show.blade.php' => ['manageCancel'],
-    ];
-
-    /** @var list<string> Each script, from the frontend's folder, that still reads an answer as a document. */
-    private const array STILL_PARSING = [
-        'public/assets/search.js',
     ];
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
@@ -111,7 +98,7 @@ final class InPlaceDeclaredTest extends TestCase
             foreach (self::undeclaredPresses($source) as $press) {
                 if (isset(self::TARGET_BY_PROPERTY[$path]) && str_starts_with($press, '<x-confirm-action ') && str_contains($press, ' '.self::TARGET_BY_PROPERTY[$path])) {
                     $byProperty[$path] = ($byProperty[$path] ?? 0) + 1;
-                } elseif (! self::stillToSweep($path)) {
+                } else {
                     $found[] = $path.': '.$press;
                 }
             }
@@ -126,9 +113,7 @@ final class InPlaceDeclaredTest extends TestCase
         $found = [];
         foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredModalLinks($source) as $link) {
-                if (! self::stillToSweep($path)) {
-                    $found[] = $path.': '.$link;
-                }
+                $found[] = $path.': '.$link;
             }
         }
 
@@ -209,30 +194,10 @@ final class InPlaceDeclaredTest extends TestCase
 
     public function test_no_script_but_the_parts_and_the_modal_reads_an_answer_as_a_document(): void
     {
-        $found = array_values(array_diff($this->parsingScripts(), self::PARSERS, self::STILL_PARSING));
+        $found = array_values(array_diff($this->parsingScripts(), self::PARSERS));
 
         $this->assertContains('public/assets/parts.js', $this->parsingScripts(), 'The scripts are read.');
         $this->assertSame([], $found, 'Only public/assets/parts.js and public/assets/modal.js take parts from an answer, and no script writes markup as text.');
-    }
-
-    public function test_each_entry_of_the_two_lists_still_has_something_to_find(): void
-    {
-        $unswept = [];
-        foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
-            if (self::undeclaredPresses($source) !== [] || self::undeclaredModalLinks($source) !== []) {
-                $unswept[$path] = true;
-            }
-        }
-
-        $swept = [];
-        foreach (self::NOT_YET_SWEPT as $entry) {
-            if (! isset($unswept[$entry])) {
-                $swept[] = $entry;
-            }
-        }
-
-        $this->assertSame([], $swept, 'These are swept: take them off the list.');
-        $this->assertSame([], array_values(array_diff(self::STILL_PARSING, $this->parsingScripts())), 'These no longer read an answer as a document: take them off the list.');
     }
 
     public function test_the_check_finds_a_press_and_a_link_that_name_nothing_and_passes_those_declared(): void
@@ -287,16 +252,6 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame(['inPlaceRoster', 'inPlaceCount', 'listBar', 'listResults', 'cardRoster'], self::targetsNamed($source));
         $this->assertSame(['inPlaceRoster', 'inPlaceNote', 'listBar', 'listResults'], self::partsDrawn($source));
         $this->assertCount(1, self::secretsWithTargets($source));
-    }
-
-    /**
-     * Whether a view is still to be swept.
-     *
-     * @param  string  $path  The view, from the frontend's folder.
-     */
-    private static function stillToSweep(string $path): bool
-    {
-        return in_array($path, self::NOT_YET_SWEPT, true);
     }
 
     /**

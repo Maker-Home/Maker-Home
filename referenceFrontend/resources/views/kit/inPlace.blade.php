@@ -23,7 +23,9 @@
     route of its own, which the script follows ($routed); Start and its Undo ($started,
     ShowInPlaceParts::START), each of which takes its own button away, with an empty part first in their
     set, so the focus goes to the part that held the button and never to an empty part or the page; and
-    Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header.
+    Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header;
+    and Count ($counted), beside a part that reads itself again every second, whose notice is said for
+    every press however a read meets it, since a read never uses up what a press flashed.
     $components is the component page in the member's layout.
 --}}
 @php
@@ -272,6 +274,21 @@
                     <button type="submit" class="btn btn-primary" data-testid="inPlaceCodeShow">Show the code</button>
                 </form>
             @endif
+        </div>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="inPlaceQuickTitle" data-testid="inPlaceQuickPart">
+        <h2 class="mh-kit-part__title" id="inPlaceQuickTitle">A press beside a part that reads every second</h2>
+        <p class="mh-kit-part__line">The first part reads itself again every second. Each press of Count says its notice, however the press meets a read.</p>
+        <div id="inPlaceTicker" data-mh-part data-mh-read-again="{{ $kit::QUICK_READ_SECONDS }}" data-testid="inPlaceTicker">
+            <p class="mb-0">Read at <span data-testid="inPlaceTickerAt">{{ $readAt }}</span></p>
+        </div>
+        <div id="inPlaceCounted" data-mh-part data-testid="inPlaceCounted">
+            <p>{{ $counted === 1 ? 'Counted once.' : 'Counted '.$counted.' times.' }}</p>
+            <form method="post" action="{{ $send('count') }}" data-mh-target="inPlaceCounted">
+                @csrf
+                <button type="submit" class="btn btn-primary" data-testid="inPlaceCountPress">Count</button>
+            </form>
         </div>
     </section>
 </x-layouts.portal>

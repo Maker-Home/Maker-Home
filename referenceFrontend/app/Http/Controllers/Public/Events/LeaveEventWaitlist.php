@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ final readonly class LeaveEventWaitlist
 
     /**
      * The page the press was made on: the page of registrations where the Referer is that page of this
-     * frontend, and otherwise the event's page.
+     * frontend ({@see RefererPage}), and otherwise the event's page.
      *
      * @param  Request  $request  The press.
      * @param  string  $eventId  The event's id.
@@ -61,10 +62,8 @@ final readonly class LeaveEventWaitlist
     private function backTo(Request $request, string $eventId): string
     {
         $registrations = $this->urls->route('portal.registrations');
-        $from = (string) $request->headers->get('referer', '');
-        $ours = str_starts_with($from, $request->getSchemeAndHttpHost().'/');
 
-        return $ours && parse_url($from, PHP_URL_PATH) === parse_url($registrations, PHP_URL_PATH)
+        return RefererPage::at($request, $registrations) !== null
             ? $registrations
             : $this->urls->route('events.event', ['eventId' => $eventId]);
     }

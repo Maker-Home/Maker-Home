@@ -9,6 +9,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,7 +106,7 @@ final readonly class MoneyForms
      * whole, where it is an address of this frontend at the list's own path, so a press made on a list
      * comes back to the list as the person had it (its view, its filters, its page), and the redraw in
      * place (public/assets/parts.js) draws the page the press was made on. Only the query is taken from the
-     * Referer; the place it leads is always the list's own.
+     * Referer; the place it leads is always the list's own ({@see RefererPage}).
      *
      * @param  Request  $request  The press.
      * @param  string  $list  The list's address, whole, as the route draws it with no query.
@@ -113,14 +114,7 @@ final readonly class MoneyForms
      */
     public static function backToList(Request $request, string $list): ?string
     {
-        $from = (string) $request->headers->get('referer', '');
-        $parts = parse_url($from);
-        if (! is_array($parts) || ! str_starts_with($from, $request->getSchemeAndHttpHost().'/') || ($parts['path'] ?? null) !== parse_url($list, PHP_URL_PATH)) {
-            return null;
-        }
-        $query = $parts['query'] ?? '';
-
-        return $query === '' ? $list : $list.'?'.$query;
+        return RefererPage::at($request, $list);
     }
 
     /**

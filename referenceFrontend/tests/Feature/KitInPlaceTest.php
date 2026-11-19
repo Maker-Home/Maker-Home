@@ -9,6 +9,7 @@ use App\Http\Controllers\Kit\SendInPlaceSample;
 use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\StartBrowserSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\ListBar;
@@ -246,6 +247,19 @@ final class KitInPlaceTest extends TestCase
         $this->pressInPlace('lost', [], 'inPlaceLost')->assertNoContent();
 
         $this->assertStringContainsString('Sent 2 times.', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceLost'));
+    }
+
+    public function test_count_beside_the_part_that_reads_every_second_says_its_notice_after_a_quiet_read(): void
+    {
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertStringContainsString('id="inPlaceTicker" data-mh-part data-mh-read-again="'.ShowInPlaceParts::QUICK_READ_SECONDS.'"', $html);
+
+        $this->pressInPlace('count', [], 'inPlaceCounted')->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->get(self::PAGE, [StartBrowserSession::QUIET_READ_HEADER => 'inPlaceTicker'])->assertOk();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('Counted once.', self::part($html, 'inPlaceCounted'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Counted 1.</div>', $html, 'The press\'s own read says its notice after the part\'s read.');
     }
 
     public function test_the_list_is_searched_filtered_ordered_and_paged_by_its_address_and_its_bar_and_pages_name_both_parts(): void

@@ -16,13 +16,18 @@
 // does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
 // back on the same control, by its id, or else, where it is gone, disabled or hidden, on the part. An
 // answer is drawn only where no press redrew its parts while it was out, so two parts reading on one page
-// never drop each other's answers. It stops at an answer that is not this page with the part. A part that is a wait for one thing to settle (a charge, a report's
+// never drop each other's answers. It stops at an answer that is not this page with the part. Such a
+// read is quiet: it is sent with the header MH-Read-Again (beside MH-Target, the marks a request
+// carries), and the frontend answers it without using up what was flashed for the next page and without
+// writing the session (App\Http\Middleware\StartBrowserSession), so a read under way when a press is
+// made never takes the press's done line or refusal from the press's own read. A part that is a wait for one thing to settle (a charge, a report's
 // run) also names it in data-mh-read-again-for: it is a polite live region, so a screen reader hears what
 // came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
 // and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
 // drawn at once, so what came of it is never thrown away. An answer that still draws the wait carries
-// nothing that can be lost: it is drawn only where nothing holds the read and its words differ from the
-// part's, so the region is not said again with the same words, and otherwise it is dropped and read
+// nothing that can be lost: it is drawn only where nothing holds the read and the words of some part it
+// redraws differ from that part's here, so the region is not said again with the same words, and
+// otherwise it is dropped and read
 // again. An answer that leads elsewhere, or that is not this page with the part, loads the page whole,
 // so the person sees what came of it.
 //
@@ -72,8 +77,9 @@
 //
 // It meets public/assets/modal.js by events on the document: a modal whose opener names targets asks
 // for them to be redrawn (mh:redraw), and a confirm box sent from the dialog closes it (mh:modal-close)
-// or hands the dialog's place to a page (mh:modal-go). It keeps nothing and talks to no address but the
-// frontend's own.
+// or hands the dialog's place to a page (mh:modal-go). A page's own script that shows part of another
+// page as a person types (assets/search.js) asks here for it (mh:read), and is handed the element
+// cleaned as a part is. It keeps nothing and talks to no address but the frontend's own.
 'use strict';
 
 (() => {
@@ -83,6 +89,9 @@
 
     /** The header a form is sent with, which names the parts its answer redraws. */
     const TARGET_HEADER = 'MH-Target';
+
+    /** The header a part's own read of this page is sent with, which the frontend answers without using up what was flashed. */
+    const READ_HEADER = 'MH-Read-Again';
 
     /** The header of a 204 that says where the browser goes next. */
     const GO_HEADER = 'MH-Go';
@@ -502,7 +511,8 @@
     /**
      * The heading of a part, which holds the focus where the control pressed in it is gone: the first
      * heading shown in it, a heading in a closed box or hidden left out; else the element its
-     * aria-labelledby names, or that of the nearest element around it with one; else the part itself.
+     * aria-labelledby names, or that of the nearest element around it with one, where it is shown; else
+     * the part itself.
      *
      * @param {HTMLElement} part The part.
      * @returns {HTMLElement}
@@ -514,7 +524,7 @@
         }
         const labelled = part.closest('[aria-labelledby]');
         const named = labelled ? document.getElementById((labelled.getAttribute('aria-labelledby') || '').trim().split(/\s+/)[0]) : null;
-        return named instanceof HTMLElement ? named : part;
+        return named instanceof HTMLElement && shown(named) ? named : part;
     };
 
     /**
@@ -1058,8 +1068,8 @@
      * page with the part stops its reads, and for a wait loads the page whole; the redirect of a wait's
      * read is not followed, so the page loaded whole is led where its answer leads. A wait's answer that
      * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
-     * holds the read and its words differ from the part's, and is otherwise dropped, since it carries
-     * nothing that can be lost.
+     * holds the read and the words of some part it redraws differ from that part's here, and is
+     * otherwise dropped, since it carries nothing that can be lost.
      *
      * @param {string} id The part.
      */
@@ -1077,7 +1087,7 @@
             }
             const wait = part.hasAttribute('data-mh-read-again-for');
             const begun = ids.map((one) => pressed.get(one) || 0);
-            const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html' }, redirect: wait ? 'manual' : 'follow' });
+            const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html', [READ_HEADER]: ids.join(' ') }, redirect: wait ? 'manual' : 'follow' });
             if (read !== null && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href) || read.page.getElementById(id) === null
             || read.page.querySelector('dialog[data-mh-confirm]') !== null)) {
                 watched.delete(id);
@@ -1091,7 +1101,7 @@
                 const fresh = ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
                 if (wait && !stillWaits(there)) {
                     drawRead(read.page, ids);
-                } else if (fresh && !waiting(partsOf(ids)) && !(wait && wordsOf(there) === wordsOf(part))) {
+                } else if (fresh && !waiting(partsOf(ids)) && !(wait && ids.every((one) => wordsOf(read.page.getElementById(one)) === wordsOf(document.getElementById(one))))) {
                     drawRead(read.page, ids);
                 }
             }
@@ -1127,6 +1137,24 @@
                 plan(part.id);
             }
         }
+    };
+
+    /**
+     * Read one element of a page of the frontend for a page's own script: the first the selector finds
+     * in the answer, where the answer is a page, with what would run, load or lead elsewhere removed.
+     *
+     * @param {string} address The page.
+     * @param {RequestInit} options How it is asked.
+     * @param {string} select The selector of the element.
+     * @returns {Promise<Element|null>} Null where no page came, or it has no such element.
+     */
+    const readElement = async (address, options, select) => {
+        const read = await fetchPage(address, options);
+        const found = read !== null && read.page !== null ? read.page.querySelector(select) : null;
+        if (found !== null) {
+            clean(found);
+        }
+        return found;
     };
 
     // Taken on the window, after the scripts that listen on the document have had the sending:
@@ -1185,6 +1213,19 @@
             return;
         }
         browse(window.location.href, partsOf([...new Set([...arrived, ...left])]).map((part) => part.id), null, false);
+    });
+
+    // A page's own script that shows part of another page of the frontend as a person types
+    // (assets/search.js) asks for it here, so this script stays the one that reads an answer as a
+    // document: the element is taken from the answer cleaned as a part is, and handed back to be moved in.
+    document.addEventListener('mh:read', (event) => {
+        const detail = event instanceof CustomEvent && event.detail ? event.detail : null;
+        if (detail === null || typeof detail.address !== 'string' || typeof detail.select !== 'string' || typeof detail.answer !== 'function' || !ownAddress(detail.address)) {
+            return;
+        }
+        detail.taken = true;
+        readElement(detail.address, { method: detail.method === 'POST' ? 'POST' : 'GET', body: detail.body, headers: { Accept: 'text/html' } }, detail.select)
+            .then(detail.answer, () => detail.answer(null));
     });
 
     document.addEventListener('mh:redraw', (event) => {

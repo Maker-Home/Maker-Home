@@ -18,6 +18,8 @@
 // in place. A press that takes its own button away, whose set begins with a part that draws nothing,
 // puts the focus on the heading of the part that held the button, never on the empty part or the body.
 // A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
+// Beside a part that reads itself every second, twenty presses in a row each say their notice, since a
+// part's read never uses up what a press flashed.
 // With script off each press draws the page whole.
 
 import { NARROWEST, openPage } from '../../helpers/pages.js';
@@ -366,6 +368,21 @@ test('a revealed panel stands below the page\'s fixed header and holds the focus
     expect(top.y, 'the panel\'s top is at or below the bottom of the header').toBeGreaterThanOrEqual(header.y + header.height - 1);
     await panel.getByTestId('inPlaceCodeClose').click();
     await expect(panel).toHaveCount(0);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('with a part reading itself every second, twenty presses in a row each say their notice', async ({ page }) => {
+    await openMarked(page);
+    const ticker = page.getByTestId('inPlaceTickerAt');
+    const first = await ticker.textContent();
+    await expect(ticker).not.toHaveText(first ?? '', { timeout: 4000 });
+    const part = page.getByTestId('inPlaceCounted');
+
+    for (let pressed = 1; pressed <= 20; pressed += 1) {
+        await part.getByTestId('inPlaceCountPress').click();
+        await expect(notice(page, `Counted ${pressed}.`)).toBeVisible();
+        await expect(part).toContainText(pressed === 1 ? 'Counted once.' : `Counted ${pressed} times.`);
+    }
     expect(await notLoaded(page)).toBe(true);
 });
 

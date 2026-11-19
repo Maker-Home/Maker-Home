@@ -79,6 +79,7 @@ final readonly class SendInPlaceSample
             KitInPlacePress::Hostile => $this->hostile($page),
             KitInPlacePress::Start => $this->done($this->samples->toggleStarted() ? 'Started.' : 'The start is undone.', $page),
             KitInPlacePress::Code => $this->done($this->samples->toggleCode() ? 'The code is shown.' : 'The code is closed.', $page),
+            KitInPlacePress::Count => $this->done('Counted '.$this->samples->count().'.', $page),
         };
     }
 

@@ -12,7 +12,8 @@ namespace App\Enums;
  * answer a test or a person can lose on its way back, a press the sample answers with a fault, the
  * press of a form that is a page of its own, the two routes one form sends to by its two buttons, the
  * press whose answer draws a part that holds what would run a script, Start and its Undo, each of which
- * takes its own button away, and Show the code and its Close, which open and close a revealed panel.
+ * takes its own button away, Show the code and its Close, which open and close a revealed panel, and
+ * Count, a press beside a part that reads itself again every second, whose notice is always said.
  */
 enum KitInPlacePress: string
 {
@@ -31,4 +32,5 @@ enum KitInPlacePress: string
     case Hostile = 'hostile';
     case Start = 'start';
     case Code = 'code';
+    case Count = 'count';
 }

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\RefererPage;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
@@ -37,19 +38,18 @@ final readonly class ClassDemandTabs
     /**
      * A tab's address as a row's press was made on it: where the request's Referer from this frontend is
      * that tab, with the course it was narrowed to and the page it showed (`courseId`, `cursor`), so the
-     * list redrawn in place shows the rows its address says; the bare tab otherwise.
+     * list redrawn in place shows the rows its address says; the bare tab otherwise ({@see RefererPage}).
      *
      * @param  Request  $request  The press.
      * @param  string  $tab  The tab's address.
      */
     public static function asPressedOn(Request $request, string $tab): string
     {
-        $referer = (string) $request->headers->get('referer', '');
-        $path = parse_url($tab, PHP_URL_PATH);
-        if (! str_starts_with($referer, $request->getSchemeAndHttpHost().'/') || ! is_string($path) || parse_url($referer, PHP_URL_PATH) !== $path) {
+        $from = RefererPage::at($request, $tab);
+        if ($from === null) {
             return $tab;
         }
-        parse_str((string) parse_url($referer, PHP_URL_QUERY), $query);
+        parse_str((string) parse_url($from, PHP_URL_QUERY), $query);
         $kept = array_filter(['courseId' => $query['courseId'] ?? null, 'cursor' => $query['cursor'] ?? null], static fn (mixed $value): bool => is_string($value) && $value !== '');
 
         return $kept === [] ? $tab : $tab.'?'.http_build_query($kept);

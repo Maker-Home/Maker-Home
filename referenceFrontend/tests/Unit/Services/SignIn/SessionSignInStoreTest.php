@@ -182,6 +182,35 @@ final class SessionSignInStoreTest extends TestCase
         $this->assertNull($store->renewalUnansweredAt());
     }
 
+    public function test_a_sign_in_is_in_the_store_under_its_new_id_before_the_request_ends(): void
+    {
+        $handler = new ArraySessionHandler(10);
+        $session = new Store('test', $handler);
+        $session->start();
+        $store = new SessionSignInStore($session, $this->context);
+
+        $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+        $written = unserialize((string) $handler->read($session->getId()));
+        $this->assertIsArray($written);
+        $this->assertSame('refresh', $written['signIn']['grant']['refreshToken'] ?? null, 'The entry under the old id is gone the moment the new one is given, so the new one is written at once.');
+    }
+
+    public function test_an_unanswered_renewal_is_in_the_store_before_the_request_ends(): void
+    {
+        $handler = new ArraySessionHandler(10);
+        $session = new Store('test', $handler);
+        $session->start();
+        $store = new SessionSignInStore($session, $this->context);
+        $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+        $store->noteRenewalUnanswered(1000);
+
+        $written = unserialize((string) $handler->read($session->getId()));
+        $this->assertIsArray($written);
+        $this->assertSame(1000, $written['signIn']['renewalUnansweredAt'] ?? null, 'A quiet read, which is not written as it ends, keeps the rest it gives the token address.');
+    }
+
     #[\Override]
     protected function setUp(): void
     {

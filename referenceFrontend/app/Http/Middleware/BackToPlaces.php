@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Admin\RefererPage;
 use Closure;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -18,8 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Where the press was sent from either of the two, as the request's Referer from this frontend says,
  * the redirect goes there instead, with the Referer's own query, so the list keeps its page: so the page
  * a press is answered with is the page it was made on, which public/assets/parts.js redraws in place.
- * The routes this middleware is given are those of one type (its name's start, `admin.tools.`), and the
- * two pages are that type's list and the page of the one the press names. A redirect to any other page
+ * The Referer is read by the one rule ({@see RefererPage}). The routes this middleware is given are
+ * those of one type (its name's start, `admin.tools.`), and the two pages are that type's list and the
+ * page of the one the press names. A redirect to any other page
  * (a form drawn again with its refusal), and every answer that is not a redirect, pass as they came.
  */
 final readonly class BackToPlaces
@@ -46,35 +48,17 @@ final readonly class BackToPlaces
             return $response;
         }
         $placeId = $request->route('placeId');
-        $pages = [$this->urls->route($routes.'index', [], false)];
+        $pages = [$this->urls->route($routes.'index')];
         if (is_string($placeId)) {
-            $pages[] = $this->urls->route($routes.'show', ['placeId' => $placeId], false);
+            $pages[] = $this->urls->route($routes.'show', ['placeId' => $placeId]);
         }
-        $referer = (string) $request->headers->get('referer', '');
-        $to = self::pathOf($response->getTargetUrl(), $request);
-        $from = self::pathOf($referer, $request);
-        if ($to === null || $from === null || ! in_array($to, $pages, true) || ! in_array($from, $pages, true)) {
+        $to = RefererPage::pathOf($request, $response->getTargetUrl());
+        $back = RefererPage::at($request, ...$pages);
+        if ($to === null || $back === null || ! in_array($to, array_map(static fn (string $page): mixed => parse_url($page, PHP_URL_PATH), $pages), true)) {
             return $response;
         }
-        $response->setTargetUrl($referer);
+        $response->setTargetUrl($back);
 
         return $response;
-    }
-
-    /**
-     * The path of an address of this frontend's own origin, or null for an address elsewhere or none.
-     *
-     * @param  string  $address  The address.
-     * @param  Request  $request  The request, whose origin is this frontend's.
-     */
-    private static function pathOf(string $address, Request $request): ?string
-    {
-        $origin = $request->getSchemeAndHttpHost();
-        if (! str_starts_with($address, $origin.'/')) {
-            return null;
-        }
-        $path = parse_url($address, PHP_URL_PATH);
-
-        return is_string($path) ? $path : null;
     }
 }

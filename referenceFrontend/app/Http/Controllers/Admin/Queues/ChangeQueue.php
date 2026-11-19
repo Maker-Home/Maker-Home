@@ -15,6 +15,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -118,7 +119,7 @@ final readonly class ChangeQueue
 
     /**
      * Where a save goes: the list of queues or the queue's own page, with its query, where the request's
-     * Referer is one of them on this frontend; otherwise the settings.
+     * Referer is one of them on this frontend ({@see RefererPage}); otherwise the settings.
      *
      * @param  Request  $request  The form's request.
      * @param  QueueKey  $queue  The queue.
@@ -126,15 +127,7 @@ final readonly class ChangeQueue
      */
     private function doneTo(Request $request, QueueKey $queue, string $settings): string
     {
-        $from = (string) $request->headers->get('referer', '');
-        $path = parse_url($from, PHP_URL_PATH);
-        $query = parse_url($from, PHP_URL_QUERY);
-        $pages = [$this->urls->route('admin.queues.index', [], false), $this->urls->route('admin.queues.show', ['queueKey' => $queue->value], false)];
-        if (! is_string($path) || ! str_starts_with($from, $request->getSchemeAndHttpHost().'/') || ! in_array($path, $pages, true)) {
-            return $settings;
-        }
-
-        return $request->getSchemeAndHttpHost().$path.(is_string($query) && $query !== '' ? '?'.$query : '');
+        return RefererPage::at($request, $this->urls->route('admin.queues.index'), $this->urls->route('admin.queues.show', ['queueKey' => $queue->value])) ?? $settings;
     }
 
     /**

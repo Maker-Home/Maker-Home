@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Admin\RefererPage;
 use Closure;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
  * and from a meeting's to that meeting's. So the page a press is answered with is the page it was made
  * on, which public/assets/parts.js redraws in place, and the address in the browser does not change
  * under the person. A redirect from one meeting's address to another's, or to any other page, and every
- * answer that is not a redirect, pass as they came.
+ * answer that is not a redirect, pass as they came. The Referer is read by the one rule
+ * ({@see RefererPage}), and this roster's pages are the event's own and every meeting's under it.
  */
 final readonly class BackToRoster
 {
@@ -50,31 +52,14 @@ final readonly class BackToRoster
             return $response;
         }
         $whole = $this->urls->route($roster, ['eventId' => $eventId], false);
-        $to = self::pathOf($response->getTargetUrl(), $request);
-        $from = self::pathOf((string) $request->headers->get('referer', ''), $request);
+        $to = RefererPage::pathOf($request, $response->getTargetUrl());
+        $from = RefererPage::path($request);
         if ($to === null || $from === null || $to === $from || ! self::draws($whole, $to) || ! self::draws($whole, $from) || ($to !== $whole && $from !== $whole)) {
             return $response;
         }
         $response->setTargetUrl($request->getSchemeAndHttpHost().$from);
 
         return $response;
-    }
-
-    /**
-     * The path of an address of this frontend; null for an address elsewhere, or none.
-     *
-     * @param  string  $address  The address, whole.
-     * @param  Request  $request  The press, whose host is this frontend's.
-     */
-    private static function pathOf(string $address, Request $request): ?string
-    {
-        $origin = $request->getSchemeAndHttpHost();
-        if (! str_starts_with($address, $origin.'/')) {
-            return null;
-        }
-        $path = parse_url($address, PHP_URL_PATH);
-
-        return is_string($path) ? $path : null;
     }
 
     /**

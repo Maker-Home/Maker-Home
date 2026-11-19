@@ -22,7 +22,11 @@ use Illuminate\Log\Context\Repository;
  * sign-in can end during the request, and the session forgets it then.
  *
  * The session is written when the request ends, but for a renewal: its new value is written at once
- * ({@see writeNow()}), since the old one is spent at the server the moment it answers.
+ * ({@see writeNow()}), since the old one is spent at the server the moment it answers. A sign-in is
+ * written at once too, since it destroys the entry under the old id the moment it gives the new one. A renewal that went
+ * unanswered is written at once too, since a quiet read, which a part of a page sends to read itself
+ * again, is not written when it ends (App\Http\Middleware\StartBrowserSession), and the rest it gives
+ * the token address holds for every request of the browser.
  */
 final readonly class SessionSignInStore implements SignInStore
 {
@@ -154,6 +158,7 @@ final readonly class SessionSignInStore implements SignInStore
         $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN, ...self::KEPT_BY_WHOEVER_STARTED]);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
+        self::writeNow($this->session);
     }
 
     /**
@@ -179,6 +184,7 @@ final readonly class SessionSignInStore implements SignInStore
     public function noteRenewalUnanswered(int $at): void
     {
         $this->session->put(self::RENEWAL_UNANSWERED, $at);
+        self::writeNow($this->session);
     }
 
     /**

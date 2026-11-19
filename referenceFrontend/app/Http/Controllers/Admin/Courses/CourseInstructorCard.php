@@ -10,6 +10,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
@@ -36,21 +37,14 @@ final readonly class CourseInstructorCard
     /**
      * Where a refused row's press goes back to: the course's page as the press was made on it, with the
      * Referer's query, so a later page of the instructors stays that page; the bare page where the press
-     * came from anywhere else.
+     * came from anywhere else ({@see RefererPage}).
      *
      * @param  Request  $request  The press.
      * @param  string  $page  The course's page.
      */
     public static function backTo(Request $request, string $page): string
     {
-        $referer = (string) $request->headers->get('referer', '');
-        $path = parse_url($page, PHP_URL_PATH);
-        $query = parse_url($referer, PHP_URL_QUERY);
-        if (! str_starts_with($referer, $request->getSchemeAndHttpHost().'/') || ! is_string($path) || parse_url($referer, PHP_URL_PATH) !== $path || ! is_string($query) || $query === '') {
-            return $page;
-        }
-
-        return $page.'?'.$query;
+        return RefererPage::at($request, $page) ?? $page;
     }
 
     /** How many instructors a page of the card shows. */

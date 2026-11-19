@@ -6,11 +6,12 @@
 // writes addresses, holds them. Only the plain form, sent with Enter or with script off, opens the page
 // by an address that holds the words, which a person may keep or share.
 //
-// The box in the header (form[data-mh-search]). After a pause and from two characters, it fetches the
-// results page from the frontend, reads the answer as a document, takes the element marked
-// data-mh-search-results and moves its nodes under the box, into the element marked
-// data-mh-search-under, as the modal's script does. Nothing is built from text, and a script in the
-// answer never runs. An id in the moved nodes is given a prefix, so it is never the same as one of the
+// The box in the header (form[data-mh-search]). After a pause and from two characters, it asks
+// assets/parts.js, the one script that reads an answer as a document, for the element marked
+// data-mh-search-results of the results page (the event mh:read), cleaned of what would run as a
+// redrawn part is, and moves its nodes under the box, into the element marked data-mh-search-under.
+// Nothing is built from text, and nothing in the answer runs. Where parts.js is not running, the box is
+// the plain form. An id in the moved nodes is given a prefix, so it is never the same as one of the
 // page's, and what names it follows. There the groups (marked data-mh-search-group) go into one list,
 // a listbox whose groups are named by their headings and whose lines (each link marked
 // data-mh-search-result, and every other line, which cannot be chosen) are its options; what the page
@@ -29,7 +30,7 @@
 'use strict';
 
 (() => {
-    if (typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
+    if (!document.documentElement.hasAttribute('data-mh-parts')) {
         return;
     }
 
@@ -46,7 +47,8 @@
     const FOOT = '↑ ↓ to move · Enter to open';
 
     /**
-     * Something that asks the results page for words, and drops what it asked before when asked again.
+     * Something that asks the results page for words, and drops the answer to what it asked before when
+     * asked again.
      *
      * @param {HTMLFormElement} form The form whose action is the results page.
      * @returns {(words: string) => Promise<{results: HTMLElement, address: string}|null>} Resolves to
@@ -54,8 +56,8 @@
      *     words, was not a page of the frontend's, or the frontend could not be reached.
      */
     const asker = (form) => {
-        /** The fetch under way, which a newer word drops. */
-        let asking = null;
+        /** How many times it has asked, so an answer to older words is dropped. */
+        let asked = 0;
         return async (words) => {
             const action = new URL(form.action, window.location.href);
             if (action.origin !== window.location.origin) {
@@ -68,30 +70,16 @@
             if (secret instanceof HTMLInputElement && secret.value !== '') {
                 body.set('_token', secret.value);
             }
-            if (asking) {
-                asking.abort();
-            }
-            const mine = new AbortController();
-            asking = mine;
-            try {
-                const answer = await fetch(action.href, { method: 'POST', body, headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: mine.signal });
-                if (!(answer.headers.get('Content-Type') || '').startsWith('text/html')) {
-                    return null;
+            asked += 1;
+            const mine = asked;
+            const results = await new Promise((answer) => {
+                const read = new CustomEvent('mh:read', { detail: { address: action.href, method: 'POST', body, select: '[data-mh-search-results]', answer, taken: false } });
+                document.dispatchEvent(read);
+                if (!read.detail.taken) {
+                    answer(null);
                 }
-                const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
-                const results = page.querySelector('[data-mh-search-results]');
-                if (asking !== mine || !(results instanceof HTMLElement)) {
-                    return null;
-                }
-                return { results, address: address.href };
-            } catch {
-                // Dropped for newer words, or the frontend could not be reached: the next word typed asks again.
-                return null;
-            } finally {
-                if (asking === mine) {
-                    asking = null;
-                }
-            }
+            });
+            return asked === mine && results instanceof HTMLElement ? { results, address: address.href } : null;
         };
     };
 

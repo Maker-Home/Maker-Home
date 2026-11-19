@@ -11,7 +11,7 @@ use Illuminate\Contracts\Session\Session;
  * is checked in among them, a sample note, how many guests come, three sample files and how many times
  * the press whose answer can be lost was sent, how many times the route that answers with a fault was
  * reached, which of the two routes of one form was sent to last, whether the sample is started and
- * whether its code is shown. It is kept in the browser's session under one key, so a
+ * whether its code is shown, and how many times Count was pressed. It is kept in the browser's session under one key, so a
  * press shows its change on the page it redraws; none of it is a record, and nothing reaches the API.
  * The kit's pages are served in development and testing alone (routes/web/kit.php).
  */
@@ -30,7 +30,7 @@ final readonly class InPlaceSamples
     public const array FILES = ['The plan of the room', 'The price list', 'The opening hours'];
 
     /** What the samples hold before anything is pressed. */
-    private const array START = ['here' => [2, 5], 'note' => 'Bring safety glasses.', 'guests' => 3, 'files' => [0, 1, 2], 'sent' => 0, 'reached' => 0, 'routed' => '', 'started' => false, 'code' => false];
+    private const array START = ['here' => [2, 5], 'note' => 'Bring safety glasses.', 'guests' => 3, 'files' => [0, 1, 2], 'sent' => 0, 'reached' => 0, 'routed' => '', 'started' => false, 'code' => false, 'counted' => 0];
 
     /**
      * @param  Session  $session  The browser's session.
@@ -173,6 +173,27 @@ final readonly class InPlaceSamples
     }
 
     /**
+     * How many times Count, the press beside the part that reads every second, was pressed.
+     */
+    public function counted(): int
+    {
+        return $this->held()['counted'];
+    }
+
+    /**
+     * Count one more press of Count.
+     *
+     * @return int How many times it has been pressed now.
+     */
+    public function count(): int
+    {
+        $held = $this->held();
+        $this->keep(['counted' => $held['counted'] + 1] + $held);
+
+        return $held['counted'] + 1;
+    }
+
+    /**
      * How many times the route that answers with a fault was reached.
      */
     public function reached(): int
@@ -252,7 +273,7 @@ final readonly class InPlaceSamples
     /**
      * What the session holds, each part as it was kept or as it starts.
      *
-     * @return array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool}
+     * @return array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool, counted: int}
      */
     private function held(): array
     {
@@ -270,13 +291,14 @@ final readonly class InPlaceSamples
             'routed' => is_string($kept['routed'] ?? null) ? $kept['routed'] : self::START['routed'],
             'started' => is_bool($kept['started'] ?? null) ? $kept['started'] : self::START['started'],
             'code' => is_bool($kept['code'] ?? null) ? $kept['code'] : self::START['code'],
+            'counted' => is_int($kept['counted'] ?? null) ? $kept['counted'] : self::START['counted'],
         ];
     }
 
     /**
      * Keep what the samples hold.
      *
-     * @param  array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool}  $held  What they hold.
+     * @param  array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool, counted: int}  $held  What they hold.
      */
     private function keep(array $held): void
     {
