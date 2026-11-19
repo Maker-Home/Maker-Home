@@ -107,14 +107,16 @@ final class ListAuditEntriesTest extends SystemTestCase
         $byAddress = $read($addressReader);
         $byNobody = $read($auditOnly);
 
-        $this->assertSame($person->display_name, $byAge['person']['name']['after']);
+        $this->assertSame($person->display_name, $byAge['person']['displayName']['after']);
+        $this->assertNull($byAge['person']['legalName']['after'], 'The legal name is read by who may see the profile.');
+        $this->assertSame($person->legal_name, $byProfile['person']['legalName']['after']);
         $this->assertSame($person->date_of_birth, $byAge['person']['dateOfBirth']['after']);
         $this->assertNull($byAge['contactPoint']['value']['after']);
         $this->assertNull($byProfile['person']['dateOfBirth']['after']);
         $this->assertStringStartsWith('person-', (string) $byProfile['contactPoint']['value']['after'], 'An address that is not the sign-in address is read by who may see the profile.');
         $this->assertStringStartsWith('person-', (string) $byAddress['contactPoint']['value']['after']);
-        $this->assertNull($byAddress['person']['name']['after']);
-        foreach (['name', 'dateOfBirth'] as $field) {
+        $this->assertNull($byAddress['person']['displayName']['after']);
+        foreach (['displayName', 'legalName', 'dateOfBirth'] as $field) {
             $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], $byNobody['person'][$field]);
         }
         $this->assertNull($byNobody['contactPoint']['value']['after']);

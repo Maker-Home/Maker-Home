@@ -17,11 +17,13 @@ use Tests\TestRun;
  * The migration that splits a person's name in two (database/migrations/2026_11_18_482101_split_a_persons_name.php,
  * docs/design.md MEM-13, OPS-11), run on a database that holds people: a scratch database is made from
  * every migration before it, on the code of today, and holds a person, a person merged into them, a saved
- * view, a schedule and a run of the people's report in the order `-name`, a view of another report in an
+ * view, a schedule and a run of the people's report in the order `-name`, the run's kept rows with a cell
+ * `name`, a view of another report in an
  * order named `name`, hooks about a person waiting and fanned out, and kept answers of createPerson, of
  * recordIdentityCheck and of another operation, each in the old shape. The migration is run, and each
  * person's display name and legal name are the name they had; the people's report's orders say
- * `-displayName`, the other report's is as it was; the waiting hook lists `displayName` and `legalName`
+ * `-displayName`, the other report's is as it was; the run's kept rows, of its period and of the one
+ * before, hold `displayName` and `legalName` where they held `name`; the waiting hook lists `displayName` and `legalName`
  * where it listed `name`, and the fanned-out one is as it was; the kept answers of the two operations are
  * gone and the other's is there; and the trail holds one new entry, the rename's, as the system's doing,
  * and no entry written before differs. Its body run once more writes no second entry and changes nothing.
@@ -39,6 +41,9 @@ final class SplitAPersonsNameMigrationTest extends TestCase
 
     /** The migration under test, by its file name. */
     private const string MIGRATION = '2026_11_18_482101_split_a_persons_name.php';
+
+    /** A run's kept result, in the old shape: a row of the period and one of the period before. */
+    private const string OLD_RESULT = '{"rows":[{"p":"PersonOldShape00000001","c":{"name":"Sample Kept Person","email":null}}],"truncated":false,"previous":[{"p":null,"c":{"name":"Sample Merged Person","email":"x@example.org"}}],"money":{},"previousMoney":null}';
 
     #[Group('slow')]
     public function test_a_database_holding_people_reads_back_both_names_with_the_orders_and_hooks_rewritten_and_one_entry(): void
@@ -73,6 +78,10 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             $this->assertSame('-displayName', DB::table('report_schedules')->where('id', $ids['schedule'])->value('sort'));
             $this->assertSame('-displayName', DB::table('report_runs')->where('id', $ids['run'])->value('sort'));
             $this->assertSame('name', DB::table('saved_views')->where('id', $ids['otherView'])->value('sort'), 'Another report\'s order keeps its name.');
+            $result = json_decode((string) DB::table('report_runs')->where('id', $ids['run'])->value('result'), true);
+            $this->assertEquals(['email' => null, 'displayName' => 'Sample Kept Person', 'legalName' => 'Sample Kept Person'], $result['rows'][0]['c'], 'A kept row\'s name is both names.');
+            $this->assertEquals(['email' => 'x@example.org', 'displayName' => 'Sample Merged Person', 'legalName' => 'Sample Merged Person'], $result['previous'][0]['c'], 'So is a row of the period before.');
+            $this->assertSame('PersonOldShape00000001', $result['rows'][0]['p']);
             $this->assertSame(['displayName', 'legalName', 'email'], json_decode((string) DB::table('hook_outbox')->where('id', $ids['waiting'])->value('changed_fields'), true));
             $this->assertSame(['name'], json_decode((string) DB::table('hook_outbox')->where('id', $ids['fannedOut'])->value('changed_fields'), true), 'A hook already fanned out keeps what it was written with.');
             $this->assertSame(['readEvent'], DB::table('idempotency_keys')->whereIn('key', ['kept-create', 'kept-check', 'kept-other'])->pluck('operation_id')->all(), 'The other operation\'s kept answer is still there.');
@@ -89,6 +98,7 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             $this->assertEquals($entries, DB::select('SELECT * FROM audit_entries WHERE id <= ? ORDER BY id', [$last]), 'No entry written before differs.');
 
             $before = DB::select('SELECT id, display_name, legal_name, updated_at FROM people ORDER BY id');
+            $resultBefore = DB::table('report_runs')->where('id', $ids['run'])->value('result');
             DB::transaction(static function (): void {
                 app(MigrationWindow::class)->during(static function (): void {
                     (require database_path('migrations/'.self::MIGRATION))->up();
@@ -96,6 +106,7 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             });
             $this->assertSame(1, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Run again, it writes no second entry.');
             $this->assertEquals($before, DB::select('SELECT id, display_name, legal_name, updated_at FROM people ORDER BY id'), 'Run again, it changes nobody.');
+            $this->assertSame($resultBefore, DB::table('report_runs')->where('id', $ids['run'])->value('result'), 'Run again, it leaves the kept rows as they are.');
 
             $later = array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) > 0));
             if ($later !== []) {
@@ -149,7 +160,7 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             $view = DB::table('saved_views')->insertGetId(['public_id' => 'ViewOldShape0000000001', 'person_id' => $kept, 'report_key' => 'peopleList', 'name' => 'Last first', 'group_by' => 'name', 'parameters' => '{}', 'sort' => '-name', 'shared' => true, 'created_at' => $now, 'updated_at' => $now]);
             $otherView = DB::table('saved_views')->insertGetId(['public_id' => 'ViewOldShape0000000002', 'person_id' => $kept, 'report_key' => 'itemsExpiringSoon', 'name' => 'By name', 'parameters' => '{}', 'sort' => 'name', 'shared' => true, 'created_at' => $now, 'updated_at' => $now]);
             $schedule = DB::table('report_schedules')->insertGetId(['public_id' => 'ScheduleOldShape000001', 'report_key' => 'peopleList', 'made_by_person_id' => $kept, 'frequency' => 'weekly', 'place_plugin' => 'Chat', 'place' => 'somewhere', 'parameters' => '{}', 'sort' => '-name', 'created_at' => $now, 'updated_at' => $now]);
-            $run = DB::table('report_runs')->insertGetId(['public_id' => 'RunOldShape00000000001', 'report_key' => 'peopleList', 'person_id' => $kept, 'state' => 'done', 'from_day' => '2000-01-01', 'to_day' => '2000-01-01', 'at' => $now, 'compare_previous' => false, 'parameters' => '{}', 'sort' => '-name', 'created_at' => $now]);
+            $run = DB::table('report_runs')->insertGetId(['public_id' => 'RunOldShape00000000001', 'report_key' => 'peopleList', 'person_id' => $kept, 'state' => 'done', 'from_day' => '2000-01-01', 'to_day' => '2000-01-01', 'at' => $now, 'compare_previous' => false, 'parameters' => '{}', 'sort' => '-name', 'result' => self::OLD_RESULT, 'created_at' => $now]);
             $hook = static fn (string $id, string $changed, ?string $fannedOut): int => DB::table('hook_outbox')->insertGetId([
                 'public_id' => $id, 'name' => 'person.updated', 'version' => 1, 'happened_at' => $now, 'ids' => '{"personId":"PersonOldShape00000001"}',
                 'changed_fields' => $changed, 'facts' => '{}', 'fanned_out_at' => $fannedOut, 'created_at' => $now,

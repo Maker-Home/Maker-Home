@@ -103,7 +103,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->workAll();
 
         $changed = array_map(static fn (array $call): mixed => (json_decode($call['body'], true) ?? [])['changedFields'] ?? null, $this->calls->callsTo($this->listener));
-        $this->assertSame([['phone', 'emergencyContact'], ['name']], $changed);
+        $this->assertSame([['phone', 'emergencyContact'], ['legalName', 'displayName']], $changed, 'The display name follows a legal name it was a copy of.');
     }
 
     public function test_a_subscription_marked_as_carrying_personal_data_is_sent_the_facts_and_another_is_not(): void

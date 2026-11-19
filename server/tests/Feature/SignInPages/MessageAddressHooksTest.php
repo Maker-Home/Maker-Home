@@ -67,7 +67,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->staff(Level::Edit));
         $typed = 'made-'.Str::lower(Str::random(10)).'@example.org';
 
-        $this->callOperation('POST', '/api/v1/people', ['name' => 'Sample Person', 'email' => $typed], $as)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample Person', 'email' => $typed], $as)->assertStatus(201);
         $this->workHooks();
 
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed));

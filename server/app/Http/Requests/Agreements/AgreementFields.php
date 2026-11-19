@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Agreements;
 
+use App\Http\Requests\OneLine;
 use App\Services\Agreements\AgreementPathResolver;
 
 /**
@@ -31,8 +32,8 @@ final class AgreementFields
     /** A person's public id, as the body names a guardian. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
-    /** A name as signed is one line: no line feed and no carriage return anywhere in it. */
-    public const string ONE_LINE = 'regex:/^[^\r\n]+$/';
+    /** A name as signed is one line. */
+    public const string ONE_LINE = OneLine::PATTERN;
 
     /**
      * What is wrong with a name as signed beyond its rules, or null: it holds a letter, of any script,

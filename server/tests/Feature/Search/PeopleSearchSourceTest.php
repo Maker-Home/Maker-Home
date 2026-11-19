@@ -72,6 +72,26 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertSame("Birch {$word}", $lines[$same->public_id]['text'] ?? null, 'Where the two are the same, the line gives the name once.');
     }
 
+    public function test_the_legal_name_is_searched_and_bracketed_only_for_an_admin_who_sees_everyone_s(): void
+    {
+        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonList]);
+        [, $profiles] = $this->signedIn([Permission::MembersPersonList]);
+        $namesId = PublicId::fromText($namesPerson->public_id);
+        $this->assertInstanceOf(PublicId::class, $namesId);
+        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
+        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
+        $word = $this->word();
+        $people = $this->app->make(PersonRecords::class);
+        $person = $people->setLegalName($people->changeDetails($this->people->person(), new DetailsChange(displayName: "Rowan {$word}")), "Rowena {$word}legal");
+        $this->drain();
+
+        $this->assertFindsNothing("{$word}legal", $names, SearchGroup::People);
+        $this->assertSame([$person->public_id], $this->foundIn("{$word}legal", $profiles, SearchGroup::People));
+        $title = static fn (array $lines): mixed => array_column($lines, 'title', 'id')[$person->public_id]['text'] ?? null;
+        $this->assertSame("Rowan {$word}", $title((array) $this->search($word, $names)->assertStatus(200)->json('items.0.results.items')), 'The line names no legal name to a caller who may not search it.');
+        $this->assertSame("Rowan {$word} (Rowena {$word}legal)", $title((array) $this->search($word, $profiles)->assertStatus(200)->json('items.0.results.items')));
+    }
+
     public function test_email_addresses_and_phone_numbers_are_searched_only_for_an_admin_who_sees_everyone_s(): void
     {
         [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonList]);

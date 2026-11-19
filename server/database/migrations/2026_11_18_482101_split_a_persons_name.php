@@ -8,7 +8,9 @@
  *
  * Names held as values are rewritten: the people's report's order `name` or `-name`, where a saved view, a
  * schedule or a run keeps it, becomes `displayName` or `-displayName`, as does its column `name` where one
- * of them groups by it, and a hook about a person not yet
+ * of them groups by it. The rows a run of the report kept, for its period and the period before, hold a
+ * cell `name`: it becomes `displayName`, and `legalName` is added with the same value, since both names
+ * were that name. A hook about a person not yet
  * fanned out that lists `name` among its changed fields lists `displayName` and `legalName` in its place.
  * The kept answers of the keyed operations that answer a person are removed, since a person's answer no
  * longer holds `name`, and Laravel's cache is emptied.
@@ -50,6 +52,9 @@ return new class extends Migration
     /** The tables that keep a report's order. */
     private const array SORT_TABLES = ['saved_views', 'report_schedules', 'report_runs'];
 
+    /** The parts of a run's kept result that hold rows. */
+    private const array RESULT_ROWS = ['rows', 'previous'];
+
     /** The hooks about a person that list the fields that changed. */
     private const array HOOKS = ['person.created', 'person.updated', 'person.merged'];
 
@@ -89,6 +94,17 @@ return new class extends Migration
         // The report's column `name` is now `displayName`, where a view, a schedule or a run groups by it.
         foreach (self::SORT_TABLES as $table) {
             DB::update("UPDATE {$table} SET group_by = 'displayName' WHERE group_by = 'name' AND report_key = ?", [self::REPORT]);
+        }
+        // A kept row's cell `name` is both names now.
+        foreach (self::RESULT_ROWS as $part) {
+            DB::update(<<<SQL
+                UPDATE report_runs SET result = jsonb_set(result, '{{$part}}', (
+                    SELECT coalesce(jsonb_agg(CASE WHEN (kept.value->'c'->'name') IS NOT NULL
+                        THEN jsonb_set(kept.value, '{c}', ((kept.value->'c') - 'name') || jsonb_build_object('displayName', kept.value->'c'->'name', 'legalName', kept.value->'c'->'name'))
+                        ELSE kept.value END ORDER BY kept.position), '[]'::jsonb)
+                    FROM jsonb_array_elements(result->'{$part}') WITH ORDINALITY AS kept(value, position)))
+                WHERE report_key = ? AND jsonb_typeof(result->'{$part}') = 'array' AND jsonb_path_exists(result->'{$part}', '$[*].c.name')
+                SQL, [self::REPORT]);
         }
         $hooks = implode(', ', array_map(static fn (string $hook): string => "'{$hook}'", self::HOOKS));
         DB::statement(<<<SQL

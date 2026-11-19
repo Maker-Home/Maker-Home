@@ -113,8 +113,8 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_with_no_address_to_send_to_it_is_refused_naming_the_field(): void
     {
         $records = $this->app->make(PersonRecords::class);
-        $adult = $records->create(new NewPerson(name: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(30)->toDateTimeImmutable()));
-        $minor = $records->create(new NewPerson(name: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
+        $adult = $records->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(30)->toDateTimeImmutable()));
+        $minor = $records->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
         foreach ([$adult, $minor] as $who) {
             $waiting = $this->arrivedWaiting($who);
             $refused = $this->answered($this->email($waiting['checkInId'], $waiting['as']), 422, 'no address')->assertJsonPath('error.code', 'emailNeeded');
@@ -287,7 +287,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_each_guardian_on_record_is_sent_at_most_the_persons_number_for_one_check_in(): void
     {
         $guardian = $this->people->person(42);
-        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
+        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
         $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
         $at = $this->arrivedWaiting($minor);
         $checkInKey = $this->checkInNow($at['checkInId'])->id;

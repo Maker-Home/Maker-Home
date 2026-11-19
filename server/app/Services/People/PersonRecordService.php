@@ -67,11 +67,8 @@ final readonly class PersonRecordService implements PersonRecords
     public function create(NewPerson $details): Person
     {
         return $this->database->transaction(function () use ($details): Person {
-            $person = new Person([
-                'legal_name' => $details->legalName,
-                'display_name' => $details->displayName ?? $details->legalName,
-                'date_of_birth' => $details->dateOfBirth?->format('Y-m-d'),
-            ]);
+            $person = new Person(['date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
+            $this->fillNames($person, $details->legalName, $details->displayName);
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);
             $person->save();
@@ -386,9 +383,10 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
-     * Put the names sent on the person's columns: the one rule of the two names (MEM-13). A legal name
-     * written while the display name was the same writes the display name with it, unless a display name
-     * is sent too, so the display name is a copy until the person changes it.
+     * Put the names sent on the person's columns: the one place that writes either of the two names
+     * (MEM-13). Each is stored with the spaces at its ends removed. A legal name written while the display
+     * name was the same, or on a new person, writes the display name with it, unless a display name is sent
+     * too, so the display name is a copy until the person changes it.
      *
      * @param  Person  $person  The person, as stored.
      * @param  ?string  $legalName  The new legal name; null leaves it.
@@ -397,6 +395,8 @@ final readonly class PersonRecordService implements PersonRecords
      */
     private function fillNames(Person $person, ?string $legalName, ?string $displayName): array
     {
+        $legalName = $legalName === null ? null : trim($legalName);
+        $displayName = $displayName === null ? null : trim($displayName);
         if ($legalName !== null && $displayName === null && $person->display_name === $person->legal_name) {
             $displayName = $legalName;
         }

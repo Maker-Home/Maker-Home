@@ -18,6 +18,7 @@ use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\RecordingKeyVerifier;
@@ -65,6 +66,24 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertSame([['id' => $made->json('person.id'), 'name' => 'Sam']], $alike->json('possibleDuplicates'), 'A summary of a person names them by their display name.');
         $this->callOperation('POST', '/api/v1/people', ['legalName' => "Two\nLines"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
         $this->callOperation('POST', '/api/v1/people', ['displayName' => 'Only Shown'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
+    }
+
+    public function test_a_name_is_one_line_of_something_besides_spaces_and_is_kept_without_the_spaces_at_its_ends(): void
+    {
+        $person = $this->person();
+        $as = $this->signedIn($person);
+        $path = '/api/v1/people/'.$person->public_id;
+
+        foreach (['legalName', 'displayName'] as $field) {
+            foreach (['a line feed at the end' => "Ends In A Line\n", 'spaces alone' => '   ', 'a tab' => "Has\tTab", 'a null byte' => "Has\0Null"] as $case => $name) {
+                $this->callOperation('PATCH', $path, [$field => $name], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
+                $this->assertNotSame($name, $this->fresh($person)->{$field === 'legalName' ? 'legal_name' : 'display_name'}, "A {$field} with {$case} is refused.");
+            }
+        }
+        $this->callOperation('PATCH', $path, ['legalName' => '  Trimmed Legal  ', 'displayName' => ' Trimmed Shown '], $as)->assertStatus(200)
+            ->assertJsonPath('legalName', 'Trimmed Legal')->assertJsonPath('displayName', 'Trimmed Shown');
+        $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => ' Made Trimmed '], $this->signedIn($this->staff(Level::Edit)))->assertStatus(201);
+        $this->assertSame(['Made Trimmed', 'Made Trimmed'], [$made->json('person.legalName'), $made->json('person.displayName')]);
     }
 
     public function test_a_repeat_of_create_person_with_the_same_idempotency_key_makes_one_record_and_answers_the_first(): void
@@ -143,6 +162,34 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         }
         $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->signedIn($this->staff(Level::Edit)))->assertStatus(200);
         $this->assertSame([$payer->display_name, $payer->legal_name], [$this->fresh($payer)->display_name, $this->fresh($payer)->legal_name], 'Nobody refused changed a name.');
+    }
+
+    public function test_another_person_s_legal_name_is_changed_only_by_a_holder_of_the_permission_to_correct_it(): void
+    {
+        $subject = $this->person();
+        $path = '/api/v1/people/'.$subject->public_id;
+        $updates = $this->ids->next();
+        $corrects = $this->ids->next();
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([
+            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonUpdate],
+            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::MembersPersonCorrect],
+        ]));
+        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->app->forgetInstance(PermissionFunction::class);
+        $this->app->forgetInstance(PermissionAnswer::class);
+        $as = function (PublicId $keyId): array {
+            $token = $this->ids->next()->value;
+            $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
+
+            return ['Authorization' => 'Bearer '.$token];
+        };
+
+        $refused = $this->callOperation('PATCH', $path, ['legalName' => 'Not Allowed', 'displayName' => 'Not Either'], $as($updates))->assertStatus(403);
+        $this->assertSame(['permissionMissing', 'members.person.correct'], [$refused->json('error.code'), $refused->json('error.permission')]);
+        $this->assertSame([$subject->display_name, $subject->legal_name], [$this->fresh($subject)->display_name, $this->fresh($subject)->legal_name], 'Nothing sent beside it changed.');
+        $this->callOperation('PATCH', $path, ['displayName' => 'Shown By Key'], $as($updates))->assertStatus(200)->assertJsonPath('displayName', 'Shown By Key');
+        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Legal'], $as($corrects))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Legal');
+        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Again'], $this->signedIn($this->staff(Level::Edit)))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Again');
     }
 
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void

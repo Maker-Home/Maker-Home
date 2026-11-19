@@ -126,7 +126,7 @@ final readonly class ClassChangedByInstructorNotice
         $area = $event->area_id === null ? null : ($this->areas->byKeys([$event->area_id])[$event->area_id] ?? null);
         $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
-            'person' => $instructor->name ?? RoleHoldersOfEntry::NOBODY_NAMED,
+            'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,
             'when' => $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'until' => $lastEnd === null ? 'a time still to be set' : $this->days->local($lastEnd)->format('l j F \a\t g:i a'),

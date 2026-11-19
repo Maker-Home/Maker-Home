@@ -128,6 +128,9 @@ final class CourseOperationsTest extends CoursesTestCase
         }
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, [], $as)->assertStatus(400);
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        foreach (["Ends In A Line\n", '   '] as $name) {
+            $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => $name], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        }
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['grantsCertification' => 'x'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['grantsCertification']]]);
 
         $this->assertSame($before, DB::table('courses')->count());

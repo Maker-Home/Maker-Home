@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Channels;
 
 use App\Contracts\Capabilities\MessagePlace;
+use App\Http\Requests\OneLine;
 
 /**
  * What the channels part's form requests share (docs/design.md SLK-4): the shape of an id here, of a
@@ -21,8 +22,8 @@ final class ChannelFields
     /** The longest name of a channel. */
     public const int NAME_MAX = MessagePlace::NAME_MOST;
 
-    /** One line of text with no control character. */
-    public const string LINE_PATTERN = 'regex:/^[^\x00-\x1F\x7F]*$/';
+    /** One line of text. */
+    public const string LINE_PATTERN = OneLine::PATTERN;
 
     /** The longest cursor of the list of chat channels, which carries a chat service's own. */
     public const int CURSOR_MAX = 2048;

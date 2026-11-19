@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Places;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\OneLine;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
@@ -24,7 +25,7 @@ final class OutOfServiceMarkRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['reason' => ['required', 'string', 'min:1', 'max:'.PlaceFields::REASON_LENGTH, 'regex:/^[^\r\n]+$/']];
+        return ['reason' => ['required', 'string', 'min:1', 'max:'.PlaceFields::REASON_LENGTH, OneLine::PATTERN]];
     }
 
     /**

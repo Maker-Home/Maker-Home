@@ -46,7 +46,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView], person: $this->member(null));
         $read = $this->callOperation('PUT', $path.'/noShowExcuse', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
 
-        $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->name]])->assertJsonPath('noShow.counts', false);
+        $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name]])->assertJsonPath('noShow.counts', false);
         $this->assertIsString($read->json('noShow.excusedAt'));
         $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.counts', false)->assertJsonPath('noShow.step', null)
             ->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => null]);
@@ -92,7 +92,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', $ends->utc()->format('Y-m-d\TH:i:s\Z'));
         [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
-        $row = $this->callOperation('GET', '/api/v1/people?search='.rawurlencode($person->name), headers: $admin)->assertStatus(200)->json('items.0');
+        $row = $this->callOperation('GET', '/api/v1/people?search='.rawurlencode($person->display_name), headers: $admin)->assertStatus(200)->json('items.0');
         $this->assertIsArray($row);
         $this->assertSame($person->public_id, $row['id']);
         $this->assertSame($ends->utc()->format('Y-m-d\TH:i:s\Z'), $row['registrationBlockedUntil']);

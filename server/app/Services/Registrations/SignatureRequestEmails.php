@@ -118,7 +118,7 @@ final readonly class SignatureRequestEmails
             }
             $targets = $this->targets($waiting->person, $typed);
             if ($targets === []) {
-                return new Refusal(RefusalCode::EmailNeeded, "You can't send {$waiting->person->name} the link without an email address. Type one.", 'No request would be made: no address was typed, and neither the person nor a guardian on record has one.', ['email' => 'An email address is needed.']);
+                return new Refusal(RefusalCode::EmailNeeded, "You can't send {$waiting->person->display_name} the link without an email address. Type one.", 'No request would be made: no address was typed, and neither the person nor a guardian on record has one.', ['email' => 'An email address is needed.']);
             }
             $targets = $this->withinLimits($waiting, $targets);
             if (! is_array($targets)) {
@@ -213,7 +213,7 @@ final readonly class SignatureRequestEmails
         $ofCheckIn = SignatureRequest::query()->where('event_check_in_id', $waiting->checkIn->id)->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
         $over = StandardRefusals::overLimit();
-        $personOver = new Refusal($over->code, "You can't send {$waiting->person->name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
+        $personOver = new Refusal($over->code, "You can't send {$waiting->person->display_name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
         $notToGuardian = count(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey));
         $sent = (clone $ofCheckIn)->where(static fn (Builder $query): Builder => $query->whereNull('sent_to_person_id')->orWhere('sent_to_person_id', $personKey))->count();
         if ($notToGuardian > 0 && $sent + $notToGuardian > $perPerson) {

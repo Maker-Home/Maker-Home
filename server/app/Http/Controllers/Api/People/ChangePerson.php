@@ -6,18 +6,24 @@ namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RecordReach;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
  * Change a person's names, contact details and emergency contact (docs/design.md MEM-13, PRM-15): the
  * person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as
- * the permission function says. Only the fields sent change, and the display name follows a new legal
+ * the permission function says. The legal name is changed here by the person, a guardian, or an admin who
+ * may also correct that person's record (`members.person.correct`). Only the fields sent change, and the display name follows a new legal
  * name while the two were the same. While the import source is in charge of the person's details, a
  * change of a field the import brings, the legal name, the email address or the phone number, is
  * refused; the display name, a postal address and an emergency contact, which the import never brings,
@@ -29,11 +35,15 @@ final readonly class ChangePerson
      * @param  PersonRecords  $people  Changes the details.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
+     * @param  RecordReach  $reach  Whether the caller is the person or a guardian.
+     * @param  PermissionAnswer  $permissions  Whether anyone else may correct the person's record.
      */
     public function __construct(
         private PersonRecords $people,
         private ContactDetailsCharge $charge,
         private PersonViews $views,
+        private RecordReach $reach,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -41,16 +51,49 @@ final readonly class ChangePerson
      *
      * @param  ChangePersonRequest  $request  What to change.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `inChargeElsewhere` for a change of the legal name, the
-     *                        email address or the phone number while the import source keeps the details.
+     * @return Person|Refusal A refusal with code `permissionMissing` for a change of the legal name by a
+     *                        caller who is neither the person nor a guardian and may not correct the
+     *                        record; `secondFactorNeeded` where only their powers are not live;
+     *                        `inChargeElsewhere` for a change of the legal name, the email address or the
+     *                        phone number while the import source keeps the details.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
     {
+        $caller = Caller::of($request);
+        if ($request->changesLegalName()) {
+            $allowed = $this->mayChangeLegalName($caller, $personId);
+            if ($allowed !== true) {
+                return $allowed;
+            }
+        }
         $change = $request->change();
         if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone) && $this->charge->isInChargeElsewhere($personId)) {
             return ImportCharge::refusal();
         }
 
-        return Person::of($this->views->of($this->people->changeDetails($personId, $change), Caller::of($request)));
+        return Person::of($this->views->of($this->people->changeDetails($personId, $change), $caller));
+    }
+
+    /**
+     * Whether the caller may change the person's legal name here: the person and a guardian may, as the
+     * catalogue row of `members.person.update` reaches them; anyone else holds `members.person.correct`
+     * for that record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PersonRecord  $person  The person the path named.
+     * @return true|Refusal A refusal with code `permissionMissing`, or `secondFactorNeeded` where only the
+     *                      caller's powers are not live.
+     */
+    private function mayChangeLegalName(Caller $caller, PersonRecord $person): true|Refusal
+    {
+        if ($this->reach->reachedThrough($caller, Permission::MembersPersonUpdate, $person) !== []) {
+            return true;
+        }
+        $correct = $this->permissions->forRecord($caller, Permission::MembersPersonCorrect, $person);
+        if ($correct === true || $correct->code === RefusalCode::SecondFactorNeeded) {
+            return $correct;
+        }
+
+        return StandardRefusals::permissionMissing(Permission::MembersPersonCorrect);
     }
 }

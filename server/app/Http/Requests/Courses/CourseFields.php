@@ -7,6 +7,7 @@ namespace App\Http\Requests\Courses;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Http\Requests\OneLine;
 use App\Services\Courses\CourseCertifications;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
@@ -23,8 +24,8 @@ final class CourseFields
     /** The most characters a name has. */
     public const int NAME_MAX = 200;
 
-    /** A name: one line, with no control character at all. */
-    public const string NAME_PATTERN = 'regex:/^[^\x00-\x1F\x7F]*$/';
+    /** A name: one line. */
+    public const string NAME_PATTERN = OneLine::PATTERN;
 
     /** The most characters a description has. */
     public const int DESCRIPTION_MAX = 20000;

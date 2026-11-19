@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
+use App\Http\Requests\OneLine;
 use App\Support\People\EmergencyContact;
 use App\Support\People\PostalAddress;
 
@@ -16,14 +17,14 @@ use App\Support\People\PostalAddress;
 trait PersonFields
 {
     /**
-     * The rules of one of the two names: one line of free text, 1 to 200 characters.
+     * The rules of one of the two names: one line of free text, 1 to 200 characters, not of spaces alone.
      *
      * @param  string  $presence  `required` or `sometimes`.
      * @return list<string>
      */
     protected function nameRules(string $presence): array
     {
-        return [$presence, 'string', 'min:1', 'max:200', 'regex:/^[^\r\n]+$/'];
+        return [$presence, 'string', 'min:1', 'max:200', OneLine::PATTERN];
     }
 
     /**
