@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
+use App\Contracts\Certifications\HeldCertifications;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\RecurringItemPeriod;
 use App\Models\Memberships\Plan;
+use App\Models\Permissions\Role;
 use App\Models\Pricing\TaxClass;
+use App\Services\Permissions\RoleHoldings;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -49,11 +53,13 @@ use Illuminate\Database\Eloquent\Model;
  * two changes of one item take turns.
  *
  * An item with numbered units may include a number of its units without charge with a plan, for the
- * membership on it as a whole (SVC-11, MEM-3): data on the item, as a price is, set whole, one row at most
- * for a plan among those offered. A row whose plan is sent again keeps its id, and one new is made. A row
+ * membership on it as a whole, or with a role or a certification, for each person who holds it (SVC-11,
+ * MEM-3): data on the item, as a price is, set whole, one row at most for a plan, a role or a
+ * certification among those offered. A role retired, or a certification deleted, is not given a row. A
+ * row whose record is sent again keeps its id, and one new is made. A row
  * left out is removed where no holding's term names it, and is otherwise kept, as no longer offered, as a
- * price taken off is kept, so the term still names the plan it was given under: it gives no room from
- * then on, and sending its plan again makes a new row. Lowering or taking out a row refuses nothing:
+ * price taken off is kept, so the term still names what it was given under: it gives no room from
+ * then on, and sending its record again makes a new row. Lowering or taking out a row refuses nothing:
  * holdings given a term under it keep that term, and each is covered again, or not, on its next due day.
  */
 final readonly class Items
@@ -65,6 +71,8 @@ final readonly class Items
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
      * @param  ItemPictures  $pictures  Puts an item's pictures in order.
      * @param  IncludedUnitsTable  $includedUnits  Whether the included units are there yet.
+     * @param  RoleHoldings  $roles  The roles in use, which a row may name.
+     * @param  HeldCertifications  $certifications  The certifications not deleted, which a row may name.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -73,6 +81,8 @@ final readonly class Items
         private TaxTable $taxTable,
         private ItemPictures $pictures,
         private IncludedUnitsTable $includedUnits,
+        private RoleHoldings $roles,
+        private HeldCertifications $certifications,
     ) {}
 
     /**
@@ -83,8 +93,9 @@ final readonly class Items
      *                      numbered units; naming `prices` for a price paid once on an item with numbered
      *                      units, one with no amount on an item that is no donation, or one given twice;
      *                      naming `includedUnits` for included units on an item with no numbered units, or
-     *                      a plan given twice. `unknownReference` naming the plan's id for a plan that does
-     *                      not exist; `unavailable` for included units while their migration is pending.
+     *                      a record given twice. `unknownReference` naming the row's id for a plan that
+     *                      does not exist, or a role or a certification that does not exist or is retired;
+     *                      `unavailable` for included units while their migration is pending.
      */
     public function create(NewItem $item): Item|Refusal
     {
@@ -95,12 +106,12 @@ final readonly class Items
         if ($refusal !== null) {
             return $refusal;
         }
-        $plans = $this->plansOf($item->includedUnits);
-        if ($plans instanceof Refusal) {
-            return $plans;
+        $records = $this->recordsOf($item->includedUnits);
+        if ($records instanceof Refusal) {
+            return $records;
         }
 
-        return $this->database->transaction(function () use ($item, $plans): Item {
+        return $this->database->transaction(function () use ($item, $records): Item {
             $record = new Item([
                 'name' => $item->name,
                 'description' => $item->description,
@@ -113,7 +124,7 @@ final readonly class Items
             $record->save();
             $this->setTerms($record, $item->terms);
             if ($item->includedUnits !== []) {
-                $this->setIncludedUnits($record, $item->includedUnits, $plans);
+                $this->setIncludedUnits($record, $item->includedUnits, $records);
             }
 
             return $record;
@@ -129,8 +140,9 @@ final readonly class Items
      *                      with numbered units, one with no amount on an item that is no donation, or one
      *                      given twice; naming `pictureIds` for a list that is not exactly the item's
      *                      pictures; naming `includedUnits` for included units on an item with no numbered
-     *                      units, or a plan given twice. `unknownReference` naming the plan's id for a plan that does not exist;
-     *                      `unavailable` for included units while their migration is pending. Nothing is
+     *                      units, or a record given twice. `unknownReference` naming the row's id for a
+     *                      plan that does not exist, or a role or a certification that does not exist or
+     *                      is retired; `unavailable` for included units while their migration is pending. Nothing is
      *                      changed where it refuses.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
@@ -140,12 +152,12 @@ final readonly class Items
         if ($refusal !== null) {
             return $refusal;
         }
-        $plans = $this->plansOf($change->includedUnits ?? []);
-        if ($plans instanceof Refusal) {
-            return $plans;
+        $records = $this->recordsOf($change->includedUnits ?? [], $item);
+        if ($records instanceof Refusal) {
+            return $records;
         }
 
-        return $this->database->transaction(function () use ($item, $change, $plans): Item|Refusal {
+        return $this->database->transaction(function () use ($item, $change, $records): Item|Refusal {
             $stored = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             $ordered = $change->pictureIds === null ? null : $this->pictures->order($stored, $change->pictureIds);
             if ($ordered !== null) {
@@ -167,7 +179,7 @@ final readonly class Items
                 $this->setTerms($stored, $change->terms);
             }
             if ($change->includedUnits !== null && $this->includedUnits->isThere()) {
-                $this->setIncludedUnits($stored, $change->includedUnits, $plans);
+                $this->setIncludedUnits($stored, $change->includedUnits, $records);
             }
             $item->setRawAttributes($stored->getAttributes(), true);
 
@@ -311,22 +323,24 @@ final readonly class Items
     }
 
     /**
-     * Set an item's included units whole: an offered row whose plan is given keeps its row and id, and its
-     * units where they change; one not given is removed where no holding's term names it, and is otherwise
-     * kept as no longer offered; one that is new is made. A row that does not change is not written.
+     * Set an item's included units whole: an offered row whose record is given keeps its row and id, and
+     * its units where they change; one not given is removed where no holding's term names it, and is
+     * otherwise kept as no longer offered; one that is new is made. A row that does not change is not
+     * written.
      *
      * @param  Item  $item  The item, saved, with numbered units.
-     * @param  list<IncludedUnitInput>  $rows  The rows, each plan once.
-     * @param  array<string, Plan>  $plans  The plans they name, by their public ids.
+     * @param  list<IncludedUnitInput>  $rows  The rows, each record once.
+     * @param  array<string, int>  $records  The row keys of the records they name, by type and public id ({@see recordsOf()}).
      */
-    private function setIncludedUnits(Item $item, array $rows, array $plans): void
+    private function setIncludedUnits(Item $item, array $rows, array $records): void
     {
         $given = [];
         foreach ($rows as $row) {
-            $given[$plans[$row->recordId]->id] = $row->units;
+            $given[$row->type->value.':'.$records[self::recordOf($row)]] = $row->units;
         }
         foreach (ItemIncludedUnit::query()->where('item_id', $item->id)->where('offered', true)->lockForUpdate()->orderBy('id')->get()->all() as $existing) {
-            if (! isset($given[$existing->plan_id])) {
+            $key = $existing->type()->value.':'.$existing->recordKey();
+            if (! isset($given[$key])) {
                 if (RecurringItemPeriod::query()->where('item_included_unit_id', $existing->id)->exists()) {
                     $existing->offered = false;
                     $existing->save();
@@ -336,23 +350,29 @@ final readonly class Items
 
                 continue;
             }
-            $existing->units = $given[$existing->plan_id];
-            unset($given[$existing->plan_id]);
+            $existing->units = $given[$key];
+            unset($given[$key]);
             if ($existing->isDirty()) {
                 $existing->save();
             }
         }
         foreach ($rows as $row) {
-            $planKey = $plans[$row->recordId]->id;
-            if (isset($given[$planKey])) {
-                (new ItemIncludedUnit(['item_id' => $item->id, 'plan_id' => $planKey, 'units' => $row->units, 'offered' => true]))->save();
+            $recordKey = $records[self::recordOf($row)];
+            if (isset($given[$row->type->value.':'.$recordKey])) {
+                $column = match ($row->type) {
+                    IncludedUnitType::Plan => 'plan_id',
+                    IncludedUnitType::Role => 'role_id',
+                    IncludedUnitType::Certification => 'certification_id',
+                };
+                (new ItemIncludedUnit(['item_id' => $item->id, $column => $recordKey, 'units' => $row->units, 'offered' => true]))->save();
             }
         }
     }
 
     /**
      * The refusal of included units an item may not have, if they are: any on an item with no numbered
-     * units; a plan given twice; any while their migration is pending.
+     * units; a record given twice; any while their migration is pending, and a role's or a
+     * certification's while the migration that adds them is.
      *
      * @param  bool  $numbered  Whether the item hands out numbered units.
      * @param  list<IncludedUnitInput>  $rows  The rows.
@@ -362,17 +382,21 @@ final readonly class Items
         if ($rows === []) {
             return null;
         }
+        $pending = new Refusal(RefusalCode::Unavailable, "You can't set the units an item includes until the update finishes.", 'The migration that adds item_included_units, or its role and certification columns, has not run.');
         if (! $this->includedUnits->isThere()) {
-            return new Refusal(RefusalCode::Unavailable, "You can't set the units an item includes until the update finishes.", 'The migration that adds item_included_units has not run.');
+            return $pending;
+        }
+        if (array_filter($rows, static fn (IncludedUnitInput $row): bool => $row->type !== IncludedUnitType::Plan) !== [] && ! $this->includedUnits->takesRolesAndCertifications()) {
+            return $pending;
         }
         if (! $numbered) {
-            return new Refusal(RefusalCode::Malformed, 'Only an item with numbered units includes units with a plan.', 'includedUnits is given only for an item with numbered units (SVC-11).', ['includedUnits' => 'Only for an item with numbered units.']);
+            return new Refusal(RefusalCode::Malformed, 'Only an item with numbered units includes units.', 'includedUnits is given only for an item with numbered units (SVC-11).', ['includedUnits' => 'Only for an item with numbered units.']);
         }
         $seen = [];
         foreach ($rows as $row) {
-            $key = $row->type->value.':'.$row->recordId;
+            $key = self::recordOf($row);
             if (isset($seen[$key])) {
-                return new Refusal(RefusalCode::Malformed, 'Each plan is given once.', 'Two rows of includedUnits name the same plan.', ['includedUnits' => 'Each plan once.']);
+                return new Refusal(RefusalCode::Malformed, 'Each plan, role or certification is given once.', 'Two rows of includedUnits name the same record.', ['includedUnits' => 'Each record once.']);
             }
             $seen[$key] = true;
         }
@@ -381,25 +405,91 @@ final readonly class Items
     }
 
     /**
-     * The plans some rows of included units name, by their public ids; refused where one names none.
+     * The row keys of the records some rows of included units name, by type and public id; refused where
+     * one names no plan, or no role in use, or no certification not deleted. A row the item has offered
+     * already, sent with the same units, is accepted whatever has become of its role or certification since,
+     * so the item's other rows can still be saved; it gives no room while its role is retired.
      *
      * @param  list<IncludedUnitInput>  $rows  The rows.
-     * @return array<string, Plan>|Refusal A refusal with code `unknownReference` naming the row's plan id.
+     * @param  ?Item  $item  The item being changed; null for one being made.
+     * @return array<string, int>|Refusal A refusal with code `unknownReference` naming the row's id.
      */
-    private function plansOf(array $rows): array|Refusal
+    private function recordsOf(array $rows, ?Item $item = null): array|Refusal
     {
-        if ($rows === []) {
-            return [];
+        $ids = [];
+        foreach ($rows as $row) {
+            $ids[$row->type->value][] = $row->recordId;
         }
-        $plans = Plan::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (IncludedUnitInput $row): string => $row->recordId, $rows))))->get()->keyBy('public_id')->all();
+        $found = [];
+        if (isset($ids[IncludedUnitType::Plan->value])) {
+            foreach (Plan::query()->whereIn('public_id', array_values(array_unique($ids[IncludedUnitType::Plan->value])))->get() as $plan) {
+                $found[IncludedUnitType::Plan->value.':'.$plan->public_id] = $plan->id;
+            }
+        }
+        if (isset($ids[IncludedUnitType::Role->value])) {
+            foreach ($this->roles->inUse()->whereIn('public_id', array_values(array_unique($ids[IncludedUnitType::Role->value])))->get() as $role) {
+                $found[IncludedUnitType::Role->value.':'.$role->public_id] = $role->id;
+            }
+        }
+        if (isset($ids[IncludedUnitType::Certification->value])) {
+            foreach ($this->certifications->inUse(array_values(array_unique($ids[IncludedUnitType::Certification->value]))) as $certification) {
+                $found[IncludedUnitType::Certification->value.':'.$certification->public_id] = $certification->id;
+            }
+        }
+        $kept = $item === null ? [] : $this->keptRows($item);
         foreach ($rows as $index => $row) {
-            if (! isset($plans[$row->recordId])) {
-                return new Refusal(RefusalCode::UnknownReference, 'That plan does not exist.', 'No plan has this id.', ["includedUnits.{$index}.planId" => 'No plan has this id.']);
+            $keptRow = $kept[self::recordOf($row)] ?? null;
+            if (! isset($found[self::recordOf($row)]) && $keptRow !== null && $keptRow->units === $row->units) {
+                $found[self::recordOf($row)] = $keptRow->recordKey();
+            }
+            if (! isset($found[self::recordOf($row)])) {
+                [$words, $field] = match ($row->type) {
+                    IncludedUnitType::Plan => ['That plan does not exist.', 'planId'],
+                    IncludedUnitType::Role => ['That role does not exist.', 'roleId'],
+                    IncludedUnitType::Certification => ['That certification does not exist.', 'certificationId'],
+                };
+
+                return new Refusal(RefusalCode::UnknownReference, $words, "No {$row->type->value} has this id, or it is retired.", ["includedUnits.{$index}.{$field}" => "No {$row->type->value} has this id."]);
             }
         }
 
-        /** @var array<string, Plan> $plans */
-        return $plans;
+        return $found;
+    }
+
+    /**
+     * The offered rows of an item that name a role or a certification, by type and the record's public id,
+     * whatever has become of the record.
+     *
+     * @param  Item  $item  The item.
+     * @return array<string, ItemIncludedUnit>
+     */
+    private function keptRows(Item $item): array
+    {
+        if (! $this->includedUnits->takesRolesAndCertifications()) {
+            return [];
+        }
+        $rows = ItemIncludedUnit::query()->where('item_id', $item->id)->where('offered', true)->where(static fn (Builder $either): Builder => $either->whereNotNull('role_id')->orWhereNotNull('certification_id'))->get()->all();
+        $roles = Role::query()->whereIn('id', array_values(array_filter(array_map(static fn (ItemIncludedUnit $row): ?int => $row->role_id, $rows))))->pluck('public_id', 'id')->all();
+        $certifications = $this->certifications->byKeys(array_values(array_filter(array_map(static fn (ItemIncludedUnit $row): ?int => $row->certification_id, $rows))));
+        $kept = [];
+        foreach ($rows as $row) {
+            $publicId = $row->role_id !== null ? ($roles[$row->role_id] ?? null) : ($certifications[$row->recordKey()] ?? null)?->public_id;
+            if (is_string($publicId)) {
+                $kept[$row->type()->value.':'.$publicId] = $row;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * A row's record as {@see recordsOf()} keys it: its type and the public id it names.
+     *
+     * @param  IncludedUnitInput  $row  The row.
+     */
+    private static function recordOf(IncludedUnitInput $row): string
+    {
+        return $row->type->value.':'.$row->recordId;
     }
 
     /**

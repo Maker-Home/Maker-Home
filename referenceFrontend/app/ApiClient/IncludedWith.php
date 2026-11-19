@@ -16,10 +16,14 @@ final readonly class IncludedWith
      *
      * @param  IncludedUnitType|string  $type  What it is included with; the property it names carries that record.
      * @param  PlanSummary|null  $plan  The plan, for the type `plan`; left out for any other type.
+     * @param  RoleSummary|null  $role  The role, for the type `role`; left out for any other type.
+     * @param  CertificationSummary|null  $certification  The certification, for the type `certification`; left out for any other type.
      */
     public function __construct(
         public IncludedUnitType|string $type,
         public ?PlanSummary $plan,
+        public ?RoleSummary $role,
+        public ?CertificationSummary $certification,
     ) {}
 
     /**
@@ -34,6 +38,8 @@ final readonly class IncludedWith
         return new self(
             type: Decode::caseOrValue(IncludedUnitType::class, Decode::asString(Decode::field($data, 'type'))),
             plan: ($data['plan'] ?? null) === null ? null : PlanSummary::fromArray(Decode::asObject($data['plan'] ?? null)),
+            role: ($data['role'] ?? null) === null ? null : RoleSummary::fromArray(Decode::asObject($data['role'] ?? null)),
+            certification: ($data['certification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['certification'] ?? null)),
         );
     }
 
@@ -47,6 +53,8 @@ final readonly class IncludedWith
         $fields = [];
         $fields['type'] = ($this->type instanceof IncludedUnitType ? $this->type->value : $this->type);
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
+        $fields['role'] = $this->role === null ? null : $this->role->toArray();
+        $fields['certification'] = $this->certification === null ? null : $this->certification->toArray();
 
         return $fields;
     }

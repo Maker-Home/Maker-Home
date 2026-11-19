@@ -10,6 +10,7 @@ use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Payments\Charge;
+use App\Models\Permissions\Role;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Items\IncludedUnitsTable;
 use App\Services\Items\RecurringItemDues;
@@ -26,10 +27,12 @@ use Illuminate\Support\Facades\Schema;
  * them whole, a row whose plan is sent again keeping its id, through the audit trail; a row taken off
  * that a holding's term names is kept as no longer offered, gives no room, and its plan sent again makes a
  * new row; they are refused on
- * an item with no numbered units, with a plan twice, a type other than plan, units under one and a plan
- * that does not exist; an item is answered with them only to a caller who may manage items; the list of
- * recurring items keeps to whether each is included. While the migration that adds them is pending, a take
- * is charged and a holding billed as before, and setting them is refused as unavailable.
+ * an item with no numbered units, with a plan twice, a row of the type role that names a plan, units
+ * under one and a plan that does not exist; an item is answered with them only to a caller who may manage
+ * items; the list of recurring items keeps to whether each is included. While the migration that adds them
+ * is pending, a take is charged and a holding billed as before, and setting them is refused as
+ * unavailable; while the one that adds a role and a certification to a row is, a plan's row works as
+ * before and a role's is refused as unavailable.
  */
 final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
 {
@@ -142,6 +145,34 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
                 ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->callOperation('GET', '/api/v1/items/'.$item->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
             $this->assertFalse(Schema::hasTable('item_included_units'));
+        } finally {
+            DB::rollBack();
+            $this->tableAsked();
+        }
+    }
+
+    public function test_while_the_migration_of_roles_and_certifications_is_pending_a_plan_s_row_works_and_a_role_s_is_unavailable(): void
+    {
+        $plan = $this->fixture->plan();
+        $item = $this->including($plan, 1);
+        [$member] = $this->onPlan($plan);
+        $roleId = $this->stored(Role::class)->orderBy('id')->firstOrFail()->public_id;
+        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE item_included_units DROP COLUMN certification_id');
+                DB::statement('ALTER TABLE item_included_units DROP COLUMN role_id');
+            });
+            $this->tableAsked();
+
+            $this->assertNull($this->take($member, $item)->charge, 'A plan\'s row includes as before.');
+            $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $roleId, 'units' => 1]]], $as)
+                ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+            $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)
+                ->assertStatus(200)->assertJsonPath('includedUnits.0.type', 'plan')->assertJsonPath('includedUnits.0.units', 2);
+            $this->assertFalse(Schema::hasColumn('item_included_units', 'role_id'));
         } finally {
             DB::rollBack();
             $this->tableAsked();

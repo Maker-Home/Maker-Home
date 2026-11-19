@@ -6,6 +6,7 @@ namespace App\Http\Requests\Items;
 
 use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
+use App\Http\Requests\Certifications\CertificationFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemPriceInput;
@@ -46,6 +47,12 @@ final class ItemFields
     /** The most units one row of included units may include. */
     public const int MOST_UNITS_INCLUDED = 10_000;
 
+    /** A role's id. */
+    public const string ROLE_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
+    /** The field of a row of included units that names the record of each type. */
+    private const array INCLUDED_ID_FIELDS = ['plan' => 'planId', 'role' => 'roleId', 'certification' => 'certificationId'];
+
     /** The longest description of where a unit is. */
     public const int LOCATION_LENGTH = 200;
 
@@ -68,8 +75,9 @@ final class ItemFields
 
     /**
      * The rules of the list of included units, each what the units are included with, that record's id
-     * and how many: one or more. Whether each plan is given once, and whether the item hands out numbered
-     * units, are the items part's to answer.
+     * and how many: one or more. That each row names the id of its type's record and no other is
+     * {@see includedOnceEach()}'s to check; whether each record is given once, and whether the item hands
+     * out numbered units, are the items part's to answer.
      *
      * @return array<string, list<mixed>>
      */
@@ -79,13 +87,16 @@ final class ItemFields
             'includedUnits' => ['sometimes', 'list', 'max:'.self::MOST_INCLUDED_UNITS],
             'includedUnits.*' => ['array'],
             'includedUnits.*.type' => ['required', Rule::enum(IncludedUnitType::class)],
-            'includedUnits.*.planId' => ['required', 'string', PlanFields::ID_PATTERN],
+            'includedUnits.*.planId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
+            'includedUnits.*.roleId' => ['sometimes', 'string', self::ROLE_ID_PATTERN],
+            'includedUnits.*.certificationId' => ['sometimes', 'string', CertificationFields::ID_PATTERN],
             'includedUnits.*.units' => ['required', 'integer:strict', 'min:1', 'max:'.self::MOST_UNITS_INCLUDED],
         ];
     }
 
     /**
-     * The check that no plan is given twice among the included units.
+     * The checks of the included units the rules cannot state: each row names the id of the record its
+     * type names, `planId`, `roleId` or `certificationId`, and no other; and no record is given twice.
      *
      * @param  array<mixed>|string|int|float|bool|null  $rows  The list as sent: an array once the rules
      *                                                         have passed.
@@ -98,11 +109,28 @@ final class ItemFields
                 return;
             }
             $seen = [];
-            foreach ($rows as $row) {
+            foreach (array_values($rows) as $index => $row) {
                 $row = is_array($row) ? $row : [];
-                $key = (is_string($row['type'] ?? null) ? $row['type'] : '').':'.(is_string($row['planId'] ?? null) ? $row['planId'] : '');
+                $type = is_string($row['type'] ?? null) ? $row['type'] : '';
+                $field = self::INCLUDED_ID_FIELDS[$type] ?? null;
+                if ($field === null) {
+                    continue;
+                }
+                foreach (self::INCLUDED_ID_FIELDS as $other) {
+                    if ($other !== $field && array_key_exists($other, $row)) {
+                        $validator->errors()->add("includedUnits.{$index}.{$other}", "A row of the type {$type} names its record by {$field} alone.");
+
+                        return;
+                    }
+                }
+                if (! array_key_exists($field, $row)) {
+                    $validator->errors()->add("includedUnits.{$index}.{$field}", "A row of the type {$type} names its record by {$field}.");
+
+                    return;
+                }
+                $key = $type.':'.(is_string($row[$field]) ? $row[$field] : '');
                 if (isset($seen[$key])) {
-                    $validator->errors()->add('includedUnits', 'Each plan is given once.');
+                    $validator->errors()->add('includedUnits', 'Each plan, role or certification is given once.');
 
                     return;
                 }
@@ -112,7 +140,7 @@ final class ItemFields
     }
 
     /**
-     * The included units as sent, in order.
+     * The included units as sent, in order, each with the id of the record its type names.
      *
      * @param  array<mixed>  $rows  The list, validated.
      * @return list<IncludedUnitInput>
@@ -122,7 +150,8 @@ final class ItemFields
         $included = [];
         foreach ($rows as $row) {
             $row = (array) $row;
-            $included[] = new IncludedUnitInput(IncludedUnitType::from((string) $row['type']), (string) $row['planId'], (int) $row['units']);
+            $type = IncludedUnitType::from((string) $row['type']);
+            $included[] = new IncludedUnitInput($type, (string) $row[self::INCLUDED_ID_FIELDS[$type->value]], (int) $row['units']);
         }
 
         return $included;

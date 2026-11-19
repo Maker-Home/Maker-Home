@@ -14,7 +14,7 @@ final readonly class IncludedUnitInput
 {
     /**
      * @param  IncludedUnitType  $type  What the units are included with.
-     * @param  string  $recordId  The public id of the record the type names: the plan's, for a plan.
+     * @param  string  $recordId  The public id of the record the type names: the plan's, the role's or the certification's.
      * @param  int  $units  How many units, one or more.
      */
     public function __construct(

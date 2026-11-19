@@ -781,7 +781,7 @@ final readonly class RecurringItems
     private function addPeriod(RecurringItem $holding, LineTerm $days, ?int $lineKey, ?IncludedCover $cover = null): void
     {
         $first = ! RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists();
-        $under = $cover === null ? [] : ['item_included_unit_id' => $cover->with->row->id, 'membership_id' => $cover->membership->id];
+        $under = $cover === null ? [] : ['item_included_unit_id' => $cover->with->row->id, 'membership_id' => $cover->membership?->id];
         (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => $days->startsOn, 'ends_on' => $days->endsOn, 'invoice_line_id' => $lineKey, ...$under]))->save();
         $this->hooks->announce($first ? HookName::RecurringItemStarted : HookName::RecurringItemRenewed, [...$this->about($holding), 'paidThrough' => $days->endsOn]);
         if ($first && ! Item::query()->whereKey($holding->item_id)->where('donation', true)->exists()) {

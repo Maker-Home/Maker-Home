@@ -15,8 +15,8 @@ use Illuminate\Http\Request;
 /**
  * Delete a certification (docs/design.md CERT-1): it is granted to nobody from now on and takes no change,
  * and it is kept, read and listed, with every holding of it, since they name it. An admin presses Delete on
- * a certification's page. One deleted already is answered as it is. One a tool or an area still requires
- * is refused.
+ * a certification's page. One deleted already is answered as it is. One a tool or an area still requires,
+ * or one an item still includes units with, is refused.
  */
 final readonly class DeleteCertification
 {
@@ -34,7 +34,7 @@ final readonly class DeleteCertification
      *
      * @param  Request  $request  The call, which carries the caller.
      * @param  CertificationRecord  $certificationId  The certification the path named.
-     * @return Certification|Refusal A refusal with code `certificationInUse` while a tool or an area requires it.
+     * @return Certification|Refusal A refusal with code `certificationInUse` while a tool or an area requires it, or an item includes units with it.
      */
     public function __invoke(Request $request, CertificationRecord $certificationId): Certification|Refusal
     {

@@ -44,6 +44,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\EventPlan;
+use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\SamplePerson;
@@ -67,7 +68,8 @@ use Tests\ApiTestCase;
  * left as they are by the small set; set by the chapter, a value an admin set is left and a setting the
  * server does not declare is never written. A visitor's calendar holds the nights and public events to simply come to, the
  * classes with two prices, and nothing for members, no private booking and no draft; the sample member
- * sees the members' classes at the member's price; an admin's list holds past, moved, canceled, draft and
+ * sees the members' classes at the member's price; a role and a certification include units of the storage
+ * items; an admin's list holds past, moved, canceled, draft and
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
@@ -193,6 +195,19 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThanOrEqual(2, $waiting, 'Members wait for a pallet, as many as the set has left over, up to three.');
         $this->assertLessThanOrEqual(3, $waiting);
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
+    }
+
+    public function test_the_shop_steward_role_includes_two_totes_and_an_instructor_certification_one_locker(): void
+    {
+        $rows = static fn (string $item): Builder => DB::table('item_included_units')->join('items', 'items.id', '=', 'item_included_units.item_id')->where('items.name', SampleSetWords::ITEMS[$item][0])->where('item_included_units.offered', true);
+        $steward = $rows('totes')->join('roles', 'roles.id', '=', 'item_included_units.role_id')->where('roles.name', IncludedSourceSamples::STEWARD_ROLE)->first(['roles.id', 'item_included_units.units']);
+        $instructor = $rows('lockers')->join('courses', 'courses.instructor_certification_id', '=', 'item_included_units.certification_id')->first(['item_included_units.units']);
+
+        $this->assertNotNull($steward);
+        $this->assertSame(2, $steward->units);
+        $this->assertTrue(DB::table('role_grants')->where('role_id', $steward->id)->whereNotNull('limit_type')->exists(), 'A sample member holds it for one area.');
+        $this->assertNotNull($instructor, 'A course\'s instructor certification includes a locker.');
+        $this->assertSame(1, $instructor->units);
     }
 
     #[Group('slow')]

@@ -906,7 +906,7 @@ enum RefusalCode: string
     /** This certification is not granted by hand: it is granted by completing the course that grants it (CERT-1, CERT-4). */
     case NotGrantedByHand = 'notGrantedByHand';
 
-    /** A tool or an area still requires this certification, so it is not deleted. Remove it from what they require first (CERT-2). */
+    /** A tool or an area still requires this certification, or an item still includes units with it, so it is not deleted. Remove it from what they require, or take it off the item's included units, first (CERT-2, SVC-11). */
     case CertificationInUse = 'certificationInUse';
 
     /** The class requires a certification the person does not hold, current or due for renewal, so no seat is given. The refusal names each one lacking; completing the course that grants it gets it (CERT-5). */

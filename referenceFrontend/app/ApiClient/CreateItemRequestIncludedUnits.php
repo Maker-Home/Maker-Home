@@ -12,14 +12,18 @@ final readonly class CreateItemRequestIncludedUnits
     /**
      * The fields, as the contract names them.
      *
-     * @param  IncludedUnitType  $type  What the units are included with: plan.
-     * @param  string  $planId  The id of the plan that includes them, for the type plan.
+     * @param  IncludedUnitType  $type  What the units are included with: plan, role or certification. The row names that record by planId, roleId or certificationId, and by no other.
      * @param  int  $units  How many units, one or more.
+     * @param  string|Omitted  $planId  The id of the plan that includes them, for the type plan.
+     * @param  string|Omitted  $roleId  The id of the role that includes them, for the type role.
+     * @param  string|Omitted  $certificationId  The id of the certification that includes them, for the type certification.
      */
     public function __construct(
         public IncludedUnitType $type,
-        public string $planId,
         public int $units,
+        public string|Omitted $planId = Omitted::Field,
+        public string|Omitted $roleId = Omitted::Field,
+        public string|Omitted $certificationId = Omitted::Field,
     ) {}
 
     /**
@@ -33,8 +37,10 @@ final readonly class CreateItemRequestIncludedUnits
     {
         return new self(
             type: Decode::case(IncludedUnitType::class, Decode::asString(Decode::field($data, 'type'))),
-            planId: Decode::asString(Decode::field($data, 'planId')),
             units: Decode::asInt(Decode::field($data, 'units')),
+            planId: array_key_exists('planId', $data) ? (Decode::asString($data['planId'])) : Omitted::Field,
+            roleId: array_key_exists('roleId', $data) ? (Decode::asString($data['roleId'])) : Omitted::Field,
+            certificationId: array_key_exists('certificationId', $data) ? (Decode::asString($data['certificationId'])) : Omitted::Field,
         );
     }
 
@@ -47,8 +53,16 @@ final readonly class CreateItemRequestIncludedUnits
     {
         $fields = [];
         $fields['type'] = $this->type->value;
-        $fields['planId'] = $this->planId;
         $fields['units'] = $this->units;
+        if ($this->planId !== Omitted::Field) {
+            $fields['planId'] = $this->planId;
+        }
+        if ($this->roleId !== Omitted::Field) {
+            $fields['roleId'] = $this->roleId;
+        }
+        if ($this->certificationId !== Omitted::Field) {
+            $fields['certificationId'] = $this->certificationId;
+        }
 
         return $fields;
     }

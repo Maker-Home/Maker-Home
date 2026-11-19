@@ -72,6 +72,11 @@ final class StartingRolesSeedTest extends PermissionsTestCase
     {
         DB::beginTransaction();
         try {
+            // A role an item includes units with, which a span kept as written may name, is let go of for the
+            // length of the test, which is rolled back.
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE item_included_units DROP CONSTRAINT item_included_units_role_id_foreign');
+            });
             $this->asSomeone(function (): void {
                 $store = $this->app->make(WorkingStore::class);
                 $store->statement(WorkingTable::RoleGrantUses, 'DELETE FROM role_grant_uses');

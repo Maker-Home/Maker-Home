@@ -54,7 +54,8 @@ use Carbon\CarbonImmutable;
  * monthly. Two storage items, totes by the year and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
  * a full service with people waiting. Totes include two units with each of the two Supporting plans, and
- * one member on a Supporting plan takes an included tote at the real now. Two donations and two storage items have a picture, a flat colour
+ * one member on a Supporting plan takes an included tote at the real now. A Shop steward role includes two
+ * totes and an instructor certification one locker ({@see IncludedSourceSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's three profile fields. Six pages, one of them
@@ -103,6 +104,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  ItemPictures  $pictures  Gives a few items a picture.
      * @param  IncludedUnits  $included  Which member has room for an included tote.
      * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
+     * @param  IncludedSourceSamples  $sources  The units included with a role and with a certification.
      */
     public function __construct(
         private Items $items,
@@ -122,6 +124,7 @@ final readonly class RestSamples implements SampleChapter
         private ItemPictures $pictures,
         private IncludedUnits $included,
         private RecurringItemReader $reader,
+        private IncludedSourceSamples $sources,
     ) {}
 
     /**
@@ -226,7 +229,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context) + $this->includedItemMade($context);
+        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context);
     }
 
     /**
@@ -318,7 +321,7 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * One member on a Supporting plan takes an included tote at the real now, the first adult with room,
-     * where nobody holds one yet.
+     * where nobody holds one yet and a tote is free.
      *
      * @param  SampleContext  $context  The load.
      * @return int One where a tote was taken, else nought.
@@ -337,7 +340,8 @@ final readonly class RestSamples implements SampleChapter
         }
         $term = $this->items->termsOf([$item])[$item->id][0] ?? null;
         $held = $this->reader->page(new RecurringItemFilter(itemKey: $item->id, included: true), new PageRequest(null, 1));
-        if (($this->included->rowsOf([$item])[$item->id] ?? []) === [] || $term === null || ! $held instanceof ListPage || $held->items !== []) {
+        // An item of the same name made outside the set, as on a site loaded before, may have no unit free.
+        if (($this->included->rowsOf([$item])[$item->id] ?? []) === [] || $term === null || ! $held instanceof ListPage || $held->items !== [] || $this->waitlist->unheld($item) < 1) {
             return 0;
         }
         $today = $context->today();

@@ -54,12 +54,13 @@ final class RecurringItemsCensusTest extends TestCase
         $this->assertStringContainsString('UNIQUE INDEX', $unique('recurring_item_periods_invoice_line_id_unique'));
     }
 
-    public function test_a_span_is_paid_by_a_line_or_given_under_included_units_and_names_its_membership_exactly_then(): void
+    public function test_a_span_is_paid_by_a_line_or_given_under_included_units_names_a_membership_only_under_a_row_and_a_row_names_one_record(): void
     {
         $definition = static fn (string $name): string => (string) DB::scalar('select pg_get_constraintdef(oid) from pg_constraint where conname = ?', [$name]);
 
         $this->assertSame('CHECK (((invoice_line_id IS NULL) OR (item_included_unit_id IS NULL)))', $definition('recurring_item_periods_paid_or_included'));
-        $this->assertSame('CHECK (((item_included_unit_id IS NULL) = (membership_id IS NULL)))', $definition('recurring_item_periods_membership_of_plan_row'));
+        $this->assertSame('CHECK (((membership_id IS NULL) OR (item_included_unit_id IS NOT NULL)))', $definition('recurring_item_periods_membership_under_a_row'));
+        $this->assertSame('CHECK ((num_nonnulls(plan_id, role_id, certification_id) = 1))', $definition('item_included_units_one_record'));
     }
 
     public function test_the_holdings_answer_which_units_are_held(): void

@@ -11,6 +11,7 @@ use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseRequiredCertification;
+use App\Models\Items\ItemIncludedUnit;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Memberships\MembershipDays;
@@ -22,6 +23,7 @@ use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -160,12 +162,14 @@ final readonly class Certifications
      * is one a course not retired requires before registering: setting what they require takes the
      * certification for update too, so the two take turns (CERT-2, CERT-5). One a course only grants or
      * refreshes is deleted and keeps its courses. One a course names for its teachers, retired or not,
-     * is refused, since the course's instructors are its holders (CERT-11). The caller has its actor set.
+     * is refused, since the course's instructors are its holders (CERT-11). One an item's offered row of
+     * included units names is refused too, since its holders are given units by it (SVC-11). The caller has
+     * its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code
-     *                               `certificationInUse` while a tool, an area or a course requires it, or a
-     *                               course names it for its teachers.
+     *                               `certificationInUse` while a tool, an area or a course requires it, an
+     *                               item includes units with it, or a course names it for its teachers.
      */
     public function delete(Certification $certification): Certification|Refusal
     {
@@ -183,6 +187,13 @@ final readonly class Certifications
                     RefusalCode::CertificationInUse,
                     'A course still requires this certification before registering. Remove it from what the course requires first.',
                     'A course still requires the certification before registering.',
+                );
+            }
+            if ($locked->retired_at === null && $this->includedWithItems($locked->id)) {
+                return new Refusal(
+                    RefusalCode::CertificationInUse,
+                    'An item still includes units with this certification. Take it off the item\'s included units first.',
+                    'An item\'s included units still name the certification.',
                 );
             }
             if ($locked->retired_at === null && $this->teachersCourseOf($locked->id) !== null) {
@@ -354,5 +365,25 @@ final readonly class Certifications
     private function locked(int $key): ?Certification
     {
         return Certification::query()->whereKey($key)->lockForUpdate()->first();
+    }
+
+    /**
+     * Whether an offered row of an item's included units names a certification; false while the
+     * migration that lets a row name one is pending.
+     *
+     * @param  int  $key  The certification's row key.
+     *
+     * @throws \LogicException When the connection is not one of Laravel's.
+     */
+    private function includedWithItems(int $key): bool
+    {
+        if (! $this->database instanceof Connection) {
+            throw new \LogicException('The included units are asked about through one of Laravel\'s connections.');
+        }
+        if (! $this->database->getSchemaBuilder()->hasColumn('item_included_units', 'certification_id')) {
+            return false;
+        }
+
+        return ItemIncludedUnit::query()->where('certification_id', $key)->where('offered', true)->exists();
     }
 }

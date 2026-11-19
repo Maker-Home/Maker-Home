@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\Certifications\ClassCertifications;
+use App\Contracts\Certifications\HeldCertifications;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -21,6 +22,7 @@ use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\HandGrants;
+use App\Services\Certifications\HeldCertificationReader;
 use App\Services\Certifications\IdentityCheckColumn;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Courses\Courses;
@@ -53,7 +55,8 @@ final class CertificationsServiceProvider extends ServiceProvider
 {
     /**
      * Answer another part that keeps a list of a certification's holders, such as a course's instructors,
-     * and what a class's attendance asks of certifications; and keep one answer of whether a certification
+     * what a class's attendance asks of certifications, and what another part reads of the certifications
+     * a person holds; and keep one answer of whether a certification
      * says it requires an identity check yet, for the process.
      */
     #[\Override]
@@ -61,6 +64,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CertificationGrants::class, HandGrants::class);
         $this->app->singleton(ClassCertifications::class, ClassGrants::class);
+        $this->app->singleton(HeldCertifications::class, HeldCertificationReader::class);
         $this->app->singleton(IdentityCheckColumn::class);
     }
 
