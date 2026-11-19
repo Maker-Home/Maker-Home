@@ -1,0 +1,23 @@
+{{--
+    The list of onboarding's steps (App\Http\Controllers\Kit\ShowOnboardingParts), in the member's layout,
+    with sample words: one card, two of five steps done, whose rows show between them every state of a
+    step. $form is where each working button leads (the kit's sample form), and $components the component
+    page in the member's layout.
+--}}
+<x-layouts.portal title="Onboarding parts" width="reading">
+    <x-page-header title="Onboarding parts" :back="$components" back-label="Components">
+        The list of onboarding's steps, with a step in each state.
+    </x-page-header>
+
+    <section class="mh-kit-part" aria-labelledby="onboardingPartsTitle" data-testid="onboardingParts">
+        <h2 class="mh-kit-part__title" id="onboardingPartsTitle">The steps of onboarding</h2>
+        <p class="mh-kit-part__line">Each working button opens the kit's sample form, as there is no step's form to open here.</p>
+        <x-onboarding id="sampleOnboarding" :done="2" :of="5" :level="3" testid="sampleOnboarding">
+            <x-onboarding.step id="sampleStepAgreements" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Waiver signed at 9:58, on their phone" testid="sampleStepAgreements" />
+            <x-onboarding.step id="sampleStepIdentity" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" line="Not checked yet." action="Check ID" :href="$form" testid="sampleStepIdentity" />
+            <x-onboarding.step id="sampleStepPhoto" :mark="\App\Enums\OnboardingMark::Done" title="Orientation photo" line="Photo taken at 10:03 by Sample Staff" action="Replace" :href="$form" :permitted="false" testid="sampleStepPhoto" />
+            <x-onboarding.step id="sampleStepCard" :mark="\App\Enums\OnboardingMark::ToDo" title="Access card" action="Assign card" :href="$form" refusal="This person is a child on a plan who has never signed in, so they get no card." testid="sampleStepCard" />
+            <x-onboarding.step id="sampleStepOrientation" :mark="\App\Enums\OnboardingMark::ToDo" title="Orientation" action="Grant" :href="$form" waits-on="Check the ID first." testid="sampleStepOrientation" />
+        </x-onboarding>
+    </section>
+</x-layouts.portal>

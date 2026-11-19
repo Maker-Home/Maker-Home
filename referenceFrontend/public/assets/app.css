@@ -3739,6 +3739,107 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     }
 }
 
+/* ---------- Onboarding: one person's steps ---------- */
+
+/*
+ * <x-onboarding>: the count under the card's title, then the steps. <x-onboarding.step>: the mark, the
+ * step's name with its line and a refusal under it, and one button. On a phone, under 36rem, the button
+ * stands under them at the full width; wider, at the row's end. Every button is 2.75rem high.
+ */
+.mh-onboarding__count {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--mh-line);
+    color: var(--mh-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.mh-onboarding__step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem 0.75rem;
+}
+
+.mh-onboarding__mark {
+    display: flex;
+    padding-top: 0.05rem;
+    color: var(--mh-muted);
+}
+
+.mh-onboarding__mark .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.mh-onboarding__mark--done {
+    color: var(--tblr-success);
+}
+
+.mh-onboarding__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.mh-onboarding__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mh-onboarding__line {
+    color: var(--mh-muted);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.mh-onboarding__refusal {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: 0.3rem 0 0;
+    color: var(--tblr-danger);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.mh-onboarding__refusal .icon {
+    flex: none;
+    margin-top: 0.1rem;
+}
+
+.mh-onboarding__action {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.mh-onboarding__action .btn {
+    width: 100%;
+    min-height: var(--mh-control);
+}
+
+@media (min-width: 36rem) {
+    .mh-onboarding__step {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .mh-onboarding__mark {
+        align-self: start;
+    }
+
+    .mh-onboarding__action {
+        grid-column: auto;
+    }
+
+    .mh-onboarding__action .btn {
+        width: auto;
+        min-width: 8rem;
+    }
+}
+
 /* ---------- A guided tour: the popover, its buttons, and the notice that offers a tour ---------- */
 
 /*

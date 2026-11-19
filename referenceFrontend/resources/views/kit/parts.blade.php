@@ -420,6 +420,12 @@
     <a class="btn btn-outline-primary" href="{{ route('kit.inPlace') }}">In-place parts</a>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="onboardingLinkTitle" data-testid="onboardingPartsLink">
+    <h2 class="mh-kit-part__title" id="onboardingLinkTitle">Onboarding</h2>
+    <p class="mh-kit-part__line">The list of onboarding's steps, with a step in each state, drawn on a page of its own in the member's layout.</p>
+    <a class="btn btn-outline-primary" href="{{ route('kit.onboarding') }}">Onboarding parts</a>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="tourLinkTitle" data-testid="tourPartsLink">
     <h2 class="mh-kit-part__title" id="tourLinkTitle">The guided tour</h2>
     <p class="mh-kit-part__line">A sample tour over the sample form, drawn on a page of its own in the member's layout, and the notice that offers it here.</p>
