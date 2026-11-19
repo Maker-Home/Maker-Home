@@ -20,10 +20,8 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\LedgerReader;
 use App\Support\InstructorPay\EarningFacts;
-use App\Support\InstructorPay\PayTerms;
 use App\Support\Memberships\Money;
 use App\Support\System\SystemSettings;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What each instructor of a class earned, worked out from what the class kept when its attendance was
@@ -91,8 +89,8 @@ final readonly class EarningFigures
             $scheduled += max(0, $meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp());
         }
         $taught = $this->times->secondsTaught($event, array_map(static fn (array $share): int => $share[0]->id, $shares));
-        $heads = $this->headCount($event);
-        $fees = $this->feesCollected($event, $terms);
+        $heads = $this->headCounts([$event])[$event->id];
+        $fees = $this->feesCollected([$event], $terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true)[$event->id];
         $currency = $terms->amount->currency ?? $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $percents = [];
         foreach ($shares as [$person, $percent]) {
@@ -160,60 +158,89 @@ final readonly class EarningFigures
     }
 
     /**
-     * The people checked in at one meeting or more of the class, each once however many registrations
-     * they hold for it, with the most guests recorded as present with them at any one meeting.
+     * The people checked in at one meeting or more of each of some classes, each once however many
+     * registrations they hold for it, with the most guests recorded as present with them at any one
+     * meeting: in one statement, however many classes. At a moment, only the check-ins made by then count,
+     * so a report for a past day reads what was true then (docs/design.md REP-2).
      *
-     * @param  Event  $event  The class.
+     * @param  list<Event>  $events  The classes.
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now, every check-in on file.
+     * @return array<int, int> By the classes' row keys, every one given.
      */
-    private function headCount(Event $event): int
+    public function headCounts(array $events, ?\DateTimeImmutable $at = null): array
     {
-        $rows = EventCheckIn::query()->whereNotNull('event_check_ins.checked_in_at')
+        $heads = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), 0);
+        if ($heads === []) {
+            return [];
+        }
+        $query = EventCheckIn::query()->whereNotNull('event_check_ins.checked_in_at')
             ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
-            ->where('event_registrations.event_id', $event->id)
-            ->groupBy('event_registrations.person_id')->selectRaw('event_registrations.person_id, max(event_check_ins.guests_present) as guests')->toBase()->get()->all();
-        $heads = 0;
+            ->whereIn('event_registrations.event_id', array_keys($heads));
+        if ($at !== null) {
+            $query->where('event_check_ins.checked_in_at', '<=', $at->format('Y-m-d H:i:s.uP'));
+        }
+        $rows = $query->groupBy('event_registrations.event_id', 'event_registrations.person_id')
+            ->selectRaw('event_registrations.event_id, event_registrations.person_id, max(event_check_ins.guests_present) as guests')->toBase()->get()->all();
         foreach ($rows as $row) {
-            /** @var object{person_id: int, guests: int|string|null} $row */
-            $heads += 1 + (int) $row->guests;
+            /** @var object{event_id: int|string, person_id: int, guests: int|string|null} $row */
+            $heads[(int) $row->event_id] += 1 + (int) $row->guests;
         }
 
         return $heads;
     }
 
     /**
-     * What the class's seats were paid less what was given back, before tax, with the materials fees where
-     * the terms count them, in minor units: the lines billed for the class's registrations and for seats
-     * bought at the class. A line paid in full keeps its price less what refunds gave back of the price, as
-     * the refunds' own rows say; only a line paid in part keeps a share of what is kept of it, in the share
-     * its price bears to its total with tax, in whole units down.
+     * What each of some classes' seats were paid less what was given back, before tax, with the materials
+     * fees where asked, in minor units: the lines billed for the class's registrations and for seats bought
+     * at the class. A line paid in full keeps its price less what refunds gave back of the price, as the
+     * refunds' own rows say; only a line paid in part keeps a share of what is kept of it, in the share its
+     * price bears to its total with tax, in whole units down. In a fixed number of statements, however many
+     * classes. At a moment, only the rows on file by then count (docs/design.md REP-2).
      *
-     * @param  Event  $event  The class.
-     * @param  PayTerms  $terms  The terms kept.
+     * @param  list<Event>  $events  The classes.
+     * @param  bool  $materialsFee  Whether the materials fees count.
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now, every row on file.
+     * @return array<int, int> By the classes' row keys, every one given.
      */
-    private function feesCollected(Event $event, PayTerms $terms): int
+    public function feesCollected(array $events, bool $materialsFee, ?\DateTimeImmutable $at = null): array
     {
+        $fees = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), 0);
+        if ($fees === []) {
+            return [];
+        }
         $types = [InvoiceLineType::ClassSeat->value];
-        if ($terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true) {
+        if ($materialsFee) {
             $types[] = InvoiceLineType::MaterialsFee->value;
         }
-        $keys = array_values(array_map(intval(...), InvoiceLine::query()->whereIn('type', $types)
-            ->where(static function (Builder $query) use ($event): void {
-                $query->where('for_record', $event->public_id)
-                    ->orWhereIn('for_record', Registration::query()->where('event_id', $event->id)->select('public_id'));
-            })->orderBy('id')->pluck('id')->all()));
-        if ($keys === []) {
-            return 0;
+        $classOf = [];
+        foreach ($events as $event) {
+            $classOf[$event->public_id] = $event->id;
         }
-        $priceRefunded = array_map(intval(...), RefundLine::query()->whereIn('invoice_line_id', $keys)->whereNull('invoice_line_tax_id')
-            ->groupBy('invoice_line_id')->selectRaw('invoice_line_id, sum(amount) as amount')->pluck('amount', 'invoice_line_id')->all());
-        $fees = 0;
-        foreach ($this->ledger->figures($keys) as $key => $figures) {
+        foreach (Registration::query()->whereIn('event_id', array_keys($fees))->toBase()->get(['public_id', 'event_id'])->all() as $registration) {
+            /** @var object{public_id: string, event_id: int|string} $registration */
+            $classOf[$registration->public_id] = (int) $registration->event_id;
+        }
+        $lines = InvoiceLine::query()->whereIn('type', $types)->whereIn('for_record', array_keys($classOf))->orderBy('id')->toBase()->get(['id', 'for_record'])->all();
+        $eventOf = [];
+        foreach ($lines as $line) {
+            /** @var object{id: int|string, for_record: string} $line */
+            $eventOf[(int) $line->id] = $classOf[$line->for_record];
+        }
+        if ($eventOf === []) {
+            return $fees;
+        }
+        $refunds = RefundLine::query()->whereIn('invoice_line_id', array_keys($eventOf))->whereNull('invoice_line_tax_id');
+        if ($at !== null) {
+            $refunds->where('created_at', '<=', $at->format('Y-m-d H:i:s.uP'));
+        }
+        $priceRefunded = array_map(intval(...), $refunds->groupBy('invoice_line_id')->selectRaw('invoice_line_id, sum(amount) as amount')->pluck('amount', 'invoice_line_id')->all());
+        foreach ($this->ledger->figures(array_keys($eventOf), $at) as $key => $figures) {
             $kept = max(0, $figures->paid - $figures->refunded);
             $price = $figures->total - $figures->tax;
             if ($kept <= 0 || $figures->total <= 0 || $price <= 0) {
                 continue;
             }
-            $fees += $figures->paid >= $figures->total
+            $fees[$eventOf[$key]] += $figures->paid >= $figures->total
                 ? max(0, $price - ($priceRefunded[$key] ?? 0))
                 : intdiv($kept * $price, $figures->total);
         }

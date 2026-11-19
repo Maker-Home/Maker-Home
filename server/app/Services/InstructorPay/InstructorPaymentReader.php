@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Models\InstructorPay\InstructorPayment;
+use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Models\People\Person;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -73,5 +74,23 @@ final readonly class InstructorPaymentReader
 
         /** @var Page<InstructorPayment>|Refusal */
         return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * The payments paid on the days of a period that stood at a moment, the oldest day paid first
+     * (docs/design.md INS-6, REP-2): recorded by then, and with no void recorded by then.
+     *
+     * @param  string  $from  The first day paid, `Y-m-d`.
+     * @param  string  $to  The last day paid, `Y-m-d`.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return Builder<InstructorPayment>
+     */
+    public function standingAt(string $from, string $to, \DateTimeImmutable $at): Builder
+    {
+        $moment = $at->format('Y-m-d H:i:s.uP');
+
+        return InstructorPayment::query()->whereBetween('paid_on', [$from, $to])->where('created_at', '<=', $moment)
+            ->whereNotIn('id', InstructorPaymentVoid::query()->where('created_at', '<=', $moment)->select('instructor_payment_id'))
+            ->orderBy('paid_on')->orderBy('id');
     }
 }

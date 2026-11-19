@@ -254,20 +254,63 @@ final readonly class InstructorEarningReader
     }
 
     /**
-     * Narrow a query of lines to one status.
+     * The lines on file at a moment of one status as it stood then, the oldest first (docs/design.md
+     * REP-2): a line counts from when it was made, an approval from when it was given, and a payment from
+     * the day it was paid and only once it was recorded, until a void recorded by then.
+     *
+     * @param  InstructorEarningStatus  $status  The status.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  string  $day  The day the moment falls on, `Y-m-d`, in the organization's time zone.
+     * @return Builder<InstructorEarning>
+     */
+    public function ofStatusAt(InstructorEarningStatus $status, \DateTimeImmutable $at, string $day): Builder
+    {
+        $query = InstructorEarning::query()->where('created_at', '<=', self::momentText($at))->orderBy('id');
+        $this->ofStatus($query, $status, $at, $day);
+
+        return $query;
+    }
+
+    /**
+     * The status of each of some lines at a moment, as {@see ofStatusAt()} reads it, in two statements.
+     *
+     * @param  list<int>  $earningKeys  The lines' row keys, each on file by then.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  string  $day  The day the moment falls on, `Y-m-d`.
+     * @return array<int, InstructorEarningStatus> By the lines' row keys, every one given.
+     */
+    public function statusesAt(array $earningKeys, \DateTimeImmutable $at, string $day): array
+    {
+        if ($earningKeys === []) {
+            return [];
+        }
+        $approved = array_flip(array_map(intval(...), $this->approvalsBy($at)->whereIn('instructor_earning_id', $earningKeys)->pluck('instructor_earning_id')->all()));
+        $paid = $this->tables->paymentsAreThere() ? array_flip(array_map(intval(...), $this->paidLines($at, $day)->whereIn('instructor_earning_id', $earningKeys)->pluck('instructor_earning_id')->all())) : [];
+        $statuses = [];
+        foreach ($earningKeys as $key) {
+            $statuses[$key] = isset($paid[$key]) ? InstructorEarningStatus::Paid : (isset($approved[$key]) ? InstructorEarningStatus::Approved : InstructorEarningStatus::Waiting);
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * Narrow a query of lines to one status, now or as it stood at a moment.
      *
      * @param  Builder<InstructorEarning>  $query  The query.
      * @param  InstructorEarningStatus  $status  The status.
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now.
+     * @param  ?string  $day  The day the moment falls on, `Y-m-d`; null for now.
      */
-    private function ofStatus(Builder $query, InstructorEarningStatus $status): void
+    private function ofStatus(Builder $query, InstructorEarningStatus $status, ?\DateTimeImmutable $at = null, ?string $day = null): void
     {
-        $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
+        $approved = $this->approvalsBy($at);
         $paymentsThere = $this->tables->paymentsAreThere();
         $id = 'instructor_earnings.id';
         match ($status) {
             InstructorEarningStatus::Waiting => $query->whereNotIn($id, $approved),
-            InstructorEarningStatus::Approved => $paymentsThere ? $query->whereIn($id, $approved)->whereNotIn($id, $this->paidLines()) : $query->whereIn($id, $approved),
-            InstructorEarningStatus::Paid => $paymentsThere ? $query->whereIn($id, $this->paidLines()) : $query->whereRaw('false'),
+            InstructorEarningStatus::Approved => $paymentsThere ? $query->whereIn($id, $approved)->whereNotIn($id, $this->paidLines($at, $day)) : $query->whereIn($id, $approved),
+            InstructorEarningStatus::Paid => $paymentsThere ? $query->whereIn($id, $this->paidLines($at, $day)) : $query->whereRaw('false'),
         };
     }
 
@@ -282,12 +325,52 @@ final readonly class InstructorEarningReader
     }
 
     /**
-     * The row keys of the lines on a payment that is not voided, as a query to filter by.
+     * The row keys of the lines approved, now or by a moment, as a query to filter by.
      *
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now.
+     * @return Builder<InstructorEarningApproval>
+     */
+    private function approvalsBy(?\DateTimeImmutable $at): Builder
+    {
+        $approvals = InstructorEarningApproval::query()->select('instructor_earning_id');
+        if ($at !== null) {
+            $approvals->where('created_at', '<=', self::momentText($at));
+        }
+
+        return $approvals;
+    }
+
+    /**
+     * The row keys of the lines on a payment that is not voided, as a query to filter by; at a moment, a
+     * payment recorded by then and paid by its day, and a void recorded by then.
+     *
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now.
+     * @param  ?string  $day  The day the moment falls on, `Y-m-d`; null for now.
      * @return Builder<InstructorPaymentLine>
      */
-    private function paidLines(): Builder
+    private function paidLines(?\DateTimeImmutable $at = null, ?string $day = null): Builder
     {
-        return InstructorPaymentLine::query()->whereNotIn('instructor_payment_id', InstructorPaymentVoid::query()->select('instructor_payment_id'))->select('instructor_earning_id');
+        $voids = InstructorPaymentVoid::query()->select('instructor_payment_id');
+        $lines = InstructorPaymentLine::query();
+        if ($at !== null) {
+            $voids->where('created_at', '<=', self::momentText($at));
+            $payments = InstructorPayment::query()->where('created_at', '<=', self::momentText($at))->select('id');
+            if ($day !== null) {
+                $payments->where('paid_on', '<=', $day);
+            }
+            $lines->whereIn('instructor_payment_id', $payments);
+        }
+
+        return $lines->whereNotIn('instructor_payment_id', $voids)->select('instructor_earning_id');
+    }
+
+    /**
+     * A moment as the database compares it, with its microseconds and its offset.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private static function momentText(\DateTimeImmutable $at): string
+    {
+        return $at->format('Y-m-d H:i:s.uP');
     }
 }

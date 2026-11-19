@@ -10,6 +10,7 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Reports\SortedReport;
+use App\Contracts\Reports\WholeReport;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -93,6 +94,10 @@ final readonly class ReportEngine
     /**
      * Whether a caller may run a report, and so read a run of it.
      *
+     * A report whose rows about nobody tell of everyone ({@see WholeReport}) is run only by a caller who
+     * holds its permission for every record, so the catalogue, the report's own read, a saved view and a
+     * schedule treat a caller who holds it only through a relationship as one who does not hold it.
+     *
      * @param  Caller  $caller  Who.
      * @param  ReportDefinition  $definition  The report.
      * @return true|Refusal `permissionMissing` naming the report's own permission, `secondFactorNeeded`
@@ -103,7 +108,8 @@ final readonly class ReportEngine
     public function mayRun(Caller $caller, ReportDefinition $definition): true|Refusal
     {
         // A personal token its person narrowed runs only the reports of the areas it was given (API-18).
-        $own = TokenChoice::areaRefusal($caller, $definition->permission()) ?? $this->permissions->forOperation($caller, $definition->permission());
+        $own = TokenChoice::areaRefusal($caller, $definition->permission())
+            ?? (self::asksEveryRecord($definition) ? $this->permissions->holdsForEveryRecord($caller, $definition->permission()) : $this->permissions->forOperation($caller, $definition->permission()));
         if ($own !== true) {
             return $own;
         }
@@ -166,8 +172,9 @@ final readonly class ReportEngine
      * The permissions a run asked for with some parameters and an order up to a last day asks of whoever
      * is given it, each for every record, since the run tells what they show beside its cells: the one
      * that shows the class each given parameter filters on, or that the parameter asks itself; the one
-     * that shows the class its order is on; and the one that shows the class a day before today tells,
-     * where the report declares one. {@see mayAsk()} asks them of a caller, a schedule of its maker at
+     * that shows the class its order is on; the one that shows the class a day before today tells,
+     * where the report declares one; and the report's own, for a report whose rows about nobody tell of
+     * everyone ({@see WholeReport}). {@see mayAsk()} asks them of a caller, a schedule of its maker at
      * each send, where there is no caller.
      *
      * @param  ReportDefinition  $definition  The report.
@@ -191,6 +198,9 @@ final readonly class ReportEngine
         $pastDay = $definition->pastDayClass();
         if ($pastDay !== null && $to < $this->days->today()) {
             $needed[] = $pastDay->seenWith();
+        }
+        if (self::asksEveryRecord($definition)) {
+            $needed[] = $definition->permission();
         }
 
         return self::distinct($needed);
@@ -217,6 +227,18 @@ final readonly class ReportEngine
         }
 
         return true;
+    }
+
+    /**
+     * Whether a report's own permission is asked for every record, not only for the records a relationship
+     * reaches: a report whose rows about nobody tell of everyone ({@see WholeReport}). The one place that
+     * says so, for a caller ({@see mayRun()}) and for a schedule's maker ({@see permissionsAsked()}).
+     *
+     * @param  ReportDefinition  $definition  The report.
+     */
+    private static function asksEveryRecord(ReportDefinition $definition): bool
+    {
+        return $definition instanceof WholeReport;
     }
 
     /**

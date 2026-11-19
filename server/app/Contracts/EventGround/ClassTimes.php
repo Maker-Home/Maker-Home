@@ -23,4 +23,23 @@ interface ClassTimes
      * @return array<int, int> By the people's row keys, every one given among them.
      */
     public function secondsTaught(Event $event, array $personKeys): array;
+
+    /**
+     * The seconds each of some people taught each of some classes, as {@see secondsTaught()} answers for
+     * one, in a fixed number of statements however many classes and people.
+     *
+     * @param  array<int, list<int>>  $personKeys  The people of each class, by the classes' row keys.
+     * @return array<int, array<int, int>> By the classes' row keys, then by the people's, every one given.
+     */
+    public function secondsTaughtOf(array $personKeys): array;
+
+    /**
+     * Of some meetings and the people who teach each, those whose start or whose stop at it was not
+     * recorded, in a fixed number of statements. While the class times' migration is pending, none is
+     * recorded.
+     *
+     * @param  array<int, list<int>>  $personKeys  The people of each meeting, by the meetings' row keys.
+     * @return array<int, list<int>> By the meetings' row keys, the people given with a time not recorded; a meeting whose people recorded both is left out.
+     */
+    public function notRecordedOf(array $personKeys): array;
 }

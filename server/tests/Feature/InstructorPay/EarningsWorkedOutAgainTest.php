@@ -230,6 +230,30 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
             {
                 return array_fill_keys($personKeys, -3600);
             }
+
+            /**
+             * An hour below nothing for each instructor of each class.
+             *
+             * @param  array<int, list<int>>  $personKeys  The instructors of each class.
+             * @return array<int, array<int, int>>
+             */
+            #[\Override]
+            public function secondsTaughtOf(array $personKeys): array
+            {
+                return array_map(static fn (array $people): array => array_fill_keys($people, -3600), $personKeys);
+            }
+
+            /**
+             * Every time recorded.
+             *
+             * @param  array<int, list<int>>  $personKeys  The instructors of each meeting.
+             * @return array<int, list<int>>
+             */
+            #[\Override]
+            public function notRecordedOf(array $personKeys): array
+            {
+                return [];
+            }
         });
         foreach ([EarningFigures::class, InstructorEarnings::class] as $holder) {
             $this->app->forgetInstance($holder);
