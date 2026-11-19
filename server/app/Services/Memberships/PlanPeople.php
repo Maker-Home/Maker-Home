@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionInterface;
  * AGE-1, AGE-8, R166, SEC-16): the payer, or an admin acting for them, adds a child or invites an adult, asks
  * for a child's link to set up their sign-in again, and takes a person off. No money moves for any of it.
  *
- * A child is on the plan at once: a record is made from the names, the payer is their guardian, and the place
+ * A child is on the plan at once: a record is made from the legal name given, the payer is their guardian, and the place
  * keeps the band they were added as, which is never their age. An address given becomes their first sign-in
  * address, unconfirmed, and their set-up link is asked for; the payer's own is refused, and one another record
  * signs in with is not given, yet the link is asked for all the same and the worker sends it nowhere, so the
@@ -88,7 +88,7 @@ final readonly class PlanPeople
      * Add a child to a plan, or invite an adult.
      *
      * @param  Membership  $membership  The membership the path named.
-     * @param  PlanPersonAsk  $ask  The names, the address and the age band given.
+     * @param  PlanPersonAsk  $ask  The legal name, the address and the age band given.
      * @param  Person  $by  Who adds them: the payer, or an admin acting for them.
      * @return true|Refusal A refusal with code `ageBandUnknown` for a band that starts no band as set now;
      *                      `malformed` for an adult with no email or an address of the caller's or the payer's
@@ -252,7 +252,7 @@ final readonly class PlanPeople
      */
     private function addChild(Membership $stored, Household $household, Person $payer, PlanPersonAsk $ask, Person $by): true|Refusal
     {
-        $child = $this->people->create(new NewPerson($ask->name()));
+        $child = $this->people->create(new NewPerson($ask->legalName));
         $guardian = $this->guardians->addPlanChild($payer, $child);
         if ($guardian instanceof Refusal) {
             return $guardian;

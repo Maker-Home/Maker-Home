@@ -23,6 +23,9 @@ final readonly class PersonNames
     /** The legal name's hint. */
     public const string LEGAL_HINT = 'As your government ID shows it.';
 
+    /** The legal name's hint where one person gives another's, as a payer adding a person to their plan. */
+    public const string LEGAL_HINT_OTHER = 'As their government ID shows it.';
+
     /** The display name's label. */
     public const string DISPLAY_LABEL = 'Display name';
 

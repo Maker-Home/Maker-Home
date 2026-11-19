@@ -43,7 +43,7 @@ use Illuminate\Database\ConnectionInterface;
  * `membershipInvitationSeconds` from when it was last sent. Inviting an address that has one waiting, or one
  * run out, sends that one again with a new time. Its link proves the address. Accepting gives the place to the
  * record that signs in with the address, whose address is then confirmed, or else to a new person made from the
- * names given, with the address as their confirmed sign-in address and their set-up link asked for. They give their date of birth as they
+ * legal name given, with the address as their confirmed sign-in address and their set-up link asked for. They give their date of birth as they
  * accept, which is written where their record holds none: it is held to the band they were invited in, on the
  * day they were invited (`ageBandMismatch`), and to the date on record (`dateOfBirthConflict`). A person
  * already on a plan is `householdConflict`. A person who pays for a membership of their own that has not
@@ -169,8 +169,7 @@ final readonly class MembershipInvitations
             'person_id' => null,
         ]);
         $invitation->fill([
-            'first_name' => trim($ask->firstName),
-            'last_name' => trim($ask->lastName),
+            'legal_name' => trim($ask->legalName),
             'age_band' => $ask->ageBand,
             'expires_at' => $expires,
         ]);
@@ -350,7 +349,7 @@ final readonly class MembershipInvitations
     }
 
     /**
-     * A new person made from the names given, with the address as their confirmed sign-in address and the
+     * A new person made from the legal name given, with the address as their confirmed sign-in address and the
      * one messages go to: the invitation's link proved it.
      *
      * @param  MembershipInvitation  $invitation  The invitation.
@@ -358,7 +357,7 @@ final readonly class MembershipInvitations
      */
     private function newPerson(MembershipInvitation $invitation, \DateTimeImmutable $dateOfBirth): Person
     {
-        $person = $this->people->create(new NewPerson(trim($invitation->first_name).' '.trim($invitation->last_name), $dateOfBirth, $invitation->email, emailConfirmed: true));
+        $person = $this->people->create(new NewPerson($invitation->legal_name, $dateOfBirth, $invitation->email, emailConfirmed: true));
         $this->signIns->giveFirst($person, $invitation->email);
         $this->signIns->confirm($person, $invitation->email);
 

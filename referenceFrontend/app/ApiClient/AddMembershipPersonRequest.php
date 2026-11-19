@@ -12,14 +12,12 @@ final readonly class AddMembershipPersonRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $firstName  The person's first name.
-     * @param  string  $lastName  The person's last name.
+     * @param  string  $legalName  The person's legal name, as their government ID shows it, in one field. It becomes their legal name when they are added or accept, and their display name is a copy of it until they change it.
      * @param  int  $ageBand  The age group the person is added in, named by the age it starts at, one of the age bands as set (ageBands). A band that ends by 18 adds a child, who is on the plan at once; any other invites an adult. It is never the person's age, which comes from a date of birth alone.
      * @param  string|null|Omitted  $email  The person's own email address. An adult is invited by it, and needs it. A child may be added without one; given, it becomes the address they sign in with, and the link to set up their sign-in is sent to it. The caller's own address, and the payer's, are refused. The answer is the same whether or not the address is on file.
      */
     public function __construct(
-        public string $firstName,
-        public string $lastName,
+        public string $legalName,
         public int $ageBand,
         public string|null|Omitted $email = Omitted::Field,
     ) {}
@@ -34,8 +32,7 @@ final readonly class AddMembershipPersonRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            firstName: Decode::asString(Decode::field($data, 'firstName')),
-            lastName: Decode::asString(Decode::field($data, 'lastName')),
+            legalName: Decode::asString(Decode::field($data, 'legalName')),
             ageBand: Decode::asInt(Decode::field($data, 'ageBand')),
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
         );
@@ -49,8 +46,7 @@ final readonly class AddMembershipPersonRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['firstName'] = $this->firstName;
-        $fields['lastName'] = $this->lastName;
+        $fields['legalName'] = $this->legalName;
         $fields['ageBand'] = $this->ageBand;
         if ($this->email !== Omitted::Field) {
             $fields['email'] = $this->email;

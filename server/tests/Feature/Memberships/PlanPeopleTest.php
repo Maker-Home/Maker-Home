@@ -55,6 +55,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([], $this->reauthentications->asked, 'The payer is asked no reauthentication.');
         $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
+        $this->assertSame(['Robin Example', 'Robin Example'], [$child->legal_name, $child->display_name], 'The name given is the child\'s legal name, and their display name is a copy of it.');
         $this->assertNull($child->date_of_birth, 'A child is never given an age from the band.');
         $stored = $this->membershipNow($membership);
         $this->assertNotNull($stored->household_id, 'The first person added makes the household, which the membership covers.');
@@ -69,7 +70,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertContains([HookName::PersonCreated, $child->public_id], array_map(static fn (array $hook): array => [$hook[0], $hook[1]['personId'] ?? null], $this->hooks->announced));
         $this->assertSame($ledger, $this->ledgerRows(), 'Adding a person moves no money.');
 
-        $quiet = $this->add($membership, ['firstName' => 'Sam', 'lastName' => 'Example', 'ageBand' => 16], $as)->assertStatus(200);
+        $quiet = $this->add($membership, ['legalName' => 'Sam Example', 'ageBand' => 16], $as)->assertStatus(200);
         $this->assertSame(['linkSent', 'added'], array_column($quiet->json('people'), 'state'), 'A child given no address is sent nothing.');
     }
 
@@ -121,7 +122,8 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->add($membership, $this->person(18), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.email', 'An adult is invited by their email address.');
         $this->add($membership, $this->person(0, $own), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.email', 'Give the person\'s own email address, not yours.');
         $this->add($membership, [...$this->person(), 'nickname' => 'Robbie'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->add($membership, ['firstName' => '', 'lastName' => 'Example', 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->add($membership, ['legalName' => '', 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->add($membership, ['legalName' => "Robin\nExample", 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
         $this->assertNull($this->membershipNow($membership)->household_id, 'Nothing refused is written.');
         $this->assertSame(0, $this->stored(MembershipInvitation::class)->where('membership_id', $membership->id)->count());
     }

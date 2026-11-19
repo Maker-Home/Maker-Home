@@ -54,7 +54,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $path, 200, self::membership(self::MEMBERSHIP, ['people' => [], 'invitations' => []]));
         $key = str_repeat('cd', 16);
-        $entered = ['firstName' => 'Robin', 'lastName' => 'Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key];
+        $entered = ['legalName' => 'Robin Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key];
 
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/people', $entered)->assertStatus(303);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/people', $this->confirmed())
@@ -64,7 +64,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->assertIsArray($reauthentication);
         $this->assertSame(['addMembershipPerson', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
         $sent = $this->api->callsTo('POST', $path);
-        $this->assertSame(['firstName' => 'Robin', 'lastName' => 'Example', 'ageBand' => 0], $sent[1]['body']);
+        $this->assertSame(['legalName' => 'Robin Example', 'ageBand' => 0], $sent[1]['body']);
         $this->assertSame([$key, $key], [$sent[0]['headers']['Idempotency-Key'], $sent[1]['headers']['Idempotency-Key']]);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Support\PersonNames;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -43,7 +44,7 @@ final class PlanPeopleTest extends PortalTestCase
         return [
             'people' => [['person' => A::personSummary('child', 'Robin Example'), 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [[
-                'id' => A::id('invitation'), 'membershipId' => A::id('membershipgood'), 'firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org',
+                'id' => A::id('invitation'), 'membershipId' => A::id('membershipgood'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
                 'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
                 'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT,
             ]],
@@ -76,6 +77,20 @@ final class PlanPeopleTest extends PortalTestCase
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/invitations/'.A::id('invitation').'/remove"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), '>Send again</button>'));
         $page->assertDontSee('id="sendAgain-'.A::id('child').'"', false);
+        $page->assertSee('name="legalName" value="Sam Example"', false)->assertSeeText('Remove the invitation to Sam Example?');
+    }
+
+    public function test_add_a_person_asks_one_legal_name_and_no_first_or_last_name(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+
+        $page = $this->get('/portal/payments')->assertOk();
+
+        $page->assertSee('id="planPeople-legalName" name="legalName"', false)->assertSee('maxlength="'.PersonNames::MAX_LENGTH.'"', false)
+            ->assertSeeText('Legal name')->assertSeeText('As their government ID shows it.')
+            ->assertDontSee('name="firstName"', false)->assertDontSee('name="lastName"', false)
+            ->assertDontSeeText('First name')->assertDontSeeText('Last name');
     }
 
     public function test_send_again_offers_an_email_only_for_a_child_never_sent_a_link(): void
@@ -104,12 +119,12 @@ final class PlanPeopleTest extends PortalTestCase
         $this->api->answer('POST', self::people(), 200, self::family());
         $key = str_repeat('ab', 16);
 
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Robin', 'lastName' => 'Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => ' Robin Example ', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/payments')->assertSessionHas('admin.done', 'Robin Example is on the plan.');
 
         $calls = $this->api->callsTo('POST', self::people());
         $this->assertCount(1, $calls);
-        $this->assertSame(['firstName' => 'Robin', 'lastName' => 'Example', 'ageBand' => 0], $calls[0]['body']);
+        $this->assertSame(['legalName' => 'Robin Example', 'ageBand' => 0], $calls[0]['body']);
         $this->assertSame($key, $calls[0]['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -117,14 +132,14 @@ final class PlanPeopleTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 200, self::family());
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
             ->assertSessionHas('admin.done', 'Sam Example is invited. They join the plan when they accept.');
         $this->api->answer('POST', self::people(), 200, self::family());
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
             ->assertSessionHas('admin.done', 'The invitation to Sam Example is sent again.');
-        $body = $this->api->callsTo('POST', self::people())[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame('sam@example.org', $body['email'] ?? null);
+        $calls = $this->api->callsTo('POST', self::people());
+        $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[0]['body']);
+        $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[1]['body'], 'Send again carries the legal name.');
     }
 
     public function test_a_plan_that_is_full_is_shown_above_the_form_with_what_was_typed(): void
@@ -132,12 +147,12 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
 
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Lee', 'lastName' => 'Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/payments');
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/payments');
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
         $page = $this->get('/portal/payments')->assertOk();
-        $page->assertSeeText('This plan has no place for another person.')->assertSee('value="Lee"', false)->assertSee('value="16" selected', false);
+        $page->assertSeeText('This plan has no place for another person.')->assertSee('value="Lee Example"', false)->assertSee('value="16" selected', false);
     }
 
     public function test_send_again_remove_and_removing_an_invitation_each_send_their_operation(): void

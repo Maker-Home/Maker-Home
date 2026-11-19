@@ -5,8 +5,8 @@
     payer, each other person and each invitation that waits. Each row has a name, an age group and a status:
     "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child
     who has not signed in also reads that they come in with the payer. A row offers "Send again", with an email
-    field only while no link was ever sent, since an address is given once, and "Remove". "Add a person" asks a first
-    name, a last name, an email and an age group, from the organization's age groups, and is drawn only while the
+    field only while no link was ever sent, since an address is given once, and "Remove". "Add a person" asks a legal
+    name, in one field, an email and an age group, from the organization's age groups, and is drawn only while the
     plan has a place free. A plan that covers one person, with nobody else on it, draws no card.
 
     $planPeople holds: `own` (the payer reads it, or an admin), `routes` (the prefix of the presses' route names),
@@ -14,6 +14,7 @@
     key of each form, by its name).
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\PersonNames')
 @use('App\Support\Portal\PlanPeoplePages')
 @use('App\Support\Portal\PlanPeopleWords')
 @use('App\ApiClient\MembershipPersonState')
@@ -73,7 +74,7 @@
                 @foreach ($membership->invitations ?? [] as $invitation)
                     <li class="py-2 border-bottom" data-testid="planInvitation">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <strong>{{ $invitation->firstName }} {{ $invitation->lastName }}</strong>
+                            <strong>{{ $invitation->legalName }}</strong>
                             <span class="text-secondary">{{ PlanPeopleWords::group($invitation->ageBand, $bands) }}</span>
                             <span class="badge bg-secondary-lt" data-testid="planInvitationStatus">{{ PlanPeopleWords::invitationStatus($invitation) }}</span>
                             <span class="text-secondary small">{{ $invitation->email }}</span>
@@ -82,14 +83,13 @@
                             <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" data-testid="inviteAgainForm">
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['invitation.'.$invitation->id] ?? '' }}">
-                                <input type="hidden" name="firstName" value="{{ $invitation->firstName }}">
-                                <input type="hidden" name="lastName" value="{{ $invitation->lastName }}">
+                                <input type="hidden" name="legalName" value="{{ $invitation->legalName }}">
                                 <input type="hidden" name="email" value="{{ $invitation->email }}">
                                 <input type="hidden" name="ageBand" value="{{ $invitation->ageBand }}">
                                 <input type="hidden" name="again" value="1">
                                 <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
                             </form>
-                            <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->firstName.' '.$invitation->lastName.'?'" confirm="Remove" small
+                            <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->legalName.'?'" confirm="Remove" small
                                               :action="route($routes.'.invitations.cancel', ['membershipId' => $membership->id, 'membershipInvitationId' => $invitation->id])">
                                 <p class="text-secondary">Its link stops working, and its place on the plan is free again.</p>
                             </x-confirm-action>
@@ -105,14 +105,7 @@
         <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" autocomplete="off" data-testid="addPersonForm">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['add'] ?? '' }}">
-            <div class="row">
-                <div class="col-sm-6">
-                    @include('admin.shared.field', ['form' => PlanPeoplePages::FORM, 'field' => 'firstName', 'name' => 'firstName', 'label' => 'First name', 'required' => true])
-                </div>
-                <div class="col-sm-6">
-                    @include('admin.shared.field', ['form' => PlanPeoplePages::FORM, 'field' => 'lastName', 'name' => 'lastName', 'label' => 'Last name', 'required' => true])
-                </div>
-            </div>
+            @include('admin.shared.field', ['form' => PlanPeoplePages::FORM, 'field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT_OTHER])
             @include('admin.shared.field', ['form' => PlanPeoplePages::FORM, 'field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'hint' => 'Their own address. An adult is sent an invitation to it. A child may be added without one, and is sent a link to set up their own sign-in where one is given.'])
             @php($bandFault = $faults->fieldFor(PlanPeoplePages::FORM, 'ageBand'))
             <div class="mb-3">

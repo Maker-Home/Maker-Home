@@ -78,7 +78,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
      */
     protected function person(int $ageBand = 0, ?string $email = null): array
     {
-        $body = ['firstName' => 'Robin', 'lastName' => 'Example', 'ageBand' => $ageBand];
+        $body = ['legalName' => 'Robin Example', 'ageBand' => $ageBand];
 
         return $email === null ? $body : [...$body, 'email' => $email];
     }

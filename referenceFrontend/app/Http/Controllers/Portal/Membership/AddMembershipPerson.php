@@ -42,23 +42,21 @@ final readonly class AddMembershipPerson
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: the names, the email and the age group.
+     * @param  Request  $request  The form: the legal name, the email and the age group.
      * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $backTo = $this->pages->backTo($request, $membershipId);
-        $first = trim((string) $request->string('firstName'));
-        $last = trim((string) $request->string('lastName'));
+        $name = trim((string) $request->string('legalName'));
         $email = trim((string) $request->string('email'));
         $band = $request->input('ageBand');
-        $body = new AddMembershipPersonRequest($first, $last, filter_var($band, FILTER_VALIDATE_INT) === false ? -1 : (int) $band, $email === '' ? Omitted::Field : $email);
+        $body = new AddMembershipPersonRequest($name, filter_var($band, FILTER_VALIDATE_INT) === false ? -1 : (int) $band, $email === '' ? Omitted::Field : $email);
         $key = $request->input(IdempotencyKeys::FIELD);
         $added = $this->api->addMembershipPerson($membershipId, $body, is_string($key) && preg_match('/^[0-9a-f]{32}$/', $key) === 1 ? $key : null);
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addMembershipPerson', PlanPeoplePages::FORM, $backTo, ['membershipId' => $membershipId]);
         }
-        $name = $first.' '.$last;
         $invited = $email !== '' && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $added->invitations ?? []), true);
         $done = match (true) {
             $request->boolean(self::AGAIN_FIELD) => 'The invitation to '.$name.' is sent again.',

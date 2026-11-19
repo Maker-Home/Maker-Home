@@ -22,7 +22,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 /**
  * readMembershipInvitation and setMembershipInvitationResponse (docs/design.md MEM-2, D271, AGE-1, PRM-10,
  * SEC-32): the invitation's link reads it and answers it once. Accepting gives the place to the person who signs
- * in with the address, or to a new person made from the names with the address confirmed and their set-up link
+ * in with the address, or to a new person made from the legal name with the address confirmed and their set-up link
  * asked for; declining frees the place. The date of birth given is held to the age group invited in and to the
  * one on record. A person on a plan already, or who pays for a membership of their own, is refused. The payer is
  * told the answer.
@@ -38,7 +38,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
 
         $read = $this->callOperation('GET', $this->invitationPath($id), headers: $link)->assertStatus(200)
             ->assertJsonPath('id', $id)->assertJsonPath('membershipId', $membership->public_id)->assertJsonPath('payer.name', $payer->display_name)
-            ->assertJsonPath('state', 'pending')->assertJsonPath('email', $email)->assertJsonPath('firstName', 'Robin')->assertJsonPath('ageBand', 18);
+            ->assertJsonPath('state', 'pending')->assertJsonPath('email', $email)->assertJsonPath('legalName', 'Robin Example')->assertJsonMissingPath('firstName')->assertJsonPath('ageBand', 18);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $link)->assertStatus(403);
         $this->callOperation('GET', $this->invitationPath($this->unknownId()->value), headers: $link)->assertStatus(404);
@@ -85,7 +85,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
 
         $invitation = $this->invitation($id);
         $person = $this->stored(Person::class)->whereKey($invitation->person_id)->sole();
-        $this->assertSame(['Robin Example', $born], [$person->display_name, $person->date_of_birth]);
+        $this->assertSame(['Robin Example', 'Robin Example', $born], [$person->legal_name, $person->display_name, $person->date_of_birth], 'The person made has the legal name given, and a display name that is a copy of it.');
         $address = $this->app->make(SignInAddresses::class)->of($person);
         $this->assertSame($email, $address?->value);
         $this->assertNotNull($address->confirmed_at, 'The invitation\'s link proved the address.');

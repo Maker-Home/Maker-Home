@@ -53,7 +53,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         // A second invitation for the same last place, as an admin's change of the plan's size could leave one.
         $second = DB::transaction(function () use ($membership, $family, $first): MembershipInvitation {
             $made = new MembershipInvitation([
-                'membership_id' => $membership->id, 'first_name' => 'Sam', 'last_name' => 'Example', 'email' => $this->address(), 'age_band' => 18,
+                'membership_id' => $membership->id, 'legal_name' => 'Sam Example', 'email' => $this->address(), 'age_band' => 18,
                 'invited_by_person_id' => $family['payer']->id, 'expires_at' => $this->invitation($first)->expires_at,
                 'accepted_at' => null, 'declined_at' => null, 'canceled_at' => null, 'person_id' => null,
             ]);

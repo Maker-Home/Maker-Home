@@ -125,7 +125,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
      */
     private function invitation(): array
     {
-        return ['id' => $this->invitationId, 'membershipId' => A::id('membership'), 'firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org',
+        return ['id' => $this->invitationId, 'membershipId' => A::id('membership'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
             'ageBand' => 18, 'payer' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
             'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT];
     }

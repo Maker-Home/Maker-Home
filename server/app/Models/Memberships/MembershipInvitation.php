@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An adult invited to take a place on a plan that covers more than one person (docs/design.md MEM-2, D271):
- * the names, the address and the age band the payer gave, who invited them, when it runs out, and when it was
+ * the legal name, the address and the age band the payer gave, who invited them, when it runs out, and when it was
  * accepted, declined or canceled, with the person who took the place. It holds a place on the plan while it
  * waits. Whether it waits, was answered or ran out is worked out from those moments when asked, never stored
  * (P6). Written only through {@see MembershipInvitations}.
@@ -33,8 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property string $public_id
  * @property int $membership_id
- * @property string $first_name
- * @property string $last_name
+ * @property string $legal_name The legal name the payer gave, one line.
  * @property string $email The address it was sent to.
  * @property int $age_band The age the band starts at that the person was invited as.
  * @property int $invited_by_person_id Who invited them: the payer, or an admin acting for them.
@@ -47,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $updated_at
  */
 #[Table('membership_invitations')]
-#[Fillable(['membership_id', 'first_name', 'last_name', 'email', 'age_band', 'invited_by_person_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id'])]
+#[Fillable(['membership_id', 'legal_name', 'email', 'age_band', 'invited_by_person_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id'])]
 final class MembershipInvitation extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -55,7 +54,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
     use WritesMoments;
 
     /**
-     * Each column's audit class: the names and the address a payer typed are sensitive.
+     * Each column's audit class: the legal name and the address a payer typed are sensitive.
      *
      * @return array<string, AuditClass>
      */
@@ -66,7 +65,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
         foreach (['public_id', 'membership_id', 'age_band', 'invited_by_person_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
-        foreach (['first_name', 'last_name', 'email'] as $column) {
+        foreach (['legal_name', 'email'] as $column) {
             $classes[$column] = AuditClass::Sensitive;
         }
 

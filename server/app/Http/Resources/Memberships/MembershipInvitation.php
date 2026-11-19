@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * An invitation to take a place on a plan that covers more than one person, as the API gives it
- * (docs/design.md MEM-2, D271): the names, the address and the age group the payer gave, the payer and the
+ * (docs/design.md MEM-2, D271): the legal name, the address and the age group the payer gave, the payer and the
  * plan, and where it stands. While it is pending it holds a place on the plan; it runs out at `expiresAt`, and
  * the payer can send it again. The link sent to the address reads it and answers it
  * (setMembershipInvitationResponse), once. The payer and an admin read it with the membership, and the link
@@ -22,8 +22,7 @@ final readonly class MembershipInvitation
     /**
      * @param  PublicId  $id  The invitation's id.
      * @param  PublicId  $membershipId  The membership whose plan it offers a place on.
-     * @param  string  $firstName  The first name the payer gave.
-     * @param  string  $lastName  The last name the payer gave.
+     * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
      * @param  int  $ageBand  The age the age group the payer invited them in starts at (AGE-2): the date of birth given as they accept is held to it.
      * @param  ?PersonSummary  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
@@ -35,8 +34,7 @@ final readonly class MembershipInvitation
     public function __construct(
         public PublicId $id,
         public PublicId $membershipId,
-        public string $firstName,
-        public string $lastName,
+        public string $legalName,
         public string $email,
         public int $ageBand,
         public ?PersonSummary $payer,
@@ -58,8 +56,7 @@ final readonly class MembershipInvitation
         return new self(
             $invitation->publicId(),
             $view->membershipId,
-            $invitation->first_name,
-            $invitation->last_name,
+            $invitation->legal_name,
             $invitation->email,
             $invitation->age_band,
             PersonSummary::of($view->payer),

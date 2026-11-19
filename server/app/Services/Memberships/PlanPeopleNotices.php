@@ -22,7 +22,7 @@ use App\Support\System\SystemSettings;
  * The notices of a plan's other people (docs/design.md MEM-2, D271, MSG-2, SEC-14): the invitation, sent to
  * the address invited with its link; its answer, accepted or declined, told to the payer; and a person's
  * taking off, told to that person. The invitation goes to an address nobody has proven yet, so it carries
- * nothing a person typed, not even the names the payer gave: the page its link opens shows who invited them.
+ * nothing a person typed, not even the name the payer gave: the page its link opens shows who invited them.
  * Each is sent by a job pushed in the transaction that caused it, and checks when it is sent that its reason
  * still holds: an invitation answered, canceled or sent again since is not sent. None may be switched off,
  * since each is about a place on a membership. The notifier sends nothing twice for one cause.
@@ -138,7 +138,7 @@ final readonly class PlanPeopleNotices
             return false;
         }
         $parameters['name'] = $payer->display_name;
-        $parameters['person'] = trim($invitation->first_name.' '.$invitation->last_name);
+        $parameters['person'] = $invitation->legal_name;
         $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), $parameters), $key.'.'.$invitation->public_id);
 
         return true;
