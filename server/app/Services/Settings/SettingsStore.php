@@ -238,12 +238,15 @@ final readonly class SettingsStore
     /**
      * Put a setting back to its default (docs/design.md OPS-16, R133): its stored value is removed through
      * the audit path, read under the lock in the caller's transaction, so it then reads its declared
-     * default and is a secret only where its declaration makes it one. A setting kept by key is never
-     * removed whole ({@see refusalToReplace()}). The caller is inside a transaction, with its actor set.
+     * default and is a secret only where its declaration makes it one. The default is held to the
+     * setting's check first, under the same lock, as {@see set()} holds a value sent, and refused with the
+     * same words. A setting kept by key is never removed whole ({@see refusalToReplace()}). The caller is
+     * inside a transaction, with its actor set.
      *
      * @param  SettingDeclaration  $declaration  The setting.
      * @return bool|Refusal Whether a stored value was removed, false when none was stored and nothing is
-     *                      written; a refusal with code `keyedSetting` for a setting kept by key.
+     *                      written; a refusal with code `keyedSetting` for a setting kept by key, or
+     *                      `malformed` naming `value` for a default its check refuses now.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      */
@@ -257,6 +260,12 @@ final readonly class SettingsStore
         $row = $this->lockedRow($declaration);
         if ($row === null) {
             return false;
+        }
+        // The default it goes back to is held to the setting's check as a value sent is, so a pair of
+        // settings checked against each other is never left in a state that setting it would refuse.
+        $problem = $this->checks->problem($declaration->name, SettingValues::decode(SettingValues::encodeDefault($declaration)));
+        if ($problem !== null) {
+            return StandardRefusals::malformed(['value' => $problem]);
         }
         $row->delete();
 

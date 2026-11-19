@@ -9,6 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
+use App\Support\Events\EventsSettings;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,9 @@ use Tests\Feature\System\SystemTestCase;
 /**
  * The operation clearSetting (docs/design.md OPS-16, R133): a stored value is removed through the audit
  * path and the setting reads its declared default again, a secret only where its declaration makes it
- * one; a setting with nothing stored is answered the same and nothing is written.
+ * one; a setting with nothing stored is answered the same and nothing is written. A default the
+ * setting's check refuses now, as one of a pair checked against each other, is not put back, and the
+ * stored value stands; a setting with no check clears as before.
  */
 final class ClearSettingTest extends SystemTestCase
 {
@@ -41,6 +45,34 @@ final class ClearSettingTest extends SystemTestCase
         $this->assertNotNull($entry);
         $this->assertSame('clearSetting', $entry->operation_id);
         $this->assertSame('deleted', $entry->action);
+    }
+
+    public function test_a_default_its_check_refuses_now_is_not_put_back_whichever_of_the_pair_is_cleared(): void
+    {
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        $instructor = EventsSettings::INSTRUCTOR_DAYS_AFTER_END;
+        $due = RegistrationSettings::ATTENDANCE_DUE_DAYS;
+        foreach ([$instructor, $due] as $name) {
+            $this->permissions->reachSetting($adminId, $name);
+        }
+        $put = fn (string $name, int $value): mixed => $this->callOperation('PUT', '/api/v1/settings/'.$name, ['value' => $value], $as)->assertStatus(200);
+
+        $put($instructor, 7);
+        $put($due, 5);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.fields.value', 'The days after a class that its instructors can take attendance are more than the days after which attendance is due, '.$due.', which is 5.');
+        $this->assertSame(7, $this->freshReader()->integer($instructor), 'The default 3 would stand against 5.');
+
+        $put($due, 1);
+        $put($instructor, 2);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.fields.value', 'The days after which attendance is due are fewer than the days after a class that its instructors can take attendance, '.$instructor.', which is 2.');
+        $this->assertSame(1, $this->freshReader()->integer($due), 'The default 2 would stand against 2.');
+
+        $put($instructor, 7);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $as)->assertStatus(204);
+        $this->assertSame([2, 3], [$this->freshReader()->integer($due), $this->freshReader()->integer($instructor)], 'Each clears where its default passes.');
     }
 
     public function test_a_setting_answers_its_declared_default_while_set_and_none_for_a_declared_secret(): void
