@@ -347,7 +347,7 @@ final class KitRosterTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
         $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
-        $this->assertStringContainsString('<body class="mh-portal mh-area-member">', $html);
+        $this->assertStringContainsString('<body class="mh-portal mh-area-member" data-mh-layout="', $html);
         $this->assertStringContainsString('href="https://source.mh.test/makerhome"', $html);
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertSeeInOrderIn($html, [

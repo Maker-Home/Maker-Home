@@ -33,45 +33,47 @@
         'tabs' => PersonTabs::of($person, $mayViewBilling),
     ])
 
-    @include('admin.shared.done')
-    @if ($looksLike !== [])
-        <div class="alert alert-warning" role="status" data-testid="looksLike">
-            <h2 class="alert-title h4">This person looks like someone already on record</h2>
-            <ul class="mb-0">
-                @foreach ($looksLike as $other)
-                    <li>
-                        <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
-                        · <x-permitted-action :when="$mayReviewMerge" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <x-split>
-        <x-slot:side>
-            <div class="space-y">
-                @include('admin.people.detailsCard')
-                @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'mayCheck' => $mayCheckIdentity, 'own' => $ownRecord, 'zone' => $zone])
-                @include('admin.people.orientationPhotoCard', ['photo' => $orientationPhoto, 'maySet' => $maySetPhoto])
+    <x-tab-panel>
+        @include('admin.shared.done')
+        @if ($looksLike !== [])
+            <div class="alert alert-warning" role="status" data-testid="looksLike">
+                <h2 class="alert-title h4">This person looks like someone already on record</h2>
+                <ul class="mb-0">
+                    @foreach ($looksLike as $other)
+                        <li>
+                            <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
+                            · <x-permitted-action :when="$mayReviewMerge" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
-        </x-slot:side>
+        @endif
 
-        <div class="space-y">
-            @include('admin.people.membershipsCard')
-            @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
-            @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $mayGrant, 'mayRevoke' => $mayRevoke, 'zone' => $zone])
-            @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $mayDecide, 'zone' => $zone])
-            @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
+        <x-split>
+            <x-slot:side>
+                <div class="space-y">
+                    @include('admin.people.detailsCard')
+                    @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'mayCheck' => $mayCheckIdentity, 'own' => $ownRecord, 'zone' => $zone])
+                    @include('admin.people.orientationPhotoCard', ['photo' => $orientationPhoto, 'maySet' => $maySetPhoto])
+                </div>
+            </x-slot:side>
 
-            <x-grid>
-                @include('admin.people.signInCard')
-                @include('admin.people.rolesCard')
-                @include('admin.people.householdCard')
-                @include('admin.people.guardiansCard')
-                @include('admin.people.importCard')
-                @include('admin.people.historyCard')
-            </x-grid>
-        </div>
-    </x-split>
+            <div class="space-y">
+                @include('admin.people.membershipsCard')
+                @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
+                @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $mayGrant, 'mayRevoke' => $mayRevoke, 'zone' => $zone])
+                @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $mayDecide, 'zone' => $zone])
+                @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
+
+                <x-grid>
+                    @include('admin.people.signInCard')
+                    @include('admin.people.rolesCard')
+                    @include('admin.people.householdCard')
+                    @include('admin.people.guardiansCard')
+                    @include('admin.people.importCard')
+                    @include('admin.people.historyCard')
+                </x-grid>
+            </div>
+        </x-split>
+    </x-tab-panel>
 </x-layouts.admin>

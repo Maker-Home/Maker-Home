@@ -111,7 +111,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">To recover<', $html);
         $this->assertStringNotContainsString('href="http://localhost/admin/recoveryCases"', $html);
-        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/payments"\s+aria-current="page"\s*>All payments<#', $html);
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/payments"[^>]*\saria-current="page"\s*>All payments<#', $html);
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void

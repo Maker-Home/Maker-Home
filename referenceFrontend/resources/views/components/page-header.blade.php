@@ -1,10 +1,13 @@
 {{--
     The head of a page: the way back (where there is one), the title, a line under it (the slot), and the
     page's own actions on the right, which lead, ahead of anything below. On a phone the actions wrap
-    under the title. `titleId` gives the title an id, for a part that is named by it.
+    under the title. `titleId` gives the title an id, for a part that is named by it. `part` makes the head
+    a part of its page that is redrawn in place (public/assets/parts.js): the head is drawn with that id
+    and marked data-mh-part, as a page of a strip of tabs whose header differs between its tabs draws it
+    as tabHead (<x-tabs>).
 --}}
-@props(['title', 'back' => null, 'backLabel' => 'Back', 'actions' => null, 'titleId' => null])
-<div {{ $attributes->class(['mh-page-header']) }}>
+@props(['title', 'back' => null, 'backLabel' => 'Back', 'actions' => null, 'titleId' => null, 'part' => null])
+<div {{ $attributes->class(['mh-page-header']) }}@if ($part !== null) id="{{ $part }}" data-mh-part @endif>
     <div class="mh-page-header__text">
         @if ($back !== null)
             <a class="mh-page-header__back" href="{{ $back }}"><x-icon name="chevron-left" />{{ $backLabel }}</a>

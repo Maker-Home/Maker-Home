@@ -19,44 +19,46 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Webhook deliveries">Every message sent to an outgoing webhook, and whether it arrived.</x-page-header>
+    <x-page-header part="tabHead" title="Webhook deliveries">Every message sent to an outgoing webhook, and whether it arrived.</x-page-header>
     @include('admin.hooks.pages', ['at' => 'deliveries'])
 
-    @inject('access', 'App\Services\Admin\CurrentPerson')
-    <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
-            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
+    <x-tab-panel>
+        @inject('access', 'App\Services\Admin\CurrentPerson')
+        <x-tabs label="Outgoing webhooks" nested :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
+                :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
 
-    @foreach ($bar->setElsewhere as $webhook)
-        <p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $webhook->value]) }}">one outgoing webhook</a>. <a href="{{ $webhook->clear }}">Show all deliveries</a>.</p>
-    @endforeach
+        @foreach ($bar->setElsewhere as $webhook)
+            <p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $webhook->value]) }}">one outgoing webhook</a>. <a href="{{ $webhook->clear }}">Show all deliveries</a>.</p>
+        @endforeach
 
-    <x-list-bar :bar="$bar" label="Webhook deliveries" class="mb-3" />
+        <x-list-bar :bar="$bar" label="Webhook deliveries" class="mb-3" />
 
-    <x-list-bar.results>
-        <section class="card" aria-labelledby="deliveriesTitle">
-            <div class="card-header"><h2 class="card-title" id="deliveriesTitle">Deliveries</h2></div>
-            @if ($listRefusal !== null)
-                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-            @elseif ($items === [])
-                <div class="card-body">
-                    <x-empty testid="noDeliveries">{{ $filtered ? 'No results.' : 'Nothing has been sent yet.' }}</x-empty>
-                </div>
-            @else
-                <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Last response', 'Next attempt']" data-testid="deliveries">
-                    @foreach ($items as $delivery)
-                        <tr data-testid="delivery">
-                            <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
-                            <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
-                            <td>{{ $delivery->attempts }}</td>
-                            <td><x-moment :at="$delivery->lastAttemptAt" /></td>
-                            <td>{{ IntegrationWords::reply($delivery->lastStatus) }}</td>
-                            <td><x-moment :at="$delivery->nextAttemptAt" /></td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.webhookDeliveries', $kept) : null"
-                           :next="$deliveries !== null && $deliveries->nextCursor !== null ? route('admin.webhookDeliveries', [...$kept, 'cursor' => $deliveries->nextCursor]) : null" label="Pages of the deliveries" />
-        </section>
-    </x-list-bar.results>
+        <x-list-bar.results>
+            <section class="card" aria-labelledby="deliveriesTitle">
+                <div class="card-header"><h2 class="card-title" id="deliveriesTitle">Deliveries</h2></div>
+                @if ($listRefusal !== null)
+                    <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+                @elseif ($items === [])
+                    <div class="card-body">
+                        <x-empty testid="noDeliveries">{{ $filtered ? 'No results.' : 'Nothing has been sent yet.' }}</x-empty>
+                    </div>
+                @else
+                    <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Last response', 'Next attempt']" data-testid="deliveries">
+                        @foreach ($items as $delivery)
+                            <tr data-testid="delivery">
+                                <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
+                                <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
+                                <td>{{ $delivery->attempts }}</td>
+                                <td><x-moment :at="$delivery->lastAttemptAt" /></td>
+                                <td>{{ IntegrationWords::reply($delivery->lastStatus) }}</td>
+                                <td><x-moment :at="$delivery->nextAttemptAt" /></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.webhookDeliveries', $kept) : null"
+                               :next="$deliveries !== null && $deliveries->nextCursor !== null ? route('admin.webhookDeliveries', [...$kept, 'cursor' => $deliveries->nextCursor]) : null" label="Pages of the deliveries" />
+            </section>
+        </x-list-bar.results>
+    </x-tab-panel>
 </x-layouts.admin>

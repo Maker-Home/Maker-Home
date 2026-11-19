@@ -1,10 +1,11 @@
 {{--
     The head every tab of Class demand shares (App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs):
     the page's title, the five tabs, each a page of its own, those the person may not open drawn disabled
-    ($disabledTabs); and what the last form left. A refusal of a row's form is drawn inside the tab's list
-    (admin.classDemand.rowRefusal).
+    ($disabledTabs). What the last form left is drawn by each tab's page, inside the region its tabs
+    switch, so it does not stay on the next tab. A refusal of a row's form is drawn inside the tab's list
+    (admin.classDemand.rowRefusal). A tab switches in place (<x-tabs>): the head is the same on every tab
+    and stays, and each tab's page marks what is under it with <x-tab-panel> and loads the same scripts.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs')
 <x-page-header :title="ClassDemandTabs::TITLE" />
 <x-tabs label="Class demand" :tabs="ClassDemandTabs::TABS" :disabled="$disabledTabs" class="mb-3" />
-@include('admin.shared.done')

@@ -8,7 +8,8 @@
 // or a passkey's field, or one marked data-mh-shown-once or data-mh-sign-out. A part marked
 // data-mh-read-again reads itself again after its seconds, and one marked data-mh-reveal is scrolled to
 // and focused when an answer first draws it. The done line and the page's refusal are marked
-// data-mh-notice.
+// data-mh-notice. The page's layout marks <body> with data-mh-layout, naming the layout the server drew
+// it in (resources/views/components/layouts/page.blade.php), which no script changes.
 //
 // A part that reads itself again may name other parts in data-mh-target, which are redrawn from the same
 // answer. The read waits while a dialog or a box is open, while the focus is in a field of a part it
@@ -57,7 +58,25 @@
 // whose element in the answer says the address it stands at (data-mh-address, the list's bar) adds
 // that, read from the answer before its nodes are moved in, with no empty field and its fields in the
 // list's own order; a link adds the address it read. A
-// link inside the modal's dialog is the modal's, and is left to it.
+// link inside the modal's dialog is the modal's, and is left to it. Each such read that is drawn, and each
+// that Back or Forward draws, gives the browser's title the title of the page it read.
+//
+// A tab is a link with a target marked data-mh-tab (resources/views/components/tabs.blade.php). It
+// reads the tab's page, which is another address of the frontend, and redraws from it the parts the tab
+// names that this page holds: the strip (tabStrip), the region its tabs switch (tabPanel) and, where the
+// page's header differs between its tabs, the header (tabHead). Everything else stays as it stands. It
+// adds the tab's address to the history, and Back and Forward redraw the tab they come to, with
+// whatever its region holds (a list's pages among it). A tab is
+// left to the browser where this page marks no region; and the tab's page is loaded whole where it
+// does not hold every one of those parts, or loads a script this page did not load, or is drawn in
+// another layout (the mark data-mh-layout the server draws on <body>, which no script changes), or holds
+// the header (tabHead) where this page does not or the other way round, or was reached by a redirect,
+// since it is then not a page of the same strip. The pressed
+// tab keeps its place on the screen and the focus; after Back or Forward the tab shown takes the focus
+// where it was in the strip; either way, where the strip's top is then above the screen or under the
+// page's fixed header, the strip is scrolled into view. A part that reads itself again in the region
+// starts reading on the tab it is drawn in, and stops when the tab is left: a read under way when the
+// address changes is dropped.
 //
 // While a press works, its button shows the kit's busy look and cannot be pressed again
 // (assets/sendOnce.js switches it off), and each part it redraws is marked aria-busy. After the redraw
@@ -135,6 +154,15 @@
 
     /** The start of the key a wait's count of reads is kept under in the tab's session storage, with the thing after it. */
     const READS_KEY = 'mhReadAgain:';
+
+    /** The id of the region a strip of tabs switches, which a page that draws tabs marks (<x-tab-panel>). */
+    const TAB_PANEL = 'tabPanel';
+
+    /** The id of the strip of tabs (<x-tabs>). */
+    const TAB_STRIP = 'tabStrip';
+
+    /** The id of a tab's page's header, where it differs between the tabs of its strip. */
+    const TAB_HEAD = 'tabHead';
 
     /** What makes a form a page of its own, which this script never sends. */
     const PAGE_FORM = '[data-mh-page], [data-mh-shown-once], [data-mh-sign-out], [data-mh-passkey]';
@@ -918,8 +946,9 @@
      * @param {boolean} push Whether the address is added to the history.
      * @param {string|null} declaredBy The id of the form whose element in the answer says the address the
      *     list stands at (data-mh-address), which is added in place of the address read; null for none.
+     * @param {boolean} tab Whether this is a tab's page, which may be another address of the frontend.
      */
-    const browse = (address, ids, control, push, declaredBy = null) => {
+    const browse = (address, ids, control, push, declaredBy = null, tab = false) => {
         queued += 1;
         markBusy(ids, true);
         const spot = spotOf(control);
@@ -930,11 +959,17 @@
         queue = queue.then(async () => {
             try {
                 const read = await fetchPage(address, { headers: { Accept: 'text/html', [TARGET_HEADER]: ids.join(' ') } });
-                const drawable = read !== null && read.page !== null && read.answer.ok && thisPage(read.answer.url || address)
-                    && read.page.querySelector('dialog[data-mh-confirm]') === null;
+                const drawable = read !== null && read.page !== null && read.answer.ok && read.page.querySelector('dialog[data-mh-confirm]') === null
+                    && (tab ? sameStrip(read, address, ids) : thisPage(read.answer.url || address));
                 const declared = drawable ? declaredAddress(read.page, declaredBy) : null;
                 if (drawable) {
                     apply(read.page, ids, { spot, quiet: false });
+                    if (read.page.title.trim() !== '') {
+                        document.title = read.page.title;
+                    }
+                    if (tab) {
+                        tabShown(spot === null);
+                    }
                 }
                 if (!drawable) {
                     window.location.assign(read !== null && read.answer.redirected ? read.answer.url : address);
@@ -970,6 +1005,69 @@
         const element = id ? page.getElementById(id) : null;
         const address = element ? element.getAttribute('data-mh-address') : null;
         return address && thisPage(address) ? new URL(address, window.location.href).href : null;
+    };
+
+    /**
+     * The paths of the scripts a page loads.
+     *
+     * @param {Document} page The page.
+     * @returns {Set<string>}
+     */
+    const scriptsOf = (page) => new Set(Array.from(page.querySelectorAll('script[src]')).map((script) => {
+        try {
+            return new URL(script.getAttribute('src') || '', window.location.href).pathname;
+        } catch {
+            return '';
+        }
+    }));
+
+    /**
+     * Whether a tab's page is a page of the same strip as this one, whose parts can be drawn here: it is
+     * the frontend's own and was not reached by a redirect, is drawn in the same layout (the mark
+     * data-mh-layout on <body>, which the server draws and no script changes), holds the header (tabHead)
+     * exactly where this page does, holds every part the tab redraws, and loads no script this page did not.
+     *
+     * @param {{answer: Response, page: Document}} read The tab's page, as it was read.
+     * @param {string} address Where it was asked for.
+     * @param {string[]} ids The parts the tab redraws.
+     * @returns {boolean}
+     */
+    const sameStrip = (read, address, ids) => {
+        const page = read.page;
+        const here = scriptsOf(document);
+        const layout = (body) => (body !== null ? body.getAttribute('data-mh-layout') : null);
+        return ownAddress(read.answer.url || address) && !read.answer.redirected
+            && layout(document.body) !== null && layout(page.body) === layout(document.body)
+            && (page.getElementById(TAB_HEAD) !== null) === (document.getElementById(TAB_HEAD) !== null)
+            && ids.every((id) => {
+                const there = page.getElementById(id);
+                return there !== null && there.hasAttribute('data-mh-part');
+            })
+            && Array.from(scriptsOf(page)).every((path) => here.has(path));
+    };
+
+    /**
+     * After a tab's page is drawn: after Back or Forward, the tab shown takes the focus where the focus
+     * was in the strip or was lost; and where the strip's top is above the screen or under the page's
+     * fixed header, the strip is scrolled into view.
+     *
+     * @param {boolean} fromHistory Whether Back or Forward drew it, so no tab was pressed.
+     */
+    const tabShown = (fromHistory) => {
+        const strip = document.getElementById(TAB_STRIP);
+        if (!(strip instanceof HTMLElement)) {
+            return;
+        }
+        const active = document.activeElement;
+        const shownTab = strip.querySelector('a[aria-current="page"]');
+        if (fromHistory && shownTab instanceof HTMLElement && (active === null || active === document.body || !active.isConnected || strip.contains(active))) {
+            focusOn(shownTab);
+        }
+        const header = document.querySelector('.mh-header');
+        const below = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : 0;
+        if (strip.getBoundingClientRect().top < below) {
+            strip.scrollIntoView({ block: 'start' });
+        }
     };
 
     /**
@@ -1105,7 +1203,12 @@
             }
             const wait = part.hasAttribute('data-mh-read-again-for');
             const begun = ids.map((one) => pressed.get(one) || 0);
-            const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html', [READ_HEADER]: ids.join(' ') }, redirect: wait ? 'manual' : 'follow' });
+            const at = window.location.href;
+            const read = await fetchPage(at, { headers: { Accept: 'text/html', [READ_HEADER]: ids.join(' ') }, redirect: wait ? 'manual' : 'follow' });
+            if (window.location.href !== at) {
+                plan(id);
+                return;
+            }
             if (read !== null && read.answer.headers.get(STOPPED_HEADER) === '1') {
                 watched.delete(id);
                 if (wait) {
@@ -1243,11 +1346,12 @@
             return;
         }
         const ids = partsOf(idsOf(link.getAttribute('data-mh-target'))).map((part) => part.id);
-        if (ids.length === 0) {
+        const tab = link.hasAttribute('data-mh-tab');
+        if (ids.length === 0 || (tab && !ids.includes(TAB_PANEL))) {
             return;
         }
         event.preventDefault();
-        browse(link.href, ids, link, true);
+        browse(link.href, ids, link, true, null, tab);
     });
 
     window.addEventListener('popstate', (event) => {
@@ -1257,11 +1361,15 @@
         }
         const left = shownIds;
         shownIds = arrived;
-        if (partsHere(arrived) === null) {
+        const all = partsOf([...new Set([...arrived, ...left])]);
+        const panel = document.getElementById(TAB_PANEL);
+        const tab = all.includes(panel);
+        const ids = all.filter((part) => !tab || part === panel || !panel.contains(part)).map((part) => part.id);
+        if (partsHere(arrived) === null && !tab) {
             window.location.reload();
             return;
         }
-        browse(window.location.href, partsOf([...new Set([...arrived, ...left])]).map((part) => part.id), null, false);
+        browse(window.location.href, ids, null, false, null, tab);
     });
 
     // A page's own script that shows part of another page of the frontend as a person types

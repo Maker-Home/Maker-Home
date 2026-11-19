@@ -371,7 +371,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSee('action="http://localhost/admin/classDemand/applications/'.self::APPLICATION.'/acceptance"', false)
             ->assertSee('action="http://localhost/admin/classDemand/applications/'.self::APPLICATION.'/decline"', false);
         $page->assertSeeText('Sample Applicant becomes an instructor of Sample course.');
-        $page->assertSee('<a href="http://localhost/admin/classDemand/applications"  aria-current="page" >Applications</a>', false);
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/classDemand/applications" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-admin-classDemand-applications"\s+aria-current="page"\s*>Applications</a>#', (string) $page->getContent());
     }
 
     public function test_the_applications_tab_with_none_open_says_so(): void

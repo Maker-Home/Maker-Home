@@ -33,6 +33,11 @@
     that shows many things, or `reading` for a page that is read or filled in. The page never writes a
     measurement; the stylesheet holds them.
 
+    `<body>` carries data-mh-layout, which names the page's layout as the server draws it: its area, its
+    width, the kit's own shell where the page is drawn in it, and the body's classes as given. No script
+    changes it, so a tab's page (public/assets/parts.js) is known to be drawn in the same layout as this
+    one by it, whatever a script added to the body since.
+
     `search`, a slot, is the area's search box (<x-search-box>), drawn in the header after the brand and
     the menu along the top, before the space. `searchLink`, a slot, is the magnifier that stands for it
     on a phone (<x-search-link>), drawn apart from it, before `actions`.
@@ -112,7 +117,7 @@
         <script src="/{{ $script }}?v={{ (int) filemtime(public_path($script)) }}" defer></script>
     @endforeach
 </head>
-<body class="{{ trim($bodyClass.' '.$pageArea->bodyClass()) }}">
+<body class="{{ trim($bodyClass.' '.$pageArea->bodyClass()) }}" data-mh-layout="{{ trim($pageArea->value.' '.$pageWidth->value.($navigation !== null ? ' shell' : '').' '.$bodyClass) }}">
     <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to main content</a>
     @if ($navigation !== null)
         <div class="page">

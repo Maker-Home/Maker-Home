@@ -7,7 +7,8 @@
     are suspended, and Reset second factor where it answered that one is set up. Merge leads to Merge
     records, the search for the record to merge into this one. Each is drawn disabled for a caller without
     its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
-    more than one. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
+    more than one; a tab switches in place (<x-tabs>), and each tab's page marks what is under the strip
+    with <x-tab-panel> and loads the same scripts, so the head stays as it stands. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
     the list of people, $steps (an App\Support\Admin\Lists\Steps) draws Back with the way to step
     through it; otherwise Back alone leads to People with nothing set. It reads nothing but $person, the
     record the page already read, and $steps where the page gave them.

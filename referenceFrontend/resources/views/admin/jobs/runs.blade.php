@@ -17,33 +17,36 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Task runs">Runs are kept for a week.</x-page-header>
+    <x-page-header part="tabHead" title="Task runs">Runs are kept for a week.</x-page-header>
     @include('admin.jobs.tabs')
-    @foreach ($bar->setElsewhere as $scheduled)
-        <p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ $scheduled->clear }}">Show all runs</a></p>
-    @endforeach
-    <x-list-bar :bar="$bar" label="Task runs" class="mb-3" />
-    <x-list-bar.results>
-        <x-card title="Runs" id="runsTitle" testid="runs" flush>
-            @if ($listRefusal !== null)
-                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-            @elseif ($rows === [])
-                <x-empty testid="noRuns">No runs found.</x-empty>
-            @else
-                <x-table label="The runs" :headings="['Task', 'Status', 'Started', 'Ended']">
-                    @foreach ($rows as $run)
-                        @php($runStatus = is_string($run->state) ? $run->state : $run->state->value)
-                        <tr data-testid="run">
-                            <td>@include('admin.jobs.name', ['jobKey' => $run->job])</td>
-                            <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ JobWords::runState($run->state) }}</span></td>
-                            <td><x-moment :at="$run->startedAt" /></td>
-                            <td><x-moment :at="$run->endedAt" /></td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.runs', $kept) : null"
-                           :next="$runs !== null && $runs->nextCursor !== null ? route('admin.jobs.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the runs" />
-        </x-card>
-    </x-list-bar.results>
+
+    <x-tab-panel>
+        @foreach ($bar->setElsewhere as $scheduled)
+            <p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ $scheduled->clear }}">Show all runs</a></p>
+        @endforeach
+        <x-list-bar :bar="$bar" label="Task runs" class="mb-3" />
+        <x-list-bar.results>
+            <x-card title="Runs" id="runsTitle" testid="runs" flush>
+                @if ($listRefusal !== null)
+                    <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+                @elseif ($rows === [])
+                    <x-empty testid="noRuns">No runs found.</x-empty>
+                @else
+                    <x-table label="The runs" :headings="['Task', 'Status', 'Started', 'Ended']">
+                        @foreach ($rows as $run)
+                            @php($runStatus = is_string($run->state) ? $run->state : $run->state->value)
+                            <tr data-testid="run">
+                                <td>@include('admin.jobs.name', ['jobKey' => $run->job])</td>
+                                <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ JobWords::runState($run->state) }}</span></td>
+                                <td><x-moment :at="$run->startedAt" /></td>
+                                <td><x-moment :at="$run->endedAt" /></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.runs', $kept) : null"
+                               :next="$runs !== null && $runs->nextCursor !== null ? route('admin.jobs.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the runs" />
+            </x-card>
+        </x-list-bar.results>
+    </x-tab-panel>
 </x-layouts.admin>

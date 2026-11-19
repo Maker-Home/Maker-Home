@@ -348,9 +348,10 @@ dialog.mh-confirm::backdrop {
 }
 
 /* A part an answer opens for the person to look at (data-mh-reveal, public/assets/parts.js) is scrolled
-   to with its top below the fixed header, by the page's usual gap; a page with no such header is left as
-   it is. */
-:root:has(.mh-header) [data-mh-reveal] {
+   to with its top below the fixed header, by the page's usual gap, and so is a strip of tabs that a tab's
+   redraw brings back into view; a page with no such header is left as it is. */
+:root:has(.mh-header) [data-mh-reveal],
+:root:has(.mh-header) #tabStrip {
     scroll-margin-top: calc(var(--mh-header) + 1rem);
 }
 

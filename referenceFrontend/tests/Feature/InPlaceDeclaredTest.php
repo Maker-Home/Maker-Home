@@ -33,6 +33,12 @@ use Tests\TestCase;
  * - No form that is a page by its secret names a target, so the script never sends it.
  * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
  *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
+ * - A tab switches in place: every tab link <x-tabs> draws names the parts its page redraws (the strip
+ *   and the region its tabs switch) or is a page of its own, and every page that draws a strip of tabs,
+ *   in its own view or in a view it includes, marks the region its tabs switch (<x-tab-panel>). A second
+ *   strip marked `nested` stands inside that region in its own view. A page of tabs draws what the last
+ *   form left (admin.shared.done, <x-admin.flash>, <x-admin.feedback>) inside that region, so it does not
+ *   stay on the next tab.
  *
  * The box's own view draws the one form every box sends, declared by the box's properties where it is
  * drawn, so it is read there and not in its own file. A kit part whose one press is a box that takes the
@@ -83,6 +89,15 @@ final class InPlaceDeclaredTest extends TestCase
 
     /** @var array<string, int> The kit's samples of a form that is a page by its secret and names a target, by view, with how many. */
     private const array SECRET_SAMPLES = ['resources/views/kit/inPlace.blade.php' => 2];
+
+    /** The view of the strip of tabs, whose links are read in their own file. */
+    private const string TABS = 'resources/views/components/tabs.blade.php';
+
+    /** @var list<string> The parts every tab link that switches in place names. */
+    private const array TAB_PARTS = ['tabStrip', 'tabPanel'];
+
+    /** What draws what the last form left: the done line, the flash and the feedback. */
+    private const string LEFT_BY_A_FORM = '/@include\(\s*\'admin\.shared\.done\'|<x-admin\.(?:flash|feedback)(?=[\s>\/])/';
 
     /** What a Blade echo or a directive's arguments are read as: nothing of them is markup. */
     private const string BLANK = "\u{1}";
@@ -200,6 +215,64 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame([], $found, 'Only public/assets/parts.js and public/assets/modal.js take parts from an answer, and no script writes markup as text.');
     }
 
+    public function test_every_tab_link_names_the_strip_and_its_region_or_is_a_page(): void
+    {
+        $links = array_values(array_filter(self::tags(self::markup($this->views()[self::TABS] ?? ''), 'a'), static fn (string $tag): bool => str_contains($tag, ' href=')));
+        $found = [];
+        foreach ($links as $link) {
+            preg_match('/\sdata-mh-target="([^"]*)"/', $link, $named);
+            $names = preg_split('/\s+/', trim($named[1] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $inPlace = array_diff(self::TAB_PARTS, $names) === [] && preg_match('/\sdata-mh-tab(?=[\s>])/', $link) === 1;
+            if (! $inPlace && preg_match('/\sdata-mh-page(?=[\s>])/', $link) !== 1) {
+                $found[] = self::shown($link);
+            }
+        }
+
+        $this->assertCount(2, $links, 'The strip draws a link for a tab that switches in place and one for a tab that is a page.');
+        $this->assertSame([], $found, 'Each tab link names the strip and the region its tabs switch, or is marked a page.');
+    }
+
+    public function test_every_page_that_draws_tabs_marks_the_region_they_switch(): void
+    {
+        $views = $this->views();
+
+        $this->assertNotSame([], array_filter($views, static fn (string $source): bool => str_contains($source, '<x-tab-panel')), 'The regions are read.');
+        $this->assertSame([], self::tabsWithoutPanel($views), 'Each of these draws a strip of tabs without the region its tabs switch: mark it with <x-tab-panel>, from under the strip to the end of the page, and draw a second strip inside it as `nested`.');
+    }
+
+    public function test_a_page_of_tabs_draws_what_the_last_form_left_inside_the_region(): void
+    {
+        $found = [];
+        foreach ($this->views() as $path => $source) {
+            $markup = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
+            $strip = preg_match('/<x-tabs(?=[\s>\/])(?![^>]*\snested(?=[\s>\/=]))/', $markup) === 1;
+            $panel = strpos($markup, '<x-tab-panel');
+            if ($path === self::TABS || (! $strip && $panel === false)) {
+                continue;
+            }
+            preg_match_all(self::LEFT_BY_A_FORM, $markup, $notices, PREG_OFFSET_CAPTURE);
+            foreach ($notices[0] as [$notice, $at]) {
+                if ($panel === false || $at < $panel) {
+                    $found[] = $path.': '.$notice;
+                }
+            }
+        }
+
+        $this->assertSame([], $found, 'Each of these is drawn outside the region a tab switches, so what a press said stays on the next tab: draw it inside <x-tab-panel>.');
+    }
+
+    public function test_the_check_finds_a_page_of_tabs_with_no_region_and_a_nested_strip_outside_one(): void
+    {
+        $views = [
+            'resources/views/a/page.blade.php' => "<x-layouts.admin title=\"A\">\n    @include('a.head')\n    <p>No region.</p>\n</x-layouts.admin>",
+            'resources/views/a/head.blade.php' => '<x-tabs label="A" :tabs="$tabs" />',
+            'resources/views/b/page.blade.php' => "<x-layouts.admin title=\"B\">\n    @include('a.head')\n    <x-tab-panel><x-tabs label=\"Inner\" nested :tabs=\"\$tabs\" /></x-tab-panel>\n</x-layouts.admin>",
+            'resources/views/c/page.blade.php' => "<x-layouts.admin title=\"C\">\n    <x-tabs label=\"C\" :tabs=\"\$tabs\" />\n    <x-tabs label=\"Inner\" nested :tabs=\"\$tabs\" />\n    <x-tab-panel><p>Shown.</p></x-tab-panel>\n</x-layouts.admin>",
+        ];
+
+        $this->assertSame(['resources/views/a/page.blade.php', 'resources/views/c/page.blade.php: <x-tabs label="Inner" nested :tabs="$tabs" />'], self::tabsWithoutPanel($views));
+    }
+
     public function test_the_check_finds_a_press_and_a_link_that_name_nothing_and_passes_those_declared(): void
     {
         $undeclared = <<<'BLADE'
@@ -251,6 +324,7 @@ final class InPlaceDeclaredTest extends TestCase
 
         $this->assertSame(['inPlaceRoster', 'inPlaceCount', 'listBar', 'listResults', 'cardRoster'], self::targetsNamed($source));
         $this->assertSame(['inPlaceRoster', 'inPlaceNote', 'listBar', 'listResults'], self::partsDrawn($source));
+        $this->assertSame(['tabHead'], self::partsDrawn('<x-page-header part="tabHead" title="Roles" />'), 'A page\'s header given a part is a part.');
         $this->assertCount(1, self::secretsWithTargets($source));
     }
 
@@ -385,7 +459,7 @@ final class InPlaceDeclaredTest extends TestCase
         $ids = [];
         preg_match_all('/<[a-z][\w.-]*\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $markup, $tags);
         foreach ($tags[0] as $tag) {
-            if (preg_match('/^<x-(?:card|register\.side)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
+            if (preg_match('/^<x-(?:card|register\.side|page-header)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
                 $ids[] = $part[1];
             } elseif (preg_match('/^<x-list-bar(?=[\s>\/])/', $tag) === 1) {
                 $ids[] = ListBar::PART;
@@ -397,6 +471,60 @@ final class InPlaceDeclaredTest extends TestCase
         }
 
         return $ids;
+    }
+
+    /**
+     * What draws a strip of tabs without the region its tabs switch: each page (a view no other view
+     * includes) that draws a strip that is a part, in its own markup or in a view it includes, and marks
+     * no <x-tab-panel> there; and each strip marked `nested` that its own view does not draw inside an
+     * <x-tab-panel>.
+     *
+     * @param  array<string, string>  $views  Every template, by its path from the frontend's folder.
+     * @return list<string>
+     */
+    private static function tabsWithoutPanel(array $views): array
+    {
+        $includes = [];
+        foreach ($views as $path => $source) {
+            preg_match_all('/@include\(\s*\'([\w.\/-]+)\'/', (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source), $named);
+            $includes[$path] = array_map(static fn (string $name): string => 'resources/views/'.str_replace('.', '/', $name).'.blade.php', $named[1]);
+        }
+        $reaches = static function (string $path, string $pattern, array $seen = []) use (&$reaches, $views, $includes): bool {
+            if (isset($seen[$path]) || ! isset($views[$path])) {
+                return false;
+            }
+            $seen[$path] = true;
+            if (preg_match($pattern, self::markup($views[$path])) === 1) {
+                return true;
+            }
+            foreach ($includes[$path] as $included) {
+                if ($reaches($included, $pattern, $seen)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $included = array_flip(array_merge(...array_values($includes)));
+        $found = [];
+        foreach ($views as $path => $source) {
+            if ($path === self::TABS) {
+                continue;
+            }
+            if (! isset($included[$path]) && $reaches($path, '/<x-tabs(?=[\s>\/])(?![^>]*\snested(?=[\s>\/=]))/', []) && ! $reaches($path, '/<x-tab-panel(?=[\s>\/])/', [])) {
+                $found[] = $path;
+            }
+            $markup = self::markup($source);
+            preg_match_all('/<x-tabs(?=[\s>\/])[^>]*\snested(?=[\s>\/=])[^>]*>/', $markup, $nested, PREG_OFFSET_CAPTURE);
+            foreach ($nested[0] as [$tag, $at]) {
+                $before = substr($markup, 0, $at);
+                if (substr_count($before, '<x-tab-panel') <= substr_count($before, '</x-tab-panel>')) {
+                    $found[] = $path.': '.self::shown($tag);
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**

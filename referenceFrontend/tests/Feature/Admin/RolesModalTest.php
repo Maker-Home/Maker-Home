@@ -12,6 +12,7 @@ use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The roles' screens in round two of the frontend's rework (docs/design.md PRM-3, PRM-4, PRM-7): New role
@@ -253,15 +254,31 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('<td data-label="Members">Edit</td>', $html);
         $this->assertStringContainsString('<td data-label="Extra permissions">1</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
-        $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions">\s*<a href="http://localhost/admin/roles"\s+aria-current="page"\s*>Roles</a>#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions"\s+id="tabStrip" data-mh-part\s*>\s*<a href="http://localhost/admin/roles"[^>]*\saria-current="page"\s*>Roles</a>#', $html);
         foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $address => $tab) {
-            $this->assertMatchesRegularExpression('#<a href="http://localhost'.preg_quote($address, '#').'"\s*>'.$tab.'</a>#', $html);
+            $this->assertMatchesRegularExpression('#<a href="http://localhost'.preg_quote($address, '#').'"[^>]*>'.$tab.'</a>#', $html);
         }
 
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $holdings = (string) $this->get('/admin/roles/holdings')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/roles/holdings"\s+aria-current="page"\s*>Who has which role</a>#', $holdings);
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/roles/holdings"[^>]*\saria-current="page"\s*>Who has which role</a>#', $holdings);
         $this->assertStringContainsString('Nobody has a role.', $holdings);
+    }
+
+    public function test_a_tab_of_the_roles_redraws_its_own_header_with_the_strip_and_names_its_own_title(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $roles = (string) $this->get('/admin/roles')->assertOk()->getContent();
+        $permissions = (string) $this->get('/admin/roles/permissions', InPlace::read('tabHead tabStrip tabPanel'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<h1 class="page-title">Roles</h1>', InPlace::part($roles, 'tabHead'));
+        $this->assertStringContainsString('<h1 class="page-title">Permissions</h1>', InPlace::part($permissions, 'tabHead'), 'The header differs between the tabs, so a tab redraws it.');
+        $this->assertMatchesRegularExpression('#<title>Permissions · #', $permissions, 'The browser\'s title is taken from the tab\'s page.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/roles/permissions"[^>]*\saria-current="page"\s*>Permissions</a>#', InPlace::part($permissions, 'tabStrip'));
+        $this->assertStringNotContainsString('id="tabStrip"', InPlace::part($permissions, 'tabPanel'));
     }
 
     public function test_a_person_who_may_view_roles_and_not_change_them_is_shown_each_change_disabled(): void

@@ -22,6 +22,9 @@ final class PersonHeadTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
+    /** The parts a tab names. */
+    private const string TABS = 'tabHead tabStrip tabPanel';
+
     public function test_the_head_shows_the_standing_the_plan_and_its_paid_through_day_and_the_tabs_with_billing_flagged_overdue(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
@@ -35,8 +38,8 @@ final class PersonHeadTest extends AdminTestCase
 
         $day = (new \DateTimeImmutable($paidThrough))->format('j M Y');
         $page->assertSeeInOrder(['data-testid="back">', 'Back</a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"\s+aria-current="page"\s*>Overview</a>#', (string) $page->getContent());
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"[^>]*\saria-current="page"\s*>Overview</a>#', (string) $page->getContent());
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-billing-payer"  >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
         $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);
         $this->assertSame([self::PERSON, self::PERSON.'/orientationPhoto'], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person, and the Overview its orientation photo.');
         self::assertNothingInline($page);
@@ -219,6 +222,46 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertStringNotContainsString('id="membershipsList"', $html, 'The tab draws no memberships, so the script leaves Suspend and Reinstate to the browser.');
         $this->assertStringNotContainsString('id="personSignIn"', $html, 'The tab draws no Sign-in card, so the script leaves Reset second factor to the browser.');
         $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/suspension'), 'Sent once, as a page, and the Overview is drawn.');
+    }
+
+    public function test_a_tab_reads_its_page_and_redraws_the_strip_and_the_region_under_the_head_and_nothing_above(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $overview = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $read = $this->get(self::PAGE.'/messages', InPlace::read(self::TABS))->assertOk();
+        $messages = (string) $read->getContent();
+
+        foreach ([self::PAGE => $overview, self::PAGE.'/messages' => $messages] as $tab => $html) {
+            $strip = InPlace::part($html, 'tabStrip');
+            $this->assertSame(substr_count($strip, ' href='), substr_count($strip, 'data-mh-target="'.self::TABS.'" data-mh-tab'), $tab.': each tab names the strip and the region it redraws.');
+            $this->assertStringNotContainsString('id="personHead"', InPlace::part($html, 'tabPanel'), $tab.': the head stays above the region.');
+            $this->assertStringNotContainsString('id="personHead"', $strip, $tab);
+            $this->assertLessThan(strpos($html, 'id="tabStrip"'), strpos($html, 'id="personHead"'), $tab.': the head stands above the strip.');
+        }
+        $this->assertMatchesRegularExpression('#href="http://localhost'.self::PAGE.'/messages"[^>]*\saria-current="page"\s*>Messages</a>#', InPlace::part($messages, 'tabStrip'), 'The redrawn strip marks the tab shown.');
+        $this->assertStringContainsString('data-testid="linkChatAccount"', InPlace::part($messages, 'tabPanel'), 'The region holds the tab\'s page.');
+        $this->assertStringNotContainsString('data-testid="linkChatAccount"', $overview);
+        $this->assertStringNotContainsString('id="tabHead"', $messages, 'The person\'s head is the same on every tab, so it is not redrawn.');
+    }
+
+    public function test_a_redrawn_strip_draws_the_flag_of_a_tab(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['balance' => self::balance(4000, 1500)]));
+        $flagged = InPlace::part((string) $this->get(self::PAGE, InPlace::read(self::TABS))->assertOk()->getContent(), 'tabStrip');
+
+        $this->assertStringContainsString('>Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', $flagged);
+    }
+
+    public function test_a_redrawn_strip_draws_the_tab_the_person_may_not_open_disabled(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $disabled = InPlace::part((string) $this->get(self::PAGE, InPlace::read(self::TABS))->assertOk()->getContent(), 'tabStrip');
+
+        $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Billing<span class="visually-hidden">', $disabled);
     }
 
     /**

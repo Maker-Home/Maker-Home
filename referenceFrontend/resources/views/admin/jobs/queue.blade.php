@@ -26,63 +26,66 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Background tasks">Work the system does in the background, such as sending an email or a webhook. A task that failed stays here until you try it again.</x-page-header>
+    <x-page-header part="tabHead" title="Background tasks">Work the system does in the background, such as sending an email or a webhook. A task that failed stays here until you try it again.</x-page-header>
     @include('admin.jobs.tabs')
-    @if ($done !== null)
-        <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
-    @endif
-    @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" notice />
-    @endif
-    <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
-    <x-list-bar.results>
-        <x-card title="Tasks" id="queueTitle" testid="queue" flush>
-            @if ($listRefusal !== null)
-                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-            @elseif ($rows === [])
-                <x-empty testid="noQueueItems">No tasks found.</x-empty>
-            @else
-                <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
-                    @foreach ($rows as $item)
-                        @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
-                        <tr data-testid="queueItem" data-id="{{ $item->id }}">
-                            <td>{{ Words::of($item->type) }}</td>
-                            <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ JobWords::queueState($item->state) }}</span></td>
-                            <td>{{ $item->attempts }}</td>
-                            <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
-                            <td>{{ $item->lastError ?? '—' }}</td>
-                            <td data-minor><x-moment :at="$item->createdAt" /></td>
-                            <td data-minor>
-                                @if ($item->requestId !== null)
-                                    <a href="{{ route('admin.log', ['requestId' => $item->requestId]) }}">See the log</a>
-                                @else
-                                    <span class="text-secondary">—</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if ($itemState === 'failed')
-                                    <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
-                                        <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}">
-                                            @csrf
-                                            @foreach ($carried as $field => $value)
-                                                <input type="hidden" name="{{ $field }}" value="{{ $value }}">
-                                            @endforeach
-                                            <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
-                                        </form>
-                                    </x-permitted-action>
-                                @endif
-                            </td>
-                        </tr>
-                        @if ($refusedFor === $item->id && $rowRefusal !== null)
-                            <tr data-testid="retryRefused">
-                                <td colspan="8" data-label="Try again"><x-refusal :refusal="$rowRefusal" /></td>
+
+    <x-tab-panel>
+        @if ($done !== null)
+            <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
+        @endif
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" notice />
+        @endif
+        <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
+        <x-list-bar.results>
+            <x-card title="Tasks" id="queueTitle" testid="queue" flush>
+                @if ($listRefusal !== null)
+                    <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+                @elseif ($rows === [])
+                    <x-empty testid="noQueueItems">No tasks found.</x-empty>
+                @else
+                    <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
+                        @foreach ($rows as $item)
+                            @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
+                            <tr data-testid="queueItem" data-id="{{ $item->id }}">
+                                <td>{{ Words::of($item->type) }}</td>
+                                <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ JobWords::queueState($item->state) }}</span></td>
+                                <td>{{ $item->attempts }}</td>
+                                <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
+                                <td>{{ $item->lastError ?? '—' }}</td>
+                                <td data-minor><x-moment :at="$item->createdAt" /></td>
+                                <td data-minor>
+                                    @if ($item->requestId !== null)
+                                        <a href="{{ route('admin.log', ['requestId' => $item->requestId]) }}">See the log</a>
+                                    @else
+                                        <span class="text-secondary">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($itemState === 'failed')
+                                        <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
+                                            <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}">
+                                                @csrf
+                                                @foreach ($carried as $field => $value)
+                                                    <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                                                @endforeach
+                                                <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
+                                            </form>
+                                        </x-permitted-action>
+                                    @endif
+                                </td>
                             </tr>
-                        @endif
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
-                           :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background tasks" />
-        </x-card>
-    </x-list-bar.results>
+                            @if ($refusedFor === $item->id && $rowRefusal !== null)
+                                <tr data-testid="retryRefused">
+                                    <td colspan="8" data-label="Try again"><x-refusal :refusal="$rowRefusal" /></td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
+                               :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background tasks" />
+            </x-card>
+        </x-list-bar.results>
+    </x-tab-panel>
 </x-layouts.admin>

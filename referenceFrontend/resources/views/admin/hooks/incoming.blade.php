@@ -20,41 +20,43 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Incoming webhooks">Messages other systems sent here, such as a payment company reporting a payment, and whether each was processed.</x-page-header>
+    <x-page-header part="tabHead" title="Incoming webhooks">Messages other systems sent here, such as a payment company reporting a payment, and whether each was processed.</x-page-header>
     @include('admin.hooks.pages', ['at' => 'incoming'])
 
-    <x-list-bar :bar="$bar" label="Incoming webhooks" class="mb-3" />
+    <x-tab-panel>
+        <x-list-bar :bar="$bar" label="Incoming webhooks" class="mb-3" />
 
-    <x-list-bar.results>
-        @if ($waitingForSender > 0)
-            <div class="alert alert-warning" role="status" data-testid="waitingForSender">
-                {{ $waitingForSender === 1 ? '1 message is waiting' : $waitingForSender.' messages are waiting' }} since <x-moment :at="$calls->waitingForSenderSince" />, because the system that sent it could not be reached to verify it. This is tried again every hour, until that system answers or an admin gives the message up.
-            </div>
-        @endif
-
-        <section class="card" aria-labelledby="callsTitle">
-            <div class="card-header"><h2 class="card-title" id="callsTitle">Messages</h2></div>
-            @if ($listRefusal !== null)
-                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-            @elseif ($items === [])
-                <div class="card-body">
-                    <x-empty testid="noCalls">{{ $filtered ? 'No results.' : 'No messages have arrived yet.' }}</x-empty>
+        <x-list-bar.results>
+            @if ($waitingForSender > 0)
+                <div class="alert alert-warning" role="status" data-testid="waitingForSender">
+                    {{ $waitingForSender === 1 ? '1 message is waiting' : $waitingForSender.' messages are waiting' }} since <x-moment :at="$calls->waitingForSenderSince" />, because the system that sent it could not be reached to verify it. This is tried again every hour, until that system answers or an admin gives the message up.
                 </div>
-            @else
-                <x-table label="The messages" :headings="['Received', 'Plugin', 'Status', 'Attempts', 'Last error']" data-testid="calls">
-                    @foreach ($items as $call)
-                        <tr data-testid="call">
-                            <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id]) }}"><x-moment :at="$call->receivedAt" /></a></td>
-                            <td><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}">{{ $names[$call->pluginId] ?? 'A plugin you may not see' }}</a></td>
-                            <td><span class="badge {{ IntegrationWords::stateBadge($call->state) }}">{{ IntegrationWords::incomingState($call->state) }}</span></td>
-                            <td>{{ $call->attempts }}</td>
-                            <td>{{ $call->lastError ?? 'None' }}</td>
-                        </tr>
-                    @endforeach
-                </x-table>
             @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.incomingWebhooks', $kept) : null"
-                           :next="$calls !== null && $calls->nextCursor !== null ? route('admin.incomingWebhooks', [...$kept, 'cursor' => $calls->nextCursor]) : null" label="Pages of the messages" />
-        </section>
-    </x-list-bar.results>
+
+            <section class="card" aria-labelledby="callsTitle">
+                <div class="card-header"><h2 class="card-title" id="callsTitle">Messages</h2></div>
+                @if ($listRefusal !== null)
+                    <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+                @elseif ($items === [])
+                    <div class="card-body">
+                        <x-empty testid="noCalls">{{ $filtered ? 'No results.' : 'No messages have arrived yet.' }}</x-empty>
+                    </div>
+                @else
+                    <x-table label="The messages" :headings="['Received', 'Plugin', 'Status', 'Attempts', 'Last error']" data-testid="calls">
+                        @foreach ($items as $call)
+                            <tr data-testid="call">
+                                <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id]) }}"><x-moment :at="$call->receivedAt" /></a></td>
+                                <td><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}">{{ $names[$call->pluginId] ?? 'A plugin you may not see' }}</a></td>
+                                <td><span class="badge {{ IntegrationWords::stateBadge($call->state) }}">{{ IntegrationWords::incomingState($call->state) }}</span></td>
+                                <td>{{ $call->attempts }}</td>
+                                <td>{{ $call->lastError ?? 'None' }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.incomingWebhooks', $kept) : null"
+                               :next="$calls !== null && $calls->nextCursor !== null ? route('admin.incomingWebhooks', [...$kept, 'cursor' => $calls->nextCursor]) : null" label="Pages of the messages" />
+            </section>
+        </x-list-bar.results>
+    </x-tab-panel>
 </x-layouts.admin>

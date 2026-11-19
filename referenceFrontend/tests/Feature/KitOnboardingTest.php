@@ -131,7 +131,7 @@ final class KitOnboardingTest extends TestCase
         $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
-        $this->assertStringContainsString('<body class="mh-portal mh-area-member">', $html);
+        $this->assertStringContainsString('<body class="mh-portal mh-area-member" data-mh-layout="', $html);
         $this->assertSame(6, substr_count($html, 'class="list-group-item mh-onboarding__step"'), 'Five rows, and the step with More.');
         $this->assertSeeInOrderIn($html, [
             'data-testid="sampleOnboardingCount">2 of 5 done</p>',

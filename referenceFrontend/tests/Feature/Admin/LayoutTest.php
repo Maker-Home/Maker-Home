@@ -195,7 +195,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles');
 
-        $page->assertSee('<body class="mh-area-admin">', false)->assertSee('<div class="mh-page">', false);
+        $page->assertSee('<body class="mh-area-admin" data-mh-layout="', false)->assertSee('<div class="mh-page">', false);
         $this->assertStringNotContainsString('container-fluid', self::between((string) $page->getContent(), '<header', '</header>'));
     }
 

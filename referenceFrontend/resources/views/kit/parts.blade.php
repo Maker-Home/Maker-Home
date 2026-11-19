@@ -294,12 +294,15 @@
 
 <section class="mh-kit-part" aria-labelledby="tabsTitle" data-testid="tabs">
     <h2 class="mh-kit-part__title" id="tabsTitle">Tabs</h2>
-    <x-tabs label="Sample pages" :tabs="['kit.components' => 'Components', 'public.home' => 'Home', 'signIn.start' => 'Sign in']" current="kit.components" />
+    <x-tabs label="Sample pages" :tabs="['kit.components' => 'Components', 'public.home' => 'Home', 'signIn.start' => 'Sign in']" current="kit.components" :pages="['kit.components', 'public.home', 'signIn.start']" />
+    <x-tab-panel>
+        <p class="mh-kit-part__line mb-0">These tabs lead out of this page, so each is a page of its own. <a href="{{ route('kit.tabs') }}" data-testid="tabsInPlaceLink">Tabs that switch in place</a> are on a page of their own.</p>
+    </x-tab-panel>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="recordTabsTitle" data-testid="recordTabs">
     <h2 class="mh-kit-part__title" id="recordTabsTitle">Tabs for one record</h2>
-    <x-tabs label="Sample record" :parameters="['discountCodeId' => 'sample']" :tabs="['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims']" :flags="['admin.discountCodes.claims' => 'Overdue']" current="admin.discountCodes.show" />
+    <x-tabs label="Sample record" :parameters="['discountCodeId' => 'sample']" :tabs="['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims']" :flags="['admin.discountCodes.claims' => 'Overdue']" current="admin.discountCodes.show" :pages="['admin.discountCodes.show', 'admin.discountCodes.claims']" />
 </section>
 
 <section class="mh-kit-part" aria-labelledby="steppingTitle" data-testid="steppingParts">
@@ -325,7 +328,7 @@
         <x-menu.entry :href="$here" label="People" current />
         <x-menu.entry :href="$here" label="Audit trail" no-permission />
     </x-menu>
-    <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index"
+    <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index" :pages="['admin.classDemand.index', 'admin.classDemand.offers']"
             :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => \App\ApiClient\PermissionKey::EventsDemandView, 'admin.classDemand.offers' => \App\ApiClient\PermissionKey::EventsTeachingOfferView], static fn (\App\ApiClient\PermissionKey $key): bool => $key === \App\ApiClient\PermissionKey::EventsDemandView)" />
     @include('admin.shared.field', ['form' => 'sampleNoPermissionField', 'faults' => new \App\Support\Admin\FormFaults(), 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As it should appear on the badge.', 'noPermission' => true])
     <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>

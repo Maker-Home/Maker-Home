@@ -208,7 +208,7 @@ final class KitSketchTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
             $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
             $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
-            $this->assertStringContainsString('<body class="mh-area-public">', $html);
+            $this->assertStringContainsString('<body class="mh-area-public" data-mh-layout="', $html);
             $this->assertSame(1, substr_count($html, '<h1'), $sketch.' has one h1.');
             $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]*/components/sketches/visitorHome"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $html);
         }
@@ -341,7 +341,7 @@ final class KitSketchTest extends TestCase
         foreach (['mh-menu', 'mh-menu-button', 'Show the menu', 'accountMenu', 'membership is', 'Paid through', 'standing'] as $absent) {
             $this->assertStringNotContainsString($absent, $html);
         }
-        $this->assertStringContainsString('<body class="mh-area-member">', $html);
+        $this->assertStringContainsString('<body class="mh-area-member" data-mh-layout="', $html);
         $this->assertSame(1, substr_count($html, '<h1'));
     }
 
@@ -352,7 +352,7 @@ final class KitSketchTest extends TestCase
 
         $this->assertSeeInOrderIn($html, ['<header class="mh-header">', 'data-testid="portalNavigation"', '<a class="mh-badge-button" href="'.$badge.'" aria-label="Show my membership QR code" data-testid="badgeButton">', 'data-testid="accountMenu"', '</header>']);
         $this->assertSeeInOrderIn($html, ['data-testid="greeting"', 'class="mh-calendar__first"', '<a class="mh-badge-tile" href="'.$badge.'" data-testid="badgeTile">', '<section class="card mh-card mh-wide-only" aria-labelledby="sketchStandingTitle" data-testid="sketchStanding">', 'data-testid="sketchToFinish"', '<div class="mh-calendar__main">', 'class="mh-calendar__rest"', 'data-testid="sketchBalance"']);
-        $this->assertStringContainsString('<body class="mh-area-member">', $html);
+        $this->assertStringContainsString('<body class="mh-area-member" data-mh-layout="', $html);
     }
 
     public function test_the_badge_sketch_holds_a_placeholder_in_its_panel_and_closes_to_the_member_home_sketch(): void

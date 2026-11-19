@@ -280,7 +280,7 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The chat services are read by the form, not the tab.');
-        $this->assertMatchesRegularExpression('#href="http://localhost'.self::MESSAGES.'"\s+aria-current="page"\s*>Messages</a>#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#href="http://localhost'.self::MESSAGES.'"[^>]*\saria-current="page"\s*>Messages</a>#', (string) $page->getContent());
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
         $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="testMessage"'));

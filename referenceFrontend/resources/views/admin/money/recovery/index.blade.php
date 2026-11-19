@@ -27,74 +27,76 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Payments">
+    <x-page-header part="tabHead" title="Payments">
         Payments that failed and are still being followed up, the oldest first.
     </x-page-header>
-    @include('admin.shared.done')
     @include('admin.money.payments.filter', ['at' => 'toRecover'])
 
-    <x-list-bar :bar="$bar" label="Cases" class="mb-3" />
+    <x-tab-panel>
+        @include('admin.shared.done')
+        <x-list-bar :bar="$bar" label="Cases" class="mb-3" />
 
-    <x-list-bar.results>
-        <x-card title="Cases" id="casesTitle" flush testid="recoveryCases">
-            @if ($refusal !== null)
-                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-            @elseif ($cases->items === [])
-                <x-empty testid="noCases">{{ $everyOpen ? 'Nobody is behind.' : 'No case is in this list.' }}</x-empty>
-            @else
-                <x-table label="Cases" :headings="['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step', '']" actions>
-                    @foreach ($cases->items as $case)
-                        @php($open = BillingWords::caseIsOpen($case->standing))
-                        <tr data-testid="caseRow">
-                            <td><a href="{{ route('admin.people.show', ['personId' => $case->payer->id]) }}">{{ $case->payer->name }}</a></td>
-                            <td>
-                                @if (isset($caseLinks[$case->id]))
-                                    <a href="{{ $caseLinks[$case->id] }}" data-testid="caseLink">{{ $case->words }}</a>
-                                @else
-                                    {{ $case->words }}
-                                @endif
-                            </td>
-                            <td>{{ MoneyWords::money($case->owed) }}</td>
-                            <td>{{ RecoveryWords::daysOverdue($case->dueOn, $today) }}</td>
-                            <td>
-                                <span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span>
-                                @if ($case->hold !== null)
-                                    <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
-                                @endif
-                            </td>
-                            <td>@if ($case->lastMessageAt !== null)<x-moment :at="$case->lastMessageAt" />@else None @endif</td>
-                            <td>@if ($case->linkOpenedAt !== null)<x-moment :at="$case->linkOpenedAt" />@else Not opened @endif</td>
-                            <td>@if ($case->lastContactAt !== null)<x-moment :at="$case->lastContactAt" />@else None @endif</td>
-                            <td>{{ $open ? RecoveryWords::nextStep($case->nextStep) : 'None' }}</td>
-                            <td>
-                                @include('admin.shared.formRefusal', ['form' => ListRecoveryCases::reminderForm($case->id)])
-                                @if ($open)
-                                    <div class="btn-list">
-                                        <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact" small>
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="logContact">Log a contact</a>
-                                        </x-permitted-action>
-                                        @if (isset($reminderKeys[$case->id]))
-                                            <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder" small>
-                                                <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small
-                                                                  :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
-                                                                  :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :target="\App\Support\Admin\Lists\ListBar::RESULTS">
-                                                    <x-slot:fields>
-                                                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKeys[$case->id] }}">
-                                                        <input type="hidden" name="return" value="board">
-                                                    </x-slot:fields>
-                                                    <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
-                                                </x-confirm-action>
+        <x-list-bar.results>
+            <x-card title="Cases" id="casesTitle" flush testid="recoveryCases">
+                @if ($refusal !== null)
+                    <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+                @elseif ($cases->items === [])
+                    <x-empty testid="noCases">{{ $everyOpen ? 'Nobody is behind.' : 'No case is in this list.' }}</x-empty>
+                @else
+                    <x-table label="Cases" :headings="['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step', '']" actions>
+                        @foreach ($cases->items as $case)
+                            @php($open = BillingWords::caseIsOpen($case->standing))
+                            <tr data-testid="caseRow">
+                                <td><a href="{{ route('admin.people.show', ['personId' => $case->payer->id]) }}">{{ $case->payer->name }}</a></td>
+                                <td>
+                                    @if (isset($caseLinks[$case->id]))
+                                        <a href="{{ $caseLinks[$case->id] }}" data-testid="caseLink">{{ $case->words }}</a>
+                                    @else
+                                        {{ $case->words }}
+                                    @endif
+                                </td>
+                                <td>{{ MoneyWords::money($case->owed) }}</td>
+                                <td>{{ RecoveryWords::daysOverdue($case->dueOn, $today) }}</td>
+                                <td>
+                                    <span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span>
+                                    @if ($case->hold !== null)
+                                        <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
+                                    @endif
+                                </td>
+                                <td>@if ($case->lastMessageAt !== null)<x-moment :at="$case->lastMessageAt" />@else None @endif</td>
+                                <td>@if ($case->linkOpenedAt !== null)<x-moment :at="$case->linkOpenedAt" />@else Not opened @endif</td>
+                                <td>@if ($case->lastContactAt !== null)<x-moment :at="$case->lastContactAt" />@else None @endif</td>
+                                <td>{{ $open ? RecoveryWords::nextStep($case->nextStep) : 'None' }}</td>
+                                <td>
+                                    @include('admin.shared.formRefusal', ['form' => ListRecoveryCases::reminderForm($case->id)])
+                                    @if ($open)
+                                        <div class="btn-list">
+                                            <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact" small>
+                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="logContact">Log a contact</a>
                                             </x-permitted-action>
-                                        @endif
-                                    </div>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.recoveryCases.index', $kept) : null"
-                           :next="$cases !== null && $cases->nextCursor !== null ? route('admin.recoveryCases.index', [...$kept, 'cursor' => $cases->nextCursor]) : null" label="Pages of the cases" />
-        </x-card>
-    </x-list-bar.results>
+                                            @if (isset($reminderKeys[$case->id]))
+                                                <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder" small>
+                                                    <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small
+                                                                      :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
+                                                                      :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :target="\App\Support\Admin\Lists\ListBar::RESULTS">
+                                                        <x-slot:fields>
+                                                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKeys[$case->id] }}">
+                                                            <input type="hidden" name="return" value="board">
+                                                        </x-slot:fields>
+                                                        <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
+                                                    </x-confirm-action>
+                                                </x-permitted-action>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.recoveryCases.index', $kept) : null"
+                               :next="$cases !== null && $cases->nextCursor !== null ? route('admin.recoveryCases.index', [...$kept, 'cursor' => $cases->nextCursor]) : null" label="Pages of the cases" />
+            </x-card>
+        </x-list-bar.results>
+    </x-tab-panel>
 </x-layouts.admin>

@@ -52,7 +52,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('data-testid="webhookPages"', false);
         $response->assertSeeInOrder(['https://hooks.example.org/in', 'Person created and Membership lapsed', 'No: record ids and field names only', self::shown('-90 minutes')]);
         $response->assertSee('href="http://localhost/admin/webhooks/new"', false);
-        $response->assertSeeInOrder(['<nav class="mh-tabs mb-3" aria-label="Outgoing webhooks">', 'aria-current="page" >Webhooks</a>', '>Deliveries</a>'], false);
+        $response->assertSeeInOrder(['aria-label="Outgoing webhooks"', 'aria-current="page" >Webhooks</a>', '>Deliveries</a>'], false);
         $response->assertSee('href="http://localhost/admin/webhooks?cursor=nextSubscriptions"', false);
     }
 

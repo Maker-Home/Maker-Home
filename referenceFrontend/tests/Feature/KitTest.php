@@ -204,17 +204,17 @@ final class KitTest extends TestCase
     {
         $html = (string) $this->blade('<x-tabs label="Jobs pages" :tabs="[\'admin.jobs\' => \'Schedule\', \'admin.jobs.runs\' => \'Runs\']" current="admin.jobs.runs" />');
 
-        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Jobs pages">', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.jobs').'" >Schedule</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.jobs.runs').'"  aria-current="page" >Runs</a>', $html);
+        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Jobs pages"  id="tabStrip" data-mh-part >', $html, 'The strip is the part a tab redraws.');
+        $this->assertStringContainsString('<a href="'.route('admin.jobs').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-jobs"  >Schedule</a>', $html, 'A tab names the parts its page redraws.');
+        $this->assertStringContainsString('<a href="'.route('admin.jobs.runs').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-jobs-runs"   aria-current="page" >Runs</a>', $html);
     }
 
     public function test_a_tabs_link_carries_the_query_given_for_its_route(): void
     {
         $html = (string) $this->blade('<x-tabs label="Show" :tabs="[\'admin.payments.index\' => \'All payments\', \'admin.recoveryCases.index\' => \'To recover\']" :queries="[\'admin.recoveryCases.index\' => [\'standing\' => \'withAdmins\', \'view\' => \'built-in-with-admins\']]" current="admin.payments.index" />');
 
-        $this->assertStringContainsString('<a href="'.route('admin.payments.index').'"  aria-current="page" >All payments</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?standing=withAdmins&amp;view=built-in-with-admins" >To recover</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.payments.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-payments-index"   aria-current="page" >All payments</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"  >To recover</a>', $html);
     }
 
     public function test_tabs_for_one_record_pass_its_id_to_each_page_and_flag_the_one_that_needs_attention(): void
@@ -228,10 +228,10 @@ final class KitTest extends TestCase
             ],
         );
 
-        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample record">', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'"  aria-current="page" >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" >Claims <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.edit', ['discountCodeId' => 'code-1']).'" >Edit</a>', $html);
+        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample record"  id="tabStrip" data-mh-part >', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-show"   aria-current="page" >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-claims"  >Claims <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.edit', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-edit"  >Edit</a>', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'Only the tab shown is marked.');
         $this->assertSame(1, substr_count($html, 'class="badge'), 'A tab with an empty flag draws no badge.');
     }
@@ -246,8 +246,8 @@ final class KitTest extends TestCase
 
         $html = (string) $this->blade('<x-tabs label="Sample record" :parameters="[\'discountCodeId\' => \'code-1\']" :tabs="[\'admin.discountCodes.show\' => \'Overview\', \'admin.discountCodes.claims\' => \'Claims\']" />');
 
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'"  aria-current="page" >Claims</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-show"  >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-claims"   aria-current="page" >Claims</a>', $html);
     }
 
     public function test_the_component_page_shows_stepping_opened_from_a_list_and_back_alone_opened_another_way(): void
@@ -420,9 +420,9 @@ final class KitTest extends TestCase
         $reading = (string) $this->blade('<x-layouts.page title="A form" width="reading" area="admin">Fields</x-layouts.page>');
 
         $this->assertMatchesRegularExpression('#<div class="mh-page">\s*Rows#', $full);
-        $this->assertStringContainsString('<body class="mh-area-public">', $full);
+        $this->assertStringContainsString('<body class="mh-area-public" data-mh-layout="', $full);
         $this->assertMatchesRegularExpression('#<div class="mh-page mh-page--reading">\s*Fields#', $reading);
-        $this->assertStringContainsString('<body class="mh-area-admin">', $reading);
+        $this->assertStringContainsString('<body class="mh-area-admin" data-mh-layout="', $reading);
         $this->assertMatchesRegularExpression('#<script src="/assets/menu\.js\?v=\d+" defer></script>#', $full);
     }
 
@@ -494,7 +494,7 @@ final class KitTest extends TestCase
             $response = $this->get('/components/shell/'.$area)->assertOk();
             $html = (string) $response->getContent();
 
-            $this->assertStringContainsString('<body class="mh-area-'.$area.'">', $html);
+            $this->assertStringContainsString('<body class="mh-area-'.$area.'" data-mh-layout="', $html);
             $this->assertStringContainsString('data-testid="'.$navigation.'"', $html);
             $this->assertStringContainsString('<header class="mh-header">', $html);
             $this->assertStringContainsString('data-testid="sampleCalendar"', $html);
