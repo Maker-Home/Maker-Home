@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
@@ -30,6 +31,7 @@ final readonly class ShowEditCourse
      * @param  Factory  $views  Blade.
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
+     * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      */
     public function __construct(
         private ApiClient $api,
@@ -38,6 +40,7 @@ final readonly class ShowEditCourse
         private Factory $views,
         private EventChoices $choices,
         private CurrentPerson $access,
+        private EventAccessChoices $accessChoices,
     ) {}
 
     /**
@@ -64,6 +67,7 @@ final readonly class ShowEditCourse
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'accessChoices' => $this->accessChoices->around($course->access),
         ])->render());
     }
 }

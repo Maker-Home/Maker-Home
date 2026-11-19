@@ -4,6 +4,9 @@
     script off. $course is the course as readCourse answered it; $currency the organization's currency.
 --}}
 <x-layouts.admin title="Edit the course" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     @include('admin.shared.done')
     <x-modal-page title="Edit the course" id="courseEdit" testid="courseForm" save="Save the course" method="patch"
                   :back="route('admin.courses.show', ['courseId' => $course->id])"

@@ -39,8 +39,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      * The clock stands still through each test, since a test builds its answers and what it expects to
      * see from the clock more than once, and a page shows a moment to the minute: read a second apart
      * across the turn of a minute, the two would not agree. The course's instructors, which an event's
-     * page reads for its Instructors card, are none unless a test says otherwise, and the roster types are
-     * the two the server declares.
+     * page reads for its Instructors card, are none unless a test says otherwise, the roster types are
+     * the two the server declares, and nobody has scanned a pass for the event.
      */
     #[\Override]
     protected function setUp(): void
@@ -49,6 +49,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         $this->freezeSecond();
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/accessRecords', 200, A::list([]));
     }
 
     /**

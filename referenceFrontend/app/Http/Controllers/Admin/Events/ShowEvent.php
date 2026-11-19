@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\EventRegistration;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
@@ -18,6 +19,7 @@ use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -36,7 +38,11 @@ use Illuminate\Http\Response;
  * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go. Above its head
  * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
  * same filters, with its place and the total (readManagedEventNeighbors, {@see Stepping}); opened any
- * other way, Back alone, to the list with nothing set.
+ * other way, Back alone, to the list with nothing set. For an event people register for here, what a
+ * registration lets its holder into, after its place, with Edit access ({@see ShowEventAccess}), and
+ * after who is registered, who came in on its passes ({@see EventAccessLog}); where that log is asked for
+ * by its Show who came in and the server first asks the admin to confirm it is them, the page answers the
+ * way to that dialog.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -62,6 +68,9 @@ final readonly class ShowEvent
     /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */
     public const string HOLDS = 'eventHolds eventSummaryCard';
 
+    /** The part the save of Edit access redraws: what a registration lets its holder into. */
+    public const string ACCESS = 'eventAccess';
+
     /** The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares their pay among them. */
     public const string INSTRUCTORS = 'eventInstructors instructorPay';
 
@@ -79,6 +88,7 @@ final readonly class ShowEvent
      * @param  InstructorPayCard  $pay  How its instructors are paid.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
+     * @param  EventAccessLog  $accessLog  Who came in on its passes.
      */
     public function __construct(
         private ApiClient $api,
@@ -94,6 +104,7 @@ final readonly class ShowEvent
         private InstructorPayCard $pay,
         private Stepping $stepping,
         private UrlGenerator $urls,
+        private EventAccessLog $accessLog,
     ) {}
 
     /**
@@ -102,7 +113,7 @@ final readonly class ShowEvent
      * @param  Request  $request  The request, with the list's address in `from`.
      * @param  string  $eventId  The event's id, from the path.
      */
-    public function __invoke(Request $request, string $eventId): Response
+    public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
         $event = $this->api->readManagedEvent($eventId);
         if ($event instanceof Refusal) {
@@ -111,6 +122,10 @@ final readonly class ShowEvent
 
         $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE));
         $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR));
+        $accessLog = $event->event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
+        if ($accessLog instanceof RedirectResponse) {
+            return $accessLog;
+        }
 
         return new Response($this->views->make('admin.events.show', [
             'managed' => $event,
@@ -127,6 +142,7 @@ final readonly class ShowEvent
             'instructors' => $this->instructors->of($event->event),
             'waitlist' => $this->waitlist->of($event->event),
             'pay' => $this->pay->ofEvent($event),
+            'accessLog' => $accessLog,
         ])->render());
     }
 

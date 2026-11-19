@@ -40,6 +40,7 @@ final readonly class AccessRecordWords
     private const array CREDENTIAL_TYPES = [
         'badge' => 'Badge',
         'printedCode' => 'Printed code',
+        'classPass' => 'Class pass',
     ];
 
     /**

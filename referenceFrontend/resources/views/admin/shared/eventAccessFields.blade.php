@@ -1,0 +1,191 @@
+{{--
+    What a registration lets its holder into (EVT-34), the one set of fields of an event's Access form
+    (admin/events/access.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
+    group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is the form's name
+    on its page, as its refusal names it; $accessPrefix what comes before the group's fields in the
+    operation's body ('' for setEventAccess, 'access.' for a course), so a refusal's field is drawn at its
+    place; $access what is set now as the server answered it, or null for a new course; $accessChoices
+    what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether the form carries
+    what it drew, so a course's change sends the group only where it differs; $accessNote, where given, a
+    line the form says under the fields (the course's: classes already scheduled keep their access).
+
+    Doors: a tick for each area, stepped in as the Areas tree is. Tools: a tick for each tool, and beside
+    each ticked one a tick "Waits for an instructor", ticked to start with for a tool not set yet; with
+    script on it is shown only while its tool is ticked (public/assets/formFits.js). Under each list the
+    server's limit. A list the admin may not see is drawn disabled with the kit's sentence, and the places
+    it already names are carried as they are, so they are sent unchanged. A retired place still set is
+    drawn ticked with "(retired)" after its name, and its list says to untick it to save. Then the window,
+    in whole minutes from 0 to 120, each field carrying the seconds it was drawn from, so one left as drawn
+    sends those seconds exactly; and whether outside doors wait for an instructor. After a refused save
+    every field is drawn as it was sent, and a refusal that names a place is drawn at that place in the
+    server's words.
+--}}
+@use('App\Support\Admin\EventAccessWords')
+@use('App\Support\Admin\Events\EventAccessFields as F')
+@use('App\Support\Kit\NoPermission')
+@php
+    $group = F::GROUP;
+    $set = F::ofAnswer($access);
+    $refusedHere = $faults->form === $accessForm;
+    $old = $refusedHere && is_array(old($group)) ? old($group) : null;
+    $tickedAreas = $old !== null ? array_values(array_filter((array) ($old[F::AREAS] ?? []), 'is_string')) : $set['areaIds'];
+    $setTools = [];
+    foreach ($set['tools'] as $line) {
+        $setTools[$line['toolId']] = $line['instructorFirst'];
+    }
+    $oldTools = $old !== null && is_array($old[F::TOOLS] ?? null) ? $old[F::TOOLS] : null;
+    $toolOn = static fn (string $id): bool => $oldTools !== null ? (($oldTools[$id]['on'] ?? null) === '1') : array_key_exists($id, $setTools);
+    $toolWaits = static fn (string $id): bool => $oldTools !== null && ($oldTools[$id]['on'] ?? null) === '1' ? (($oldTools[$id]['instructorFirst'] ?? null) === '1') : ($setTools[$id] ?? true);
+    $minutes = static fn (string $field, int $seconds): string => $old !== null && is_string($old[$field] ?? null) ? $old[$field] : (string) intdiv($seconds, F::MINUTE);
+    $outside = $old !== null ? (($old[F::OUTSIDE] ?? null) === '1') : $set['instructorFirstAtOutsideDoors'];
+    $fields = $faults->refusalFor($accessForm)?->fields ?? [];
+    $sentAreas = $old !== null ? array_values(array_filter((array) ($old[F::AREAS] ?? []), 'is_string')) : [];
+    $sentTools = [];
+    foreach ($oldTools ?? [] as $sentToolId => $sentLine) {
+        if (is_array($sentLine) && ($sentLine['on'] ?? null) === '1') {
+            $sentTools[] = (string) $sentToolId;
+        }
+    }
+    $placeFaults = [F::AREAS => [], F::TOOLS => []];
+    $listFaults = [F::AREAS => null, F::TOOLS => null];
+    foreach ($fields as $field => $words) {
+        foreach ([F::AREAS => $sentAreas, F::TOOLS => $sentTools] as $list => $sentIds) {
+            $field = (string) $field;
+            if ($field !== $accessPrefix.$list && ! str_starts_with($field, $accessPrefix.$list.'.')) {
+                continue;
+            }
+            $index = explode('.', substr($field, strlen($accessPrefix.$list.'.')))[0];
+            if (ctype_digit($index) && isset($sentIds[(int) $index])) {
+                $placeFaults[$list][$sentIds[(int) $index]] = $words;
+            } else {
+                $listFaults[$list] ??= $words;
+            }
+        }
+    }
+    $areas = $accessChoices['areas'];
+    $tools = $accessChoices['tools'];
+    $id = static fn (string $name): string => $accessForm.'-access-'.$name;
+@endphp
+<fieldset class="mb-3" data-testid="eventAccessFields">
+    <legend class="form-label">Access</legend>
+    <p class="form-hint mt-0">{{ EventAccessWords::NOTHING_OPENS }}</p>
+    <input type="hidden" name="{{ $group }}[{{ F::SENT }}]" value="1">
+    @if ($accessDrawn)
+        <input type="hidden" name="{{ $group }}[{{ F::DRAWN }}]" value="{{ F::signature($set) }}">
+    @endif
+
+    <fieldset class="mb-3" data-testid="eventAccessAreas" @disabled(! is_array($areas))>
+        <legend class="form-label">Doors</legend>
+        @if (is_array($areas))
+            @forelse ($areas as $area)
+                <label @class(['form-check', 'mh-inside-'.min($area['depth'], 3) => $area['depth'] > 0])>
+                    <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::AREAS][$area['id']])]) type="checkbox" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $area['id'] }}" @checked(in_array($area['id'], $tickedAreas, true)) data-testid="eventAccessArea">
+                    <span class="form-check-label">{{ $area['name'] }}@if ($area['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
+                </label>
+                @if (isset($placeFaults[F::AREAS][$area['id']]))
+                    <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::AREAS][$area['id']] }}</div>
+                @endif
+            @empty
+                <p class="text-secondary mb-1">No area is set up yet.</p>
+            @endforelse
+        @else
+            @foreach ($access?->areas ?? [] as $area)
+                <p class="mb-1" data-testid="eventAccessKeptArea">{{ $area->name }}</p>
+            @endforeach
+        @endif
+        @if ($listFaults[F::AREAS] !== null)
+            <div class="invalid-feedback d-block">{{ $listFaults[F::AREAS] }}</div>
+        @endif
+        @if (is_array($areas) && in_array(true, array_column($areas, 'retired'), true))
+            <div class="form-hint" data-testid="eventAccessRetiredHint">{{ EventAccessWords::RETIRED_HINT }}</div>
+        @endif
+        <div class="form-hint">{{ is_array($areas) ? EventAccessWords::MOST : NoPermission::WORDS }}</div>
+        @if ($areas instanceof \App\Support\Api\ShownRefusal)
+            <x-refusal :refusal="$areas" />
+        @endif
+    </fieldset>
+    @if (! is_array($areas))
+        @foreach ($set['areaIds'] as $keptArea)
+            <input type="hidden" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $keptArea }}">
+        @endforeach
+    @endif
+
+    <fieldset class="mb-3" data-testid="eventAccessTools" @disabled(! is_array($tools))>
+        <legend class="form-label">Tools</legend>
+        @if (is_array($tools))
+            @forelse ($tools as $tool)
+                @php
+                    $toolName = $group.'['.F::TOOLS.']['.$tool['id'].']';
+                @endphp
+                <div class="mb-1" data-testid="eventAccessTool">
+                    <label class="form-check mb-0">
+                        <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::TOOLS][$tool['id']])]) type="checkbox" name="{{ $toolName }}[on]" value="1" @checked($toolOn($tool['id']))>
+                        <span class="form-check-label">{{ $tool['name'] }}@if ($tool['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
+                    </label>
+                    @if (isset($placeFaults[F::TOOLS][$tool['id']]))
+                        <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::TOOLS][$tool['id']] }}</div>
+                    @endif
+                    <label class="form-check mh-inside-1 mb-0" data-mh-shown-when="{{ $toolName }}[on]:1">
+                        <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($tool['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
+                        <span class="form-check-label">Waits for an instructor</span>
+                    </label>
+                </div>
+            @empty
+                <p class="text-secondary mb-1">No tool is set up yet.</p>
+            @endforelse
+        @else
+            @foreach ($access?->tools ?? [] as $line)
+                <p class="mb-1" data-testid="eventAccessKeptTool">{{ $line->tool->name }}</p>
+            @endforeach
+        @endif
+        @if ($listFaults[F::TOOLS] !== null)
+            <div class="invalid-feedback d-block">{{ $listFaults[F::TOOLS] }}</div>
+        @endif
+        @if (is_array($tools) && in_array(true, array_column($tools, 'retired'), true))
+            <div class="form-hint" data-testid="eventAccessRetiredHint">{{ EventAccessWords::RETIRED_HINT }}</div>
+        @endif
+        <div class="form-hint">{{ is_array($tools) ? EventAccessWords::MOST : NoPermission::WORDS }}</div>
+        @if (is_array($tools))
+            <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+        @endif
+        @if ($tools instanceof \App\Support\Api\ShownRefusal)
+            <x-refusal :refusal="$tools" />
+        @endif
+    </fieldset>
+    @if (! is_array($tools))
+        @foreach ($set['tools'] as $keptTool)
+            <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][on]" value="1">
+            @if ($keptTool['instructorFirst'])
+                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][instructorFirst]" value="1">
+            @endif
+        @endforeach
+    @endif
+
+    <div class="row g-3">
+        @foreach ([F::BEFORE => ['Minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds'], 'Before each meeting starts, from 0 to 120.'], F::AFTER => ['Minutes after', 'endsAfterSeconds', $set['endsAfterSeconds'], 'After each meeting ends, from 0 to 120.']] as $field => [$label, $sent, $seconds, $hint])
+            @php
+                $fault = $faults->fieldFor($accessForm, $accessPrefix.$sent);
+            @endphp
+            <div class="col-12 col-sm-6">
+                <label class="form-label" for="{{ $id($field) }}">{{ $label }}</label>
+                <input type="number" min="0" max="{{ F::MOST_MINUTES }}" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $id($field) }}"
+                       name="{{ $group }}[{{ $field }}]" value="{{ $minutes($field, $seconds) }}" required
+                       aria-describedby="{{ $id($field) }}-hint{{ $fault !== null ? ' '.$id($field).'-error' : '' }}" @if ($fault !== null) aria-invalid="true" @endif>
+                @if ($fault !== null)
+                    <div class="invalid-feedback" id="{{ $id($field) }}-error">{{ $fault }}</div>
+                @endif
+                <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
+                <div class="form-hint" id="{{ $id($field) }}-hint">{{ $hint }}</div>
+            </div>
+        @endforeach
+    </div>
+
+    <label class="form-check mt-3 mb-0">
+        <input class="form-check-input" type="checkbox" name="{{ $group }}[{{ F::OUTSIDE }}]" value="1" @checked($outside) aria-describedby="{{ $id('outsideHint') }}" data-testid="eventAccessOutside">
+        <span class="form-check-label">Outside doors wait for an instructor</span>
+    </label>
+    <div class="form-hint" id="{{ $id('outsideHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+    @if (($accessNote ?? null) !== null)
+        <p class="form-hint mb-0" data-testid="eventAccessNote">{{ $accessNote }}</p>
+    @endif
+</fieldset>

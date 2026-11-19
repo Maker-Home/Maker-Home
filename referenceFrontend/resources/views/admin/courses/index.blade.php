@@ -6,6 +6,9 @@
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 <x-layouts.admin title="Courses">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Courses">
         A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         <x-slot:actions>

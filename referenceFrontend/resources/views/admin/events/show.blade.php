@@ -14,16 +14,19 @@
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
     boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php), then
     who is waiting (admin/events/waitlist.blade.php), then the seats being held (admin/events/holds.blade.php).
+    For an event people register for here, what a registration lets its holder into stands after its place
+    (admin/events/accessCard.blade.php), and who came in on its passes after who is registered
+    (admin/events/accessLog.blade.php, $accessLog).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head, with its actions and
     the boxes of Publish and Cancel (#eventHead), and everything under it (#eventBody), which holds the
     summary (#eventSummaryCard), who teaches it (#eventInstructors), how they are paid (#instructorPay),
     who is registered (#registrantsList), who is waiting (#eventWaitlist) and the seats held
-    (#eventHolds). Each press names its parts by a set of ShowEvent: Publish, Cancel and the saves of
+    (#eventHolds), with the Access card (#eventAccess) and the Access log (#eventAccessLog). Each press names its parts by a set of ShowEvent: Publish, Cancel and the saves of
     Edit, Times and location (or Move), Give it a time and Repeat the whole page (WHOLE); a registration's
     Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
     the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
-    (INSTRUCTORS). Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
+    (INSTRUCTORS); the save of Edit access the Access card (ACCESS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
     of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
     which opens again over the page with it, or, where Cancel is no longer offered, under the head as
     Publish's is.
@@ -212,6 +215,9 @@
                     <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
                 @endif
             </x-card>
+            @if ($event->registration === EventRegistration::Here)
+                @include('admin.events.accessCard')
+            @endif
 
             <x-card title="What it is" id="eventTextTitle" testid="description" class="mt-3">
                 @if (trim($event->description) === '')
@@ -244,6 +250,9 @@
             </x-card>
 
             @include('admin.events.registrations')
+            @if ($accessLog !== null)
+                @include('admin.events.accessLog')
+            @endif
             @include('admin.events.waitlist')
             @include('admin.events.holds')
         </x-split>

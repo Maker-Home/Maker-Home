@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
@@ -30,6 +31,7 @@ final readonly class ShowCreateCourse
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
+     * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      */
     public function __construct(
         private Factory $views,
@@ -37,6 +39,7 @@ final readonly class ShowCreateCourse
         private OrganizationTime $organization,
         private EventChoices $choices,
         private CurrentPerson $access,
+        private EventAccessChoices $accessChoices,
     ) {}
 
     /**
@@ -54,6 +57,7 @@ final readonly class ShowCreateCourse
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'accessChoices' => $this->accessChoices->around(null),
         ]);
     }
 }

@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\EventAccessWords;
+use App\Support\Kit\NoPermission;
+use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * What a class's registrations open, on the course form (docs/design.md EVT-34, R392): the fieldset Access
+ * after the prices, on create and on edit, sent whole as `access`. A new course left as it starts sends no
+ * door, no tool, 15 minutes either side and outside doors waiting; a change sends it only where it differs
+ * from what the page drew; a list the admin may not see is drawn disabled and its places are kept.
+ */
+final class CourseAccessFieldsTest extends AdminScreenTestCase
+{
+    /** The header the modal's script sends. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /** The course these tests change. */
+    private const string COURSE = 'CourseCourseCourseCo01';
+
+    public function test_a_new_course_draws_access_after_the_prices_as_it_starts_and_sends_it_whole(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course());
+
+        $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertLessThan(strpos($html, 'data-testid="eventAccessFields"'), strpos($html, '<legend class="form-label">Prices'), 'Access stands after the prices.');
+        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="15"', $html);
+        $this->assertStringContainsString('name="access[endsAfterMinutes]" value="15"', $html);
+        $this->assertMatchesRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]" value="1" checked#', $html);
+        $this->assertDoesNotMatchRegularExpression('#name="access\[areaIds\]\[\]" value="[^"]+" checked#', $html, 'No door is ticked.');
+        $this->assertStringNotContainsString('name="access[drawn]"', $html, 'A new course carries nothing drawn.');
+
+        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 20),
+            'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1']])->assertRedirect();
+
+        $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame(['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true], $body['access']);
+    }
+
+    public function test_the_edit_form_draws_the_courses_access_and_sends_it_only_where_it_differs(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $access = ['areas' => [['id' => A::id('shop'), 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'name' => 'Laser cutter'], 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
+        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1" checked#', $html);
+        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="10"', $html);
+        $this->assertStringContainsString('name="access[endsAfterMinutes]" value="0"', $html);
+        $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn), 'The form carries what it drew.');
+        $asDrawn = ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [A::id('shop')], 'tools' => [A::id('laser') => ['on' => '1', 'instructorFirst' => '1']], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '0'];
+
+        $this->patch('/admin/courses/'.self::COURSE, ['name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => $asDrawn])->assertRedirect();
+        $this->patch('/admin/courses/'.self::COURSE, ['currency' => 'USD', 'drawn' => [], 'access' => [...$asDrawn, 'areaIds' => [A::id('shop'), A::id('building')]]])->assertRedirect();
+
+        $calls = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE);
+        $this->assertIsArray($calls[0]['body']);
+        $this->assertArrayNotHasKey('access', $calls[0]['body'], 'Access left as drawn is not sent.');
+        $this->assertIsArray($calls[1]['body']);
+        $this->assertSame(['areaIds' => [A::id('shop'), A::id('building')], 'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false], $calls[1]['body']['access'], 'A change sends it whole.');
+    }
+
+    public function test_an_untouched_course_with_a_window_of_seconds_sends_no_access_and_the_form_says_classes_keep_theirs(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $access = ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 90, 'endsAfterSeconds' => 45, 'instructorFirstAtOutsideDoors' => true];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="eventAccessNote">'.e(EventAccessWords::COURSE_KEEPS).'</p>', $html);
+        $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
+        $this->assertStringContainsString('name="access[drawnSeconds][startsBeforeMinutes]" value="90"', $html);
+        $this->patch('/admin/courses/'.self::COURSE, ['name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => [
+            'sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'startsBeforeMinutes' => '1', 'endsAfterMinutes' => '0', 'instructorFirstAtOutsideDoors' => '1',
+            'drawnSeconds' => ['startsBeforeMinutes' => '90', 'endsAfterMinutes' => '45'],
+        ]])->assertRedirect();
+
+        $body = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('access', $body, 'A window left as drawn is the seconds it was drawn from, so nothing of access changed.');
+    }
+
+    public function test_an_admin_who_may_not_see_areas_or_tools_has_both_lists_disabled_with_their_places_kept(): void
+    {
+        $this->manageCourses();
+        $access = ['areas' => [['id' => A::id('shop'), 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'));
+        $this->assertMatchesRegularExpression('#data-testid="eventAccessAreas" disabled>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="eventAccessTools" disabled>#', $html);
+        $this->assertGreaterThanOrEqual(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
+        $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+    }
+
+    /**
+     * Sign in an admin who reads and manages courses, with any more permissions.
+     *
+     * @param  PermissionKey  ...$more  The permissions beside.
+     */
+    private function manageCourses(PermissionKey ...$more): void
+    {
+        $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, [PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, ...array_values($more)]));
+    }
+
+    /**
+     * Script the areas and tools the fields offer: a building with a shop inside it, and a laser cutter.
+     */
+    private function scriptPlaces(): void
+    {
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shop', 'Wood shop', 'building'), PlaceScreensTest::area('building', 'Main building')]));
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser cutter')]));
+    }
+
+    /**
+     * The course as the API answers it, with nothing of access set but its start.
+     *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function course(array $fields = []): array
+    {
+        return [...[
+            'id' => self::COURSE,
+            'name' => 'Safety class one',
+            'description' => '',
+            'memberPrice' => null,
+            'nonmemberPrice' => null,
+            'materialsFee' => null,
+            'lengthSeconds' => null,
+            'seats' => null,
+            'categories' => [],
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
+            'waiverAsked' => true,
+            'rosterType' => 'standard',
+            'rosterTypeDeclared' => true,
+            'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
+            'grantedCertifications' => [],
+            'refreshedCertifications' => [],
+            'requiredCertifications' => [],
+            'instructorCertification' => null,
+            'needsMoreInstructors' => false,
+            'nextClass' => null,
+            'yours' => null,
+            'retiredAt' => null,
+            'createdAt' => A::MOMENT,
+            'updatedAt' => A::MOMENT,
+        ], ...$fields];
+    }
+}

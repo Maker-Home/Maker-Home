@@ -12,10 +12,12 @@ use App\ApiClient\CreateCourseRequest;
 use App\ApiClient\CreateCourseRequestMaterialsFee;
 use App\ApiClient\CreateCourseRequestMemberPrice;
 use App\ApiClient\CreateCourseRequestNonmemberPrice;
+use App\ApiClient\EventAccessInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
@@ -33,7 +35,9 @@ use Illuminate\Http\Request;
  * sent as zero, which is free. The length is typed in minutes and sent in seconds. The roster type is
  * sent only where it was chosen otherwise: on a new course, otherwise than the standard roster it starts
  * on; on a change, otherwise than the page drew. A choice drawn disabled sends nothing, and so is never
- * sent.
+ * sent. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
+ * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
+ * on a change, only where it differs from what the page drew.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -103,6 +107,10 @@ final readonly class CourseInput
         if ($read instanceof Refusal || $faults !== []) {
             return $read instanceof Refusal ? $read : self::malformed($faults);
         }
+        $access = $this->access(false);
+        if ($access instanceof Refusal) {
+            return $access;
+        }
         $currency = $this->currency();
         $waiver = FormInput::text($this->request, self::WAIVER);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
@@ -121,6 +129,7 @@ final readonly class CourseInput
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
             rosterType: $rosterType === '' || $rosterType === RosterTypeWords::STANDARD ? Omitted::Field : $rosterType,
+            access: $access,
         );
     }
 
@@ -148,6 +157,10 @@ final readonly class CourseInput
         if ($read instanceof Refusal || $faults !== []) {
             return $read instanceof Refusal ? $read : self::malformed($faults);
         }
+        $access = $this->access(true);
+        if ($access instanceof Refusal) {
+            return $access;
+        }
         $currency = $this->currency();
         $categories = FormInput::values($this->request, self::CATEGORIES);
         $waiver = FormInput::text($this->request, self::WAIVER);
@@ -166,9 +179,31 @@ final readonly class CourseInput
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             rosterType: $rosterType !== '' && $changed(self::ROSTER_TYPE) ? $rosterType : Omitted::Field,
+            access: $access,
         );
 
         return $change->toArray() === [] ? null : $change;
+    }
+
+    /**
+     * What a class's registrations open, as the form's Access fieldset sends it, whole; left out where the
+     * form did not draw it, and on a change where it is what the page drew.
+     *
+     * @param  bool  $change  Whether this is a change, which sends it only where it differs.
+     * @return EventAccessInput|Omitted|Refusal Malformed, on the field, for a window that is not a whole number of minutes.
+     */
+    private function access(bool $change): EventAccessInput|Omitted|Refusal
+    {
+        if (! EventAccessFields::drawn($this->request)) {
+            return Omitted::Field;
+        }
+        $read = EventAccessFields::read($this->request, EventAccessFields::GROUP.'.');
+        if ($read instanceof Refusal) {
+            return $read;
+        }
+        $drawn = FormInput::group($this->request, EventAccessFields::GROUP)[EventAccessFields::DRAWN] ?? null;
+
+        return $change && is_string($drawn) && $drawn === EventAccessFields::signature($read) ? Omitted::Field : EventAccessFields::toInput($read);
     }
 
     /**

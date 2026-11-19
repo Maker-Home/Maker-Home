@@ -6,6 +6,9 @@
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="New course" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     @include('admin.shared.done')
     <x-modal-page title="New course" id="courseNew" testid="courseForm" save="Create the course"
                   :back="route('admin.courses.index')" :action="route('admin.courses.store')"
