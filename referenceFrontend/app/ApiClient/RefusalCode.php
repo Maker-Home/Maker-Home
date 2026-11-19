@@ -225,4 +225,5 @@ enum RefusalCode: string
     case LegalNameConflict = 'legalNameConflict';
     case EarningNotPayable = 'earningNotPayable';
     case PaymentVoided = 'paymentVoided';
+    case AlreadyQuestioned = 'alreadyQuestioned';
 }

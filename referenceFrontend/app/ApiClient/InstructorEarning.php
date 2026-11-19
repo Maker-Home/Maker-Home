@@ -24,6 +24,7 @@ final readonly class InstructorEarning
      * @param  EarningFacts|null  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
      * @param  InstructorEarningStatus|string  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
      * @param  EarningPayment|null  $payment  The payment it is on, while it is paid; null otherwise.
+     * @param  EarningQuestion|null  $question  The latest question its instructor asked on it, answered or not; null where it was never questioned.
      */
     public function __construct(
         public string $id,
@@ -36,6 +37,7 @@ final readonly class InstructorEarning
         public ?EarningFacts $facts,
         public InstructorEarningStatus|string $status,
         public ?EarningPayment $payment,
+        public ?EarningQuestion $question,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class InstructorEarning
             facts: (Decode::field($data, 'facts')) === null ? null : EarningFacts::fromArray(Decode::asObject(Decode::field($data, 'facts'))),
             status: Decode::caseOrValue(InstructorEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
             payment: (Decode::field($data, 'payment')) === null ? null : EarningPayment::fromArray(Decode::asObject(Decode::field($data, 'payment'))),
+            question: (Decode::field($data, 'question')) === null ? null : EarningQuestion::fromArray(Decode::asObject(Decode::field($data, 'question'))),
         );
     }
 
@@ -79,6 +82,7 @@ final readonly class InstructorEarning
         $fields['facts'] = $this->facts === null ? null : $this->facts->toArray();
         $fields['status'] = ($this->status instanceof InstructorEarningStatus ? $this->status->value : $this->status);
         $fields['payment'] = $this->payment === null ? null : $this->payment->toArray();
+        $fields['question'] = $this->question === null ? null : $this->question->toArray();
 
         return $fields;
     }

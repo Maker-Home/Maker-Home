@@ -301,7 +301,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         DB::beginTransaction();
         try {
             $window->during(static function (): void {
-                DB::statement('DROP TABLE instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
+                DB::statement('DROP TABLE instructor_earning_questions, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
             $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
             foreach ([InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
@@ -333,7 +333,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         DB::beginTransaction();
         try {
             $window->during(static function (): void {
-                DB::statement('DROP TABLE instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
+                DB::statement('DROP TABLE instructor_earning_questions, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
             $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
             foreach ($holders as $holder) {

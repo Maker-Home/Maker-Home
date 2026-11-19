@@ -940,6 +940,9 @@ enum RefusalCode: string
     /** The payment to an instructor is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
+    /** The line of earnings has a question of its instructor's that waits for the treasurer's answer; it may be questioned again once that is answered (INS-7). */
+    case AlreadyQuestioned = 'alreadyQuestioned';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1205,7 +1208,8 @@ enum RefusalCode: string
             self::LegalNameConflict => RefusalType::Conflict,
             // The instructor pay part.
             self::EarningNotPayable,
-            self::PaymentVoided => RefusalType::Conflict,
+            self::PaymentVoided,
+            self::AlreadyQuestioned => RefusalType::Conflict,
         };
     }
 }

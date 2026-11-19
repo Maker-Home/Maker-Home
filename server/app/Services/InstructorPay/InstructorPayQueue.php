@@ -17,12 +17,14 @@ use App\Support\Queues\InstructorEarningFacts;
 use App\Support\Queues\QueueFact;
 
 /**
- * The treasurer's queue of instructor pay (docs/design.md INS-5, INS-6, QUE-2, QUE-3): each line of
- * earnings that waits for approval, since it was added, and each approved line on no payment that stands
- * whose amount is not nothing, since it was approved; each about its instructor, with its class, its amount
- * and its status. A line leaves by itself when it is approved, where it is of nothing, and when it is paid;
- * nothing is stored to say it is in the queue. Its items are read in a fixed number of statements and its
- * count in one.
+ * The treasurer's queue of instructor pay (docs/design.md INS-5, INS-6, INS-7, QUE-2, QUE-3): each line of
+ * earnings that waits for approval, since it was added; each approved line on no payment that stands whose
+ * amount is not nothing, since it was approved; and each line whose instructor's question waits for an
+ * answer, whatever its status, since it was asked where nothing else holds it. A line is one item however
+ * many of these hold it, about its instructor, with its class, its amount, its status and whether it is
+ * questioned. A line leaves by itself when it is approved, where it is of nothing, when it is paid, and
+ * when its question is answered, once nothing else holds it; nothing is stored to say it is in the queue.
+ * Its items are read in a fixed number of statements and its count in one.
  */
 final readonly class InstructorPayQueue implements QueueReader
 {
@@ -38,7 +40,7 @@ final readonly class InstructorPayQueue implements QueueReader
     ) {}
 
     /**
-     * Every line that waits or is owed, the oldest first.
+     * Every line that waits, is owed or is questioned, the oldest first.
      *
      * @return list<QueueFact>
      */
@@ -53,7 +55,7 @@ final readonly class InstructorPayQueue implements QueueReader
     }
 
     /**
-     * How many lines wait or are owed.
+     * How many lines wait, are owed or are questioned.
      */
     #[\Override]
     public function count(): int
@@ -62,7 +64,7 @@ final readonly class InstructorPayQueue implements QueueReader
     }
 
     /**
-     * One line, while it waits or is owed.
+     * One line, while it waits, is owed or is questioned.
      *
      * @param  PublicId  $recordId  The line's id.
      */
@@ -80,7 +82,7 @@ final readonly class InstructorPayQueue implements QueueReader
     /**
      * The items of some lines, each about its instructor, with its class, its amount and its status.
      *
-     * @param  list<InstructorEarning>  $lines  The lines, each waiting or owed.
+     * @param  list<InstructorEarning>  $lines  The lines, each waiting, owed or questioned.
      * @return list<QueueFact>
      */
     private function factsOf(array $lines): array
@@ -98,10 +100,13 @@ final readonly class InstructorPayQueue implements QueueReader
         foreach ($this->rules->of($events) as $key => $set) {
             $titles[$key] = $set->title;
         }
+        $keys = array_map(static fn (InstructorEarning $line): int => $line->id, $lines);
         $approvedAt = [];
-        foreach (InstructorEarningApproval::query()->whereIn('instructor_earning_id', array_map(static fn (InstructorEarning $line): int => $line->id, $lines))->get()->all() as $approval) {
+        foreach (InstructorEarningApproval::query()->whereIn('instructor_earning_id', $keys)->get()->all() as $approval) {
             $approvedAt[$approval->instructor_earning_id] = $approval->created_at;
         }
+        $paid = $this->reader->paymentsOf($keys);
+        $questions = $this->reader->openQuestionsOf($keys);
         $facts = [];
         foreach ($lines as $line) {
             $person = $people->get($line->person_id);
@@ -109,12 +114,25 @@ final readonly class InstructorPayQueue implements QueueReader
                 continue;
             }
             $approved = $approvedAt[$line->id] ?? null;
+            $question = $questions[$line->id] ?? null;
+            $status = match (true) {
+                isset($paid[$line->id]) => InstructorEarningStatus::Paid,
+                $approved !== null => InstructorEarningStatus::Approved,
+                default => InstructorEarningStatus::Waiting,
+            };
+            // Since what first held it: its adding while it waits, its approval while it is owed, and its
+            // question where nothing else holds it.
+            $since = match (true) {
+                $approved === null => $line->created_at,
+                $status === InstructorEarningStatus::Approved && $line->amount !== 0 => $approved,
+                default => $question->created_at ?? $approved,
+            };
             $facts[] = new QueueFact(
                 QueueRecordType::InstructorEarning,
                 $line->publicId(),
                 $person,
-                $approved ?? $line->created_at,
-                instructorEarning: new InstructorEarningFacts($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $approved === null ? InstructorEarningStatus::Waiting : InstructorEarningStatus::Approved),
+                $since,
+                instructorEarning: new InstructorEarningFacts($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status, $question !== null),
             );
         }
 

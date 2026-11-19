@@ -8,6 +8,7 @@ use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\InstructorEarningQuestion;
 use App\Models\InstructorPay\InstructorPayment;
 use App\Models\InstructorPay\InstructorPaymentLine;
 use App\Models\InstructorPay\InstructorPaymentVoid;
@@ -18,13 +19,16 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\JoinClause;
 
 /**
- * Reads what instructors earned (docs/design.md INS-4, INS-5, INS-6, P6): one line by its id, a page of
- * lines, the lines that wait for approval and the lines owed. An earning's status is worked out from its
- * approval and its payments each time: waiting while it has no approval, approved once it has one, and
- * paid while it is on a payment that is not voided. While the migration that adds the tables is pending,
- * there are none; while the one that adds the payments is pending, none is paid.
+ * Reads what instructors earned (docs/design.md INS-4, INS-5, INS-6, INS-7, P6): one line by its id, a
+ * page of lines, the lines that wait for approval, the lines owed and the lines questioned. An earning's
+ * status is worked out from its approval and its payments each time: waiting while it has no approval,
+ * approved once it has one, and paid while it is on a payment that is not voided. A line is questioned
+ * while a question of its instructor's waits for the treasurer's answer. While the migration that adds the
+ * tables is pending, there are none; while the one that adds the payments is pending, none is paid; while
+ * the one that adds the questions is pending, none is questioned.
  */
 final readonly class InstructorEarningReader
 {
@@ -52,25 +56,41 @@ final readonly class InstructorEarningReader
     }
 
     /**
-     * One page of lines, the oldest first.
+     * One page of lines, the oldest first; the lines questioned, the latest question first.
      *
      * @param  ?string  $personId  The instructor's public id; null for every one.
      * @param  ?string  $eventId  The class's public id; null for every one.
-     * @param  ?InstructorEarningStatus  $status  Their status; null for both.
+     * @param  ?InstructorEarningStatus  $status  Their status; null for every one.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?bool  $questioned  True for only the lines with a question without an answer, false for only the others; null for both.
      * @return Page<InstructorEarning>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?string $personId, ?string $eventId, ?InstructorEarningStatus $status, PageRequest $page): Page|Refusal
+    public function page(?string $personId, ?string $eventId, ?InstructorEarningStatus $status, PageRequest $page, ?bool $questioned = null): Page|Refusal
     {
         if (! $this->tables->earningsAreThere()) {
             return new Page([], null);
         }
-        $query = InstructorEarning::query()->orderBy('id');
+        $questionsThere = $this->tables->questionsAreThere();
+        if ($questioned === true && ! $questionsThere) {
+            return new Page([], null);
+        }
+        $query = InstructorEarning::query();
+        if ($questioned === true) {
+            // One question at most waits for its answer on a line, so the join gives each line once.
+            $query->join('instructor_earning_questions', static function (JoinClause $join): void {
+                $join->on('instructor_earning_questions.instructor_earning_id', '=', 'instructor_earnings.id')->whereNull('instructor_earning_questions.answered_at');
+            })->select(['instructor_earnings.*', 'instructor_earning_questions.id as open_question_id'])->orderByDesc('open_question_id');
+        } else {
+            $query->orderBy('instructor_earnings.id');
+        }
+        if ($questioned === false && $questionsThere) {
+            $query->whereNotIn('instructor_earnings.id', $this->questionedLines());
+        }
         if ($personId !== null) {
-            $query->whereIn('person_id', Person::query()->where('public_id', $personId)->select('id'));
+            $query->whereIn('instructor_earnings.person_id', Person::query()->where('public_id', $personId)->select('id'));
         }
         if ($eventId !== null) {
-            $query->whereIn('event_id', Event::query()->where('public_id', $eventId)->select('id'));
+            $query->whereIn('instructor_earnings.event_id', Event::query()->where('public_id', $eventId)->select('id'));
         }
         if ($status !== null) {
             $this->ofStatus($query, $status);
@@ -111,15 +131,17 @@ final readonly class InstructorEarningReader
     }
 
     /**
-     * The lines that wait for approval and the lines owed, the oldest first: the queue of instructor pay.
+     * The lines that wait for approval, the lines owed and the lines questioned, each once, the oldest
+     * first: the queue of instructor pay.
      *
      * @return Builder<InstructorEarning>
      */
     public function waitingOrOwed(): Builder
     {
         $paid = $this->tables->paymentsAreThere() ? $this->paidLines() : null;
+        $questioned = $this->tables->questionsAreThere() ? $this->questionedLines() : null;
 
-        return InstructorEarning::query()->where(static function (Builder $either) use ($paid): void {
+        return InstructorEarning::query()->where(static function (Builder $either) use ($paid, $questioned): void {
             $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
             $either->whereNotIn('id', $approved)->orWhere(static function (Builder $owed) use ($paid): void {
                 $owed->where('amount', '<>', 0);
@@ -127,7 +149,49 @@ final readonly class InstructorEarningReader
                     $owed->whereNotIn('id', $paid);
                 }
             });
+            if ($questioned !== null) {
+                $either->orWhereIn('id', $questioned);
+            }
         })->orderBy('id');
+    }
+
+    /**
+     * The latest question of each of some lines, answered or not, in one statement.
+     *
+     * @param  list<int>  $earningKeys  The lines' row keys.
+     * @return array<int, InstructorEarningQuestion> By the line's row key; a line never questioned is left out.
+     */
+    public function latestQuestionsOf(array $earningKeys): array
+    {
+        if ($earningKeys === [] || ! $this->tables->questionsAreThere()) {
+            return [];
+        }
+        $latest = InstructorEarningQuestion::query()->whereIn('instructor_earning_id', $earningKeys)->groupBy('instructor_earning_id')->selectRaw('max(id)');
+        $questions = [];
+        foreach (InstructorEarningQuestion::query()->whereIn('id', $latest)->get()->all() as $question) {
+            $questions[$question->instructor_earning_id] = $question;
+        }
+
+        return $questions;
+    }
+
+    /**
+     * The question without an answer of each of some lines, in one statement.
+     *
+     * @param  list<int>  $earningKeys  The lines' row keys.
+     * @return array<int, InstructorEarningQuestion> By the line's row key; a line not questioned is left out.
+     */
+    public function openQuestionsOf(array $earningKeys): array
+    {
+        if ($earningKeys === [] || ! $this->tables->questionsAreThere()) {
+            return [];
+        }
+        $questions = [];
+        foreach (InstructorEarningQuestion::query()->whereIn('instructor_earning_id', $earningKeys)->whereNull('answered_at')->get()->all() as $question) {
+            $questions[$question->instructor_earning_id] = $question;
+        }
+
+        return $questions;
     }
 
     /**
@@ -199,11 +263,22 @@ final readonly class InstructorEarningReader
     {
         $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
         $paymentsThere = $this->tables->paymentsAreThere();
+        $id = 'instructor_earnings.id';
         match ($status) {
-            InstructorEarningStatus::Waiting => $query->whereNotIn('id', $approved),
-            InstructorEarningStatus::Approved => $paymentsThere ? $query->whereIn('id', $approved)->whereNotIn('id', $this->paidLines()) : $query->whereIn('id', $approved),
-            InstructorEarningStatus::Paid => $paymentsThere ? $query->whereIn('id', $this->paidLines()) : $query->whereRaw('false'),
+            InstructorEarningStatus::Waiting => $query->whereNotIn($id, $approved),
+            InstructorEarningStatus::Approved => $paymentsThere ? $query->whereIn($id, $approved)->whereNotIn($id, $this->paidLines()) : $query->whereIn($id, $approved),
+            InstructorEarningStatus::Paid => $paymentsThere ? $query->whereIn($id, $this->paidLines()) : $query->whereRaw('false'),
         };
+    }
+
+    /**
+     * The row keys of the lines with a question without an answer, as a query to filter by.
+     *
+     * @return Builder<InstructorEarningQuestion>
+     */
+    private function questionedLines(): Builder
+    {
+        return InstructorEarningQuestion::query()->whereNull('answered_at')->select('instructor_earning_id');
     }
 
     /**

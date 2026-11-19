@@ -18,7 +18,9 @@ use Illuminate\Database\ConnectionInterface;
  * asked about apart too, as a third migration makes them: until it has run, attendance is submitted and
  * nothing is worked out, and nothing is worked out again. The three tables of the payments to instructors
  * are asked about apart too, as a fourth migration makes them: until it has run, nothing is paid, and no
- * payment is recorded or voided.
+ * payment is recorded or voided. The table of the instructors' questions on their lines is asked about
+ * apart too, as a fifth migration makes it: until it has run, no line is questioned, a question is refused
+ * as unavailable, and an answer finds none to answer.
  */
 final class PayArrangementTables
 {
@@ -33,6 +35,9 @@ final class PayArrangementTables
 
     /** Whether the tables of the payments to instructors were found. */
     private bool $paymentsFound = false;
+
+    /** Whether the table of the questions on lines of earnings was found. */
+    private bool $questionsFound = false;
 
     /**
      * @param  ConnectionInterface  $database  The database asked.
@@ -108,5 +113,23 @@ final class PayArrangementTables
         }
 
         return $this->paymentsFound;
+    }
+
+    /**
+     * Whether the table of the instructors' questions on their lines of earnings is there, asked until it
+     * is found.
+     *
+     * @throws \LogicException When the connection is not one of Laravel's.
+     */
+    public function questionsAreThere(): bool
+    {
+        if (! $this->questionsFound) {
+            if (! $this->database instanceof Connection) {
+                throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
+            }
+            $this->questionsFound = $this->database->getSchemaBuilder()->hasTable('instructor_earning_questions');
+        }
+
+        return $this->questionsFound;
     }
 }

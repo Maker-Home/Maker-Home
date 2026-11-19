@@ -50,6 +50,7 @@ final readonly class SampleSetLoader
      * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
      * @param  InstructorEarningSamples  $instructorEarnings  One line of what the instructors earned, approved.
      * @param  InstructorPaymentSamples  $instructorPayments  Two payments to instructors, by check and by transfer.
+     * @param  InstructorEarningQuestionSamples  $instructorEarningQuestions  Two questions on lines of earnings, one answered.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a course that needs a teacher.
@@ -84,6 +85,7 @@ final readonly class SampleSetLoader
         PayArrangementSamples $payArrangements,
         InstructorEarningSamples $instructorEarnings,
         InstructorPaymentSamples $instructorPayments,
+        InstructorEarningQuestionSamples $instructorEarningQuestions,
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
         TeachingOfferSamples $teachingOffers,
@@ -97,7 +99,7 @@ final readonly class SampleSetLoader
         MailingListSamples $mailingLists,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $instructorEarningQuestions, $queues, $reportedPayments, $mailingLists, $search];
     }
 
     /**

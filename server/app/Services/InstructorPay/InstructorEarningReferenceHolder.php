@@ -7,6 +7,7 @@ namespace App\Services\InstructorPay;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\InstructorEarningQuestion;
 use App\Models\InstructorPay\InstructorPayment;
 use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Support\People\PersonMerge;
@@ -15,8 +16,9 @@ use App\Support\Refusal;
 /**
  * The references of what instructors earned, and of what they were paid, to people, for a merge
  * (docs/design.md MEM-14): a line names its instructor and who made it by hand, an approval who gave it, a
- * payment its instructor and who recorded it, and a payment's void who voided it; each moves to the person
- * kept and nothing else changes, so a person merged keeps every line and payment of both, read together.
+ * payment its instructor and who recorded it, a payment's void who voided it, and a question on a line who
+ * asked it and who answered it; each moves to the person kept and nothing else changes, so a person merged
+ * keeps every line, payment and question of both, read together.
  */
 final readonly class InstructorEarningReferenceHolder implements PersonReferenceHolder
 {
@@ -54,6 +56,13 @@ final readonly class InstructorEarningReferenceHolder implements PersonReference
         }
         foreach (InstructorEarningApproval::query()->where('approved_by_person_id', $merge->from->id)->orderBy('id')->get()->all() as $approval) {
             $approval->movePersonReference('approved_by_person_id', $merge);
+        }
+        if ($this->tables->questionsAreThere()) {
+            foreach (InstructorEarningQuestion::personColumns() as $column) {
+                foreach (InstructorEarningQuestion::query()->where($column, $merge->from->id)->orderBy('id')->get()->all() as $question) {
+                    $question->movePersonReference($column, $merge);
+                }
+            }
         }
         if (! $this->tables->paymentsAreThere()) {
             return;

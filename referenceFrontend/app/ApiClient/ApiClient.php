@@ -12745,12 +12745,13 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only the lines of this instructor. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
+     * @param  bool|null  $questioned  With true, only the lines whose instructor's question waits for an answer, the latest question first; with false, only the others.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
+    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?bool $questioned = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -12761,6 +12762,9 @@ final readonly class ApiClient
         }
         if ($status !== null) {
             $query['status'] = $status->value;
+        }
+        if ($questioned !== null) {
+            $query['questioned'] = $questioned ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -12811,6 +12815,46 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/corrections', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorEarning::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Question a line of what one earned.
+     *
+     * `PUT /api/v1/instructorEarnings/{instructorEarningId}/question`, permission money.instructorEarning.question.
+     *
+     * @param  string  $instructorEarningId  The instructor earning's id.
+     * @param  QuestionInstructorEarningRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function questionInstructorEarning(string $instructorEarningId, QuestionInstructorEarningRequest $body): InstructorEarning|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/instructorEarnings/{instructorEarningId}/question', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return InstructorEarning::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Answer an instructor's question on a line of what they earned.
+     *
+     * `PUT /api/v1/instructorEarnings/{instructorEarningId}/question/answer`, permission money.instructorPay.manage.
+     *
+     * @param  string  $instructorEarningId  The instructor earning's id.
+     * @param  AnswerInstructorEarningQuestionRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function answerInstructorEarningQuestion(string $instructorEarningId, AnswerInstructorEarningQuestionRequest $body): InstructorEarning|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/instructorEarnings/{instructorEarningId}/question/answer', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12971,6 +13015,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Read what one instructor is owed and was paid.
+     *
+     * `GET /api/v1/people/{personId}/instructorPay`, permission money.instructorPay.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  int|null  $year  The calendar year, in the organization's time zone, whose payments are added up; this year when left out.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonInstructorPay(string $personId, ?int $year = null): PersonInstructorPay|Refusal
+    {
+        $query = [];
+        if ($year !== null) {
+            $query['year'] = (string) $year;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/instructorPay', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonInstructorPay::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the payments made to one instructor.
      *
      * `GET /api/v1/people/{personId}/instructorPayments`, permission money.instructorPay.view.
@@ -12996,6 +13064,38 @@ final readonly class ApiClient
         }
 
         return InstructorPaymentList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the classes one instructor taught.
+     *
+     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorPay.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null): TaughtEventList|Refusal
+    {
+        $query = [];
+        if ($year !== null) {
+            $query['year'] = (string) $year;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaughtEventList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

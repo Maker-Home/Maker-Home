@@ -1589,6 +1589,15 @@ enum Permission: string
      */
     case MoneyInstructorPayManage = 'money.instructorPay.manage';
 
+    /**
+     * Question a line of what one earned for a class one taught, with a note, which puts it before the
+     * treasurer in the queue of instructor pay: one's own line alone, through the relationship `own`, and
+     * no role gives it.
+     *
+     * @see docs/design.md INS-7
+     */
+    case MoneyInstructorEarningQuestion = 'money.instructorEarning.question';
+
     // The search part.
 
     /**
@@ -1945,7 +1954,8 @@ enum Permission: string
             // The instructor pay part.
             self::MoneyPayArrangementSet,
             self::MoneyInstructorPayView,
-            self::MoneyInstructorPayManage => Area::Money,
+            self::MoneyInstructorPayManage,
+            self::MoneyInstructorEarningQuestion => Area::Money,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -2232,6 +2242,8 @@ enum Permission: string
             self::MoneyPayArrangementSet => null,
             self::MoneyInstructorPayView => Level::View,
             self::MoneyInstructorPayManage => Level::Manage,
+            // An instructor questions their own line through the relationship alone.
+            self::MoneyInstructorEarningQuestion => Level::None,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2399,7 +2411,8 @@ enum Permission: string
             // The event walk-ins part: an instructor lets a person into an event they teach.
             self::EventsWalkInCodeMake => [Relationship::Instructor],
             // The instructor pay part: a person reads their own earnings; nothing else is anyone's own.
-            self::MoneyInstructorPayView => [Relationship::Own],
+            self::MoneyInstructorPayView,
+            self::MoneyInstructorEarningQuestion => [Relationship::Own],
             self::MoneyPayArrangementSet,
             self::MoneyInstructorPayManage => [],
 
@@ -2540,6 +2553,8 @@ enum Permission: string
             self::MoneyInstructorPayView => true,
             self::MoneyPayArrangementSet => false,
             self::MoneyInstructorPayManage => false,
+            // A question is on one's own line, whose instructor is the caller.
+            self::MoneyInstructorEarningQuestion => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
