@@ -4,9 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Contracts\Memberships\Memberships;
+use App\Enums\Items\IncludedUnitType;
+use App\Enums\Memberships\MembershipWriter;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
+use App\Models\Items\RecurringItemPeriod;
+use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
+use App\Services\Items\Items;
+use App\Support\Items\IncludedUnitInput;
+use App\Support\Items\ItemChange;
+use App\Support\Memberships\NewMembership;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentItemTake;
@@ -18,7 +28,8 @@ use Tests\Support\Items\ConcurrentItemUnitChange;
  * the last unit, the lock on the item's row lets one hold it and order its charge, and the other is
  * refused that no unit is free before any charge of theirs is ordered; a unit retired as it is taken is
  * either held or retired, never both; and of two takes of the same item by one person, the second waits on
- * the lock and is refused while the first one's charge is under way, so one charge is ordered.
+ * the lock and is refused while the first one's charge is under way, so one charge is ordered; and of two
+ * people of one household taking the last unit its plan includes, one is included and the other charged.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -86,6 +97,36 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $held = $this->stored(RecurringItem::class)->where('item_unit_id', $unit->id)->exists();
         $this->assertNotSame($retired, $held, 'A unit is held or retired, never both.');
         $this->assertSame($held ? ['taken', 'unitHeld'] : ['noUnitFree', 'retired'], [$take, $retire]);
+    }
+
+    public function test_two_takes_of_the_last_included_unit_at_once_one_is_included_and_the_other_is_charged(): void
+    {
+        $plan = $this->fixture->plan(4);
+        $item = $this->items->item();
+        $this->items->unit($item);
+        $this->items->unit($item);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Items::class)->change($item, new ItemChange(includedUnits: [new IncludedUnitInput(IncludedUnitType::Plan, $plan->public_id, 1)])));
+        $household = $this->people->household();
+        $membership = $this->app->make(Memberships::class)->open(new NewMembership($household['payer'], $plan, household: $household['household']));
+        $this->assertInstanceOf(Membership::class, $membership);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
+        $this->savedFake($household['payer'], $this->plugin);
+        $term = $this->yearly($item);
+        $gate = 'test.gate:itemTakeIncluded-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentItemTake::command($household['payer']->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentItemTake::command($household['adult']->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
+        ]);
+
+        $this->assertSame(['taken', 'taken'], $answers);
+        $holdings = $this->stored(RecurringItem::class)->where('item_id', $item->id)->pluck('id')->all();
+        $this->assertCount(2, $holdings);
+        $this->assertSame(1, $this->stored(RecurringItemPeriod::class)->whereIn('recurring_item_id', $holdings)->whereNotNull('item_included_unit_id')->count(), 'One is included.');
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $household['payer']->id)->count(), 'The other is charged.');
+        foreach ($this->stored(RecurringItem::class)->whereIn('id', $holdings)->pluck('public_id')->all() as $holdingId) {
+            DB::table('jobs')->where('payload', 'like', '%'.(string) $holdingId.'%')->delete();
+        }
     }
 
     /**

@@ -8,12 +8,16 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\Item;
+use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\ItemPrice;
+use App\Models\Items\RecurringItemPeriod;
+use App\Models\Memberships\Plan;
 use App\Models\Pricing\TaxClass;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemChange;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\NewItem;
@@ -43,6 +47,14 @@ use Illuminate\Database\Eloquent\Model;
  * the tax table's own permission and on advice where the class is taxed (PAY-72); a donation's lines are in
  * the class of the type `donation`, and are never set apart. A change takes the item's row for update, so
  * two changes of one item take turns.
+ *
+ * An item with numbered units may include a number of its units without charge with a plan, for the
+ * membership on it as a whole (SVC-11, MEM-3): data on the item, as a price is, set whole, one row at most
+ * for a plan among those offered. A row whose plan is sent again keeps its id, and one new is made. A row
+ * left out is removed where no holding's term names it, and is otherwise kept, as no longer offered, as a
+ * price taken off is kept, so the term still names the plan it was given under: it gives no room from
+ * then on, and sending its plan again makes a new row. Lowering or taking out a row refuses nothing:
+ * holdings given a term under it keep that term, and each is covered again, or not, on its next due day.
  */
 final readonly class Items
 {
@@ -52,6 +64,7 @@ final readonly class Items
      * @param  SettingsReader  $settings  The organization's currency, which every price is in.
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
      * @param  ItemPictures  $pictures  Puts an item's pictures in order.
+     * @param  IncludedUnitsTable  $includedUnits  Whether the included units are there yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -59,6 +72,7 @@ final readonly class Items
         private SettingsReader $settings,
         private TaxTable $taxTable,
         private ItemPictures $pictures,
+        private IncludedUnitsTable $includedUnits,
     ) {}
 
     /**
@@ -67,19 +81,26 @@ final readonly class Items
      * @param  NewItem  $item  Its facts.
      * @return Item|Refusal A refusal with code `malformed`: naming `numbered` for a donation that hands out
      *                      numbered units; naming `prices` for a price paid once on an item with numbered
-     *                      units, one with no amount on an item that is no donation, or one given twice.
+     *                      units, one with no amount on an item that is no donation, or one given twice;
+     *                      naming `includedUnits` for included units on an item with no numbered units, or
+     *                      a plan given twice. `unknownReference` naming the plan's id for a plan that does
+     *                      not exist; `unavailable` for included units while their migration is pending.
      */
     public function create(NewItem $item): Item|Refusal
     {
         if ($item->donation && $item->numbered) {
             return new Refusal(RefusalCode::Malformed, 'A donation hands out no numbered units.', 'An item with numbered units is no donation.', ['numbered' => 'A donation is not numbered.']);
         }
-        $refusal = $this->pricesRefusal($item->donation, $item->numbered, $item->terms);
+        $refusal = $this->pricesRefusal($item->donation, $item->numbered, $item->terms) ?? $this->includedRefusal($item->numbered, $item->includedUnits);
         if ($refusal !== null) {
             return $refusal;
         }
+        $plans = $this->plansOf($item->includedUnits);
+        if ($plans instanceof Refusal) {
+            return $plans;
+        }
 
-        return $this->database->transaction(function () use ($item): Item {
+        return $this->database->transaction(function () use ($item, $plans): Item {
             $record = new Item([
                 'name' => $item->name,
                 'description' => $item->description,
@@ -91,6 +112,9 @@ final readonly class Items
             ]);
             $record->save();
             $this->setTerms($record, $item->terms);
+            if ($item->includedUnits !== []) {
+                $this->setIncludedUnits($record, $item->includedUnits, $plans);
+            }
 
             return $record;
         });
@@ -104,16 +128,24 @@ final readonly class Items
      * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once on an item
      *                      with numbered units, one with no amount on an item that is no donation, or one
      *                      given twice; naming `pictureIds` for a list that is not exactly the item's
-     *                      pictures; and nothing changed.
+     *                      pictures; naming `includedUnits` for included units on an item with no numbered
+     *                      units, or a plan given twice. `unknownReference` naming the plan's id for a plan that does not exist;
+     *                      `unavailable` for included units while their migration is pending. Nothing is
+     *                      changed where it refuses.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
     {
-        $refusal = $change->terms === null ? null : $this->pricesRefusal($item->donation, $item->numbered, $change->terms);
+        $refusal = ($change->terms === null ? null : $this->pricesRefusal($item->donation, $item->numbered, $change->terms))
+            ?? ($change->includedUnits === null ? null : $this->includedRefusal($item->numbered, $change->includedUnits));
         if ($refusal !== null) {
             return $refusal;
         }
+        $plans = $this->plansOf($change->includedUnits ?? []);
+        if ($plans instanceof Refusal) {
+            return $plans;
+        }
 
-        return $this->database->transaction(function () use ($item, $change): Item|Refusal {
+        return $this->database->transaction(function () use ($item, $change, $plans): Item|Refusal {
             $stored = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             $ordered = $change->pictureIds === null ? null : $this->pictures->order($stored, $change->pictureIds);
             if ($ordered !== null) {
@@ -133,6 +165,9 @@ final readonly class Items
             }
             if ($change->terms !== null) {
                 $this->setTerms($stored, $change->terms);
+            }
+            if ($change->includedUnits !== null && $this->includedUnits->isThere()) {
+                $this->setIncludedUnits($stored, $change->includedUnits, $plans);
             }
             $item->setRawAttributes($stored->getAttributes(), true);
 
@@ -273,6 +308,98 @@ final readonly class Items
         foreach ($given as $price) {
             (new ItemPrice(['item_id' => $item->id, 'term' => $price->term, 'price_amount' => $price->amount, 'price_currency' => $currency, 'offered' => true]))->save();
         }
+    }
+
+    /**
+     * Set an item's included units whole: an offered row whose plan is given keeps its row and id, and its
+     * units where they change; one not given is removed where no holding's term names it, and is otherwise
+     * kept as no longer offered; one that is new is made. A row that does not change is not written.
+     *
+     * @param  Item  $item  The item, saved, with numbered units.
+     * @param  list<IncludedUnitInput>  $rows  The rows, each plan once.
+     * @param  array<string, Plan>  $plans  The plans they name, by their public ids.
+     */
+    private function setIncludedUnits(Item $item, array $rows, array $plans): void
+    {
+        $given = [];
+        foreach ($rows as $row) {
+            $given[$plans[$row->recordId]->id] = $row->units;
+        }
+        foreach (ItemIncludedUnit::query()->where('item_id', $item->id)->where('offered', true)->lockForUpdate()->orderBy('id')->get()->all() as $existing) {
+            if (! isset($given[$existing->plan_id])) {
+                if (RecurringItemPeriod::query()->where('item_included_unit_id', $existing->id)->exists()) {
+                    $existing->offered = false;
+                    $existing->save();
+                } else {
+                    $existing->delete();
+                }
+
+                continue;
+            }
+            $existing->units = $given[$existing->plan_id];
+            unset($given[$existing->plan_id]);
+            if ($existing->isDirty()) {
+                $existing->save();
+            }
+        }
+        foreach ($rows as $row) {
+            $planKey = $plans[$row->recordId]->id;
+            if (isset($given[$planKey])) {
+                (new ItemIncludedUnit(['item_id' => $item->id, 'plan_id' => $planKey, 'units' => $row->units, 'offered' => true]))->save();
+            }
+        }
+    }
+
+    /**
+     * The refusal of included units an item may not have, if they are: any on an item with no numbered
+     * units; a plan given twice; any while their migration is pending.
+     *
+     * @param  bool  $numbered  Whether the item hands out numbered units.
+     * @param  list<IncludedUnitInput>  $rows  The rows.
+     */
+    private function includedRefusal(bool $numbered, array $rows): ?Refusal
+    {
+        if ($rows === []) {
+            return null;
+        }
+        if (! $this->includedUnits->isThere()) {
+            return new Refusal(RefusalCode::Unavailable, "You can't set the units an item includes until the update finishes.", 'The migration that adds item_included_units has not run.');
+        }
+        if (! $numbered) {
+            return new Refusal(RefusalCode::Malformed, 'Only an item with numbered units includes units with a plan.', 'includedUnits is given only for an item with numbered units (SVC-11).', ['includedUnits' => 'Only for an item with numbered units.']);
+        }
+        $seen = [];
+        foreach ($rows as $row) {
+            $key = $row->type->value.':'.$row->recordId;
+            if (isset($seen[$key])) {
+                return new Refusal(RefusalCode::Malformed, 'Each plan is given once.', 'Two rows of includedUnits name the same plan.', ['includedUnits' => 'Each plan once.']);
+            }
+            $seen[$key] = true;
+        }
+
+        return null;
+    }
+
+    /**
+     * The plans some rows of included units name, by their public ids; refused where one names none.
+     *
+     * @param  list<IncludedUnitInput>  $rows  The rows.
+     * @return array<string, Plan>|Refusal A refusal with code `unknownReference` naming the row's plan id.
+     */
+    private function plansOf(array $rows): array|Refusal
+    {
+        if ($rows === []) {
+            return [];
+        }
+        $plans = Plan::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (IncludedUnitInput $row): string => $row->recordId, $rows))))->get()->keyBy('public_id')->all();
+        foreach ($rows as $index => $row) {
+            if (! isset($plans[$row->recordId])) {
+                return new Refusal(RefusalCode::UnknownReference, 'That plan does not exist.', 'No plan has this id.', ["includedUnits.{$index}.planId" => 'No plan has this id.']);
+            }
+        }
+
+        /** @var array<string, Plan> $plans */
+        return $plans;
     }
 
     /**

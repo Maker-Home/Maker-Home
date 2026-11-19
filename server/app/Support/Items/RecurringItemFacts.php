@@ -11,7 +11,8 @@ use App\Support\Memberships\MembershipFacts;
  * The facts a holding of an extra item stands on (docs/design.md SVC-4, SVC-5, SVC-8), and the one
  * rule that turns them into where it stands on a day, as standing is derived (P6): whether its take was
  * undone, whether ending it was asked for, whether its unit was found empty, its last paid day and its
- * item's grace in whole days, and whether it is a donation.
+ * item's grace in whole days, whether it is a donation, and the row of included units its latest span was
+ * given under, where it was (SVC-11).
  *
  * Its take undone, or its unit found empty, it has ended. Not yet paid for at all, its first charge not
  * yet settled, it is active, unless ending it was asked for. Paid through the day, it is active. Past its
@@ -29,6 +30,8 @@ final readonly class RecurringItemFacts
      * @param  ?string  $paidThrough  Its last paid day, `Y-m-d`; null where nothing is paid yet.
      * @param  int  $graceDays  Its item's grace, in whole days.
      * @param  bool  $donation  Whether it is a donation, which ends at once when it is stopped.
+     * @param  ?int  $includedUnitKey  The row key of the included units its latest span was given under;
+     *                                 null where that span was paid, given without charge or brought.
      */
     public function __construct(
         public bool $undone,
@@ -37,6 +40,7 @@ final readonly class RecurringItemFacts
         public ?string $paidThrough,
         public int $graceDays,
         public bool $donation = false,
+        public ?int $includedUnitKey = null,
     ) {}
 
     /**
@@ -57,6 +61,15 @@ final readonly class RecurringItemFacts
         }
 
         return $day <= MembershipFacts::addDays($this->paidThrough, $this->graceDays) ? RecurringItemState::Grace : RecurringItemState::Expired;
+    }
+
+    /**
+     * The last day before it expires: its last paid day and its item's grace; null where nothing is paid
+     * yet.
+     */
+    public function graceEndsOn(): ?string
+    {
+        return $this->paidThrough === null ? null : MembershipFacts::addDays($this->paidThrough, $this->graceDays);
     }
 
     /**

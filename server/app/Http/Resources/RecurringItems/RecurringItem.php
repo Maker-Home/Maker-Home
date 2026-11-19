@@ -10,6 +10,7 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
+use App\Http\Resources\Items\IncludedWith;
 use App\Http\Resources\Items\ItemSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
@@ -17,6 +18,7 @@ use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
+use App\Support\Items\IncludedWith as IncludedWithRow;
 use App\Support\Items\RecurringItemView;
 use App\Support\PublicId;
 
@@ -25,8 +27,9 @@ use App\Support\PublicId;
  * holds it or gives it and who pays for it, the item, the term it is billed on and the amount of each term,
  * its unit, where it stands today,
  * the last day paid for and the next it falls due, whether its ending was asked for and when its unit was
- * found empty, who bills it, whether its first term was given without charge, and, but in a row of a list,
- * whether the caller may end it. It is its holder's
+ * found empty, who bills it, whether its first term was given without charge, what it is included with
+ * where its latest term was given under an item's included units (SVC-11), the last day before it expires,
+ * and, but in a row of a list, whether the caller may end it. It is its holder's
  * account, given only to a caller who may see that class of the holder (SEC-10); the payer is named only to
  * a caller who may see the payer's name, and left out for any other (R129). The person it is billed to
  * is given it as their own, whether or not they still pay for the holder (SVC-8).
@@ -53,6 +56,11 @@ final readonly class RecurringItem implements BilledRecordAnswer
      * @param  ?string  $assignmentReason  Why it was given without charge, in the admin's words; null otherwise.
      * @param  \DateTimeInterface  $createdAt  When it was taken.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?IncludedWith  $includedWith  What it is included with, where its latest term was given under
+     *                                       an item's included units; null where that term was paid, given
+     *                                       without charge or brought.
+     * @param  ?string  $graceEndsOn  The last day before it expires: its last paid day and its item's grace;
+     *                                null while nothing is paid yet.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
@@ -73,6 +81,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?string $assignmentReason,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?IncludedWith $includedWith,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $graceEndsOn,
         /** @var RecurringItemYours What it is to the caller: whether they may end it. Given wherever the holding is answered but in a row of a list. */
         #[Visibility(VisibilityClass::Account)] #[ReadAlone] public ?RecurringItemYours $yours = null,
     ) {}
@@ -82,9 +92,10 @@ final readonly class RecurringItem implements BilledRecordAnswer
      *
      * @param  RecurringItemView  $view  The holding.
      * @param  string  $today  Today, `Y-m-d`.
+     * @param  ?IncludedWithRow  $includedWith  What it is included with; null where it is not included.
      * @param  ?RecurringItemYours  $yours  What it is to the caller; null for a row of a list, which leaves it out.
      */
-    public static function of(RecurringItemView $view, string $today, ?RecurringItemYours $yours = null): self
+    public static function of(RecurringItemView $view, string $today, ?IncludedWithRow $includedWith, ?RecurringItemYours $yours = null): self
     {
         $holding = $view->holding;
 
@@ -107,6 +118,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
             $holding->assignment_reason,
             $holding->created_at,
             $holding->updated_at,
+            $includedWith === null ? null : IncludedWith::of($includedWith),
+            $view->facts->graceEndsOn(),
             $yours,
         );
     }

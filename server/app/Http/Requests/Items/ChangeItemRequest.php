@@ -16,8 +16,8 @@ use Illuminate\Validation\Validator;
 /**
  * The input of changing an item (docs/design.md D307, SVC-1, SVC-3, PAY-67): only the fields sent are
  * changed, and a change that sends none is refused. The prices sent are the prices it is offered at from
- * then, whole. Whether it hands out numbered units and whether it is a donation are never changed, and its
- * tax class is set by the tax table's own operation.
+ * then, whole, and so are its included units (SVC-11). Whether it hands out numbered units and whether it
+ * is a donation are never changed, and its tax class is set by the tax table's own operation.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. Whether an item hands out numbered units, and whether it is a donation, are never changed.')]
@@ -31,6 +31,10 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether it may be taken now. A recurring item of it already made is not ended by this.', field: 'offered')]
 #[Describes('The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.', field: 'pictureIds', checkedBeyondRules: true)]
 #[Describes('The id of one of its pictures.', field: 'pictureIds.*')]
+#[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan once. Only an item with numbered units includes units; on any other, a plan given twice, or a plan that does not exist (unknownReference), it is refused. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest keep theirs, by when each was first included, whatever their due days; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as no longer offered, gives no room, and is no longer listed here; the holding\'s includedWith still names its plan. Sending that plan again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
+#[Describes('What the units are included with: plan.', field: 'includedUnits.*.type')]
+#[Describes('The id of the plan that includes them, for the type plan.', field: 'includedUnits.*.planId')]
+#[Describes('How many units, one or more.', field: 'includedUnits.*.units')]
 final class ChangeItemRequest extends ApiRequest
 {
     /**
@@ -50,12 +54,13 @@ final class ChangeItemRequest extends ApiRequest
             'offered' => ['sometimes', 'boolean:strict'],
             'pictureIds' => ['sometimes', 'array', 'list', 'max:'.ItemPictures::MOST],
             'pictureIds.*' => ['string', 'max:64'],
+            ...ItemFields::includedUnitRules(),
         ];
     }
 
     /**
-     * The checks the rules cannot state: a name or a description sent is not empty, and no term and no
-     * picture is given twice.
+     * The checks the rules cannot state: a name or a description sent is not empty, and no term, no
+     * picture and no plan of its included units is given twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -65,6 +70,7 @@ final class ChangeItemRequest extends ApiRequest
             'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'An item has a name.'),
             'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
             'prices' => ItemFields::pricesOnceEach($this->input('prices')),
+            'includedUnits' => ItemFields::includedOnceEach($this->input('includedUnits')),
             'pictureIds' => function (Validator $validator): void {
                 $ids = $this->input('pictureIds');
                 if (is_array($ids) && count($ids) !== count(array_unique(array_map(serialize(...), $ids)))) {
@@ -94,6 +100,7 @@ final class ChangeItemRequest extends ApiRequest
             describes: $this->has('description'),
             description: is_string($description) ? $description : null,
             pictureIds: $this->has('pictureIds') ? array_values(array_map(strval(...), (array) $this->validated('pictureIds'))) : null,
+            includedUnits: $this->has('includedUnits') ? ItemFields::includedUnits((array) $this->validated('includedUnits')) : null,
         );
     }
 }

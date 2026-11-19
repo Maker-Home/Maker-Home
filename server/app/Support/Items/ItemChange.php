@@ -25,6 +25,8 @@ final readonly class ItemChange
      * @param  ?string  $description  The description given; null to clear it, where it is given.
      * @param  ?list<string>  $pictureIds  Its pictures' ids, every one, in the order to show; null to keep
      *                                     the order.
+     * @param  ?list<IncludedUnitInput>  $includedUnits  The units of it included without charge from now,
+     *                                                   whole; null to keep them (SVC-11).
      */
     public function __construct(
         public ?string $name = null,
@@ -35,5 +37,6 @@ final readonly class ItemChange
         public bool $describes = false,
         public ?string $description = null,
         public ?array $pictureIds = null,
+        public ?array $includedUnits = null,
     ) {}
 }

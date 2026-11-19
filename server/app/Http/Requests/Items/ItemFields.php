@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Items;
 
+use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
+use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemPriceInput;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of the items operations shares: an item's name and description, its prices, a tax
- * class's key, and a unit's number and where it is, with the checks the rules cannot state.
+ * What the input of the items operations shares: an item's name and description, its prices, its included
+ * units, a tax class's key, and a unit's number and where it is, with the checks the rules cannot state.
  */
 final class ItemFields
 {
@@ -37,6 +40,12 @@ final class ItemFields
      */
     public const string NUMBER_PATTERN = 'regex:/^(?!.*\n)[A-Za-z0-9](?:[A-Za-z0-9 .-]{0,18}[A-Za-z0-9])?$/';
 
+    /** The most rows of included units one item may have. */
+    public const int MOST_INCLUDED_UNITS = 25;
+
+    /** The most units one row of included units may include. */
+    public const int MOST_UNITS_INCLUDED = 10_000;
+
     /** The longest description of where a unit is. */
     public const int LOCATION_LENGTH = 200;
 
@@ -55,6 +64,68 @@ final class ItemFields
             'prices.*.term' => ['required', Rule::enum(ItemPriceTerm::class)],
             'prices.*.price' => ['present', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
         ];
+    }
+
+    /**
+     * The rules of the list of included units, each what the units are included with, that record's id
+     * and how many: one or more. Whether each plan is given once, and whether the item hands out numbered
+     * units, are the items part's to answer.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function includedUnitRules(): array
+    {
+        return [
+            'includedUnits' => ['sometimes', 'list', 'max:'.self::MOST_INCLUDED_UNITS],
+            'includedUnits.*' => ['array'],
+            'includedUnits.*.type' => ['required', Rule::enum(IncludedUnitType::class)],
+            'includedUnits.*.planId' => ['required', 'string', PlanFields::ID_PATTERN],
+            'includedUnits.*.units' => ['required', 'integer:strict', 'min:1', 'max:'.self::MOST_UNITS_INCLUDED],
+        ];
+    }
+
+    /**
+     * The check that no plan is given twice among the included units.
+     *
+     * @param  array<mixed>|string|int|float|bool|null  $rows  The list as sent: an array once the rules
+     *                                                         have passed.
+     * @return \Closure(Validator): void
+     */
+    public static function includedOnceEach(array|string|int|float|bool|null $rows): \Closure
+    {
+        return static function (Validator $validator) use ($rows): void {
+            if (! is_array($rows)) {
+                return;
+            }
+            $seen = [];
+            foreach ($rows as $row) {
+                $row = is_array($row) ? $row : [];
+                $key = (is_string($row['type'] ?? null) ? $row['type'] : '').':'.(is_string($row['planId'] ?? null) ? $row['planId'] : '');
+                if (isset($seen[$key])) {
+                    $validator->errors()->add('includedUnits', 'Each plan is given once.');
+
+                    return;
+                }
+                $seen[$key] = true;
+            }
+        };
+    }
+
+    /**
+     * The included units as sent, in order.
+     *
+     * @param  array<mixed>  $rows  The list, validated.
+     * @return list<IncludedUnitInput>
+     */
+    public static function includedUnits(array $rows): array
+    {
+        $included = [];
+        foreach ($rows as $row) {
+            $row = (array) $row;
+            $included[] = new IncludedUnitInput(IncludedUnitType::from((string) $row['type']), (string) $row['planId'], (int) $row['units']);
+        }
+
+        return $included;
     }
 
     /**

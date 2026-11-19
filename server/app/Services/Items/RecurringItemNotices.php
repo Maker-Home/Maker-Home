@@ -26,10 +26,11 @@ use App\Support\System\SystemSettings;
 /**
  * The notices of holdings of extra items (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
  * item taken, or taken with its unit assigned, which says which unit and where; a holding that will
- * expire soon and will not renew; and one that expired. Each is sent by a job the part pushes in the
+ * expire soon and will not renew; one that expired; and one that is no longer included with what it was
+ * included with (SVC-11), so it is the holder's until its grace ends. Each is sent by a job the part pushes in the
  * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
  * reason still holds: a take undone since tells nothing, nor does a holding renewed or ended since it was
- * found expiring or expired. None may be switched off, as each is about the holder's own money or their
+ * found expiring or expired, nor one covered again since it was found no longer included. None may be switched off, as each is about the holder's own money or their
  * things in the building (NTF-3). The notifier sends nothing twice for one cause.
  *
  * Admins are told at expiry by a notice to a role (NTF-5): the hook `recurringItem.expired` tells every holder of
@@ -51,27 +52,37 @@ final readonly class RecurringItemNotices
     /** A holding that expired, to its holder. */
     public const string EXPIRED = 'item.expired';
 
+    /**
+     * A holding no longer included with what it was included with, to its holder: sent once for its last
+     * paid day when its due day finds no room for it, whatever the holder's standing, as when a row was
+     * lowered, taken off, or its units all taken; only a membership in grace on the row's plan holds it
+     * back, and it is looked at again.
+     */
+    public const string NO_LONGER_INCLUDED = 'item.noLongerIncluded';
+
     /** A holding that expired, to the role that works the queue of expired items. */
     public const string EXPIRED_FOR_ADMINS = 'item.expiredForAdmins';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  RecurringItemReader  $reader  The holding as it stands when the notice is sent.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipDays  $days  Today.
+     * @param  IncludedUnits  $included  What a holding was included with, and whether it still is.
      */
     public function __construct(
         private Notifier $notifier,
         private RecurringItemReader $reader,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private IncludedUnits $included,
     ) {}
 
     /**
-     * The five, as the catalogue of notifications holds them: four to the holder and one to a role.
+     * The six, as the catalogue of notifications holds them: five to the holder and one to a role.
      *
      * @return list<NotificationEntry>
      */
@@ -86,6 +97,8 @@ final readonly class RecurringItemNotices
                 'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
             self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',
                 'Hello {name}. Your {service} with {organization} was paid through {paidThrough} and has expired. Please clear out anything of yours, or ask the membership team to renew it.'),
+            self::toHolder(self::NO_LONGER_INCLUDED, 'Your {service} with {organization} is no longer included',
+                'Hello {name}. {service} was included with {includedWith}. It is no longer included, so it is yours until {graceEndsOn}. To keep it, pay for it on the Store page. Otherwise, please clear out anything of yours by then.'),
             self::toAdmins(),
         ];
     }
@@ -93,16 +106,16 @@ final readonly class RecurringItemNotices
     /**
      * Send one notice about a holding, where its reason still holds.
      *
-     * @param  string  $key  One of the four keys.
+     * @param  string  $key  One of the five keys.
      * @param  string  $holdingId  The holding's public id.
      * @return bool Whether it was handed to the notifier: false for a holding gone, a take undone, and a
      *              holding that no longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the four, or a transaction open.
+     * @throws \LogicException For a key that is not one of the five, or a transaction open.
      */
     public function send(string $key, string $holdingId): bool
     {
-        if (! in_array($key, [self::TAKEN, self::UNIT_ASSIGNED, self::EXPIRING, self::EXPIRED], true)) {
+        if (! in_array($key, [self::TAKEN, self::UNIT_ASSIGNED, self::EXPIRING, self::EXPIRED, self::NO_LONGER_INCLUDED], true)) {
             throw new \LogicException("The holdings send no notice {$key}.");
         }
         $holding = $this->reader->find($holdingId);
@@ -119,6 +132,8 @@ final readonly class RecurringItemNotices
             'unit' => $view->unit->number ?? 'none',
             'location' => $view->unit->location ?? 'none',
             'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
+            'includedWith' => ($this->included->includedWith([$view])[$view->holding->id] ?? null)?->name() ?? 'none',
+            'graceEndsOn' => $view->facts->graceEndsOn() ?? 'not yet paid',
         ];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->display_name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
 
@@ -138,6 +153,8 @@ final readonly class RecurringItemNotices
         return match ($key) {
             self::TAKEN, self::UNIT_ASSIGNED => $view->facts->paidThrough !== null,
             self::EXPIRING => $state === RecurringItemState::Active,
+            // Still included, not covered again since, and not ended.
+            self::NO_LONGER_INCLUDED => $state === RecurringItemState::Grace && $this->included->isIncluded($view),
             default => $state === RecurringItemState::Expired,
         };
     }

@@ -46,6 +46,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
+use App\Support\Items\IncludedCover;
 use App\Support\Items\ItemLineWords;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
@@ -96,6 +97,12 @@ use Psr\Log\LoggerInterface;
  * settled, a second take of the same item for the same person that would order a charge is refused, by
  * whichever operation and whoever calls, and is taken as any take once it settles (PAY-16). Everything that can refuse is checked
  * inside the take's transaction, and a refusal there undoes the whole take ({@see TakeRefused}).
+ *
+ * A take or an assignment of an item with numbered units, whose holder has room under the units a plan
+ * includes (SVC-11), is included: asked of {@see IncludedUnits} under the item's lock once the unit is
+ * chosen, its first span is given under the row to the day that gives, and it raises no invoice and orders
+ * no charge, whatever an assignment says of a charge, so the wait of PAY-16 never holds it. Without room,
+ * it is taken as any take is.
  */
 final readonly class RecurringItems
 {
@@ -119,6 +126,7 @@ final readonly class RecurringItems
      * @param  LoggerInterface  $log  The log.
      * @param  RandomSource  $random  The origin key of a take paid once.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  IncludedUnits  $included  Whether a take, or a holding's next term, is included with a plan.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -137,6 +145,7 @@ final readonly class RecurringItems
         private LoggerInterface $log,
         private RandomSource $random,
         private KeyColumns $keyColumns,
+        private IncludedUnits $included,
     ) {}
 
     /**
@@ -165,18 +174,22 @@ final readonly class RecurringItems
         $payer = $this->payerOf($holder);
         $billingDay = $this->billingDayOf($holder, $item);
         [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
+        $cover = $days === null ? null : $this->included->roomFor($item, $holder, $this->days->today());
+        if ($cover !== null) {
+            $days = new LineTerm($days->startsOn, $cover->endsOn($days->endsOn));
+        }
         $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $term->public_id, ItemLineWords::of($item, $term->term, null), $cost, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days === null ? $this->days->today() : $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             return $line;
         }
 
-        return new ItemTakePrice($days, $line, $payer, $billingDay, $item->numbered ? $this->waitlists->freeTo($item, $holder) : null);
+        return new ItemTakePrice($days, $line, $payer, $billingDay, $item->numbered ? $this->waitlists->freeTo($item, $holder) : null, $cover?->with);
     }
 
     /**
      * Take an item, or assign it: the holding, its unit held, and its first part of a term charged to the
      * saved method of the person who pays for the holder, recorded under the admin who orders it for them,
-     * or given without charge, or priced at nothing.
+     * or given without charge, or priced at nothing, or included with the holder's plan.
      *
      * @param  ItemTake  $take  The take.
      * @return ItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a term or a
@@ -438,6 +451,21 @@ final readonly class RecurringItems
     }
 
     /**
+     * Cover a holding's next term under the included units that cover its holder with room (SVC-11): one
+     * span from its next due day, given under the row and the membership, announced as renewed, as a paid
+     * term is. Run by {@see IncludedTerms} inside its transaction, under the item's row lock, once it has
+     * found the holding due and the room there; it checks nothing again.
+     *
+     * @param  RecurringItem  $holding  The holding.
+     * @param  LineTerm  $days  The days covered: from its next due day to the day the cover gives.
+     * @param  IncludedCover  $cover  The row with room, and the membership it covers the holder through.
+     */
+    public function coverIncluded(RecurringItem $holding, LineTerm $days, IncludedCover $cover): void
+    {
+        $this->addPeriod($holding, $days, null, $cover);
+    }
+
+    /**
      * The take, inside its transaction.
      *
      * @param  ItemTake  $take  The take.
@@ -486,6 +514,14 @@ final readonly class RecurringItems
         $holding->save();
         if ($entry !== null) {
             $this->waitlists->accepted($entry, $take->actor(), $holding->id);
+        }
+        // Asked under the item's lock, after the unit is chosen: of two takes of the last included unit, the
+        // second sees the first one's span and is charged.
+        $cover = $item->numbered ? $this->included->roomFor($item, $take->holder, $this->days->today()) : null;
+        if ($cover !== null) {
+            $this->addPeriod($holding, new LineTerm($days->startsOn, $cover->endsOn($days->endsOn)), null, $cover);
+
+            return new ItemTaken($holding, null);
         }
         if ($take->withoutCharge) {
             $this->addPeriod($holding, $days, null);
@@ -739,11 +775,14 @@ final readonly class RecurringItems
      * @param  RecurringItem  $holding  The holding.
      * @param  LineTerm  $days  The days paid for.
      * @param  ?int  $lineKey  The line that paid for them; null for none.
+     * @param  ?IncludedCover  $cover  The included units they were given under, with the membership; null
+     *                                 for none.
      */
-    private function addPeriod(RecurringItem $holding, LineTerm $days, ?int $lineKey): void
+    private function addPeriod(RecurringItem $holding, LineTerm $days, ?int $lineKey, ?IncludedCover $cover = null): void
     {
         $first = ! RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists();
-        (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => $days->startsOn, 'ends_on' => $days->endsOn, 'invoice_line_id' => $lineKey]))->save();
+        $under = $cover === null ? [] : ['item_included_unit_id' => $cover->with->row->id, 'membership_id' => $cover->membership->id];
+        (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => $days->startsOn, 'ends_on' => $days->endsOn, 'invoice_line_id' => $lineKey, ...$under]))->save();
         $this->hooks->announce($first ? HookName::RecurringItemStarted : HookName::RecurringItemRenewed, [...$this->about($holding), 'paidThrough' => $days->endsOn]);
         if ($first && ! Item::query()->whereKey($holding->item_id)->where('donation', true)->exists()) {
             $this->jobs->dispatch(new SendRecurringItemNotice($holding->item_unit_id === null ? RecurringItemNotices::TAKEN : RecurringItemNotices::UNIT_ASSIGNED, $holding->public_id));

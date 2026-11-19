@@ -30,6 +30,7 @@ final readonly class Item
      * @param  int|null  $waitlistLength  How many people are on its waitlist, offered a unit or waiting; null for a item that hands out no numbered units.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  list<ItemIncludedUnit>|null  $includedUnits  The units of it included without charge, each with what they are included with, in the order the rows were made, only those offered; empty where none are. Given only to a caller who may manage items.
      */
     public function __construct(
         public string $id,
@@ -48,6 +49,7 @@ final readonly class Item
         public ?int $waitlistLength,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public ?array $includedUnits,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class Item
             waitlistLength: (Decode::field($data, 'waitlistLength')) === null ? null : Decode::asInt(Decode::field($data, 'waitlistLength')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            includedUnits: ($data['includedUnits'] ?? null) === null ? null : array_map(static fn (mixed $item): ItemIncludedUnit => ItemIncludedUnit::fromArray(Decode::asObject($item)), Decode::asList($data['includedUnits'] ?? null)),
         );
     }
 
@@ -103,6 +106,7 @@ final readonly class Item
         $fields['waitlistLength'] = $this->waitlistLength;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['includedUnits'] = $this->includedUnits === null ? null : array_map(static fn (ItemIncludedUnit $item): array => $item->toArray(), $this->includedUnits);
 
         return $fields;
     }

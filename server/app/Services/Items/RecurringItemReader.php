@@ -39,10 +39,12 @@ final readonly class RecurringItemReader
     /**
      * @param  CursorPager  $pager  Pages the lists.
      * @param  MembershipDays  $days  Today, for a list by state.
+     * @param  IncludedUnitsTable  $includedUnits  Whether spans name included units yet.
      */
     public function __construct(
         private CursorPager $pager,
         private MembershipDays $days,
+        private IncludedUnitsTable $includedUnits,
     ) {}
 
     /**
@@ -97,10 +99,11 @@ final readonly class RecurringItemReader
         /** @var array<int, Person> $people */
         $people = Person::query()->whereIn('id', $personKeys)->get()->keyBy('id')->all();
         $paidThrough = $this->paidThroughOf($keys);
+        $included = $this->latestIncludedOf($keys);
         /** @var array<int, UnitRelease> $releases */
         $releases = UnitRelease::query()->whereIn('recurring_item_id', $keys)->get()->keyBy('recurring_item_id')->all();
 
-        return array_map(static function (RecurringItem $holding) use ($items, $terms, $units, $people, $paidThrough, $releases): RecurringItemView {
+        return array_map(static function (RecurringItem $holding) use ($items, $terms, $units, $people, $paidThrough, $included, $releases): RecurringItemView {
             $item = $items[$holding->item_id];
             $release = $releases[$holding->id] ?? null;
 
@@ -111,7 +114,7 @@ final readonly class RecurringItemReader
                 $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
                 $people[$holding->holder_person_id],
                 $people[$holding->payer_person_id],
-                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation),
+                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation, $included[$holding->id] ?? null),
                 $release,
             );
         }, $holdings);
@@ -144,6 +147,33 @@ final readonly class RecurringItemReader
         }
 
         return $paid;
+    }
+
+    /**
+     * The row of included units each holding's latest span was given under, the span with the latest last
+     * day, the latest made among equals (SVC-11). Nothing is asked while the migration that adds the
+     * included units is pending.
+     *
+     * @param  list<int>  $holdingKeys  The holdings' row keys.
+     * @return array<int, int> The rows' keys, by the holdings' row keys; a holding whose latest span names
+     *                         no row is left out.
+     */
+    private function latestIncludedOf(array $holdingKeys): array
+    {
+        if ($holdingKeys === [] || ! $this->includedUnits->isThere()) {
+            return [];
+        }
+        $included = [];
+        $latest = RecurringItemPeriod::query()->whereIn('recurring_item_id', $holdingKeys)
+            ->selectRaw('distinct on (recurring_item_id) recurring_item_id, item_included_unit_id')
+            ->orderBy('recurring_item_id')->orderByDesc('ends_on')->orderByDesc('id')->toBase()->get();
+        foreach ($latest as $row) {
+            if ($row->item_included_unit_id !== null) {
+                $included[(int) $row->recurring_item_id] = (int) $row->item_included_unit_id;
+            }
+        }
+
+        return $included;
     }
 
     /**
@@ -236,7 +266,7 @@ final readonly class RecurringItemReader
             $key = $filter->holderOrPayerKey;
             $query->where(static fn (Builder $either): Builder => $either->where('holder_person_id', $key)->orWhere('payer_person_id', $key));
         }
-        if ($filter->state !== null || $filter->expiringBefore !== null) {
+        if ($filter->state !== null || $filter->expiringBefore !== null || $filter->included !== null) {
             $today = $this->days->today();
             $kept = [];
             foreach ((clone $query)->get()->chunk(200) as $chunk) {

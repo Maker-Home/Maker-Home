@@ -95,7 +95,8 @@ final class ItemAnswers
             'item' => ['id' => A::id('tote'), 'name' => 'Storage tote', 'donation' => false], 'term' => 'monthly', 'amount' => self::money(500),
             'unit' => ['id' => A::id('unit'), 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
             'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null,
-            'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
+            'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'includedWith' => null, 'graceEndsOn' => self::day('+30 days'), ...$fields,
         ];
     }
 
@@ -124,6 +125,6 @@ final class ItemAnswers
     public static function preview(int $total, ?int $freeUnits = 3): array
     {
         return ['startsOn' => self::day('+0 days'), 'endsOn' => self::day('+16 days'), 'priceBeforeTax' => self::money($total), 'tax' => self::money(0), 'total' => self::money($total),
-            'charges' => $total > 0, 'freeUnits' => $freeUnits];
+            'charges' => $total > 0, 'freeUnits' => $freeUnits, 'includedWith' => null];
     }
 }

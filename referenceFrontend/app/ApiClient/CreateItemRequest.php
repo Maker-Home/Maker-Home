@@ -20,6 +20,7 @@ final readonly class CreateItemRequest
      * @param  string|null|Omitted  $description  What it is, in a sentence or two; left out or null for none.
      * @param  bool|Omitted  $donation  Whether it is a donation, toward a purpose or of any amount. It never changes once the item is made. A donation hands out no numbered units, or it is refused with malformed.
      * @param  bool|Omitted  $offered  Whether it may be taken once it is made; left out, it may.
+     * @param  list<CreateItemRequestIncludedUnits>|Omitted  $includedUnits  The units of the item included without charge, the whole list, at most 25 rows, each plan once. Only an item with numbered units includes units; on any other, a plan given twice, or a plan that does not exist (unknownReference), it is refused. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest keep theirs, by when each was first included, whatever their due days; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as no longer offered, gives no room, and is no longer listed here; the holding's includedWith still names its plan. Sending that plan again makes a new row.
      */
     public function __construct(
         public string $name,
@@ -30,6 +31,7 @@ final readonly class CreateItemRequest
         public string|null|Omitted $description = Omitted::Field,
         public bool|Omitted $donation = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
+        public array|Omitted $includedUnits = Omitted::Field,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final readonly class CreateItemRequest
             description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
             donation: array_key_exists('donation', $data) ? (Decode::asBool($data['donation'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
+            includedUnits: array_key_exists('includedUnits', $data) ? (array_map(static fn (mixed $item): CreateItemRequestIncludedUnits => CreateItemRequestIncludedUnits::fromArray(Decode::asObject($item)), Decode::asList($data['includedUnits']))) : Omitted::Field,
         );
     }
 
@@ -74,6 +77,9 @@ final readonly class CreateItemRequest
         }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;
+        }
+        if ($this->includedUnits !== Omitted::Field) {
+            $fields['includedUnits'] = array_map(static fn (CreateItemRequestIncludedUnits $item): array => $item->toArray(), $this->includedUnits);
         }
 
         return $fields;

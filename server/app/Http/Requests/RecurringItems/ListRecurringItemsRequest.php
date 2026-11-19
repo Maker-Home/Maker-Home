@@ -10,11 +10,12 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing holdings of extra items (docs/design.md SVC-7, API-5): the item, the state
- * today and a last paid day to keep to, each optional, and the page. Whether the item exists is the
+ * The input of listing holdings of extra items (docs/design.md SVC-7, SVC-11, API-5): the item, the state
+ * today, a last paid day and whether it is included to keep to, each optional, and the page. Whether the item exists is the
  * operation's to answer, with `unknownReference`.
  */
 #[Describes('Only holdings of this service.', field: 'itemId')]
@@ -22,7 +23,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only holdings active or in grace today whose last paid day is before this day, in the organization\'s days.', field: 'expiringBefore')]
 #[Filter('itemId', reads: 'item')]
 #[Filter('state')]
+#[Describes('`true` for only the holdings whose latest term was given under an item\'s included units, `false` for only those whose latest term was not. Left out for both.', field: 'included')]
 #[Filter('expiringBefore', reads: 'paidThrough')]
+#[Filter('included', reads: 'includedWith')]
 final class ListRecurringItemsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -39,6 +42,7 @@ final class ListRecurringItemsRequest extends ApiRequest
             'itemId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(RecurringItemState::class)],
             'expiringBefore' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
+            'included' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
@@ -71,5 +75,19 @@ final class ListRecurringItemsRequest extends ApiRequest
         $day = $this->validated('expiringBefore');
 
         return is_string($day) ? $day : null;
+    }
+
+    /**
+     * Only the included holdings, or only those not included; null for both.
+     */
+    public function included(): ?bool
+    {
+        $value = $this->validated('included');
+
+        return match (true) {
+            $value === true || $value === 'true' => true,
+            $value === false || $value === 'false' => false,
+            default => null,
+        };
     }
 }

@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Items;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemTakenBy;
 use App\Models\Files\StoredFile;
 use App\Models\Items\Item as ItemRecord;
 use App\Models\Items\ItemPicture as ItemPictureRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ShownWith;
+use App\Support\Items\IncludedWith;
 use App\Support\PublicId;
 
 /**
  * An item of the Store, as the API gives it (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its description, whether it is a donation, the prices it is offered at, its pictures, who may take it, its grace, the tax class its lines are set apart in, and for an item that
  * hands out numbered units how many it has, how many are free and how many people wait for one. A unit
- * is free while it is neither retired, held nor asked by the item's waitlist. A caller who may not manage items is given only an offered item, with only the
- * prices it is offered at and never its tax class. Its units themselves, and where each is, are listed
+ * is free while it is neither retired, held nor asked by the item's waitlist, and the units of it included
+ * without charge (SVC-11). A caller who may not manage items is given only an offered item, with only the
+ * prices it is offered at and never its tax class or its included units. Its units themselves, and where each is, are listed
  * under a permission of their own.
  */
 final readonly class Item
@@ -49,6 +53,10 @@ final readonly class Item
      *                                item that hands out no numbered units.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?list<ItemIncludedUnit>  $includedUnits  The units of it included without charge, each with
+     *                                                  what they are included with, in the order the rows
+     *                                                  were made, only those offered; empty where none are.
+     *                                                  Given only to a caller who may manage items.
      */
     public function __construct(
         public PublicId $id,
@@ -67,6 +75,7 @@ final readonly class Item
         public ?int $waitlistLength,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        #[ShownWith(Permission::MoneyItemManage)] public ?array $includedUnits = null,
     ) {}
 
     /**
@@ -80,8 +89,9 @@ final readonly class Item
      * @param  bool  $whole  Whether the caller may manage items, and so is told its tax class.
      * @param  list<array{0: ItemPictureRecord, 1: StoredFile}>  $pictures  Its pictures in order, each
      *                                                                      with its file.
+     * @param  list<IncludedWith>  $included  Its included units in order; given only where it is whole.
      */
-    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures): self
+    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures, array $included = []): self
     {
         return new self(
             $item->publicId(),
@@ -100,6 +110,7 @@ final readonly class Item
             $counts['waiting'] ?? null,
             $item->created_at,
             $item->updated_at,
+            $whole ? array_map(ItemIncludedUnit::of(...), $included) : null,
         );
     }
 }

@@ -21,6 +21,7 @@ final readonly class ChangeItemRequest
      * @param  int|Omitted  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
      * @param  bool|Omitted  $offered  Whether it may be taken now. A recurring item of it already made is not ended by this.
      * @param  list<string>|Omitted  $pictureIds  The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.
+     * @param  list<ChangeItemRequestIncludedUnits>|Omitted  $includedUnits  The units of the item included without charge, the whole list, at most 25 rows, each plan once. Only an item with numbered units includes units; on any other, a plan given twice, or a plan that does not exist (unknownReference), it is refused. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest keep theirs, by when each was first included, whatever their due days; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as no longer offered, gives no room, and is no longer listed here; the holding's includedWith still names its plan. Sending that plan again makes a new row.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -30,6 +31,7 @@ final readonly class ChangeItemRequest
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
         public array|Omitted $pictureIds = Omitted::Field,
+        public array|Omitted $includedUnits = Omitted::Field,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final readonly class ChangeItemRequest
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
             pictureIds: array_key_exists('pictureIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['pictureIds']))) : Omitted::Field,
+            includedUnits: array_key_exists('includedUnits', $data) ? (array_map(static fn (mixed $item): ChangeItemRequestIncludedUnits => ChangeItemRequestIncludedUnits::fromArray(Decode::asObject($item)), Decode::asList($data['includedUnits']))) : Omitted::Field,
         );
     }
 
@@ -80,6 +83,9 @@ final readonly class ChangeItemRequest
         }
         if ($this->pictureIds !== Omitted::Field) {
             $fields['pictureIds'] = $this->pictureIds;
+        }
+        if ($this->includedUnits !== Omitted::Field) {
+            $fields['includedUnits'] = array_map(static fn (ChangeItemRequestIncludedUnits $item): array => $item->toArray(), $this->includedUnits);
         }
 
         return $fields;

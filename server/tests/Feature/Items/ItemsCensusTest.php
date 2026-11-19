@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Models\Items\Item;
+use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\ItemPicture;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemUnit;
@@ -15,15 +16,16 @@ use Tests\TestCase;
 /**
  * The items part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; and the database holds a
- * price and a grace to nothing or more, and a unit's number to its own within its item.
+ * price and a grace to nothing or more, a unit's number to its own within its item, and a row of included
+ * units to one unit or more, offered once for an item and a plan.
  */
 final class ItemsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['items', 'item_prices', 'item_units', 'item_pictures'];
+    private const array TABLES = ['items', 'item_prices', 'item_units', 'item_pictures', 'item_included_units'];
 
     /** The part's record models. */
-    private const array MODELS = [Item::class, ItemPrice::class, ItemUnit::class, ItemPicture::class];
+    private const array MODELS = [Item::class, ItemPrice::class, ItemUnit::class, ItemPicture::class, ItemIncludedUnit::class];
 
     public function test_every_items_model_declares_every_column_and_reference(): void
     {
@@ -51,5 +53,9 @@ final class ItemsCensusTest extends TestCase
         $this->assertStringContainsString('UNIQUE INDEX', $index);
         $this->assertStringContainsString('lower(number)', $index);
         $this->assertStringContainsString('WHERE (retired_at IS NULL)', $index);
+        $this->assertSame('CHECK ((units >= 1))', $definition('item_included_units_at_least_one'));
+        $offeredOnce = (string) DB::scalar('select indexdef from pg_indexes where indexname = ?', ['item_included_units_offered_once']);
+        $this->assertStringContainsString('UNIQUE INDEX', $offeredOnce);
+        $this->assertStringContainsString('WHERE offered', $offeredOnce);
     }
 }

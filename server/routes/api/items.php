@@ -48,6 +48,7 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -60,6 +61,7 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 // An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, and read by anyone, since a
 // picture is public whether its item is offered or not.

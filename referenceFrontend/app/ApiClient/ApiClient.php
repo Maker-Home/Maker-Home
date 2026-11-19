@@ -7381,12 +7381,13 @@ final readonly class ApiClient
      * @param  string|null  $itemId  Only holdings of this service.
      * @param  RecurringItemState|null  $state  Only holdings that stand so today.
      * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
+     * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecurringItems(?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
+    public function listRecurringItems(?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
     {
         $query = [];
         if ($itemId !== null) {
@@ -7397,6 +7398,9 @@ final readonly class ApiClient
         }
         if ($expiringBefore !== null) {
             $query['expiringBefore'] = $expiringBefore;
+        }
+        if ($included !== null) {
+            $query['included'] = $included ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

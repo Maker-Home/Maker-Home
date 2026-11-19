@@ -17,9 +17,11 @@ use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Queues\HeldType;
 use App\Jobs\Items\AnnounceItemMoments;
+use App\Jobs\Items\CoverIncludedItems;
 use App\Models\Payments\Charge;
 use App\Services\Items\ExpiredItemsQueue;
 use App\Services\Items\HeldUnits;
+use App\Services\Items\IncludedUnitsTable;
 use App\Services\Items\LeavingUnits;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemNotices;
@@ -56,18 +58,21 @@ use Illuminate\Support\ServiceProvider;
  * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
- * five notices and how a notice to a role names a holding, declares the queue of expired items with its
- * reader (QUE-3, SVC-6), and runs `AnnounceItemMoments` daily.
+ * six notices and how a notice to a role names a holding, declares the queue of expired items with its
+ * reader (QUE-3, SVC-6), runs `AnnounceItemMoments` daily, and runs `CoverIncludedItems` hourly, which
+ * covers again the included holdings that fall due (SVC-11).
  */
 final class RecurringItemsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seam of which units are held.
+     * Fulfil the seam of which units are held, and keep one answer to whether the included units are
+     * there yet.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(UnitOccupancy::class, HeldUnits::class);
+        $this->app->singleton(IncludedUnitsTable::class);
     }
 
     /**
@@ -107,6 +112,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceItemMoments::class)->daily();
+            $schedule->job(CoverIncludedItems::class)->hourly();
         });
     }
 }

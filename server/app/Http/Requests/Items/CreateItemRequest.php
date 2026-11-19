@@ -16,7 +16,8 @@ use Illuminate\Validation\Validator;
 /**
  * The input of making an item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its name and description, whether it is a donation, the prices it is offered at, whether it hands out
- * numbered units, who may take it, its grace in seconds, and whether it is offered. Every price is in the
+ * numbered units, who may take it, its grace in seconds, whether it is offered, and the units of it included
+ * with plans (SVC-11). Every price is in the
  * organization's currency. Its tax class is not set here: the tax table sets an item apart. Numbers and
  * flags are taken only as JSON numbers and booleans.
  */
@@ -30,6 +31,10 @@ use Illuminate\Validation\Validator;
 #[Describes('Who may take it: members in good standing, as most items are, only a person an admin gives it to, or anyone, a member or not.', field: 'takenBy')]
 #[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
 #[Describes('Whether it may be taken once it is made; left out, it may.', field: 'offered')]
+#[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan once. Only an item with numbered units includes units; on any other, a plan given twice, or a plan that does not exist (unknownReference), it is refused. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest keep theirs, by when each was first included, whatever their due days; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as no longer offered, gives no room, and is no longer listed here; the holding\'s includedWith still names its plan. Sending that plan again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
+#[Describes('What the units are included with: plan.', field: 'includedUnits.*.type')]
+#[Describes('The id of the plan that includes them, for the type plan.', field: 'includedUnits.*.planId')]
+#[Describes('How many units, one or more.', field: 'includedUnits.*.units')]
 #[InputDefault('offered', true)]
 #[InputDefault('donation', false)]
 #[Example(['name' => 'Storage tote', 'description' => 'One tote on the rack by the door.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
@@ -52,11 +57,13 @@ final class CreateItemRequest extends ApiRequest
             'takenBy' => ['required', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['required', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
             'offered' => ['sometimes', 'boolean:strict'],
+            ...ItemFields::includedUnitRules(),
         ];
     }
 
     /**
-     * The checks the rules cannot state: a description sent is not empty, and no term is given twice.
+     * The checks the rules cannot state: a description sent is not empty, and no term and no plan of its
+     * included units is given twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -65,6 +72,7 @@ final class CreateItemRequest extends ApiRequest
         return [
             'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
             'prices' => ItemFields::pricesOnceEach($this->input('prices')),
+            'includedUnits' => ItemFields::includedOnceEach($this->input('includedUnits')),
         ];
     }
 
@@ -84,6 +92,7 @@ final class CreateItemRequest extends ApiRequest
             offered: $this->validated('offered', InputDefault::of(self::class, 'offered')) === true,
             description: is_string($description) ? $description : null,
             donation: $this->validated('donation', InputDefault::of(self::class, 'donation')) === true,
+            includedUnits: ItemFields::includedUnits((array) $this->validated('includedUnits', [])),
         );
     }
 }

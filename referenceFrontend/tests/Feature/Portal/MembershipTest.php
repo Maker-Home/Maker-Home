@@ -69,7 +69,7 @@ final class MembershipTest extends PortalTestCase
             'term' => 'monthly', 'amount' => ['amount' => 700, 'currency' => 'USD'], 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
             'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
             'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
-            'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'includedWith' => null, 'graceEndsOn' => self::day('+34 days')];
     }
 
     /**

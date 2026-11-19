@@ -8,6 +8,7 @@ use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\DueItemSource;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
+use App\Models\Items\Item;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Models\People\Person;
@@ -32,16 +33,25 @@ use Illuminate\Database\Eloquent\Builder;
  * none covers them. Left out: a recurring item whose take was undone, whose ending was asked for or whose
  * unit was found empty; one billed by another system than the biller asked about; and one with a line not
  * yet paid in full, so a renewal raised and not yet paid is not raised again. It writes nothing.
+ *
+ * A holding of an item with numbered units billed here is left out where it is included, where its holder
+ * has room under the item's included units that day, or where it waits for its holder's renewal due that
+ * day to be paid (SVC-11), as {@see IncludedUnits::leftOutOfBilling()} answers: its
+ * next term is covered under the row by {@see IncludedTerms}, so the schedule and that job never bill and
+ * cover the same term, whichever runs first. An included holding is never billed: it runs to the end of
+ * its last term, then its item's grace, and then it expires.
  */
 final readonly class RecurringItemDues implements DueItemSource
 {
     /**
      * @param  RecurringItemReader  $reader  The holdings read whole.
      * @param  LedgerReader  $ledger  The lines of a holding not yet paid in full.
+     * @param  IncludedUnits  $included  Whether a holding is included, or its holder has room.
      */
     public function __construct(
         private RecurringItemReader $reader,
         private LedgerReader $ledger,
+        private IncludedUnits $included,
     ) {}
 
     /**
@@ -55,7 +65,7 @@ final readonly class RecurringItemDues implements DueItemSource
     public function payersDue(string $onDay, MembershipBiller $biller): array
     {
         $payers = [];
-        foreach ($this->due($this->running()->where('billed_by', $biller->value), $onDay) as $view) {
+        foreach ($this->due($this->running()->where('billed_by', $biller->value), $onDay, $biller) as $view) {
             $payers[$view->payer->public_id] = true;
         }
 
@@ -78,7 +88,7 @@ final readonly class RecurringItemDues implements DueItemSource
             return [];
         }
         $items = [];
-        foreach ($this->due($this->running()->where('billed_by', $biller->value)->where('payer_person_id', $payer->id), $onDay) as $view) {
+        foreach ($this->due($this->running()->where('billed_by', $biller->value)->where('payer_person_id', $payer->id), $onDay, $biller) as $view) {
             $from = (string) $view->facts->nextDueOn();
             $term = new Term(new BillingDay($view->holding->counted_from), $view->term->recurringTerm(), $from);
             $items[] = new DueItem($view->lineType(), $view->holding->public_id, $view->words(), $view->amount(), new LineTerm($from, $term->lastDay), $view->item->donation ? null : $view->item->tax_class_key);
@@ -115,7 +125,7 @@ final readonly class RecurringItemDues implements DueItemSource
                 $paidThrough === null ? null : new LineTerm(min($view->holding->started_on, $paidThrough), $paidThrough),
                 self::stateWords($state, $view->holding->ending_asked_at !== null),
                 $paidThrough,
-                $view->facts->nextDueOn(),
+                $this->included->isIncluded($view) ? null : $view->facts->nextDueOn(),
             );
         }
 
@@ -123,13 +133,45 @@ final readonly class RecurringItemDues implements DueItemSource
     }
 
     /**
-     * The holdings of a query that fall due on a day.
+     * The holdings billed here of items with numbered units that may still renew and fall due on a day,
+     * within their item's grace, with no line still open, whether or not they are included or their holder
+     * has room: those whose next term {@see IncludedTerms} may cover, the oldest first.
+     *
+     * @param  string  $onDay  The day, `Y-m-d`.
+     * @return list<RecurringItemView>
+     */
+    public function fallingDueOfNumbered(string $onDay): array
+    {
+        return $this->fallingDue($this->running()->where('billed_by', MembershipBiller::Here->value)->whereIn('item_id', Item::query()->where('numbered', true)->select('id')), $onDay);
+    }
+
+    /**
+     * The holdings of a query that the schedule bills on a day: those that fall due, less, for the
+     * holdings billed here, those left to their included units.
+     *
+     * @param  Builder<RecurringItem>  $query  The holdings asked about.
+     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  MembershipBiller  $biller  Who bills the holdings asked about.
+     * @return list<RecurringItemView>
+     */
+    private function due(Builder $query, string $onDay, MembershipBiller $biller): array
+    {
+        $due = $this->fallingDue($query, $onDay);
+        if ($biller !== MembershipBiller::Here) {
+            return $due;
+        }
+
+        return array_values(array_filter($due, fn (RecurringItemView $view): bool => ! $this->included->leftOutOfBilling($view, $onDay)));
+    }
+
+    /**
+     * The holdings of a query that fall due on a day, within their item's grace, with no line still open.
      *
      * @param  Builder<RecurringItem>  $query  The holdings asked about.
      * @param  string  $onDay  The day, `Y-m-d`.
      * @return list<RecurringItemView>
      */
-    private function due(Builder $query, string $onDay): array
+    private function fallingDue(Builder $query, string $onDay): array
     {
         $due = [];
         foreach ($this->views($query) as $view) {

@@ -43,6 +43,7 @@ final readonly class RecurringItemAnswers
      * @param  PaymentsReader  $payments  A take's charge.
      * @param  MembershipDays  $days  Today.
      * @param  PermissionAnswer  $permissions  Whether the caller may end each holding.
+     * @param  IncludedUnits  $included  What each holding is included with.
      */
     public function __construct(
         private RecurringItemReader $reader,
@@ -50,6 +51,7 @@ final readonly class RecurringItemAnswers
         private PaymentsReader $payments,
         private MembershipDays $days,
         private PermissionAnswer $permissions,
+        private IncludedUnits $included,
     ) {}
 
     /**
@@ -61,8 +63,10 @@ final readonly class RecurringItemAnswers
     public function holdings(array $holdings): array
     {
         $today = $this->days->today();
+        $views = $this->reader->views($holdings);
+        $included = $this->included->includedWith($views);
 
-        return array_map(static fn (RecurringItemView $view): RecurringItemAnswer => RecurringItemAnswer::of($view, $today), $this->reader->views($holdings));
+        return array_map(static fn (RecurringItemView $view): RecurringItemAnswer => RecurringItemAnswer::of($view, $today, $included[$view->holding->id] ?? null), $views);
     }
 
     /**
@@ -73,7 +77,9 @@ final readonly class RecurringItemAnswers
      */
     public function holding(RecurringItem $holding, Caller $caller): RecurringItemAnswer
     {
-        return RecurringItemAnswer::of($this->reader->views([$holding])[0], $this->days->today(), $this->yours($holding, $caller));
+        $view = $this->reader->views([$holding])[0];
+
+        return RecurringItemAnswer::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->yours($holding, $caller));
     }
 
     /**

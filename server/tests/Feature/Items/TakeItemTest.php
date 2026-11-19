@@ -313,7 +313,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $preview = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakePreviews', ['itemPriceId' => $this->yearly($item)->public_id], $as)
             ->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
-        $this->assertSame(['startsOn', 'endsOn', 'priceBeforeTax', 'tax', 'total', 'charges', 'freeUnits'], array_keys((array) $preview->json()));
+        $this->assertSame(['startsOn', 'endsOn', 'priceBeforeTax', 'tax', 'total', 'charges', 'freeUnits', 'includedWith'], array_keys((array) $preview->json()));
         $preview->assertJsonPath('startsOn', $this->fixture->day(0))->assertJsonPath('charges', true)->assertJsonPath('freeUnits', 1)->assertJsonPath('total.currency', 'USD');
         $this->assertSame($entries, $this->auditEntries());
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());

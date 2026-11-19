@@ -21,6 +21,7 @@ final readonly class NewItem
      * @param  bool  $offered  Whether it may be taken once it is made.
      * @param  ?string  $description  What it is; null for none.
      * @param  bool  $donation  Whether it is a donation.
+     * @param  list<IncludedUnitInput>  $includedUnits  The units of it included without charge, by plan (SVC-11).
      */
     public function __construct(
         public string $name,
@@ -31,5 +32,6 @@ final readonly class NewItem
         public bool $offered,
         public ?string $description = null,
         public bool $donation = false,
+        public array $includedUnits = [],
     ) {}
 }

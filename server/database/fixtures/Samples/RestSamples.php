@@ -6,6 +6,7 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
+use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
@@ -16,11 +17,13 @@ use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Documents\DocumentBook;
+use App\Services\Items\IncludedUnits;
 use App\Services\Items\ItemPictures;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistReader;
 use App\Services\Items\ItemWaitlists;
+use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItems;
 use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
@@ -30,9 +33,12 @@ use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentWriting;
+use App\Support\Items\IncludedUnitInput;
+use App\Support\Items\ItemChange;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\ItemTake;
 use App\Support\Items\NewItem;
+use App\Support\Items\RecurringItemFilter;
 use App\Support\Memberships\Money;
 use App\Support\People\NewProfileField;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -46,7 +52,8 @@ use Carbon\CarbonImmutable;
  * one of any amount, once or monthly, snacks at a set amount once, and drinks at a set amount once or
  * monthly. Two storage items, totes by the year and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
- * a full service with people waiting. Two donations and two storage items have a picture, a flat colour
+ * a full service with people waiting. Totes include two units with each of the two Supporting plans, and
+ * one member on a Supporting plan takes an included tote at the real now. Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's three profile fields. Six pages, one of them
@@ -64,6 +71,12 @@ final readonly class RestSamples implements SampleChapter
 
     /** How many members wait for a unit of it. */
     private const int WAITING = 3;
+
+    /** The item that includes units with plans, by its key in the set's words. */
+    private const string INCLUDING_ITEM = 'totes';
+
+    /** The plans it includes units with, by their keys in the set's words, and how many units each. */
+    private const array INCLUDED_WITH = ['supporting' => 2, 'supportingYearly' => 2];
 
     /**
      * The items given a picture, by their keys in the set's words, each a flat colour made here, red,
@@ -87,6 +100,8 @@ final readonly class RestSamples implements SampleChapter
      * @param  ItemWaitlistReader  $waitlist  Whether anyone waits for it already.
      * @param  MembershipStandings  $standings  Who is in good standing at the real now.
      * @param  ItemPictures  $pictures  Gives a few items a picture.
+     * @param  IncludedUnits  $included  Which member has room for an included tote.
+     * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
      */
     public function __construct(
         private Items $items,
@@ -104,6 +119,8 @@ final readonly class RestSamples implements SampleChapter
         private ItemWaitlistReader $waitlist,
         private MembershipStandings $standings,
         private ItemPictures $pictures,
+        private IncludedUnits $included,
+        private RecurringItemReader $reader,
     ) {}
 
     /**
@@ -132,7 +149,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function start(SampleContext $context): int
     {
-        return $this->items() + $this->agreementsMade($context) + $this->fieldsMade() + $this->codesMade($context) + $this->viewsMade($context);
+        return $this->items($context) + $this->agreementsMade($context) + $this->fieldsMade() + $this->codesMade($context) + $this->viewsMade($context);
     }
 
     /**
@@ -208,14 +225,16 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context);
+        return $this->fullItemMade($context) + $this->includedItemMade($context);
     }
 
     /**
      * The items: the donations anyone may give to, the items sold once, and the storage items with their
-     * units.
+     * units and the units they include with plans.
+     *
+     * @param  SampleContext  $context  The load.
      */
-    private function items(): int
+    private function items(SampleContext $context): int
     {
         $named = [];
         foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $item) {
@@ -244,7 +263,7 @@ final readonly class RestSamples implements SampleChapter
         }
         foreach (SampleSetWords::ITEMS as $key => [$name, $yearly, $monthly, $units, $where]) {
             if (isset($named[$name])) {
-                $made += $this->picture($named[$name], $key);
+                $made += $this->picture($named[$name], $key) + $this->includedUnitsMade($context, $named[$name], $key);
 
                 continue;
             }
@@ -261,9 +280,77 @@ final readonly class RestSamples implements SampleChapter
                 self::accepted($this->units->add($item, (string) $unit, $where));
                 $made++;
             }
+            $made += $this->includedUnitsMade($context, $item, $key);
         }
 
         return $made;
+    }
+
+    /**
+     * Give the item that includes units its rows, one for each plan it includes units with, where it has
+     * none, on any load.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Item  $item  The item, just made or found by its name.
+     * @param  string  $key  Its key in the set's words.
+     * @return int How many rows were made.
+     */
+    private function includedUnitsMade(SampleContext $context, Item $item, string $key): int
+    {
+        if ($key !== self::INCLUDING_ITEM || ! $this->included->isThere() || ($this->included->rowsOf([$item])[$item->id] ?? []) !== []) {
+            return 0;
+        }
+        $rows = [];
+        foreach (self::INCLUDED_WITH as $planKey => $units) {
+            $plan = $context->plans[$planKey] ?? null;
+            if ($plan !== null) {
+                $rows[] = new IncludedUnitInput(IncludedUnitType::Plan, $plan->public_id, $units);
+            }
+        }
+        if ($rows === []) {
+            return 0;
+        }
+        self::accepted($this->items->change($item, new ItemChange(includedUnits: $rows)));
+
+        return count($rows);
+    }
+
+    /**
+     * One member on a Supporting plan takes an included tote at the real now, the first adult with room,
+     * where nobody holds one yet.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int One where a tote was taken, else nought.
+     */
+    private function includedItemMade(SampleContext $context): int
+    {
+        $name = SampleSetWords::ITEMS[self::INCLUDING_ITEM][0];
+        $item = null;
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $found) {
+            if ($found->name === $name) {
+                $item = $found;
+            }
+        }
+        if (! $item instanceof Item || ! $this->included->isThere()) {
+            return 0;
+        }
+        $term = $this->items->termsOf([$item])[$item->id][0] ?? null;
+        $held = $this->reader->page(new RecurringItemFilter(itemKey: $item->id, included: true), new PageRequest(null, 1));
+        if (($this->included->rowsOf([$item])[$item->id] ?? []) === [] || $term === null || ! $held instanceof ListPage || $held->items !== []) {
+            return 0;
+        }
+        $today = $context->today();
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            if ($person === null || $sample->age < 18 || $this->included->roomFor($item, $person, $today) === null) {
+                continue;
+            }
+            self::accepted($this->holdings->take(new ItemTake($person, $term, $person)));
+
+            return 1;
+        }
+
+        return 0;
     }
 
     /**
