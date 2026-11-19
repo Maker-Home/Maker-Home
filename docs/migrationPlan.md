@@ -73,9 +73,9 @@ Nothing here needs the member system to exist.
 
 | Step | What | Owner | Relies on |
 |---|---|---|---|
-| 1.1 | Go through every row of the checklist of what Wild Apricot does (`overview.md` appendix A). Nearly all of it is in use (`design.md` section 2.1), so confirm for each row what happens to it: replaced, moved elsewhere or dropped. What the hackerspace runs today as events, and how its sign-offs and door access are recorded, is in `design.md` section 2.1. What is not yet established about events today is listed in its section 21, to ask the events role, the treasurer and the people who post on Meetup. | Board, with each role that uses the function | MIG-1, MIG-21; question 2 |
+| 1.1 | Go through every row of the checklist of what Wild Apricot does (`overview.md` appendix A). Nearly all of it is in use (`design.md` section 2.1), so confirm for each row what happens to it: replaced, moved elsewhere or dropped. What the hackerspace runs today as events, and how its sign-offs and door access are recorded, is in `design.md` section 2.1. What is not yet established about events today is listed in its section 21, to ask the events role and the treasurer. | Board, with each role that uses the function | MIG-1, MIG-21; question 2 |
 | 1.2 | Do the same for each of the other systems in use (`overview.md` appendix B). For texts, find which service sends them today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds. | Board | MIG-9; questions 11, 18, 24, 28, 33, 34 |
-| 1.3 | List everything that reads from Wild Apricot or links to it: other systems that use its data, links on the public website and the wiki, Meetup listings, calendar subscriptions, printed codes, the two phone apps. | System admin | MIG-8; the checklist's last row |
+| 1.3 | List everything that reads from Wild Apricot or links to it: other systems that use its data, links on the public website and the wiki, calendar subscriptions, printed codes, the two phone apps. | System admin | MIG-8; the checklist's last row |
 | 1.4 | Name the role that owns each stage, and the two people who accept each written result. | Board | MIG-20, P13 |
 | 1.5 | Decide how a board election is run once Wild Apricot is gone, using the voting roll from the member system, and that shutdown will not fall inside an election. | Board | MEM-17, W-64, section 22.1; question 50 |
 | 1.6 | Set out what members and admins are told at each stage, by whom, and which role they ask. | Communications | MIG-31, MIG-19 |
@@ -104,14 +104,13 @@ The fields of step 2.9, as the project lead named them. The account inventory fo
 | `primary_memberid` | The member id kept beside the first card. It is all but empty in the account. What uses it today is to confirm | To confirm. Whether it stays in the import is question 85 |
 | `secondary_hidcardno` | The number of the member's second access card, where they have two (ACC-6) | A second access card of the same person (stage 7) |
 | `secondary_memberid` | The member id kept beside the second card. It is all but empty in the account | To confirm. Whether it stays in the import is question 85 |
-| `meetupid` | The member's id at Meetup | Kept with the person, to match who came to an event that was listed there (stage 5) |
 | `slackid` | The id of the member's Slack account | The person's chat account, tied by the import. Matching by email address serves a member with none (step 6.6) |
 | `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
 | `Paypal Subscription ID` | The id of a legacy subscriber's PayPal subscription | The tie between a PayPal payment and its member (step 2.7) |
 
 Beside those fields, the import reads how Wild Apricot groups members: a membership bundle becomes a household on a family plan, and the bundle's coordinator becomes its payer (MIG-2). The account inventory counted the bundles and the contacts in them (MIG-21).
 
-The import takes some of these fields only when the part that holds them is built: the card numbers with access cards, the Meetup id with events, and the PayPal fields with the record of a legacy subscription (MIG-2).
+The import takes some of these fields only when the part that holds them is built: the card numbers with access cards and the PayPal fields with the record of a legacy subscription (MIG-2).
 
 What stage 2 has found so far is given below, a line each, with the step of this plan that takes it up. The findings themselves are in `design.md`: the account inventory's in section 16.2 (MIG-21), and what is known of how Wild Apricot charges in section 16.1. What the inventory left open is step 2.10.
 
@@ -211,7 +210,7 @@ The stage 3 steps still open by now are finished in this stage and accepted with
 | 5.5 | Choose the changeover rule. Proposed: an event already open in Wild Apricot finishes there, and every new event is posted in the member system. | Events | MIG-25 |
 | 5.6 | Bring across past events, registrations and attendance, and each person's place on the no-show ladder, without the past producing new no-shows, warnings, blocks or queue items. Of a person's no-show history only their place on the ladder is brought, and no fee, since the member system raises none. How a host's ticket, a seat limit and a tag are brought is MIG-6. | Events, board | MIG-2, MIG-6, MIG-9, MIG-23, EVT-21; question 38 |
 | 5.7 | Train instructors on the three ways to check in, on pointing a check-in tablet at their own class so that it can be left at the door, and on handing in attendance. Wild Apricot's admin app is no longer used at the door. | Events | EVT-9, POR-12, ADM-7, HW-11, EVT-24, POR-2 |
-| 5.8 | Point Meetup listings, the public website's links and calendar subscriptions at the member system. | Events, communications | EVT-13, EVT-14, EVT-16; question 28; gap 22 |
+| 5.8 | Point the public website's links and calendar subscriptions at the member system. | Events, communications | EVT-13, EVT-14, EVT-16; question 28; gap 22 |
 | 5.9 | Tell members, nonmembers with open registrations and instructors where to register and check in from now on. | Communications | MIG-31 |
 
 ### Stage 6. Messages, pages, directory and other services
@@ -312,7 +311,7 @@ The middle column says how far the design itself is sure.
 | Members do not set a password, or the address on file is dead, shared or no longer theirs | Expected for some. A sign-in address belongs to one person (MEM-20) | A link that sets a password is sent only when the person asks for it, to the address on file (MIG-4); a sign-in given at the door after a photo ID check (MEM-21); the Unreachable queue (NTF-6); gap 18 |
 | The first large mailings are held back or land in spam | Amazon SES limits and approval are not yet checked (section 21) | Sending health in place before the first messages to members go out (MSG-10); paced sending (MSG-4) |
 | History that rules depend on is incomplete: six months of standing for the voting roll, the no-show ladder, certification dates | Found for standing: Wild Apricot gives no record of past lapses, so the import claims no standing from before the mirror's first run (MIG-2, MIG-21). Where the no-show tally is kept, and whether a sign-off's group carries its day, are not known | Questions 38 and 82 answered early; each import checked by the people who know the records; gaps 14, 15, 29, 39 |
-| What outside services allow is assumed: Slack's plan, PayPal charging a saved card, phones that can show the badge. Meetup is known: the group's standard plan gives no API access, so its listing is posted by hand | To confirm (questions 33, 11, 42) | The design has a fallback for each: a prompt to admins, PayPal for one-time payments only, the access card |
+| What outside services allow is assumed: Slack's plan, PayPal charging a saved card, phones that can show the badge. | To confirm (questions 33, 11, 42) | The design has a fallback for each: a prompt to admins, PayPal for one-time payments only, the access card |
 | The migration rests on a few people | Question 5 is open | Stage owners are roles; each stage ends in a written result another person can pick up; keys and outside accounts are held by roles, never by one person (OPS-30, OPS-32) |
 | Doors and checkout stop when one server stops | By design (OPS-10) | The server is in the building, with a battery for short power cuts (D84, OPS-1); outside doors on a cached list; nightly backups and a tested restore, with copies of the keys kept off the premises (OPS-3, OPS-30, OPS-35). Whether a backup is off the premises depends on how its folder is set up (OPS-34) |
 | An election falls due after shutdown with no way to run it | Section 22.1 says "by other means" and no more | Decided in stage 1, confirmed in stage 8 (question 50); gap 16 |
@@ -340,7 +339,7 @@ For the project lead. Each gap is something this plan needed and the documents d
 
 | # | Where | The gap | Status |
 |---|---|---|---|
-| 1 | `design.md` MIG-2, MIG-3, MIG-6; INT-7, NTF-1, EVT-13, SLK-5 | Nothing said whether an import run writes hooks, sends notifications, posts to Slack or pushes imported events to Meetup. | Closed: MIG-22, an import is silent. |
+| 1 | `design.md` MIG-2, MIG-3, MIG-6; INT-7, NTF-1, EVT-13, SLK-5 | Nothing said whether an import run writes hooks, sends notifications, posts to Slack or publishes imported events elsewhere. | Closed: MIG-22, an import is silent. |
 | 2 | P6, EVT-21, EVT-24, PAY-29, QUE-3 | No rule said what in imported history predates the member system and is exempt from derived states: no-shows, attendance due, come-back messages. | Closed: MIG-23, history is not acted on. |
 | 3 | MEM-5, ACC-2, AGR-3, CERT-12, MEM-18 | Nothing said what existing members start with: the Tour and Orientation certifications, old waiver signatures, the identity check. Without an answer they would have been refused on the first day. | Closed: MIG-24. Existing members need to have done nothing new on the first day. |
 | 4 | MIG-3, MIG-14 | Which system is in charge of each type of record while both run was settled for billing only. | Closed, as a proposal: MIG-25 names the system in charge of each type of record. |
