@@ -332,11 +332,15 @@ final readonly class Courses implements CourseBook
      * @param  ?bool  $notMeetingDemand  Only the courses not meeting demand, or only those that are; null for both (REP-10).
      * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
+     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
      * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = []): Page|Refusal
     {
         $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
+        foreach ($words as $word) {
+            $query->where('courses.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
+        }
         if ($audiences !== null) {
             $query->whereIn('audience', array_map(static fn (EventAudience $audience): string => $audience->value, $audiences));
         }

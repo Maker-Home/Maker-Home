@@ -23,6 +23,9 @@ enum SearchGroup: string implements CatalogueEntryInPath
     /** Courses, by name and description. */
     case Courses = 'courses';
 
+    /** Certifications, by name and description. */
+    case Certifications = 'certifications';
+
     /** Invoices, by their id given whole, what their lines say and the payer's name. */
     case Invoices = 'invoices';
 

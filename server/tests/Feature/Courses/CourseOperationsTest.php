@@ -266,6 +266,34 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->callOperation('GET', '/api/v1/courses?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
+    public function test_a_search_keeps_to_the_courses_whose_name_holds_every_word_and_a_page_costs_the_same_however_many(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseView]);
+        $few = $this->unknownId()->value;
+        $many = $this->unknownId()->value;
+        $wanted = $this->courses->course(new NewCourse("Welding basics {$few}", '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+        foreach (["Welding further {$few}", "Lathe basics {$few}"] as $name) {
+            $this->courses->course(new NewCourse($name, '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+        }
+        foreach (range(1, 6) as $n) {
+            $this->courses->course(new NewCourse("Course {$many} {$n}", '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+        }
+        $searched = fn (string $words): array => array_column((array) $this->callOperation('GET', '/api/v1/courses?'.http_build_query(['limit' => 200, 'search' => $words]), headers: $as)->assertStatus(200)->json('items'), 'id');
+        $searched($few);
+
+        $this->assertSame([$wanted->public_id], $searched("BASICS welding {$few}"));
+        $count = 0;
+        DB::listen(static function () use (&$count): void {
+            $count++;
+        });
+        $before = $count;
+        $this->assertCount(3, $searched($few));
+        $forFew = $count - $before;
+        $before = $count;
+        $this->assertCount(6, $searched($many));
+        $this->assertSame($forFew, $count - $before, 'A page costs the same statements however many rows it holds.');
+    }
+
     public function test_a_retired_course_is_listed_no_more_is_still_read_and_a_second_retiring_answers_as_the_first(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);

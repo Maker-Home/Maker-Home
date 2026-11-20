@@ -12,8 +12,10 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Search\SearchSource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Services\Activity\ActivitySources;
@@ -23,6 +25,7 @@ use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
+use App\Services\Certifications\CertificationsSearchSource;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\HeldCertificationReader;
@@ -38,6 +41,7 @@ use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Search\SearchSources;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -84,7 +88,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters, the name a refusal gives a certification, the limit's records, the holder, the activity source and the notices.
+     * Add the path parameters, the name a refusal gives a certification, the limit's records, the holder, the activity source, the search source and the notices.
      */
     public function boot(): void
     {
@@ -97,6 +101,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Certification, fn (): ActivitySource => $this->app->make(CertificationActivitySource::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::Certifications, fn (): SearchSource => $this->app->make(CertificationsSearchSource::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (CertificationNotices::entries() as $entry) {
             $catalogue->declare($entry);

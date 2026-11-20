@@ -118,6 +118,7 @@ enum SearchArea: string
             SearchGroup::People => ['admin.people.show', ['personId' => $id]],
             SearchGroup::Events => ['admin.events.show', ['eventId' => $id]],
             SearchGroup::Courses => ['admin.courses.show', ['courseId' => $id]],
+            SearchGroup::Certifications => ['admin.certifications.show', ['certificationId' => $id]],
             SearchGroup::Plans => ['admin.plans.show', ['planId' => $id]],
             SearchGroup::Roles => ['admin.roles.show', ['roleId' => $id]],
             SearchGroup::Clients => ['admin.clients.show', ['clientId' => $id]],

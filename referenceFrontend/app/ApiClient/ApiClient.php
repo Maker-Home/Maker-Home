@@ -10079,6 +10079,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/courses`, permission events.course.view.
      *
+     * @param  string|null  $search  Words to find in the name, case ignored. A course is listed where every word is found.
      * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
@@ -10089,9 +10090,12 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
     {
         $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
         if ($scheduled !== null) {
             $query['scheduled'] = $scheduled ? 'true' : 'false';
         }
@@ -13705,17 +13709,29 @@ final readonly class ApiClient
      *
      * `GET /api/v1/certifications`, permission certifications.certification.view.
      *
+     * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
+     * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  bool|null  $requiresIdentityCheck  `true` for only the certifications that require an ID check, `false` for only those that do not. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertifications(?bool $requiredToEnter = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $requiresIdentityCheck = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
     {
         $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
         if ($requiredToEnter !== null) {
             $query['requiredToEnter'] = $requiredToEnter ? 'true' : 'false';
+        }
+        if ($carriesPermissions !== null) {
+            $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($requiresIdentityCheck !== null) {
+            $query['requiresIdentityCheck'] = $requiresIdentityCheck ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

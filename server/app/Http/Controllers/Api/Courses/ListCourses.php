@@ -19,11 +19,12 @@ use App\Support\Courses\CoursesFor;
 use App\Support\Refusal;
 
 /**
- * List the courses (docs/design.md EVT-1, EVT-17): the courses not retired, by name, each with its prices
+ * List the courses (docs/design.md EVT-1, EVT-17, ADM-1): the courses not retired, by name, each with its prices
  * and seats, a line for every age band as the bands are set now, its next class and what it is to the
  * caller. A retired course is listed no more, and is read by its id. A caller who holds the permission for
  * every course lists them all; anyone else lists the courses they can come to, as the permission function
  * answers once for each audience, and the filter is in the query, so a page is whole whatever it leaves out.
+ * A search keeps to the courses whose name holds every word, taken from anyone.
  * The filters on demand, whether a course needs a teacher and whether it is meeting demand, are taken
  * only from a caller who reads the demand for every course (EVT-18, REP-10), and from anyone else are
  * refused as a missing permission is, and counted as one (SEC-28). The filter on whether a course needs
@@ -54,7 +55,7 @@ final readonly class ListCourses
     /**
      * One page of the courses.
      *
-     * @param  ListCoursesRequest  $request  The filter and the page.
+     * @param  ListCoursesRequest  $request  The search, the filters and the page.
      * @return CourseList|Refusal A refusal with code `malformed` for a cursor this list did not give;
      *                            `permissionMissing` for a filter on demand from a caller who does not read
      *                            the demand for every course, or for a person other than the caller's own
@@ -92,7 +93,7 @@ final readonly class ListCourses
         if ($instructorId !== null && $instructor === null) {
             return new CourseList([], null);
         }
-        $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id);
+        $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words());
         if ($page instanceof Refusal) {
             return $page;
         }

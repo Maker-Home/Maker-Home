@@ -42,7 +42,7 @@ final class SearchSourcesTest extends TestCase
     public function test_the_groups_are_in_the_fixed_order_a_result_lists_them(): void
     {
         $this->assertSame(
-            ['people', 'events', 'courses', 'invoices', 'payments', 'documents', 'plans', 'roles', 'clients', 'plugins'],
+            ['people', 'events', 'courses', 'certifications', 'invoices', 'payments', 'documents', 'plans', 'roles', 'clients', 'plugins'],
             array_map(static fn (SearchGroup $group): string => $group->value, SearchGroup::cases()),
         );
     }

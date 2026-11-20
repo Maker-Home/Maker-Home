@@ -63,7 +63,7 @@ final readonly class ResultsGroup
         return match ($group) {
             SearchGroup::People => 8,
             SearchGroup::Events, SearchGroup::Invoices => 5,
-            SearchGroup::Courses, SearchGroup::Payments, SearchGroup::Documents, SearchGroup::Plans,
+            SearchGroup::Courses, SearchGroup::Certifications, SearchGroup::Payments, SearchGroup::Documents, SearchGroup::Plans,
             SearchGroup::Roles, SearchGroup::Clients, SearchGroup::Plugins => 3,
         };
     }

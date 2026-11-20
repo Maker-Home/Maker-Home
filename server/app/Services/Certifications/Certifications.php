@@ -327,27 +327,59 @@ final readonly class Certifications
     }
 
     /**
-     * One page of the certifications, deleted ones included, by name.
+     * One page of the certifications, deleted ones included, by name, each filter kept to in the query
+     * within what the caller reaches, so a filter narrows the reach and never widens it (ADM-1, API-5).
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
+     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
+     * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
+     * @param  ?bool  $requiresIdentityCheck  Only those that do, or do not, require an identity check (CERT-15); null for either.
      * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, ?bool $requiresIdentityCheck = null): Page|Refusal
     {
-        $query = Certification::query();
-        if ($reach !== null) {
-            $reach->keep($query->getQuery(), 'certifications');
+        $query = $this->reached($reach);
+        foreach ($words as $word) {
+            $query->where('certifications.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
         }
         if ($requiredToEnter !== null) {
             $query->whereIn('id', self::requiredToEnter(), 'and', ! $requiredToEnter);
+        }
+        if ($carries !== null) {
+            $query->whereRaw($carries);
+        }
+        if ($requiresIdentityCheck !== null) {
+            // Until the migration that adds the column has run, no certification requires one.
+            if ($this->identityCheckColumn->isThere()) {
+                $query->where('certifications.requires_id_check', $requiresIdentityCheck);
+            } elseif ($requiresIdentityCheck) {
+                $query->whereRaw('false');
+            }
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('name')->orderBy('id');
 
         /** @var Page<Certification>|Refusal */
         return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The certifications a caller's limits reach, deleted ones included: the one query the list reads, and
+     * the search's lines read again, so a search finds what the list gives.
+     *
+     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @return Builder<Certification>
+     */
+    public function reached(?CertificationReach $reach): Builder
+    {
+        $query = Certification::query();
+        if ($reach !== null) {
+            $reach->keep($query->getQuery(), 'certifications');
+        }
+
+        return $query;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\People\Person;
+use App\Services\Certifications\CertificationsSearchSource;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventsSearchSource;
@@ -37,6 +38,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $this->assertInstanceOf(PeopleSearchSource::class, $sources->source(SearchGroup::People));
         $this->assertInstanceOf(EventsSearchSource::class, $sources->source(SearchGroup::Events));
         $this->assertInstanceOf(CoursesSearchSource::class, $sources->source(SearchGroup::Courses));
+        $this->assertInstanceOf(CertificationsSearchSource::class, $sources->source(SearchGroup::Certifications));
     }
 
     public function test_no_document_carries_a_field_of_a_person_outside_the_name_and_the_contact_details_nor_a_link_or_a_reason(): void
