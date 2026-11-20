@@ -53,7 +53,9 @@ use Tests\Support\Reports\WithheldForEveryRecord;
  * run's day; a run for a past day holds the checks on file by its end; a value the list refuses finds
  * nothing; a filter on a tool, an area or hardware asks what the list asks for it, on a run, a saved view
  * and a schedule; a holder kept to one area is refused all three; a check of a person whose name the
- * caller may not see is in no row, while one of nobody is; an export holds nothing that was scanned; a
+ * caller may not see is in no row, while one of nobody is; a place column is empty to a reader without its
+ * permission on a check of nobody as on a person's, and a run grouped by it gives that reader one group
+ * with an empty key; an export holds nothing that was scanned; a
  * key holding the permission is answered; and a run costs the same statements for fifty more checks.
  *
  * The clock is stopped at a moment of this test's own, and checks are made in areas of the test's own
@@ -263,6 +265,12 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $person = $this->people->person();
         $this->entry($person, ['tool_id' => $tool['key'], 'area_id' => null], CarbonImmutable::now()->subMinute(), keyRow: $reader['keyRow']);
         $this->entry($person, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now(), keyRow: $reader['keyRow']);
+        // Two checks of nobody, at moments of this test's own, found among a window's checks by their moment.
+        $nobodyAt = CarbonImmutable::now()->subSeconds(30)->setMicrosecond(random_int(1, 499_999));
+        $nobodyMoments = [$nobodyAt->utc()->format('Y-m-d H:i:s.u'), $nobodyAt->addMicroseconds(7)->utc()->format('Y-m-d H:i:s.u')];
+        $this->entry(null, ['tool_id' => $tool['key'], 'area_id' => null], $nobodyAt, false, AccessReason::CredentialUnknown, null, $reader['keyRow']);
+        $this->entry(null, ['tool_id' => null, 'area_id' => $area['key']], $nobodyAt->addMicroseconds(7), false, AccessReason::CredentialUnknown, null, $reader['keyRow']);
+        $window = ['checkedAtFrom' => $nobodyAt->subSecond()->utc()->format('Y-m-d\TH:i:s\Z'), 'checkedAtBefore' => $nobodyAt->addSeconds(2)->utc()->format('Y-m-d\TH:i:s\Z')];
         $names = ['tool' => $this->stored(Tool::class)->whereKey($tool['key'])->value('name'), 'area' => $this->stored(AreaRecord::class)->whereKey($area['key'])->value('name'), 'hardware' => $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('name')];
         $columns = ['tool' => Permission::AccessToolView, 'area' => Permission::AccessAreaView, 'hardware' => Permission::AccessHardwareView];
         $base = [Permission::ReportsReportRun, Permission::AccessRecordView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport];
@@ -281,8 +289,33 @@ final class AccessRecordListReportTest extends ReportsTestCase
                 $who === 'with'
                     ? $this->assertStringContainsString((string) $names[$column], $csv)
                     : $this->assertStringNotContainsString((string) $names[$column], $csv, "{$column} is in no export to a key without its permission.");
+                $nobody = array_values(array_filter($this->rows($this->runReport($window, $key)), static fn (array $row): bool => in_array(CarbonImmutable::parse((string) $row['checkedAt'])->utc()->format('Y-m-d H:i:s.u'), $nobodyMoments, true)));
+                $this->assertSame([null, null], array_column($nobody, 'person'), 'Both checks of nobody are given.');
+                $this->assertSame($who === 'with' ? [$names[$column]] : [], array_values(array_unique(array_filter(array_column($nobody, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission, on a check of nobody.");
             }
         }
+    }
+
+    public function test_a_run_grouped_by_a_place_column_the_reader_may_not_see_gives_one_group_with_an_empty_key(): void
+    {
+        $manager = $this->manager();
+        $first = $this->area($manager);
+        $second = $this->area($manager);
+        $person = $this->people->person();
+        $this->entry($person, ['tool_id' => null, 'area_id' => $first['key']], CarbonImmutable::now()->subMinutes(2));
+        $this->entry($person, ['tool_id' => null, 'area_id' => $second['key']], CarbonImmutable::now()->subMinute());
+        $this->entry($person, ['tool_id' => null, 'area_id' => $second['key']], CarbonImmutable::now());
+        $base = [Permission::ReportsReportRun, Permission::AccessRecordView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport];
+        $names = [$this->stored(AreaRecord::class)->whereKey($first['key'])->value('name'), $this->stored(AreaRecord::class)->whereKey($second['key'])->value('name')];
+
+        $grouped = static fn (TestResponse $run): array => array_map(static fn (array $row): array => [array_column((array) $row['cells'], 'value', 'column')['area'], $row['groupCount']], array_values((array) $run->json('result.rows')));
+        $without = $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', ['groupBy' => 'area', 'parameters' => ['personId' => $person->public_id]], $this->key($base))->assertStatus(202);
+        $this->assertSame([[null, 3]], $grouped($without), 'One group with an empty key, holding every row.');
+        foreach ($names as $name) {
+            $this->assertStringNotContainsString((string) $name, (string) $without->getContent());
+        }
+        $with = $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', ['groupBy' => 'area', 'parameters' => ['personId' => $person->public_id]], $this->key([...$base, Permission::AccessAreaView]))->assertStatus(202);
+        $this->assertSame([[$names[1], 2], [$names[0], 1]], $grouped($with), 'A reader who may see the area is given a group for each, newest first.');
     }
 
     public function test_a_scheduled_send_gives_each_holder_the_place_columns_their_own_permissions_give(): void

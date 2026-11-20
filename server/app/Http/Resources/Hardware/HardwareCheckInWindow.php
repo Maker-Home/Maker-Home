@@ -7,11 +7,12 @@ namespace App\Http\Resources\Hardware;
 use App\Support\PublicId;
 
 /**
- * When a check-in tablet checks people in at the meeting of its class that is on now or comes next
- * (docs/design.md HW-11, EVT-9): the meeting, the moment check-in at it is taken without a word, which is
- * its start less the organization's minutes, and the moment the tablet stops checking in at it, which is
- * its end and the time after it that access lasts, as a pass reads it (EVT-35). After that the tablet
- * checks in at the next meeting, and after the last it reaches nothing. Given only to the tablet's own
+ * When a check-in tablet checks people in at the meeting of its class whose check-in is open now, the
+ * later one where two are open at once, or else the one whose check-in opens next (docs/design.md HW-11,
+ * EVT-9): the meeting, the moment check-in at it is taken without a word, which is its start less the
+ * organization's minutes, and the moment the tablet stops checking in at it, which is its end and the time
+ * after it that access lasts, as a pass reads it (EVT-35). Once a later meeting's check-in opens the
+ * tablet checks in at that one, and after the last it reaches nothing. Given only to the tablet's own
  * read of itself.
  */
 final readonly class HardwareCheckInWindow

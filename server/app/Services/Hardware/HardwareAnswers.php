@@ -161,8 +161,10 @@ final readonly class HardwareAnswers
 
     /**
      * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its
-     * meetings and when check-in opens and closes at the one on now or next. That one is the first whose
-     * end, and the time after it that access lasts, has not passed; inside the window there always is one.
+     * meetings and when check-in opens and closes at the one on now or next. That one is the meeting whose
+     * check-in is open now, the latest of them where two are open at once; where none is open, the first
+     * whose end, and the time after it that access lasts, has not passed. Inside the window there always
+     * is one.
      *
      * @param  Event  $event  The class it reaches now.
      * @param  string  $title  Its title as people read it.
@@ -178,10 +180,15 @@ final readonly class HardwareAnswers
         $window = null;
         foreach ($meetings as $meeting) {
             $closes = \DateTimeImmutable::createFromInterface($meeting->ends_at)->modify('+'.$event->access_ends_after_seconds.' seconds');
-            if ($closes > $now) {
-                $window = new HardwareCheckInWindow($meeting->publicId(), $this->early->takenFrom($meeting), $closes);
+            if ($closes <= $now) {
+                continue;
+            }
+            $opens = $this->early->takenFrom($meeting);
+            if ($opens > $now) {
+                $window ??= new HardwareCheckInWindow($meeting->publicId(), $opens, $closes);
                 break;
             }
+            $window = new HardwareCheckInWindow($meeting->publicId(), $opens, $closes);
         }
 
         return new HardwarePointedAt(

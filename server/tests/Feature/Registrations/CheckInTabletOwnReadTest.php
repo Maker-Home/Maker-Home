@@ -6,16 +6,23 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Events\EventPlaceType;
 use App\Models\Events\Event;
+use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\MeetingInput;
 use App\Support\IntegrationKeys\MadeKey;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
  * What a check-in tablet reads of its class in its own read of itself (docs/design.md HW-11, EVT-9), the
  * clock stopped: while it reaches the class, `pointedAt` also gives the class's meetings and when check-in
- * opens and closes at the one on now or next, a private class's included; once the window closes it reads
+ * opens and closes at the one on now or next, a private class's included; of two meetings close together
+ * it names the one whose check-in is open, the later where both are; once the window closes it reads
  * idle; and no other caller is given them: not a person who sees hardware, not another tablet's own read,
  * which names its own class alone, and not another key that sees hardware.
  */
@@ -44,6 +51,31 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
 
         $this->travelTo($closes);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)->assertJsonPath('hardware.pointedAt', null);
+    }
+
+    public function test_of_two_meetings_close_together_the_tablet_names_the_one_whose_check_in_is_open_the_later_where_both_are(): void
+    {
+        $at = $this->classAtItsStart();
+        $tablet = $this->hardwareOf();
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $first = $this->meetings($at['event'])[0];
+        $afterEnd = (int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds');
+        $this->assertGreaterThan(0, $afterEnd);
+        $laterStart = $first->ends_at->addMinute()->toDateTimeImmutable();
+        $event = $this->stored(Event::class)->whereKey($at['event']->id)->firstOrFail();
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(EventBook::class)->schedule($event, new EventSchedule([
+            new MeetingInput($first->public_id, $first->starts_at->toDateTimeImmutable(), $first->ends_at->toDateTimeImmutable()),
+            new MeetingInput(null, $laterStart, $laterStart->modify('+2 hours')),
+        ], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id), 'A second meeting.'), true)));
+        $later = $this->meetings($at['event'])[1];
+        $this->assertLessThan($first->ends_at->getTimestamp(), $later->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)->getTimestamp(), 'The later meeting\'s check-in opens before the first ends.');
+        $named = fn (): mixed => $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)->json('hardware.pointedAt.checkIn.meetingId');
+
+        $this->assertSame($first->public_id, $named(), 'At the first meeting\'s start only its check-in is open.');
+        $this->travelTo($first->ends_at);
+        $this->assertSame($later->public_id, $named(), 'Both are open: the later is named.');
+        $this->travelTo($first->ends_at->addSeconds($afterEnd));
+        $this->assertSame($later->public_id, $named(), 'The first has closed.');
     }
 
     public function test_a_tablet_pointed_at_a_private_class_reads_its_meetings(): void
