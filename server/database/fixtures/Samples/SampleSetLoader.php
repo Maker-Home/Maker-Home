@@ -15,11 +15,13 @@ use Psr\Clock\ClockInterface;
  *
  * The past is built by moving the clock. It is set back to where the walk begins, and each chapter makes
  * what it makes there, in a transaction of its own. Then the clock is walked forward a week at a step to the
- * real now, each week in one transaction, doing at each act's own moment what happened that week. Then, at
- * the real now, each chapter makes what follows the clock: what a later load adds. The clock is released
- * whatever happens. A step that fails is undone and kept as its chapter's trouble, and the load goes on
- * with the steps after it, of that chapter and of the others: an act of the walk is undone alone, inside
- * its week.
+ * real now, doing at each act's own moment what happened that week, each act in a transaction of its own.
+ * Then, at the real now, each chapter makes what follows the clock: what a later load adds. The clock is
+ * released whatever happens. A step that fails is undone and kept as its chapter's trouble, and the load
+ * goes on with the steps after it, of that chapter and of the others. No transaction of the loader holds
+ * the writes of two payers, so none takes the ledger's locks out of their one order: an act or a catching
+ * up that writes for several payers runs outside any, each write in its own
+ * ({@see SampleChapterOfManyPayers}), and keeps what it made before a failure.
  *
  * A load makes what is not there and changes nothing that is, so a second load on the same day adds
  * nothing. The size says how much: the whole set, or the small one the tests load.
@@ -30,7 +32,7 @@ final readonly class SampleSetLoader
     private array $chapters;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each chapter and each week.
+     * @param  ConnectionInterface  $database  The transaction of each step.
      * @param  ClockInterface  $clock  The real now, as the load begins.
      * @param  SampleClock  $sampleClock  Moves the clock through the walk.
      * @param  OrganizationSamples  $organization  The organization's settings.
@@ -137,6 +139,10 @@ final readonly class SampleSetLoader
             }
             $seconds[$key] += (hrtime(true) - $began) / 1e9;
         };
+        $manyPayers = [];
+        foreach ($this->chapters as $chapter) {
+            $manyPayers[$chapter->key()] = $chapter instanceof SampleChapterOfManyPayers;
+        }
         try {
             $this->sampleClock->moveTo($context->walkStart);
             foreach ($this->chapters as $chapter) {
@@ -159,12 +165,10 @@ final readonly class SampleSetLoader
             }
             ksort($weeks);
             foreach ($weeks as $week) {
-                $this->database->transaction(function () use ($week, $step): void {
-                    foreach ($week as [$moment, $action]) {
-                        $this->sampleClock->atLeast($moment);
-                        $step($action->chapter, $action->act);
-                    }
-                });
+                foreach ($week as [$moment, $action]) {
+                    $this->sampleClock->atLeast($moment);
+                    $step($action->chapter, $action->act, ! $manyPayers[$action->chapter]);
+                }
             }
             $this->sampleClock->atLeast($now);
             foreach ($this->chapters as $chapter) {
@@ -173,7 +177,7 @@ final readonly class SampleSetLoader
                 }
             }
             foreach ($this->chapters as $chapter) {
-                $step($chapter->key(), static fn (): int => $chapter->catchUp($context));
+                $step($chapter->key(), static fn (): int => $chapter->catchUp($context), ! $manyPayers[$chapter->key()]);
             }
         } finally {
             $this->sampleClock->release();

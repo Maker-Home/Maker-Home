@@ -8,11 +8,18 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\MembershipInvitationResponse;
+use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
+use App\Models\Memberships\MembershipPlanChange;
+use App\Models\Memberships\Plan;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipInvitations;
+use App\Services\Memberships\MembershipPlanChanges;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -40,6 +47,8 @@ use Tests\Support\StaticSettings;
  *   that refund, and prints `accepted`, or the refusal's code.
  * - `bill` (payer, day): the billing schedule bills the payer's account for the day, as the hour's job does,
  *   and prints `charged`, `billed`, or the refusal's code.
+ * - `moveUpNow` (membership, admin, plan): the admin moves the membership up to the plan now, which orders
+ *   a charge of the payer's saved method, and prints the charge's public id, `none`, or the refusal's code.
  */
 final class ConcurrentOwnMembershipAccept
 {
@@ -90,6 +99,7 @@ final class ConcurrentOwnMembershipAccept
         $act = match ($work) {
             'accept' => self::accepting($app, $values[0], $values[1], new Money((int) $values[2], $currency)),
             'bill' => self::billing($app, $values[0], $values[1]),
+            'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -123,6 +133,39 @@ final class ConcurrentOwnMembershipAccept
             $answer = $invitations->respond($invitation, MembershipInvitationResponse::Accepted, $dateOfBirth, $refund);
 
             return $answer instanceof Refusal ? $answer->code->value : 'accepted';
+        };
+    }
+
+    /**
+     * Move a membership up now, as an admin, which charges the payer's saved method.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $membershipId  The membership's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @param  string  $planId  The plan's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When a record is not there.
+     */
+    private static function movingUp(Application $app, string $membershipId, string $adminId, string $planId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $membership = (new Membership)->newQuery()->where('public_id', $membershipId)->first() ?? throw new \RuntimeException('No such membership.');
+        $plan = (new Plan)->newQuery()->where('public_id', $planId)->first() ?? throw new \RuntimeException('No such plan.');
+        $admin = (new Person)->newQuery()->where('public_id', $adminId)->first() ?? throw new \RuntimeException('No such admin.');
+        $changes = $app->make(MembershipPlanChanges::class);
+        $today = $app->make(MembershipDays::class)->today();
+        // What the preview shows before the race, as the admin's review page drew it.
+        $shown = ShownPlanChange::of($changes, $membership, $plan, null);
+
+        return static function () use ($changes, $membership, $plan, $admin, $today, $shown): string {
+            $answer = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
+            if ($answer instanceof Refusal) {
+                return $answer->code->value;
+            }
+            $charge = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('charge_id');
+
+            return $charge === null ? 'none' : (string) (new Charge)->newQuery()->whereKey($charge)->value('public_id');
         };
     }
 

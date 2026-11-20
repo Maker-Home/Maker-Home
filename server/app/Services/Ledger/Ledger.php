@@ -32,6 +32,7 @@ use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerAmounts;
@@ -63,9 +64,19 @@ use Psr\Log\LoggerInterface;
  * import brings without a word to anyone.
  *
  * Rows are only added. Every write of one payer's rows takes that payer's lock for its transaction, so two
- * payments never pay the same amount of one line. It first reads the payer again under a shared lock of
- * the payer's row, so a write that meets a merge waits for it and, finding its payer merged away, writes
- * nothing and is answered as a person who is not on file is answered: `notFound`. The same call made twice
+ * payments never pay the same amount of one line. Then it reads the payer again under a lock of the payer's
+ * row, so a write that meets a merge waits for it and, finding its payer merged away, writes nothing and is
+ * answered as a person who is not on file is answered: `notFound`.
+ *
+ * The order of the locks is one, and this is where it is stated: a payer's billing lock, then the payer's
+ * payment-methods lock ({@see PaymentMethods::personLock()}), then every ledger lock, then any row of a
+ * person, a membership or a household, each set in the order of the payers' keys. A transaction asks no
+ * lock of a step once it holds a lock of a later step. A writer that orders a charge, or may, takes the
+ * payment-methods lock of the payer charged first, through {@see lockToCharge()}; a writer that takes a
+ * ledger lock and a row, here or in another part (a billing run, a change of plan, a refund, a charge's
+ * outcome, a merge, a change of a household's payer), takes the ledger locks through
+ * {@see lockPayersOf()}, or {@see lockLedgersOf()} where it then holds rows of its own. So a write that
+ * holds a later lock never waits for an earlier one that a write waiting for the later one holds. The same call made twice
  * moves money once: an invoice raised again with the same origin key, a payment or a refund recorded again
  * with the same reference, and a payout confirmed again are each answered with the first, and write
  * nothing.
@@ -298,12 +309,18 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($invoice, $payer, $amount, $method, $receivedOn, $note, $recordedBy): Payment|Refusal {
-                $this->lock($payer);
                 // Read again under the lock: a change of the household's payer takes this lock before it
-                // commits, so what is read now stands until the payment is written (MEM-2).
+                // commits, so what is read now stands until the payment is written (MEM-2). Every payer's
+                // ledger lock comes before their rows, as every write takes them.
+                $locked = [$payer->id];
+                $this->takeLedgerLock($payer->id);
                 while (($owing = $invoice->presentPayerKey()) !== $payer->id) {
                     $payer = Person::query()->whereKey($owing)->first() ?? throw new \LogicException('An invoice\'s payer is always on file.');
-                    $this->lock($payer);
+                    $locked[] = $payer->id;
+                    $this->takeLedgerLock($payer->id);
+                }
+                foreach ($locked as $key) {
+                    $this->standing($key);
                 }
                 if ($this->reader->billedAtSource($invoice)) {
                     return self::billedAtSourceRefusal();
@@ -870,7 +887,7 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
-                // Every row first, then every ledger lock, each in key order, as every other write takes them.
+                // Every ledger lock first, then every row, each in key order, as every other write takes them.
                 $this->lockPayersOf([], array_values(array_map(static fn (Person $payer): int => $payer->id, $payers)));
                 $lines = $this->reader->linesOf($invoice);
                 $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
@@ -1164,6 +1181,10 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($invoice, $silent, $givenBack): Invoice|Refusal {
+                if ($invoice->chargeOrdered) {
+                    // Its charge is ordered in this transaction: that lock comes first in the one order.
+                    $this->lockToCharge($invoice->payer->id);
+                }
                 $this->lockPayersOf(array_values(array_map(static fn (array $named): InvoiceLine => $named['line'], $givenBack)), [$invoice->payer->id]);
                 if ($invoice->originKey !== null) {
                     $existing = Invoice::query()->where('origin_key', $invoice->originKey)->first();
@@ -1339,8 +1360,8 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($payment, $silent): Payment {
+                $this->takeLedgerLock($payment->payer->id);
                 $this->standing($payment->payer->id, true);
-                $this->lock($payment->payer);
                 $existing = $this->existingPayment($payment);
                 if ($existing !== null) {
                     return $existing;
@@ -1825,61 +1846,74 @@ final readonly class Ledger
      * for the transaction (PAY-16, R645): who each line's invoice was raised for, who pays it now, and each
      * who paid the line by a payment or by credit. Every way of giving money back of a line reads what it
      * still stands at under this lock, so a void, a refund and a later line that gives back part of it never
-     * overlap, whoever's ledger each writes. Called inside a transaction; a lock taken already is taken again
-     * at no cost.
+     * overlap, whoever's ledger each writes. Then each payer's row, in the same order, under a shared lock,
+     * but for one, which a payment is recorded for, taken as a write that changes the person takes it (`for
+     * no key update`). Called inside a transaction; a lock taken already is taken again at no cost.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  list<int>  $payerKeys  The row keys of more payers to lock with them.
-     * @param  ?int  $forChangeKey  The row key of the one payer whose row is taken as a payment takes it
-     *                              ({@see lockRowsOf()}); null for none.
+     * @param  ?int  $forChangeKey  The row key of the one payer whose row is taken for a change; null for none.
      *
      * @throws PayerNoLongerStands When one of them was merged into another person, or is not on file.
      * @throws \RuntimeException When another write of their rows holds a lock past the wait.
      */
     public function lockPayersOf(array $lines, array $payerKeys = [], ?int $forChangeKey = null): void
     {
-        // Every payer's row first, then every ledger lock, as a merge takes them: a write that holds a payer's
-        // row to change it, as a change of plan holds the membership's holder, and then asks these locks,
-        // never waits on a write that holds a ledger lock here and waits for that row.
-        foreach ($this->lockRowsOf($lines, $payerKeys, $forChangeKey) as $key) {
-            $this->lockKey($key);
+        // Every ledger lock first, then every payer's row: the one order (see the class's comment).
+        foreach ($this->lockLedgersOf($lines, $payerKeys) as $key) {
+            $this->standing($key, $key === $forChangeKey);
         }
     }
 
     /**
-     * Take the row of every payer of some lines, and of some more payers, in the order of their keys, as a
-     * merge takes them, for the transaction: each under a shared lock, but for one, which a payment is
-     * recorded for, taken as a write that changes the person takes it (`for no key update`) at its own
-     * place in that order, so no row is ever taken out of order. Called inside a transaction; a row taken
-     * already is taken again at no cost.
+     * Take the ledger lock of every payer of some lines, and of some more payers, in the order of their keys,
+     * for the transaction, and no row: the first half of {@see lockPayersOf()}, for a writer that holds rows
+     * of its own (a person, a membership, a household) and must take these before them. The writer then
+     * calls {@see lockPayersOf()} with the same lines and payers, which takes these again at no cost and
+     * reads each payer's row. Called inside a transaction.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  list<int>  $payerKeys  The row keys of more payers.
-     * @param  ?int  $forChangeKey  The row key of the payer whose row is taken for a change; null for none.
      * @return list<int> The payers' row keys, in order.
      *
-     * @throws PayerNoLongerStands When one of them was merged into another person, or is not on file.
+     * @throws \RuntimeException When another write of their rows holds a lock past the wait.
      */
-    public function lockRowsOf(array $lines, array $payerKeys = [], ?int $forChangeKey = null): array
+    public function lockLedgersOf(array $lines, array $payerKeys = []): array
     {
         $keys = $this->payerKeysOfLines($lines, $payerKeys);
         foreach ($keys as $key) {
-            $this->standing($key, $key === $forChangeKey);
+            $this->takeLedgerLock($key);
         }
 
         return $keys;
     }
 
     /**
+     * Take the payment-methods lock of a payer this transaction orders a charge of, or may, for the
+     * transaction: the step before the ledger locks in the one order (see the class's comment), since
+     * ordering a charge takes it ({@see PaymentMethods::personLock()}). Called inside a transaction, before
+     * any ledger lock or row; a lock taken already is taken again at no cost.
+     *
+     * @param  int  $payerKey  The row key of the payer charged.
+     *
+     * @throws \RuntimeException When another write of their charges holds the lock past the wait.
+     */
+    public function lockToCharge(int $payerKey): void
+    {
+        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another order of this payer\'s charges is taking too long.');
+        }
+    }
+
+    /**
      * The row keys of every payer of some lines, and of some more payers, in the order of their keys, each
-     * once: whose rows and ledger locks {@see lockPayersOf()} takes, for a writer that must take the rows
-     * itself first, in that one order.
+     * once: whose ledger locks and rows {@see lockPayersOf()} takes.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  list<int>  $payerKeys  The row keys of more payers.
      * @return list<int>
      */
-    public function payerKeysOfLines(array $lines, array $payerKeys = []): array
+    private function payerKeysOfLines(array $lines, array $payerKeys = []): array
     {
         $keys = $payerKeys;
         foreach ($lines as $line) {
@@ -2067,9 +2101,9 @@ final readonly class Ledger
     }
 
     /**
-     * Read the payer again under a shared lock of their row, then take their ledger lock for the
-     * transaction. The shared lock comes first: a merge locks both people's rows before it takes their
-     * ledger locks, so a write that meets a merge waits for it here and holds nothing the merge needs.
+     * Take the payer's ledger lock for the transaction, then read them again under a shared lock of their
+     * row: the one order (see the class's comment). A merge takes both people's ledger locks before their
+     * rows, so a write that meets a merge waits for it at the ledger lock and then finds its payer merged.
      *
      * @param  Person  $payer  The payer.
      *
@@ -2091,7 +2125,19 @@ final readonly class Ledger
      */
     private function lockKey(int $payerKey): void
     {
+        $this->takeLedgerLock($payerKey);
         $this->standing($payerKey);
+    }
+
+    /**
+     * Take a payer's ledger lock for the transaction, and no row.
+     *
+     * @param  int  $payerKey  The payer's row key.
+     *
+     * @throws \RuntimeException When another write of their rows holds the lock past the wait.
+     */
+    private function takeLedgerLock(int $payerKey): void
+    {
         if (! $this->locks->takeForTransaction(self::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
         }
@@ -2101,8 +2147,8 @@ final readonly class Ledger
      * Read a payer again under a lock of their row, and check they still stand: a shared lock, or, for a
      * payment, the lock a write that changes the person takes (`for no key update`). A payment's handler
      * holds the payer that way under the ledger lock (a membership's term paid begins the account's billing
-     * day), so a payment takes the row so before its ledger lock: a void or a refund that holds the row
-     * shared and waits on the ledger lock then never meets it the other way round in a deadlock.
+     * day), so a payment takes the row so at once, under its ledger lock: a void or a refund of the same
+     * payer waits at that ledger lock and holds no share of the row the handler would wait for.
      *
      * @param  int  $payerKey  The payer's row key.
      * @param  bool  $forChange  Whether the row is taken as a write that changes the person takes it.

@@ -988,7 +988,7 @@ final readonly class Registrations
      * paid. A plugin that refused for a moment, installed and not off, refuses the cancel as `unavailable`,
      * so the person tries again and the money goes back to the method. A dispute, and every other refusal, refuses the cancel: the dispute decides (PAY-11). The
      * void and the credit are the system's, as the void of what is still owed is. Every payer of the lines is
-     * locked first, rows and then ledger locks in the order of their keys, so what each source has left is read
+     * locked first, ledger locks and then rows in the order of their keys, so what each source has left is read
      * where nothing else gives the same money back.
      *
      * @param  Registration  $registration  The registration, canceled.

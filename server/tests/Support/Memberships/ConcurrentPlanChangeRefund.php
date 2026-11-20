@@ -6,8 +6,10 @@ namespace Tests\Support\Memberships;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentRefund;
+use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Memberships\PlanChangeTimeframe;
@@ -20,12 +22,14 @@ use App\Models\Memberships\Plan;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Billing\BillingSchedule;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
+use App\Services\Payments\ChargeWorker;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -68,6 +72,11 @@ use Tests\Support\StaticSettings;
  *   what it spent, or the refusal's code.
  * - `voidLine` (line, amount): an admin voids that much of the line, and prints `voided`, or the refusal's
  *   code.
+ * - `bill` (payer, day): the billing schedule bills the payer's account for the day, as the hour's job does,
+ *   and prints `charged`, `billed`, or the refusal's code.
+ * - `carryOutCharge` (charge, token): works the charge as the worker's job does, over a fake payment company
+ *   of its own that holds the saved method's token and takes the charge, or, for an empty token, holds no
+ *   method and fails it, and prints `worked`.
  */
 final class ConcurrentPlanChangeRefund
 {
@@ -125,6 +134,8 @@ final class ConcurrentPlanChangeRefund
             'carryOutRefund' => self::carrying($app, $company, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
             'voidLine' => self::voiding($app, $values[0], (int) $values[1]),
+            'bill' => self::billing($app, $values[0], $values[1]),
+            'carryOutCharge' => self::charging($app, $company, $values[0], $values[1]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -357,6 +368,56 @@ final class ConcurrentPlanChangeRefund
             $voided = $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'A void sent with other work.', ActedBy::system());
 
             return $voided instanceof Refusal ? $voided->code->value : 'voided';
+        };
+    }
+
+    /**
+     * Bill a payer's account for a day, as the hour's job does.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $payerId  The payer's public id.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the payer is not there.
+     */
+    private static function billing(Application $app, string $payerId, string $day): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:billing')));
+        $payer = self::person($payerId);
+        $schedule = $app->make(BillingSchedule::class);
+
+        return static function () use ($schedule, $payer, $day): string {
+            $run = $schedule->run($payer, $day);
+            if ($run instanceof Refusal) {
+                return $run->code->value;
+            }
+
+            return $run->charge === null ? 'billed' : 'charged';
+        };
+    }
+
+    /**
+     * Work a charge as the worker's job does, the company taking it, or failing it where it holds no method.
+     *
+     * @param  Application  $app  The application.
+     * @param  FakePaymentCompany  $company  Its own fake company.
+     * @param  string  $chargeId  The charge's public id.
+     * @param  string  $token  The token its method has, which the company holds; empty for none.
+     * @return \Closure(): string The work, answering what it prints.
+     */
+    private static function charging(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
+        if ($token !== '') {
+            $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+        }
+        $worker = $app->make(ChargeWorker::class);
+
+        return static function () use ($worker, $chargeId): string {
+            $worker->carryOut($chargeId);
+
+            return 'worked';
         };
     }
 

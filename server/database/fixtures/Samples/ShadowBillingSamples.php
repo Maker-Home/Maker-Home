@@ -30,7 +30,7 @@ use Database\Fixtures\ShadowBillingFixture;
  * its day, which a development site with no import source never does. The people are found by their
  * addresses, so a second load makes nothing.
  */
-final readonly class ShadowBillingSamples implements SampleChapter
+final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
 {
     /** How many days before today the walk's shadow billing begins. */
     private const int DAYS = 40;

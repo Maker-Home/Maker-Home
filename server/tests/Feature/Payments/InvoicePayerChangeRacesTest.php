@@ -36,8 +36,8 @@ use Tests\Support\Payments\ConcurrentPaymentsWork;
  * new payer and drops the charge as `payerChanged`, charging nothing; sent together, either the charge
  * goes first and is taken, recorded for the former payer whose money paid the invoice, or the change goes
  * first and the charge is dropped with nothing taken and the invoice owed by the new payer. A change that
- * meets a write holding the household's row waits for it before it takes either payer's ledger lock, the
- * order such a write keeps, so the two never deadlock. Each piece runs in a process of its own.
+ * meets a write holding the payers' ledger locks waits for it before it takes any row, the ledger's one
+ * order, which such a write keeps too, so the two never deadlock. Each piece runs in a process of its own.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -99,7 +99,7 @@ final class InvoicePayerChangeRacesTest extends PaymentsTestCase
         }
     }
 
-    public function test_a_change_of_payer_that_meets_a_write_holding_the_household_waits_before_it_takes_any_ledger_lock(): void
+    public function test_a_change_of_payer_that_meets_a_write_holding_the_ledger_locks_waits_before_it_takes_any_row(): void
     {
         $family = $this->fixture->family();
         [$household, $former, $new] = [$family['household'], $family['payer'], $family['adult']];
@@ -109,19 +109,21 @@ final class InvoicePayerChangeRacesTest extends PaymentsTestCase
         $process = proc_open([PHP_BINARY, '-r', ConcurrentPaymentsWork::command('changePayer', [$household->public_id, $new->public_id], self::CURRENCY, $this->folders->root, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The change did not get ready.');
-        // A write that holds the household's row and then takes a payer's ledger lock, as an assignment of a family plan does.
+        // A write that holds the payers' ledger locks and then takes their rows and the household's, as a
+        // billing run and an assignment of a family plan do.
         $write = $this->connection();
         $write->beginTransaction();
-        $write->prepare('SELECT id FROM households WHERE id = ? FOR UPDATE')->execute([$household->id]);
+        foreach ([$former, $new] as $payer) {
+            $write->prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')->execute([Ledger::payerLock($payer->id)]);
+        }
 
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
         $waited = $this->waitsOnALock($write);
-        $taken = [];
-        foreach ([$former, $new] as $payer) {
-            $try = $write->prepare('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))');
-            $try->execute([Ledger::payerLock($payer->id)]);
-            $taken[] = $try->fetchColumn();
-        }
+        $people = $write->prepare('SELECT count(*) FROM (SELECT id FROM people WHERE id IN (?, ?) FOR SHARE SKIP LOCKED) AS free');
+        $people->execute([$former->id, $new->id]);
+        $rows = $write->prepare('SELECT count(*) FROM (SELECT id FROM households WHERE id = ? FOR UPDATE SKIP LOCKED) AS free');
+        $rows->execute([$household->id]);
+        $taken = [(int) $people->fetchColumn() === 2, (int) $rows->fetchColumn() === 1];
         $write->commit();
         $answer = (string) stream_get_contents($pipes[1]);
         $errors = (string) stream_get_contents($pipes[2]);
@@ -129,8 +131,8 @@ final class InvoicePayerChangeRacesTest extends PaymentsTestCase
         fclose($pipes[2]);
 
         $this->assertSame(0, proc_close($process), "The change failed: {$answer} {$errors}");
-        $this->assertTrue($waited, 'The change waited for the household\'s row.');
-        $this->assertSame([true, true], $taken, 'While it waits for the household, the change holds neither payer\'s ledger lock, so the write can take them.');
+        $this->assertTrue($waited, 'The change waited for the ledger locks.');
+        $this->assertSame([true, true], $taken, 'While it waits for the ledger locks, the change holds no person\'s row and not the household\'s, so the write can take them.');
         $this->assertSame(['', 'changed'], [$errors, $answer]);
         $this->assertSame($new->id, $this->stored(Household::class)->whereKey($household->id)->sole()->payer_person_id);
     }

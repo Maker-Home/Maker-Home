@@ -17,6 +17,7 @@ use Illuminate\Routing\Router;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\Database\TableCounts;
+use Tests\Support\Ledger\LedgerLockOrderWatch;
 
 /**
  * The base of every test that boots the server application.
@@ -42,6 +43,9 @@ abstract class TestCase extends LaravelTestCase
 
     /** @var array<class-string, array<string, int>> Each class's rows when its first test started, while MH_TEST_ROWS_LEFT is set. */
     private static array $rowsAtStart = [];
+
+    /** The watch of the ledger's one order of locks over the test, for a test that uses the database. */
+    protected ?LedgerLockOrderWatch $lockOrder = null;
 
     /**
      * Boot the application, after making the run's database when this test needs it.
@@ -102,6 +106,17 @@ abstract class TestCase extends LaravelTestCase
 
         if ($this->usesDatabase() && self::countsRowsLeft() && ! isset(self::$rowsAtStart[static::class])) {
             self::$rowsAtStart[static::class] = TableCounts::of(TestRun::current()->name);
+        }
+
+        if ($this->usesDatabase()) {
+            // Every test that writes is held to the ledger's one order of locks, so a writer that takes them
+            // out of order fails the first test that runs it ({@see LedgerLockOrderWatch}).
+            $watch = new LedgerLockOrderWatch($this->app->make('events'));
+            $watch->start();
+            $this->lockOrder = $watch;
+            $this->beforeApplicationDestroyed(function () use ($watch): void {
+                $this->assertSame([], $watch->faults(), 'A transaction took the ledger\'s locks out of their one order.');
+            });
         }
     }
 

@@ -38,7 +38,8 @@ interface SampleChapter
     public function actions(SampleContext $context): array;
 
     /**
-     * Make what follows the clock, at the real now, in a transaction: what a load after the first adds.
+     * Make what follows the clock, at the real now, in a transaction but for a chapter of many payers
+     * ({@see SampleChapterOfManyPayers}): what a load after the first adds.
      *
      * @param  SampleContext  $context  The load.
      * @return int How many records it made.

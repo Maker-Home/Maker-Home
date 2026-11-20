@@ -85,9 +85,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * accept then takes the lock of the address as a sign-in address and reads again who signs in with it, so two
  * accepts of one address on two plans take turns and the second finds the person the first made; then the
  * invitation's row. Two answers of one invitation take turns, so it is answered once, and two accepts of the
- * last place on a plan cannot both take it. The order is the one adding a child takes. An accept that ends a
- * membership of the person's own then takes that membership's row and the person's ledger lock, the order a
- * change of its plan and a renewal's charge take, so an accept and either take turns.
+ * last place on a plan cannot both take it. The order is the one adding a child takes. An accept by a person on
+ * file takes the payer's and the person's ledger locks before any of these rows, the ledger's one order
+ * ({@see Ledger}), so an accept that ends a membership of the person's own and a change of its plan or a
+ * renewal's charge take turns.
  */
 final readonly class MembershipInvitations
 {
@@ -328,10 +329,9 @@ final readonly class MembershipInvitations
         $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
         if ($accepting !== null) {
             // The payer and the person accepting are both written about, an accept that ends the person's own
-            // membership as its holder. Their ledger locks are taken first, in the order of their keys, as a
-            // billing run and a charge's worker take a payer's ledger lock before the payer's row; then each
-            // row is held as one changed is, in the same order, so two accepts at once never wait on each
-            // other's hold of the other, and an accept and a billing run never wait on each other.
+            // membership as its holder. Their ledger locks are taken first, the ledger's one order; then each
+            // row is held as one changed is, in the order of their keys, so two accepts at once never wait on
+            // each other's hold of the other.
             $this->holdBoth($membership, $accepting);
         }
         $held = $this->memberships->heldForPeople($membership, $accepting, $accepts);
@@ -420,11 +420,7 @@ final readonly class MembershipInvitations
         $payer = $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
         $people = [$payer->id => $payer, $accepting->id => $accepting];
         ksort($people);
-        foreach (array_keys($people) as $key) {
-            if (! $this->locks->takeForTransaction(Ledger::payerLock($key), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
-                throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
-            }
-        }
+        $this->ledger->lockLedgersOf([], array_keys($people));
         foreach ($people as $person) {
             $this->standing->hold($person);
         }

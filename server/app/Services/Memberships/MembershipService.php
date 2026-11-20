@@ -29,6 +29,7 @@ use App\Models\People\Person;
 use App\Services\Billing\FirstTermInvoices;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Ledger\Ledger;
 use App\Services\People\StandingPeople;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -114,6 +115,7 @@ final readonly class MembershipService implements Memberships
      * @param  IntegrationKeyService  $integrationKeys  The integration key that assigned one, as the answer gives it.
      * @param  BillerReasonColumn  $billerReason  Whether a membership keeps why its biller changed yet.
      * @param  GraceExtensionViews  $graceExtensions  The admins' extensions of grace in force, as the answer gives them.
+     * @param  Ledger  $ledger  The payer's ledger lock, which an assignment to be paid takes before any row.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -140,6 +142,7 @@ final readonly class MembershipService implements Memberships
         private IntegrationKeyService $integrationKeys,
         private BillerReasonColumn $billerReason,
         private GraceExtensionViews $graceExtensions,
+        private Ledger $ledger,
     ) {}
 
     /**
@@ -226,8 +229,10 @@ final readonly class MembershipService implements Memberships
         $payer = $household === null ? $holder : $this->households->payer($household);
         try {
             return $this->connections->connection()->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
-                // People, then the household, then the payer's ledger lock in the raise: the order a change
-                // of a household's payer keeps too (HouseholdService::changePayer()).
+                // The payer's ledger lock, then the people, then the household: the ledger's one order, which
+                // a change of a household's payer keeps too (HouseholdService::changePayer()). The raise takes
+                // that lock again at no cost.
+                $this->ledger->lockLedgersOf([], [$payer->id]);
                 $this->people->hold($holder, $payer, ...self::acting($by));
                 $this->holdHousehold($household);
                 $refusal = $this->assigningRefusal($holder, $plan, $household);

@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
+use App\Services\Ledger\Ledger;
 use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
@@ -23,7 +24,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * Nobody merges their own record (PRM-7): a caller who is one of the two is refused before anything
  * is read, and so is an integration key whose maker is one of the two, read where the maker was merged
- * into another record, since a key acts within its maker's authority. It locks both people's rows, in
+ * into another record, since a key acts within its maker's authority. It takes both people's ledger locks
+ * first, the ledger's one order ({@see Ledger}), so a write of either one's money under way finishes first
+ * and one that starts meanwhile waits and finds its payer merged; then it locks both people's rows, in
  * row-key order so two merges cannot wait on each other, reads again that both still stand, and reads both rows again under the lock, so what the holders compare
  * and fill is what is stored. Every part's holder is asked first whether it can take the merge, so a
  * refusal leaves nothing written; each is told whose sign-in is kept ({@see PersonMerge}). The sign-in
@@ -43,6 +46,7 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
+     * @param  Ledger  $ledger  Both people's ledger locks, taken before their rows.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -52,6 +56,7 @@ final readonly class PersonMergeService implements PersonMerger
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
+        private Ledger $ledger,
     ) {}
 
     /**
@@ -86,6 +91,7 @@ final readonly class PersonMergeService implements PersonMerger
         }
 
         return $this->connections->connection()->transaction(function () use ($kept, $merged, $keepSignInOf, $by, $actedBy): Person|Refusal {
+            $this->ledger->lockLedgersOf([], [$kept->id, $merged->id]);
             $standing = Person::query()->whereKey([$kept->id, $merged->id])->whereNull('merged_into_person_id')
                 ->orderBy('id')->lockForUpdate()->pluck('id')->all();
             if (count($standing) !== 2) {

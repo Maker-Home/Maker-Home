@@ -247,6 +247,8 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         if ($item === null) {
             return null;
         }
+        // The charge is ordered in this transaction: its lock comes before the raise's, the ledger's one order.
+        $this->ledger->lockToCharge($person->id);
         $invoice = self::accepted($this->ledger->raise(new NewInvoice($person, $what === 'seat' ? LedgerInvoiceType::ByHand : LedgerInvoiceType::Renewal, [new PricedLine($item)], $context->today())));
         $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($person, $lines, PaymentsChargeOrigin::InvoicePayment, $item->words, false, self::originKey($person)));

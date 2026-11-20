@@ -22,6 +22,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
 use App\Services\SignInPages\Passwords;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
@@ -79,6 +80,7 @@ final readonly class PeopleImport
      * @param  ImportLinks  $links  The links.
      * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
      * @param  ImportedChatAccounts  $chatAccounts  Ties the chat account a record names.
+     * @param  Ledger  $ledger  The ledger locks of a household's payers, which a change of its payer takes.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -90,6 +92,7 @@ final readonly class PeopleImport
         private ImportLinks $links,
         private ContactDetailsCharge $charge,
         private ImportedChatAccounts $chatAccounts,
+        private Ledger $ledger,
     ) {}
 
     /**
@@ -393,6 +396,10 @@ final readonly class PeopleImport
             $made = true;
             $this->links->link($pluginId, ImportLinkType::Household, $reference, $household->id);
             $outcome = ImportOutcome::Made;
+        } elseif ($plan['payer'] !== null && $household->payer_person_id !== $plan['payer']) {
+            // Its payer changes below, which takes both payers' ledger locks, and a person's row is held
+            // before then: so both are taken first, the ledger's one order ({@see Ledger}).
+            $this->ledger->lockLedgersOf([], [$plan['payer'], $household->payer_person_id]);
         }
         foreach ($plan['members'] as $personId) {
             $person = Person::query()->whereKey($personId)->firstOrFail();

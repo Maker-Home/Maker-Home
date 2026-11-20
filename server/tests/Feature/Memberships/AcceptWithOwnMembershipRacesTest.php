@@ -7,6 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Memberships\PlanTerm;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Memberships\Membership;
@@ -26,7 +27,10 @@ use Tests\Support\Memberships\ConcurrentOwnMembershipAccept;
  * released together from a gate, so they truly meet. Two presses of Accept at once end the membership once
  * and give one refund, and the other is answered as the first was. An accept and the renewal of the membership on
  * its billing day take turns on the person's rows and ledger lock: either the accept ends it first and
- * nothing renews, or the renewal charges first and the accept is refused while that payment goes through.
+ * nothing renews, or the renewal charges first and the accept is refused while that payment goes through. An
+ * accept and an admin's move up now of the same membership take turns the same way: either the accept ends it
+ * first and the change is refused, or the change orders its charge first and the accept is refused while that
+ * payment goes through.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -82,6 +86,29 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
             $this->assertSame([RefusalCode::NothingOwed->value, MembershipTermDays::before($renewalDay), 0, $charges], [$bill, $endsOn, $renewals, $this->stored(Charge::class)->where('person_id', $own['person']->id)->count()], 'The accept ended it first, so nothing renews.');
         } else {
             $this->assertSame([RefusalCode::PaymentUnderWay->value, 'charged', null, 1], [$accept, $bill, $endsOn, $renewals], 'The renewal charged first, so the accept waits for that payment.');
+        }
+        DB::table('jobs')->where('payload', 'like', '%'.$invited['id'].'%')->orWhere('payload', 'like', '%'.$own['person']->public_id.'%')->delete();
+    }
+
+    public function test_an_accept_and_a_move_up_now_of_the_same_membership_take_turns(): void
+    {
+        $own = $this->ownTerm();
+        $invited = $this->invited($own['person']);
+        $refund = (string) $this->read($invited)->json('ownMembership.refundAmount.amount');
+        $up = $this->planOf(PlanTerm::Monthly, 4000);
+        $charges = $this->stored(Charge::class)->where('person_id', $own['person']->id)->count();
+
+        [$accept, $change] = $this->runTogether([
+            ['accept', [$invited['id'], (string) $own['person']->date_of_birth, $refund]],
+            ['moveUpNow', [$own['membership']->public_id, $this->people->person()->public_id, $up->public_id]],
+        ]);
+
+        $newest = $this->stored(Charge::class)->where('person_id', $own['person']->id)->orderByDesc('id')->value('public_id');
+        if ($accept === 'accepted') {
+            $this->assertSame($charges, $this->stored(Charge::class)->where('person_id', $own['person']->id)->count(), "The accept ended it first, so the change is refused: {$change}.");
+            $this->assertNotSame($newest, $change);
+        } else {
+            $this->assertSame([RefusalCode::PaymentUnderWay->value, $newest], [$accept, $change], 'The change ordered its charge first, so the accept waits for that payment.');
         }
         DB::table('jobs')->where('payload', 'like', '%'.$invited['id'].'%')->orWhere('payload', 'like', '%'.$own['person']->public_id.'%')->delete();
     }

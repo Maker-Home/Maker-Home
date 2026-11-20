@@ -274,7 +274,7 @@ final readonly class ChargeWorker
             $this->placing->lockForCharge($charge);
             $this->lockPayerRows($charge);
         } else {
-            $this->lockPayerRow($charge);
+            $this->lockPayer($charge);
         }
         $fresh = $this->fresh($charge);
         if ($fresh->reported_outcome !== null && $fresh->state->isSettled()) {
@@ -654,7 +654,8 @@ final readonly class ChargeWorker
                 $this->placing->lockForCharge($charge);
                 $this->lockPayerRows($charge);
             } else {
-                $this->lockPayerRow($charge);
+                // What follows a charge that did not succeed may void its lines and order a charge again.
+                $this->lockPayer($charge);
             }
             $fresh = $this->fresh($charge);
             if ($fresh->state->isSettled()) {
@@ -930,11 +931,10 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Take, before the payment is recorded, the row and then the ledger lock of every payer of the charge's
+     * Take, before the payment is recorded, the ledger lock and then the row of every payer of the charge's
      * lines and of its payer, in the order of their keys, the payer's own row taken as a payment takes it
-     * at its place in that order ({@see Ledger::lockPayersOf()}): so the refund ordered at once after it
-     * takes the same locks again, never in another order, and no row is taken out of the order a merge, a
-     * void and a refund take them.
+     * ({@see Ledger::lockPayersOf()}): so the refund ordered at once after it takes the same locks again,
+     * never in another order.
      *
      * @param  Person  $payer  Who the payment is recorded for.
      * @param  list<InvoiceLine>  $lines  The charge's lines.
@@ -955,12 +955,13 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Read the row of the charge's payer and of every payer of its lines before the charge's own, in the
-     * order of their keys, the payer's taken as a payment takes it ({@see Ledger::lockRowsOf()}), for a
-     * charge whose payment is to be recorded: so a merge, which takes two rows in that order, and another
-     * charge whose lines name this payer never meet it the other way round. Where one of them was merged
-     * meanwhile, the payer's row alone is read shared, as for any other outcome, and the recording finds
-     * the person kept.
+     * Take the charge's payer's lock over their methods and charges ({@see Ledger::lockToCharge()}), then
+     * the ledger lock and then the row of the charge's payer and of every payer of its lines before the
+     * charge's own, in the order of their keys, the payer's row taken as a payment takes it
+     * ({@see Ledger::lockPayersOf()}), for a charge whose payment is to be recorded: the one order of the
+     * ledger's locks, which a merge, a billing run and another charge whose lines name this payer keep too.
+     * Where one of them was merged meanwhile, the payer's row alone is read shared, as for any other
+     * outcome, and the recording finds the person kept.
      *
      * @param  Charge  $charge  The charge.
      */
@@ -971,8 +972,11 @@ final readonly class ChargeWorker
             // A purchase's charge before its buyer is on record has no payer and no lines yet.
             return;
         }
+        // Before any ledger lock: placing the purchase raises a line that orders a charge, and saving the
+        // method a checkout entered writes the payer's methods, and both take this lock again.
+        $this->ledger->lockToCharge($payer);
         try {
-            $this->ledger->lockRowsOf(array_map(static fn (array $pair): InvoiceLine => $pair[1], $this->parts($charge)), [$payer], $payer);
+            $this->ledger->lockPayersOf(array_map(static fn (array $pair): InvoiceLine => $pair[1], $this->parts($charge)), [$payer], $payer);
         } catch (PayerNoLongerStands) {
             $this->lockPayerRow($charge);
         }
@@ -1039,7 +1043,11 @@ final readonly class ChargeWorker
 
     /**
      * Take the payer's lock over their methods and charges for the transaction, so a removal of the
-     * method and the read before a send never overlap, and then the payer's row under a shared lock.
+     * method and the read before a send never overlap, with that of whoever pays each line's invoice now,
+     * then the ledger lock of every payer of the charge's lines and of those payers, and then the payer's
+     * row under a shared lock: the ledger's one order
+     * ({@see Ledger}), for a charge that is sent, dropped or settled as not taken, whose follow-ups may void
+     * its lines and order a charge again.
      *
      * @param  Charge  $charge  The charge.
      *
@@ -1052,15 +1060,28 @@ final readonly class ChargeWorker
             // A purchase's charge before its buyer is on record has no payer to lock.
             return;
         }
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer), self::PAYER_LOCK_WAIT_SECONDS)) {
-            throw new \RuntimeException('Another write of this payer\'s payment methods took too long.');
+        $lines = array_map(static fn (array $pair): InvoiceLine => $pair[1], $this->parts($charge));
+        // Who pays each line's invoice now too, as read before any lock: a charge dropped as its payer
+        // changed is ordered again of them in this transaction.
+        $payers = [$payer];
+        foreach (Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $lines))->get() as $invoice) {
+            $payers[] = $invoice->presentPayerKey();
         }
+        $payers = array_values(array_unique($payers));
+        sort($payers);
+        foreach ($payers as $key) {
+            if (! $this->locks->takeForTransaction(PaymentMethods::personLock($key), self::PAYER_LOCK_WAIT_SECONDS)) {
+                throw new \RuntimeException('Another write of this payer\'s payment methods took too long.');
+            }
+        }
+        $this->ledger->lockLedgersOf($lines, $payers);
         $this->lockPayerRow($charge);
     }
 
     /**
-     * Read the payer's row under a shared lock before the charge's own, in the order a merge takes them,
-     * so a merge moving the charge and the recording of its outcome wait on each other and never deadlock.
+     * Read the payer's row under a shared lock before the charge's own, after any ledger lock, in the
+     * order a merge takes them, so a merge moving the charge and the recording of its outcome wait on each
+     * other and never deadlock.
      *
      * @param  Charge  $charge  The charge.
      */

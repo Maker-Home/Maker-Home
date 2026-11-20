@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
@@ -39,15 +38,12 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class HouseholdService implements Households
 {
-    /** How long a change of payer waits for a write of either payer's ledger rows, in seconds. */
-    private const float LEDGER_LOCK_WAIT_SECONDS = 10.0;
-
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  ClockInterface  $clock  When a link was asked for.
-     * @param  NamedLock  $locks  Each payer's ledger lock, which a change of payer takes.
+     * @param  Ledger  $ledger  Each payer's ledger lock, which a change of payer takes.
      * @param  KeyColumns  $keyColumns  Writes who added a person to a plan.
      */
     public function __construct(
@@ -55,7 +51,7 @@ final readonly class HouseholdService implements Households
         private StandingPeople $standing,
         private PersonAges $ages,
         private ClockInterface $clock,
-        private NamedLock $locks,
+        private Ledger $ledger,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -238,9 +234,9 @@ final readonly class HouseholdService implements Households
     /**
      * Make another of its people the payer. Nothing of the ledger is written: an invoice of the household
      * that still owes passes to the new payer, and one that money paid stays with whoever paid it, as it
-     * is read (MEM-2). The new payer's row and the former payer's are held first, then the household's
-     * row, then both payers' ledger locks, the lower row key first, so a write of either payer's rows
-     * lands wholly before the change or wholly after it.
+     * is read (MEM-2). Both payers' ledger locks are taken first, the lower row key first, the ledger's one
+     * order ({@see Ledger}), then the new payer's row and the former payer's, then the household's row, so a
+     * write of either payer's rows lands wholly before the change or wholly after it.
      *
      * @param  Household  $household  The household; its payer is updated on the model too.
      * @param  Person  $payer  The new payer.
@@ -252,16 +248,17 @@ final readonly class HouseholdService implements Households
     public function changePayer(Household $household, Person $payer): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($household, $payer): true|Refusal {
-            // The order every write that touches a household's payer and the ledger keeps: the people's
-            // rows, then the household's row, then the payers' ledger locks, as an assignment of a family
-            // plan takes them (MembershipService::assignToPay()). The former payer's row is held shared, so
-            // a payment of theirs and a merge of them, which take that row before their ledger locks, wait
-            // at it.
+            // The order every write that touches a household's payer and the ledger keeps: the payers' ledger
+            // locks, then the people's rows, then the household's row, as an assignment of a family plan
+            // takes them (MembershipService::assignToPay()). A payment of either payer and a merge of them,
+            // which take those ledger locks first too, wait at them. The payer read again under the
+            // household's lock is the one read here, but where another change of payer landed between.
             $read = Household::query()->whereKey($household->id)->value('payer_person_id');
             $former = is_int($read) ? Person::query()->whereKey($read)->first() : null;
+            $this->ledger->lockLedgersOf([], [$payer->id, ...($former === null ? [] : [$former->id])]);
             $this->standing->hold($payer, ...($former === null ? [] : [$former]));
             $stored = $this->locked($household);
-            $this->ledgerLocks(array_values(array_unique([$payer->id, $stored->payer_person_id, ...($former === null ? [] : [$former->id])])));
+            $this->ledger->lockLedgersOf([], [$payer->id, $stored->payer_person_id, ...($former === null ? [] : [$former->id])]);
             $membership = $this->membership($payer);
             if ($membership === null || $membership->household_id !== $stored->id) {
                 return $this->notIn();
@@ -272,24 +269,6 @@ final readonly class HouseholdService implements Households
 
             return true;
         });
-    }
-
-    /**
-     * Take some payers' ledger locks for the transaction, the lower row key first.
-     *
-     * @param  list<int>  $payerKeys  The payers' row keys.
-     *
-     * @throws \RuntimeException When a write of a payer's ledger rows holds its lock past the wait.
-     */
-    private function ledgerLocks(array $payerKeys): void
-    {
-        $payerKeys = array_values(array_unique($payerKeys));
-        sort($payerKeys);
-        foreach ($payerKeys as $payerKey) {
-            if (! $this->locks->takeForTransaction(Ledger::payerLock($payerKey), self::LEDGER_LOCK_WAIT_SECONDS)) {
-                throw new \RuntimeException('A write of a payer\'s ledger rows is taking too long for the change of payer to wait.');
-            }
-        }
     }
 
     /**

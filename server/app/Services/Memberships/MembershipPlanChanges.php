@@ -99,9 +99,10 @@ use Psr\Log\LoggerInterface;
  * Every write takes the people first and then the membership's row for update, the order a merge and a
  * cancellation take them in, so two changes asked at once take turns and the second is refused as waiting
  * behind the first, and a change and a cancel never cross. The database holds one waiting change for one
- * membership as well. A change then takes the ledger lock of every payer of the lines that may pay for the
- * present term, before it reads any figure of them, so a void, a refund or a refund's confirmation of the
- * present line never lands between its pricing and its invoice. The credit line names the present line it
+ * membership as well. A change takes the ledger lock of every payer of the lines that may pay for the
+ * present term before those rows, the ledger's one order ({@see Ledger}), and reads no figure of them
+ * before it, so a void, a refund or a refund's confirmation of the present line never lands between its
+ * pricing and its invoice. The credit line names the present line it
  * gives back part of, which then stands at that much less, so the same days are never given back twice by a
  * void, a refund or a second change in the term, which is worked from the first change's charge line.
  */
@@ -737,15 +738,17 @@ final readonly class MembershipPlanChanges
 
     /**
      * A membership's row read again under its lock, after its people: the people first, then the membership,
-     * the order a merge and a cancellation take them in. Where the change will take the ledger locks, the
-     * rows of every payer those take are held with the holder's, all in the order of their keys, so no row is
-     * taken out of that order later ({@see lockLedger()}).
+     * the order a merge and a cancellation take them in. Where the change will take the ledger locks, they
+     * come before every row, the ledger's one order ({@see Ledger::lockLedgersOf()}), and the rows of every
+     * payer those take are held with the holder's, all in the order of their keys, so no row is taken out of
+     * that order later ({@see lockLedger()}).
      *
      * @param  Membership  $membership  The membership as the caller holds it.
      * @param  bool  $withPayers  Whether the payers of the lines that may pay for today's term, and the
      *                            membership's payer, are held too.
      *
      * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     * @throws \RuntimeException When another write holds a ledger lock past the wait.
      */
     private function held(Membership $membership, bool $withPayers = false): Membership
     {
@@ -754,7 +757,9 @@ final readonly class MembershipPlanChanges
         $payers = [];
         if ($withPayers) {
             $current = Membership::query()->whereKey($membership->id)->firstOrFail();
-            $keys = $this->ledger->payerKeysOfLines($this->terms->linesHolding($current, $this->days->today()), [$this->payerOf($current)->id]);
+            // A move up made now charges the payer: their payment-methods lock comes first in the one order.
+            $this->ledger->lockToCharge($this->payerOf($current)->id);
+            $keys = $this->ledger->lockLedgersOf($this->terms->linesHolding($current, $this->days->today()), [$this->payerOf($current)->id]);
             $payers = array_values(Person::query()->whereKey(array_values(array_diff($keys, [$holder->id])))->orderBy('id')->get()->all());
         }
         $this->people->hold($holder, ...$payers);

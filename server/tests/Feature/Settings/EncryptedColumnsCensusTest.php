@@ -143,8 +143,9 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $files = $this->app->make(SettingDeclarations::class)->find(FilesSettings::PLUGIN);
                 $this->assertInstanceOf(SettingDeclaration::class, $files);
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($files, $storage->id->value));
-                $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
+                // The saved method first: its lock comes before the file's hold of its owner, the ledger's one order.
                 $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodType::Card)));
+                $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
                 $this->app->make(PaymentMethods::class)->orderRemovalOfToken($payments, new PaymentSavedMethod('fake-pm-succeeded-census-refused', PaymentMethodType::Card));
                 $checkouts = $this->app->make(CheckoutFixture::class);
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);

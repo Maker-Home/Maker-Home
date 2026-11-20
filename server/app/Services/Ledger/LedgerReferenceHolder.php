@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\NamedLock;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Concerns\KeptAsWritten;
 use App\Models\Ledger\Credit;
@@ -27,24 +26,21 @@ use Illuminate\Database\Eloquent\Builder;
  * amount, day or state moves with it. Both people's rows are kept, so what the kept person owes is the
  * two together. Nothing here stops a merge.
  *
- * Before a row is moved the merge takes both people's ledger locks, the lower row key first, the locks
- * every write of a payer's rows takes ({@see Ledger}), so a write of either payer's rows already under
- * way is finished first. The merge has locked both people's rows by then, and a write reads its payer
- * again under a shared lock of that row before it takes its own ledger lock, so a write that starts
- * during the merge waits for it, finds its payer merged and writes nothing.
+ * The merge takes both people's ledger locks, the lower row key first, the locks every write of a payer's
+ * rows takes ({@see Ledger}), before it locks their rows, so a write of either payer's rows already under
+ * way is finished first, and one that starts during the merge waits for it at the ledger lock, then reads
+ * its payer again, finds them merged and writes nothing. Before a row is moved they are asked again here,
+ * which costs nothing once held.
  */
 final readonly class LedgerReferenceHolder implements PersonReferenceHolder
 {
     /** The ledger's records that name a person. */
     private const array RECORDS = [Invoice::class, InvoiceAdjustment::class, Payment::class, Credit::class, CreditRelease::class, Refund::class, CreditPayoutOrder::class, CreditPayout::class];
 
-    /** How long a merge waits for a write of either payer's rows, in seconds. */
-    private const float LOCK_WAIT_SECONDS = 10.0;
-
     /**
-     * @param  NamedLock  $locks  Each payer's ledger lock.
+     * @param  Ledger  $ledger  Each payer's ledger lock.
      */
-    public function __construct(private NamedLock $locks) {}
+    public function __construct(private Ledger $ledger) {}
 
     /**
      * Nothing here stops a merge.
@@ -68,11 +64,7 @@ final readonly class LedgerReferenceHolder implements PersonReferenceHolder
     public function moveReferences(PersonMerge $merge): void
     {
         [$from, $to] = [$merge->from->id, $merge->to->id];
-        foreach ([min($from, $to), max($from, $to)] as $payerKey) {
-            if (! $this->locks->takeForTransaction(Ledger::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
-                throw new \RuntimeException('A write of a payer\'s ledger rows is taking too long for the merge to wait.');
-            }
-        }
+        $this->ledger->lockLedgersOf([], [$from, $to]);
         foreach (self::RECORDS as $record) {
             $columns = $record::personColumns();
             /** @var Builder<Invoice|InvoiceAdjustment|Payment|Credit|CreditRelease|Refund|CreditPayoutOrder|CreditPayout> $query */

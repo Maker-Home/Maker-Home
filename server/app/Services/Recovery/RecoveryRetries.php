@@ -12,6 +12,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Ledger\Ledger;
 use App\Services\Payments\Charger;
 use App\Support\ActedBy;
 use App\Support\Payments\ChargeOrder;
@@ -53,6 +54,7 @@ final readonly class RecoveryRetries
      * @param  RecoveryAnnouncements  $announcements  The claim that a retry day of a case was asked.
      * @param  ClockInterface  $clock  When a day is asked.
      * @param  LoggerInterface  $log  The log.
+     * @param  Ledger  $ledger  The payer's payment-methods lock, taken in the ledger's one order.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,6 +64,7 @@ final readonly class RecoveryRetries
         private RecoveryAnnouncements $announcements,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private Ledger $ledger,
     ) {}
 
     /**
@@ -179,7 +182,9 @@ final readonly class RecoveryRetries
         $lines = $this->reader->linesOf($case);
         $owed = $this->reader->owedOf($lines);
         $owing = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($owed[$line->id] ?? 0) > 0));
-        // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        // The payer's payment-methods lock before the household's row, the ledger's one order; then who pays
+        // now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        $this->ledger->lockToCharge($case->presentPayerKey());
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy === null ? null : ActedBy::person($orderedBy)));
         if ($charge instanceof Charge) {
             $this->log->info('A case was retried', ['recoveryCaseId' => $case->public_id, 'chargeId' => $charge->public_id]);

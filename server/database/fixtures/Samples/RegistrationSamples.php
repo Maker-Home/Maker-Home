@@ -62,7 +62,7 @@ use Psr\Clock\ClockInterface;
  * Every registration passes the checks of registering, so none is for a person an event's audience or
  * age lines shut out, and every count of seats is the server's.
  */
-final readonly class RegistrationSamples implements SampleChapter
+final readonly class RegistrationSamples implements SampleChapterOfManyPayers
 {
     /** How long before a past class people register for it. */
     private const string REGISTERED_AHEAD = '-3 days';

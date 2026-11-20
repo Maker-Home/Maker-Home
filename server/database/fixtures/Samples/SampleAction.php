@@ -6,7 +6,8 @@ namespace Database\Fixtures\Samples;
 
 /**
  * One act of the sample set's walk: what a chapter does at a moment of the year, which the loader runs
- * with the clock at that moment, in the transaction of its week.
+ * with the clock at that moment, in a transaction of its own unless its chapter writes for many payers
+ * ({@see SampleChapterOfManyPayers}).
  */
 final readonly class SampleAction
 {
