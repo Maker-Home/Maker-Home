@@ -38,14 +38,12 @@ final readonly class SetDocumentSigning
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
      *                                `documentNotSignable` for a document for fewer than everyone or one that
-     *                                holds files, `malformed` naming `fromVersion` for signing turned
-     *                                on with no version named, `documentChangedSince` for a version the
-     *                                document has moved past, or `unavailable` while the server's update has
-     *                                not finished.
+     *                                holds files, or `unavailable` while the server's update has not
+     *                                finished.
      */
     public function __invoke(SetDocumentSigningRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
-        $document = $this->book->setSigning(DocumentForAudience::documentOf($documentId), $request->holdsMemberships(), $request->signatureLifetimeDays(), $request->fromVersion(), Caller::of($request));
+        $document = $this->book->setSigning(DocumentForAudience::documentOf($documentId), $request->holdsMemberships(), $request->signatureLifetimeDays(), Caller::of($request));
 
         return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
     }

@@ -39,10 +39,9 @@ final readonly class PublishDocumentVersion
      *
      * @param  PublishDocumentVersionRequest  $request  The text, and the request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document, or
-     *                                `documentChangedSince` for a text written from a version the document
-     *                                has moved past, `malformed` for a day to sign again by on a document that
-     *                                need not be signed, or `unavailable` for a key while a version cannot keep it.
+     * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
+     *                                `malformed` for a day to sign again by on a document that need not be
+     *                                signed, or `unavailable` for a key while a version cannot keep it.
      */
     public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
@@ -51,7 +50,7 @@ final readonly class PublishDocumentVersion
             return $by;
         }
         $document = DocumentForAudience::documentOf($documentId);
-        $current = $this->book->publish($document, $request->writing(), $request->fromVersion(), $by, $request->signAgainBy(), Caller::of($request));
+        $current = $this->book->publish($document, $request->writing(), $by, $request->signAgainBy(), Caller::of($request));
 
         return $current instanceof Refusal ? $current : $this->answers->one(Caller::of($request), $document, $current);
     }

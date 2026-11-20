@@ -233,13 +233,13 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
 
         return match ($operation) {
             'publish' => $this->publish($path, ['title' => 'Written', 'body' => "A new text.\n"], $headers),
-            'change' => $this->callOperation('PATCH', $path, ['inMenu' => false], $headers),
-            'changeAudience' => $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $headers),
-            'retire' => $this->callOperation('DELETE', $path, headers: $headers),
+            'change' => $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $headers)),
+            'changeAudience' => $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $this->withTagOf($path, $headers)),
+            'retire' => $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $headers)),
             'addFile' => $this->putFile($path.'/fileNames/added.png', $this->picture(), $headers),
             'removeFile' => $this->callOperation('DELETE', $path.'/files/'.$fileId, headers: $headers),
             'setSigning' => $this->setSigning($record, ['holdsMemberships' => false, 'signatureLifetimeDays' => 365], $headers),
-            'clearSigning' => $this->callOperation('DELETE', $path.'/signing', headers: $headers),
+            'clearSigning' => $this->callOperation('DELETE', $path.'/signing', headers: $this->withTagOf($path, $headers)),
             default => throw new \LogicException("No call {$operation}."),
         };
     }

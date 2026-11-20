@@ -118,7 +118,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
 
     /**
      * Publish a new text of an agreement through the documents' operation, under the title it stands at,
-     * with a key of its own for the repeat it is never sent as.
+     * with a key of its own for the repeat it is never sent as, and the agreement's tag as the caller reads it now.
      *
      * @param  Document  $agreement  The agreement.
      * @param  string  $text  The new text.
@@ -130,7 +130,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     {
         $title = $this->currentOf($agreement)->title;
 
-        return $this->callOperation('POST', "/api/v1/documents/{$agreement->public_id}/versions", ['title' => $title, 'body' => $text, ...$more], [...$headers, 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
+        return $this->callOperation('POST', "/api/v1/documents/{$agreement->public_id}/versions", ['title' => $title, 'body' => $text, ...$more], [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $headers), 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
     }
 
     /**

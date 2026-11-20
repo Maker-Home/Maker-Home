@@ -6,6 +6,7 @@ namespace App\Http\Resources\Areas;
 
 use App\Enums\EventGround\AgeLine;
 use App\Support\Access\AgeLineInForce;
+use App\Support\Contract\Derived;
 
 /**
  * The line for one age band at a tool or an area, as the API gives it (docs/design.md AGE-2, AGE-4,
@@ -26,8 +27,8 @@ final readonly class PlaceAgeLine
         public int $fromAge,
         public ?int $untilAge,
         public AgeLine $line,
-        public AgeLine $lineInForce,
-        public ?AreaSummary $lineInForceFrom,
+        #[Derived] public AgeLine $lineInForce,
+        #[Derived] public ?AreaSummary $lineInForceFrom,
     ) {}
 
     /**

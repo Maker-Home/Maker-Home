@@ -21,8 +21,8 @@ final readonly class AccessArea
      * @param  PostalAddress|null  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
      * @param  AreaSummary|null  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
      * @param  bool  $inService  False while it, or an area above it, is marked out of service, when every access check from hardware located at it or inside it is refused. Derived.
-     * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
-     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
+     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
      * @param  AreaSummary|null  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  list<Hardware>|null  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired area takes no change.

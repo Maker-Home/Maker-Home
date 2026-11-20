@@ -27,7 +27,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
 
         $hall = (string) $this->putFile($path.'/fileNames/hall.png', $first, $as)->assertStatus(200)->json('id');
         $this->putFile($path.'/fileNames/notes.txt', "Bring a lamp.\n", $as)->assertStatus(200);
-        $this->putFile($path.'/fileNames/hall.png', $second, $as)->assertStatus(200)->assertJsonPath('id', $hall);
+        $this->putFile($path.'/fileNames/hall.png', $second, $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('id', $hall);
         $notes = (string) $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $as)->json('files.1.id');
         $this->callOperation('DELETE', $path.'/files/'.$notes, headers: $as)->assertStatus(204);
 
@@ -58,8 +58,8 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         $this->documents->file($withFiles, 'map.png');
         $bare = $this->documents->document();
 
-        $this->callOperation('DELETE', '/api/v1/documents/'.$withFiles->public_id, headers: $as)->assertStatus(200)->assertJsonPath('version', 3)->assertJsonPath('files', []);
-        $this->callOperation('DELETE', '/api/v1/documents/'.$bare->public_id, headers: $as)->assertStatus(200)->assertJsonPath('version', 1);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$withFiles->public_id, headers: $this->withTagOf('/api/v1/documents/'.$withFiles->public_id, $as))->assertStatus(200)->assertJsonPath('version', 3)->assertJsonPath('files', []);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$bare->public_id, headers: $this->withTagOf('/api/v1/documents/'.$bare->public_id, $as))->assertStatus(200)->assertJsonPath('version', 1);
 
         $this->callOperation('GET', '/api/v1/documents/'.$withFiles->public_id.'/versions/2', headers: $as)->assertStatus(200)
             ->assertJsonPath('files.0.name', 'map.png')->assertJsonPath('files.0.bytesKept', false)->assertJsonPath('madeByPersonId', null);
@@ -75,7 +75,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
 
         $this->putFile($path.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $afterRefused = $this->rowsOf('document_versions', $document->id);
-        $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $this->withTagOf('/api/v1/documents/'.$document->public_id, $as))->assertStatus(200);
         $this->putFile($path.'late.png', $this->picture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
 
         $this->assertSame([1, 1], [$afterRefused, $this->rowsOf('document_versions', $document->id)]);

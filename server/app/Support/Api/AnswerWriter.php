@@ -216,6 +216,28 @@ final readonly class AnswerWriter
     }
 
     /**
+     * A record's version tag as the caller would be given it, in the shape named, or null where the record is
+     * not given to the caller or its class carries no tag (docs/design.md API-26). It is written as an answer
+     * is, and records nothing: no person counted as answered, no role stamped as having shown a field.
+     *
+     * @param  object  $resource  The record, as its read or its list's row builds it.
+     * @param  Caller  $caller  Who is calling.
+     * @param  bool  $row  Whether to write it as a row of a page of a list, without its fields read alone.
+     *
+     * @throws \LogicException When the resource breaks the rules above.
+     */
+    public function tagOf(object $resource, Caller $caller, bool $row): ?string
+    {
+        $people = [];
+        $this->seen->forget();
+        $reached = [];
+        $print = [];
+        $tag = ($this->given($resource, $caller, $people, $reached, $print, $row) ?? [])[RecordTag::FIELD] ?? null;
+
+        return is_string($tag) ? $tag : null;
+    }
+
+    /**
      * A resource's fields, as the caller may see them, or null where it is not given to the caller.
      *
      * @param  object  $resource  The resource.

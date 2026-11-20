@@ -35,6 +35,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
 
         $created = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Made by a key', 'body' => '', 'audience' => null], $headers)->assertStatus(201);
         $path = '/api/v1/documents/'.$created->json('id');
+        $headers = $this->withTagOf($path, $headers);
         $first = $this->callOperation('POST', $path.'/versions', ['title' => 'Made by a key', 'body' => "Again.\n"], $headers)->assertStatus(201);
         $second = $this->callOperation('POST', $path.'/versions', ['title' => 'Made by a key', 'body' => "Again.\n"], $headers)->assertStatus(201);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
@@ -103,7 +104,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
 
             $this->publish($path, ['title' => 'Key', 'body' => "Pending.\n"], ['MH-Integration-Key' => $made->text->text()])->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't write documents with an integration key until the update finishes.");
-            $this->callOperation('DELETE', $path, headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+            $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->publish($path, ['title' => 'Person', 'body' => "Pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2);
             $this->callOperation('GET', $path.'/versions/2', headers: $viewer)->assertStatus(200)
                 ->assertJsonPath('madeByPersonId', $admin->public_id)->assertJsonPath('madeByIntegrationKeyId', null);

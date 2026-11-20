@@ -6499,12 +6499,15 @@ final readonly class ApiClient
      *
      * @param  string  $documentId  The document's id.
      * @param  ChangeDocumentRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeDocument(string $documentId, ChangeDocumentRequest $body): Document|Refusal
+    public function changeDocument(string $documentId, ChangeDocumentRequest $body, string $ifMatch): Document|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6518,12 +6521,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/documents/{documentId}`, permission messages.document.manage.
      *
      * @param  string  $documentId  The document's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireDocument(string $documentId): Document|Refusal
+    public function retireDocument(string $documentId, string $ifMatch): Document|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6539,12 +6545,14 @@ final readonly class ApiClient
      * @param  string  $documentId  The document's id.
      * @param  string  $documentFileName  The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
      * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addDocumentFile(string $documentId, string $documentFileName, string $file): DocumentFile|Refusal
+    public function addDocumentFile(string $documentId, string $documentFileName, string $file, string $ifMatch): DocumentFile|Refusal
     {
         $headers = [];
+        $headers['If-Match'] = $ifMatch;
         $headers['Content-Type'] = 'application/octet-stream';
         $response = $this->transport->send('PUT', strtr('/api/v1/documents/{documentId}/fileNames/{documentFileName}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileName}' => rawurlencode((string) $documentFileName)]), [], $file, $headers);
         if (! $response->successful()) {
@@ -6601,12 +6609,15 @@ final readonly class ApiClient
      *
      * @param  string  $documentId  The document's id.
      * @param  SetDocumentSigningRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setDocumentSigning(string $documentId, SetDocumentSigningRequest $body): Document|Refusal
+    public function setDocumentSigning(string $documentId, SetDocumentSigningRequest $body, string $ifMatch): Document|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6620,12 +6631,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/documents/{documentId}/signing`, permission members.agreement.manage.
      *
      * @param  string  $documentId  The document's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearDocumentSigning(string $documentId): Document|Refusal
+    public function clearDocumentSigning(string $documentId, string $ifMatch): Document|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/signing', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6669,13 +6683,15 @@ final readonly class ApiClient
      * @param  string  $documentId  The document's id.
      * @param  PublishDocumentVersionRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function publishDocumentVersion(string $documentId, PublishDocumentVersionRequest $body, string $idempotencyKey): Document|Refusal
+    public function publishDocumentVersion(string $documentId, PublishDocumentVersionRequest $body, string $idempotencyKey, string $ifMatch): Document|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/documents/{documentId}/versions', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -9698,12 +9714,15 @@ final readonly class ApiClient
      *
      * @param  string  $toolId  The tool's id.
      * @param  SetToolAgeLinesRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setToolAgeLines(string $toolId, SetToolAgeLinesRequest $body): Tool|Refusal
+    public function setToolAgeLines(string $toolId, SetToolAgeLinesRequest $body, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/ageLines', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/ageLines', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9903,12 +9922,15 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  SetAreaAgeLinesRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setAreaAgeLines(string $areaId, SetAreaAgeLinesRequest $body): AccessArea|Refusal
+    public function setAreaAgeLines(string $areaId, SetAreaAgeLinesRequest $body, string $ifMatch): AccessArea|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/ageLines', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/ageLines', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Services\Areas\Areas;
 use App\Services\Places\PlacePathResolver;
+use App\Services\Places\PlaceRecordAnswer;
 use App\Services\Places\PlaceReferenceHolder;
 use App\Services\Tools\Tools;
 use App\Support\Api\PathRecords;
@@ -21,7 +23,8 @@ use Illuminate\Support\ServiceProvider;
  * controlled to, with the out-of-service mark of a tool or an area. Areas nest, and a tool belongs to an
  * area or to none.
  *
- * It resolves the path parameters `toolId` and `areaId`; answers which records a holding may be limited
+ * It resolves the path parameters `toolId` and `areaId`, and registers the answer of each, which a write's
+ * If-Match is compared with; answers which records a holding may be limited
  * to as an area; and holds the marks' references to people for a merge. Its operations are in
  * `routes/api/tools.php` and `routes/api/areas.php`.
  */
@@ -38,13 +41,14 @@ final class PlacesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters, the limit's records and the holder.
+     * Add the path parameters with their records' answers, the limit's records and the holder.
      */
     public function boot(): void
     {
         $paths = $this->app->make(PathRecords::class);
-        foreach (['toolId', 'areaId'] as $parameter) {
+        foreach ([PlaceRecordAnswer::TOOL, PlaceRecordAnswer::AREA] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(PlacePathResolver::class, ['parameter' => $parameter]));
+            $paths->registerAnswer($parameter, fn (): PathRecordAnswer => $this->app->make(PlaceRecordAnswer::class, ['parameter' => $parameter]));
         }
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Area, fn (string $id): bool => $this->app->make(Areas::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PlaceReferenceHolder::class));

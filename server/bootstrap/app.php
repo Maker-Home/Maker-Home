@@ -26,9 +26,11 @@
  * whose limit is also counted by target the target it names (counted only once the caller is known to be
  * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
  * the input is checked next), the input, for an
- * operation refused without an idempotency key the refusal of a call that carries none, a repeat that
+ * operation refused without an idempotency key the refusal of a call that carries none, for a write that
+ * takes its record's version tag the refusal of a call that carries none or one of another form, a repeat that
  * has a kept answer (answered with it, under the idempotency key), the reauthentication, one transaction (which claims a
- * reauthentication given each time as its first statement and keeps a new answer to an idempotency key), unless
+ * reauthentication given each time as its first statement, then compares the version tag a write sent with its
+ * record under the record's lock, and keeps a new answer to an idempotency key), unless
  * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
  * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
@@ -58,6 +60,7 @@ use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Http\Middleware\SecureOnConnector;
@@ -129,6 +132,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CountTarget::class,
             CheckInput::class,
             RequireIdempotencyKey::class,
+            RequireIfMatch::class,
             KeepIdempotency::class,
             CheckReauthentication::class,
             WrapInTransaction::class,

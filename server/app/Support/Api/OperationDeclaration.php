@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
@@ -55,6 +56,10 @@ final readonly class OperationDeclaration
      * @param  bool  $countsMarkedAnswers  Whether its rate limit step also counts as a failure an ordinary
      *                                     answer its code marks as one ({@see FailedAnswer}), beside the
      *                                     refusals of a type that fails (SEC-7).
+     * @param  ?string  $ifMatchOf  The name of the record whose version tag it takes in `If-Match`: a path
+     *                              parameter, or the record's registered type; null where it takes none (API-26).
+     * @param  ?NoIfMatch  $noIfMatch  Why a write takes no tag, where it declares that it takes none; null where
+     *                                 it takes one, or declares neither.
      */
     public function __construct(
         public string $operationId,
@@ -78,6 +83,8 @@ final readonly class OperationDeclaration
         public bool $asksEachRecord = false,
         public ?CredentialChange $credentialChange = null,
         public bool $countsMarkedAnswers = false,
+        public ?string $ifMatchOf = null,
+        public ?NoIfMatch $noIfMatch = null,
     ) {}
 
     /**
@@ -127,7 +134,8 @@ final readonly class OperationDeclaration
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
      * unexpected failure, the server unable to answer, and a hardware's key from outside the building's network), for what it declares (a record its path names, an
      * idempotency key and the refusal of a call without one where it requires one, a permission and its
-     * scopes, a reauthentication), and its own. A first-party operation
+     * scopes, a reauthentication, a record's version tag missing or stale, and the record then not found), and
+     * its own. A first-party operation
      * can also be refused as missing the mark, whatever its permission, and one that takes the person's
      * token beside the key as having a browser that is not signed in to the session the token names.
      *
@@ -156,6 +164,12 @@ final readonly class OperationDeclaration
         }
         if ($this->takesIdempotencyKey) {
             array_push($codes, RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight);
+        }
+        if ($this->ifMatchOf !== null) {
+            if (! in_array(RefusalCode::NotFound, $codes, true)) {
+                $codes[] = RefusalCode::NotFound;
+            }
+            array_push($codes, RefusalCode::IfMatchNeeded, RefusalCode::ChangedSinceRead);
         }
         array_push($codes, RefusalCode::RequestTooLarge, RefusalCode::OverLimit, RefusalCode::Unexpected, RefusalCode::Unavailable);
         foreach ($this->refusals as $code) {

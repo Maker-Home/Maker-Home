@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use Closure;
 
@@ -15,6 +16,12 @@ use Closure;
  *
  * A parameter means one thing everywhere, so registering a name twice is a bug in a part and throws. The
  * route walk fails an operation whose path has a parameter that nothing resolves.
+ *
+ * Beside its resolver, a part registers the answer of each record a write's `If-Match` may name
+ * ({@see PathRecordAnswer}, docs/design.md API-26): under the path parameter that names the record, or, for a
+ * record named by nothing of its own, under its type in lowerCamelCase (`checkoutState`). One name means one
+ * thing everywhere here too, so it is registered once, and the route walk fails a write that declares
+ * `If-Match` of a name with no answer.
  */
 final class PathRecords
 {
@@ -23,6 +30,9 @@ final class PathRecords
 
     /** @var array<string, PathRecordResolver> */
     private array $made = [];
+
+    /** @var array<string, Closure(): PathRecordAnswer> */
+    private array $answerFactories = [];
 
     /**
      * Register the resolver of one path parameter.
@@ -64,5 +74,49 @@ final class PathRecords
         }
 
         return $this->made[$parameter] ??= ($this->factories[$parameter])();
+    }
+
+    /**
+     * Register the answer of the record one name stands for, which a write's `If-Match` is compared with.
+     *
+     * @param  string  $name  The path parameter that names the record, `documentId`, or the record's type in
+     *                        lowerCamelCase where nothing of its own names it, `checkoutState`.
+     * @param  Closure(): PathRecordAnswer  $factory  Makes the answer each time a write needs it, so it is built
+     *                                                from the services as they stand.
+     *
+     * @throws \LogicException When the name is registered already.
+     */
+    public function registerAnswer(string $name, Closure $factory): void
+    {
+        if (isset($this->answerFactories[$name])) {
+            throw new \LogicException("The record {$name} is answered twice.");
+        }
+        $this->answerFactories[$name] = $factory;
+    }
+
+    /**
+     * Whether a name has a record's answer.
+     *
+     * @param  string  $name  The path parameter, or the record's type.
+     */
+    public function hasAnswer(string $name): bool
+    {
+        return isset($this->answerFactories[$name]);
+    }
+
+    /**
+     * The record's answer a name stands for.
+     *
+     * @param  string  $name  The path parameter, or the record's type.
+     *
+     * @throws \LogicException When nothing answers it: the operation is not whole.
+     */
+    public function answerFor(string $name): PathRecordAnswer
+    {
+        if (! isset($this->answerFactories[$name])) {
+            throw new \LogicException("Nothing answers the record {$name}.");
+        }
+
+        return ($this->answerFactories[$name])();
     }
 }

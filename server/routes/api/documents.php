@@ -6,7 +6,9 @@
  * versions of every document, which the admins who read every document read, and the documents the admins who
  * manage documents make, publish versions of, change, retire and attach files to; and whether a document must
  * be signed, which the admins who manage agreements set, and who alone write a document that must be signed
- * (CNT-7, AGR-1). A personal token reads no
+ * (CNT-7, AGR-1). Each write that changes a document or acts on the text a person read takes the document's
+ * version tag in If-Match (API-26); making one, and adding a file to its set of files or taking one from it,
+ * take none. A personal token reads no
  * document for a set: it carries none of its person's roles (API-18), and a document for everyone needs no
  * token at all.
  * Loaded under /api/v1 in the api group.
@@ -19,6 +21,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Documents\AddDocumentFile;
 use App\Http\Controllers\Api\Documents\ChangeDocument;
 use App\Http\Controllers\Api\Documents\ClearDocumentSigning;
@@ -40,6 +43,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/documents', [ListDocuments::class, '__invoke'])->middleware([
@@ -58,6 +62,7 @@ Route::post('/documents', [CreateDocument::class, '__invoke'])->middleware([
     // A document sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/documents/{documentId}', [ReadDocument::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -72,6 +77,7 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned),
+    RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
@@ -79,6 +85,7 @@ Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->m
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::DocumentInUse, RefusalCode::Unavailable),
+    RequireIfMatch::of('documentId'),
 ]);
 Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -94,6 +101,8 @@ Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentF
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned, RefusalCode::Unavailable),
+    // A file put at a name the document has replaces what was shown, and takes the document's tag (API-26).
+    RequireIfMatch::of('documentFileName'),
 ]);
 Route::delete('/documents/{documentId}/files/{documentFileId}', [RemoveDocumentFile::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
@@ -101,6 +110,7 @@ Route::delete('/documents/{documentId}/files/{documentFileId}', [RemoveDocumentF
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::Unavailable),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // Whether a document must be signed is set by whoever manages agreements, and by nobody else (CNT-7, AGR-1).
 Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__invoke'])->middleware([
@@ -108,7 +118,8 @@ Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince, RefusalCode::DocumentNotSignable, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentNotSignable, RefusalCode::Unavailable),
+    RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementManage),
@@ -116,6 +127,7 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures),
+    RequireIfMatch::of('documentId'),
 ]);
 // Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
 // reads every document, and the controller refuses anyone else naming that permission (CNT-4, AGR-1).
@@ -131,11 +143,12 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentChangedSince, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A version sent twice by a person's hand is written once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::of('documentId'),
 ]);
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::public(),

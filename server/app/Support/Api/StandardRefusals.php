@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\NoKeyYet;
+use App\Http\Middleware\RequireIfMatch;
 use App\Support\Refusal;
 
 /**
@@ -188,6 +189,42 @@ final class StandardRefusals
             'That was already sent with different details.',
             'This Idempotency-Key was used before with a different request. A new request takes a new key.',
         );
+    }
+
+    /**
+     * The write changes a record, or acts on one the caller was shown, the caller is given the record, and no
+     * `If-Match` came with it (API-26): nothing is done. Answered by {@see IfMatchCheck}.
+     */
+    public static function ifMatchNeeded(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::IfMatchNeeded,
+            'Open it first, then save.',
+            'The operation changes a record the caller is given, and is refused without If-Match: read the record and send its etag, or the etag the last write of it answered.',
+            [RequireIfMatch::HEADER => 'The operation takes the record\'s etag.'],
+        );
+    }
+
+    /**
+     * The record, as the caller now reads it, has another version tag than the one `If-Match` sent (API-26):
+     * someone saved it since, and nothing is written. Answered by {@see IfMatchCheck}.
+     */
+    public static function changedSinceRead(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::ChangedSinceRead,
+            'Someone changed this since you opened it. Open it again and make your change there.',
+            'The record has changed since the etag sent in If-Match was read, so nothing was written. Read it again, and send the change with its new etag.',
+        );
+    }
+
+    /**
+     * The `If-Match` sent by a caller who is given the record is not one tag as a record carries it (API-26):
+     * `*`, a list of tags, a weak tag or a value of another form. Answered by {@see IfMatchCheck}.
+     */
+    public static function ifMatchMalformed(): Refusal
+    {
+        return self::malformed([RequireIfMatch::HEADER => 'Send one etag, exactly as the record carries it.'], 'If-Match takes one etag, exactly as the record\'s etag field or ETag header gives it: never *, a list of tags or a weak tag.');
     }
 
     /**

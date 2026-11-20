@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Documents;
+
+use App\Contracts\Documents\DocumentLocks;
+use App\Contracts\PathRecordAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Http\Controllers\Api\Documents\ReadDocument;
+use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Models\Documents\Document;
+use App\Support\Api\Caller;
+use App\Support\Api\ResolvedPath;
+use App\Support\Documents\DocumentForAudience;
+
+/**
+ * A document as its read gives it to the caller, built again under the document's lock, for the check of a
+ * write's `If-Match` (docs/design.md API-26, CNT-4): the lock every change to a document takes, then what
+ * {@see ReadDocument} answers, nothing where the read would refuse: a caller who may not read the document drew
+ * no version of it, and is asked no tag.
+ */
+final readonly class DocumentRecordAnswer implements PathRecordAnswer
+{
+    /** The path parameter that names a document. */
+    public const string PARAMETER = 'documentId';
+
+    /**
+     * @param  DocumentLocks  $locks  The lock every change to a document takes.
+     * @param  DocumentBook  $book  Whether the caller may read it.
+     * @param  DocumentAnswers  $answers  The read's answer.
+     */
+    public function __construct(
+        private DocumentLocks $locks,
+        private DocumentBook $book,
+        private DocumentAnswers $answers,
+    ) {}
+
+    /**
+     * Lock the document the path names, and answer it as its read would.
+     *
+     * @param  ResolvedPath  $path  The path's records, the document among them.
+     * @param  Caller  $caller  Who is calling.
+     */
+    #[\Override]
+    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?DocumentAnswer
+    {
+        $named = $path->records[self::PARAMETER] ?? null;
+        if (! $named instanceof Document && ! $named instanceof DocumentForAudience) {
+            return null;
+        }
+        // Locked as the system's own act: who may write it is asked by the write itself, and who may read it here.
+        $locked = $this->locks->lockToWrite(DocumentForAudience::documentOf($named), null, Permission::MessagesDocumentManage);
+        if (! $locked instanceof Document) {
+            return null;
+        }
+
+        return $this->book->refusalToRead($caller, $locked) === null ? $this->answers->one($caller, $locked) : null;
+    }
+}

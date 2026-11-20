@@ -18,6 +18,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
+use App\Support\Api\IfMatchCheck;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
@@ -37,6 +38,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The transaction's first statement claims the reauthentication given each time that the reauthentication step named
  * for this call ({@see ReauthenticationVerifier::claim()}). A second call holding the same reauthentication waits on that
  * claim, finds it taken once the first commits, and is answered `reauthenticationNeeded` before its code runs.
+ * Its first act after the claim compares the version tag a write that declares {@see RequireIfMatch::of()}
+ * sent with its record as the caller now reads it, under the record's lock held to the commit
+ * ({@see IfMatchCheck}): a record changed since is refused `changedSinceRead` and the transaction rolled back
+ * before the operation's code runs, so nothing is written, charged or sent (API-26).
  * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
  * rolls everything back, the claim on a reauthentication included, so a refused call changes nothing. Where the
@@ -76,6 +81,7 @@ final readonly class WrapInTransaction
      * @param  Context  $context  Laravel's Context, which holds the request id.
      * @param  IntegrationKeyVerifier  $keys  Records a key's export.
      * @param  RefusedPermissions  $refusals  Counts a withheld answer as a refusal.
+     * @param  IfMatchCheck  $ifMatch  Compares a write's `If-Match` with its record.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -86,6 +92,7 @@ final readonly class WrapInTransaction
         private Context $context,
         private IntegrationKeyVerifier $keys,
         private RefusedPermissions $refusals,
+        private IfMatchCheck $ifMatch,
     ) {}
 
     /**
@@ -112,6 +119,12 @@ final readonly class WrapInTransaction
                 $this->connections->connection()->rollBack();
 
                 return new RefusalResponse(StandardRefusals::reauthenticationNeeded());
+            }
+            $stale = $this->ifMatch->refusal($request);
+            if ($stale !== null) {
+                $this->connections->connection()->rollBack();
+
+                return new RefusalResponse($stale);
             }
             $response = $this->actors->actingAs($actor, function () use ($next, $request): Response {
                 $response = $next($request);

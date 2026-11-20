@@ -16,6 +16,7 @@ use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -43,7 +44,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $open = $this->documents->document();
         $retired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $this->withTagOf('/api/v1/documents/'.$retired->public_id, $as))->assertStatus(200);
         $path = '/api/v1/documents/'.$document->public_id;
         $maker = $this->people->person();
         $kept = $this->people->person();
@@ -69,9 +70,9 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
             $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
             $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403);
 
-            $refused = $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(400);
+            $refused = $this->callOperation('PATCH', $path, ['audience' => null], $this->withTagOf($path, $as))->assertStatus(400);
             $this->assertSame(DocumentFields::PENDING, $refused->json('error.fields.audience'));
-            $this->callOperation('PATCH', $path, ['inMenu' => false], $as)->assertStatus(400)->assertJsonPath('error.fields.inMenu', DocumentFields::PENDING);
+            $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonPath('error.fields.inMenu', DocumentFields::PENDING);
             $create = ['title' => 'Made while pending', 'body' => '', 'audience' => ['set' => 'goodStanding']];
             $this->callOperation('POST', '/api/v1/documents', [...$create, 'inMenu' => false], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
                 ->assertStatus(400)->assertJsonPath('error.fields.inMenu', DocumentFields::PENDING);
@@ -143,5 +144,10 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
     {
         $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         $this->app->make(DocumentInMenuColumn::class)->isThere();
+        // A route keeps the controller it made, the reads made for tags above among them, so each is made again
+        // and asks the column afresh, as a new process would.
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
     }
 }

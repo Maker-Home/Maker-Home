@@ -8,11 +8,13 @@ use App\Contracts\Capabilities\CallAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\CountedTarget;
 use App\Support\Api\FormBodyRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractError;
@@ -60,6 +62,9 @@ use Illuminate\Routing\Route;
  *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
  *   of the media type its class names.
  * - Idempotency. An operation refused without an `Idempotency-Key` takes it as a required parameter.
+ * - Version tag. A write that takes its record's version tag ({@see RequireIfMatch::of()}) takes `If-Match`
+ *   as a required parameter, and is `x-ifMatch` with the name it is of; one that takes none is `x-ifMatch`
+ *   with its reason (API-26). Its refusals of a missing and a stale tag are among its refusals.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
  * list whose request has no page fields, and an answer that may not be given, so is not found, where the
@@ -72,6 +77,9 @@ final readonly class OperationDescriber
 
     /** What the key a call is refused without says. */
     private const string REQUIRED_KEY = 'A value of the caller\'s choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).';
+
+    /** What the version tag a write takes says. */
+    private const string IF_MATCH = 'The record\'s `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.';
 
     /** What a stored file's answer says. */
     private const string FILE_ANSWER = 'The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.';
@@ -224,6 +232,9 @@ final readonly class OperationDescriber
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
             ...($declared->countsMarkedAnswers ? ['x-countsMarkedAnswers' => true] : []),
+            // Whether it takes its record's version tag, and of which record, or why not (API-26).
+            ...($declared->ifMatchOf !== null ? ['x-ifMatch' => [RequireIfMatch::OF => $declared->ifMatchOf]] : []),
+            ...($declared->noIfMatch !== null ? ['x-ifMatch' => [RequireIfMatch::NONE => $declared->noIfMatch->value]] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];
@@ -385,7 +396,7 @@ final readonly class OperationDescriber
     }
 
     /**
-     * The operation's parameters: the idempotency key, the stated address, then its query. An outside
+     * The operation's parameters: the idempotency key, the record's version tag, the stated address, then its query. An outside
      * system calling in with an opaque body comes with no key, so it states no address. A first-party
      * operation states the address it must, and the three values of a marked key, in its place.
      *
@@ -402,6 +413,9 @@ final readonly class OperationDescriber
             $parameters[] = ['name' => $shared['name'], 'in' => $shared['in'], 'required' => true, 'description' => self::REQUIRED_KEY, 'schema' => $shared['schema']];
         } elseif ($declared->takesIdempotencyKey) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY];
+        }
+        if ($declared->ifMatchOf !== null) {
+            $parameters[] = ['name' => RequireIfMatch::HEADER, 'in' => 'header', 'required' => true, 'description' => self::IF_MATCH, 'schema' => ['type' => 'string', 'pattern' => RecordTag::PATTERN]];
         }
         if ($declared->firstParty) {
             foreach (ContractFrame::FIRST_PARTY_PARAMETERS as $name) {

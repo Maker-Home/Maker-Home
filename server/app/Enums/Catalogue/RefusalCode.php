@@ -379,9 +379,6 @@ enum RefusalCode: string
     /** The document is retired, so it is changed no more and takes no file (CNT-4). */
     case DocumentRetired = 'documentRetired';
 
-    /** The document was changed since the version the change was made from: read it again and change that (CNT-4). */
-    case DocumentChangedSince = 'documentChangedSince';
-
     /**
      * The document cannot be made one that must be signed: it is for fewer than everyone, or it holds files
      * (CNT-7, AGR-1).
@@ -528,6 +525,19 @@ enum RefusalCode: string
      * do it twice, so a client sends a key with every call of it.
      */
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
+
+    /**
+     * The write changes a record, or acts on one the caller was shown, and came without the record's version
+     * tag in If-Match, which is asked of a caller who is given the record (API-26). The client reads the record
+     * and sends its etag.
+     */
+    case IfMatchNeeded = 'ifMatchNeeded';
+
+    /**
+     * The record, which the caller is given, changed since they read the version tag sent in If-Match, so
+     * nothing was written (API-26). The client reads the record again and makes the change there. One code for the whole API.
+     */
+    case ChangedSinceRead = 'changedSinceRead';
 
     // The incoming webhooks part.
 
@@ -1113,7 +1123,6 @@ enum RefusalCode: string
             self::AudienceExcludes => RefusalType::Forbidden,
             self::FileRefused => RefusalType::Rule,
             self::DocumentRetired,
-            self::DocumentChangedSince,
             self::DocumentNotSignable,
             self::DocumentSigned,
             self::DocumentInUse,
@@ -1150,6 +1159,8 @@ enum RefusalCode: string
             self::CaseNotOpen => RefusalType::Conflict,
             // The API layer.
             self::IdempotencyKeyNeeded => RefusalType::Malformed,
+            self::IfMatchNeeded => RefusalType::PreconditionRequired,
+            self::ChangedSinceRead => RefusalType::PreconditionFailed,
             // The incoming webhooks part.
             self::CallNotKept,
             self::PluginSwitchedOff => RefusalType::Conflict,

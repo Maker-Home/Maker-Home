@@ -59,17 +59,17 @@ abstract class SignedDocumentsTestCase extends DocumentsTestCase
     }
 
     /**
-     * Set a document's signing through the operation, naming the version it stands at as the one read where the
-     * body names none.
+     * Set a document's signing through the operation, with the document's tag as the caller reads it now, unless
+     * the headers name one.
      *
      * @param  Document  $document  The document.
-     * @param  array<string, mixed>  $body  The terms, and the version read where it is not the current one.
+     * @param  array<string, mixed>  $body  The terms.
      * @param  array<string, string>  $headers  Headers to send.
      * @return TestResponse<Response>
      */
     protected function setSigning(Document $document, array $body, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', self::pathOf($document).'/signing', ['fromVersion' => $this->current($document)->number, ...$body], $headers);
+        return $this->callOperation('PUT', self::pathOf($document).'/signing', $body, isset($headers['If-Match']) ? $headers : $this->withTagOf(self::pathOf($document), $headers));
     }
 
     /**

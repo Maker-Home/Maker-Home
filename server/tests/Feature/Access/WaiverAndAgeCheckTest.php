@@ -569,7 +569,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
      */
     private function setLines(string $path, array $lines): void
     {
-        $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => $line], [0, 16, 18], $lines)], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => $line], [0, 16, 18], $lines)], $this->withTagOf('/api/v1/'.$path, $this->keeper['headers']))->assertStatus(200);
     }
 
     /**

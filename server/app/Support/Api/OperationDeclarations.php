@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 use App\Enums\Contract\RateLimitTargetType;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
@@ -29,6 +30,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
 use App\Models\People\Person;
 use App\Support\Contract\FieldPresence;
@@ -85,6 +87,13 @@ use Illuminate\Validation\Rules\In;
  * answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot be kept. A field a
  * limit is counted by is one of one spelling at the top of the input, never a secret, and always has a
  * value ({@see self::fieldTargetProblems()}).
+ *
+ * A write declares whether it takes its record's version tag in `If-Match` ({@see RequireIfMatch}, API-26):
+ * `of` the record one name stands for, or `none` with one of the reasons of {@see NoIfMatch}. Declaring it
+ * twice, a value outside those forms, declaring it on a GET, and `of` beside keeping its own transactions,
+ * where the layer opens no transaction to hold the record's lock in, are problems. A write that declares
+ * neither is no problem here, so the layer still serves it: the route walk holds that every write declares
+ * one, and that the name `of` gives has a record's answer registered.
  *
  * The rate limit class takes one second word where it applies: an operation whose ordinary answers may be
  * failures declares that its step counts an answer its code marks as one
@@ -226,6 +235,8 @@ final readonly class OperationDeclarations
             $found['asksEachRecord'],
             $found['credentialChange'],
             $found['countsMarkedAnswers'],
+            $found['ifMatchOf'],
+            $found['noIfMatch'],
         );
     }
 
@@ -254,12 +265,12 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false, 'ifMatchOf' => null, 'noIfMatch' => null];
         $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -267,7 +278,7 @@ final readonly class OperationDeclarations
             $values = $parameters === '' ? [] : explode(',', $parameters);
             if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckReauthentication::class, CheckScope::class,
                 KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
-                CountTarget::class, RequireIdempotencyKey::class, ChangesCredentials::class], true)) {
+                CountTarget::class, RequireIdempotencyKey::class, ChangesCredentials::class, RequireIfMatch::class], true)) {
                 continue;
             }
             if (isset($seen[$name])) {
@@ -289,6 +300,7 @@ final readonly class OperationDeclarations
                 CountTarget::class => $found['rateLimitTarget'] = $this->target($values, $found['problems']),
                 RequireIdempotencyKey::class => $found['requiresIdempotencyKey'] = $this->none($name, $values, $found['problems']),
                 ChangesCredentials::class => $found['credentialChange'] = $this->one(CredentialChange::class, $values, 'credential change', $found['problems']),
+                RequireIfMatch::class => [$found['ifMatchOf'], $found['noIfMatch']] = $this->ifMatch($values, $found['problems']),
             };
         }
         // Laravel drops at run time whatever withoutMiddleware() names, so a step listed above may not run.
@@ -327,11 +339,44 @@ final readonly class OperationDeclarations
         if ($found['rateLimitTarget'] !== null) {
             $found['problems'] = [...$found['problems'], ...$this->targetProblems($route, $found['rateLimitTarget'], $found['rateLimitClass'])];
         }
+        if (isset($seen[RequireIfMatch::class]) && in_array('GET', $route->methods(), true)) {
+            $found['problems'][] = 'declares '.class_basename(RequireIfMatch::class).' on a GET, which changes nothing';
+        }
+        if ($found['ifMatchOf'] !== null && $found['keepsOwnTransactions']) {
+            $found['problems'][] = 'declares '.class_basename(RequireIfMatch::class).' of '.$found['ifMatchOf'].' beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction';
+        }
         if ($found['takesIdempotencyKey'] && $this->answersFile($route)) {
             $found['problems'][] = 'declares '.class_basename(KeepIdempotency::class).', and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat';
         }
 
         return $found;
+    }
+
+    /**
+     * The declaration of whether a write takes its record's version tag: `of` and the name of the record, or
+     * `none` and its reason.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     * @return array{0: ?string, 1: ?NoIfMatch} The name it is of, and the reason none is taken; both null
+     *                                          where the declaration is not in either form.
+     *
+     * @param-out list<string> $problems
+     */
+    private function ifMatch(array $values, array &$problems): array
+    {
+        $form = $values[0] ?? '';
+        $value = $values[1] ?? '';
+        if (count($values) === 2 && $form === RequireIfMatch::OF && preg_match('/^[a-z][A-Za-z0-9]*$/', $value) === 1) {
+            return [$value, null];
+        }
+        $reason = count($values) === 2 && $form === RequireIfMatch::NONE ? NoIfMatch::tryFrom($value) : null;
+        if ($reason !== null) {
+            return [null, $reason];
+        }
+        $problems[] = 'declares '.class_basename(RequireIfMatch::class).' as '.implode(',', $values).', where it takes of and a name, or none and a reason of '.implode(', ', array_map(static fn (NoIfMatch $case): string => $case->value, NoIfMatch::cases()));
+
+        return [null, null];
     }
 
     /**

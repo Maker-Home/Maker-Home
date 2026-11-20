@@ -11,6 +11,7 @@ use App\Http\Resources\Hardware\Hardware;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
@@ -27,25 +28,25 @@ final readonly class Tool
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
      * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
-     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
+     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
      * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.
-     * @param  ?ToolYours  $yours  What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person.
+     * @param  ?ToolYours  $yours  What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person. Derived.
      * @param  ?list<PlaceAgeLine>  $ageLines  The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
         public ?AreaSummary $area,
-        public bool $inService,
-        public ?string $outOfServiceReason,
-        public ?\DateTimeInterface $outOfServiceSince,
-        public ?AreaSummary $outOfServiceInheritedFrom,
+        #[Derived] public bool $inService,
+        #[Derived] public ?string $outOfServiceReason,
+        #[Derived] public ?\DateTimeInterface $outOfServiceSince,
+        #[Derived] public ?AreaSummary $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
@@ -54,7 +55,7 @@ final readonly class Tool
         /** @var list<PlaceRequirement>|null The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone. */
         #[ReadAlone] public ?array $requirements = null,
         /** @var ToolYours|null What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person. */
-        #[ReadAlone] #[MayBeLeftOut] public ?ToolYours $yours = null,
+        #[ReadAlone] #[MayBeLeftOut] #[Derived] public ?ToolYours $yours = null,
         /** @var list<PlaceAgeLine>|null The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone. */
         #[ReadAlone] public ?array $ageLines = null,
     ) {}

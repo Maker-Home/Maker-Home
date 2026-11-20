@@ -113,7 +113,6 @@ enum RefusalCode: string
     case AudienceExcludes = 'audienceExcludes';
     case FileRefused = 'fileRefused';
     case DocumentRetired = 'documentRetired';
-    case DocumentChangedSince = 'documentChangedSince';
     case DocumentNotSignable = 'documentNotSignable';
     case DocumentSigned = 'documentSigned';
     case DocumentInUse = 'documentInUse';
@@ -141,6 +140,8 @@ enum RefusalCode: string
     case PayoutOrderLapsed = 'payoutOrderLapsed';
     case CaseNotOpen = 'caseNotOpen';
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
+    case IfMatchNeeded = 'ifMatchNeeded';
+    case ChangedSinceRead = 'changedSinceRead';
     case CallNotKept = 'callNotKept';
     case PluginSwitchedOff = 'pluginSwitchedOff';
     case AreaClash = 'areaClash';

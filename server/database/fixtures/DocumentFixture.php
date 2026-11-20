@@ -71,7 +71,7 @@ final readonly class DocumentFixture
      */
     public function agreement(bool $holdsMemberships = false, ?int $signatureLifetimeDays = null): Document
     {
-        $signed = $this->book->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, 1, null);
+        $signed = $this->book->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, null);
         if ($signed instanceof Refusal) {
             throw new \LogicException("Signing the sample page was refused: {$signed->devMessage}");
         }

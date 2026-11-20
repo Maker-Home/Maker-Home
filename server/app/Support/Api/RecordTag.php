@@ -65,6 +65,9 @@ final class RecordTag
     /** How many hex digits of the hash a tag keeps: 128 bits. */
     private const int HEX_DIGITS = 32;
 
+    /** A tag as this class writes it, as a regular expression the contract gives. */
+    public const string PATTERN = '^"[rl][0-9a-f]{32}"$';
+
     /** @var array<class-string, string|false|null> Where each class asked about writes its tag: after the named field, first (null), or not at all (false). */
     private array $places = [];
 
@@ -221,6 +224,27 @@ final class RecordTag
         $hash = substr(hash('sha256', json_encode((object) $fingerprint, AnswerWriter::JSON_FLAGS)), 0, self::HEX_DIGITS);
 
         return '"'.($row ? self::ROW : self::READ).$hash.'"';
+    }
+
+    /**
+     * Whether a value is one tag exactly as this class writes it, its quotes and its mark included: what a
+     * write takes back in `If-Match`. A weak tag, `*` or a list of tags is none.
+     *
+     * @param  string  $value  The value, as sent.
+     */
+    public static function isTag(string $value): bool
+    {
+        return preg_match('/'.self::PATTERN.'/D', $value) === 1;
+    }
+
+    /**
+     * Whether a tag was made from a row of a page of a list, by its mark.
+     *
+     * @param  string  $tag  A tag, as {@see self::isTag()} takes it.
+     */
+    public static function isRowTag(string $tag): bool
+    {
+        return str_starts_with($tag, '"'.self::ROW);
     }
 
     /**

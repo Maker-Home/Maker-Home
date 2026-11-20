@@ -22,7 +22,8 @@ use Tests\Support\Agreements\ConcurrentAgreementWrite;
  * refused because a newer version is current: never recorded after it. A signature sent with signing cleared
  * either lands first, and the clear is refused, or finds the document no longer one to sign and writes nothing. A version published twice at once
  * with one idempotency key and one body is done once: each answer that is not the first's is that answer
- * again, or `idempotencyKeyInFlight` while the first is still being done.
+ * again, or `idempotencyKeyInFlight` while the first is still being done. Two versions published at once from
+ * one tag are one published and one refused `changedSinceRead`, never two (API-26).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -94,13 +95,34 @@ final class AgreementRacesTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $agreement = $this->agreement();
         $title = $this->currentOf($agreement)->title;
-        $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$as, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+        $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
 
         $answers = $this->sendTogether([$call, $call]);
 
         $this->assertSame([1, 2], $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->orderBy('number')->pluck('number')->all());
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->count(), 'The new version is announced once.');
         $this->assertOneDone($answers, 'version', 2);
+    }
+
+    public function test_two_saves_drawn_from_one_tag_at_once_are_one_saved_and_one_refused_as_changed_since_read(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $agreement = $this->agreement();
+        $title = $this->currentOf($agreement)->title;
+        $read = $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as);
+        $calls = [];
+        foreach (['One admin\'s text.', 'Another admin\'s text.'] as $text) {
+            $calls[] = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => $text], 'headers' => [...$read, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+        }
+
+        $answers = $this->sendTogether($calls);
+
+        $statuses = array_map(static fn (array $answer): int => $answer[0], $answers);
+        sort($statuses);
+        $this->assertSame([201, 412], $statuses, 'One save is made from the tag, and the other finds the record changed since it was read: never two.');
+        $refused = array_values(array_filter($answers, static fn (array $answer): bool => $answer[0] === 412))[0][1];
+        $this->assertSame('changedSinceRead', $refused['error']['code'] ?? null);
+        $this->assertSame([1, 2], $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->orderBy('number')->pluck('number')->all());
     }
 
     /**

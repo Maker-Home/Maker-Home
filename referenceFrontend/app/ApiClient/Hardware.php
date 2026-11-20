@@ -23,13 +23,13 @@ final readonly class Hardware
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
      * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
-     * @param  string|null  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service.
+     * @param  string|null  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState|string  $state  Where it stands. Derived.
-     * @param  \DateTimeImmutable|null  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
-     * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
-     * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
+     * @param  \DateTimeImmutable|null  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code. Derived.
+     * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
+     * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
-     * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
+     * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  HardwarePointedAt|null  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  PersonSummary|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.

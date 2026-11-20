@@ -19,8 +19,8 @@ final readonly class Tool
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
      * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
-     * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
-     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
+     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
      * @param  AreaSummary|null  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  list<Hardware>|null  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.

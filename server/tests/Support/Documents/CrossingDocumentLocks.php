@@ -13,7 +13,7 @@ use Closure;
 
 /**
  * The lock every change to a document takes, with a change that crosses, as the roles' lock is crossed in its own
- * tests: the crossing change runs once, the first time the lock is asked for, just before it is taken. So it stands
+ * tests: the crossing change runs once, the first time the lock is asked for a caller, just before it is taken. So it stands
  * for another change that committed after the operation's step for records asked the permission function and
  * before this change held the row, and a change that judged the caller only on what the step saw would act on a
  * document that is no longer the one judged.
@@ -35,7 +35,8 @@ final class CrossingDocumentLocks implements DocumentLocks
     }
 
     /**
-     * Run the crossing change the first time, then take the real lock.
+     * Run the crossing change the first time the lock is taken for a caller, the write's own lock after the
+     * check of its tag took the row, then take the real lock.
      *
      * @param  Document  $document  The document.
      * @param  ?Caller  $caller  Who is calling.
@@ -44,7 +45,7 @@ final class CrossingDocumentLocks implements DocumentLocks
     #[\Override]
     public function lockToWrite(Document $document, ?Caller $caller, Permission $permission): Document|Refusal
     {
-        if ($this->crossing !== null) {
+        if ($this->crossing !== null && $caller !== null) {
             $crossing = $this->crossing;
             $this->crossing = null;
             $crossing();

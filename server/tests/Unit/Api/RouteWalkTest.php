@@ -8,10 +8,12 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\NoKeyYet;
+use App\Http\Middleware\RequireIfMatch;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
@@ -21,6 +23,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\TokenChoice;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\KeyCensus;
+use Tests\Support\Api\NotYetSwept\NotYetSweptTable;
 use Tests\Support\Api\RouteWalk;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleRecordInclude;
@@ -352,6 +355,58 @@ final class RouteWalkTest extends TestCase
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
         $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);
         $this->assertContains('the census holds 19 rows of fact, more than the 17 it may: a row is never added', $findings);
+    }
+
+    public function test_every_write_declares_whether_it_takes_its_records_tag_or_is_a_row_of_the_writes_not_yet_swept(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $this->assertSame([], $walk->ifMatchFindings($walk->load(base_path('routes/api'))));
+    }
+
+    public function test_the_walk_fails_a_write_declaring_neither_a_row_that_declares_or_names_nothing_and_a_tag_of_a_record_nothing_answers(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $routes = $walk->load(base_path('routes/api'));
+        $operations = $this->app->make(OperationDeclarations::class);
+        foreach ($routes as $route) {
+            match ($operations->operationId($route)) {
+                'changeEvent' => $route->middleware(RequireIfMatch::of('eventId')),
+                'changeArea' => $route->middleware(RequireIfMatch::of('checkoutState')),
+                'takeItem' => $route->middleware(RequireIfMatch::none(NoIfMatch::MakesRecord)),
+                default => null,
+            };
+        }
+        $rows = NotYetSweptTable::operations();
+        unset($rows['changeTool']);
+        $rows['changeDocument'] = 'Documents';
+        $rows['noSuchWrite'] = 'Tools';
+        $rows['readTool'] = 'Tools';
+        $rows['retireArea'] = 'Tools';
+
+        $findings = $walk->ifMatchFindings($routes, $rows);
+
+        $this->assertContains('changeTool: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
+        $this->assertContains('changeDocument: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
+        $this->assertContains('takeItem: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
+        $this->assertContains('the row noSuchWrite of the writes not yet swept names no write the server serves', $findings);
+        $this->assertContains('the row readTool of the writes not yet swept names no write the server serves', $findings);
+        $this->assertContains('retireArea: is listed among the writes not yet swept of Tools, and its area is Areas', $findings);
+        $this->assertContains('changeEvent: declares RequireIfMatch of eventId, and no record\'s answer is registered for it', $findings);
+        $this->assertContains('changeArea: declares RequireIfMatch of checkoutState, which is neither a parameter of its path nor a record\'s registered name', $findings);
+        $this->assertCount(10, $findings, 'A write in the table, and every write that declares a form of a record answered, passes.');
+    }
+
+    public function test_the_walk_fails_the_records_tag_declared_on_a_get_twice_outside_its_forms_and_beside_own_transactions(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('GET|HEAD api/v1/ifMatchOnRead: declares RequireIfMatch on a GET, which changes nothing', $findings);
+        $this->assertContains('POST api/v1/ifMatchTwice: declares RequireIfMatch twice', $findings);
+        $this->assertContains('POST api/v1/ifMatchOutOfForm: declares RequireIfMatch as none,whenever, where it takes of and a name, or none and a reason of makesRecord, setMember, safeToRepeat, namesNoRecord', $findings);
+        $this->assertContains('POST api/v1/ifMatchOwnTransactions: declares RequireIfMatch of signInState beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction', $findings);
     }
 
     public function test_the_walk_fails_an_operation_given_the_person_its_path_names_that_does_not_name_them(): void

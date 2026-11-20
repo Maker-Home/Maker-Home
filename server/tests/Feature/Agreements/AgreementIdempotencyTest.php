@@ -31,7 +31,7 @@ final class AgreementIdempotencyTest extends AgreementsTestCase
         $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 20);
         $path = "/api/v1/documents/{$agreement->public_id}/versions";
         $body = ['title' => $this->currentOf($agreement)->title, 'body' => 'The second text.', 'signAgainBy' => $day];
-        $headers = [...$as, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value];
+        $headers = [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'publish-'.$this->unknownId()->value];
 
         $first = $this->callOperation('POST', $path, $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', $path, $body, $headers)->assertStatus(201);
@@ -50,7 +50,7 @@ final class AgreementIdempotencyTest extends AgreementsTestCase
         $this->callOperation('POST', $path, [...$body, 'body' => 'Other words.'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
         $this->assertSame(2, $this->currentOf($agreement)->number);
 
-        $this->callOperation('POST', $path, [...$body, 'signAgainBy' => null], [...$as, 'Idempotency-Key' => 'another-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('version', 2);
+        $this->callOperation('POST', $path, [...$body, 'signAgainBy' => null], [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'another-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('version', 2);
         $this->assertSame(2, $this->currentOf($agreement)->number, 'The text the agreement stands at, sent again, writes nothing.');
     }
 

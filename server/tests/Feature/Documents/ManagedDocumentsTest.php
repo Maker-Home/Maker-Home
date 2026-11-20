@@ -44,7 +44,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
         [$otherFile] = $this->documents->file($other);
         $retired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [$retiredFile] = $this->documents->file($retired);
-        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $admin)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $this->withTagOf('/api/v1/documents/'.$retired->public_id, $admin))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/documents/'.$open->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('audience', null)->assertJsonPath('files.0.id', $openFile->public_id);
         $this->callOperation('GET', '/api/v1/documents/'.$retired->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('files', [])->assertJsonPath('yours.mayChange', false);
@@ -79,7 +79,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
 
         $this->assertSame([false, true, true], [$listed[$forRetired->public_id] ?? null, $listed[$forKept->public_id] ?? null, $listed[$open->public_id] ?? null]);
         $this->callOperation('GET', '/api/v1/documents/'.$forRetired->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('audienceInUse', false);
-        $this->callOperation('PATCH', '/api/v1/documents/'.$forKept->public_id, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $admin)
+        $this->callOperation('PATCH', '/api/v1/documents/'.$forKept->public_id, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $this->withTagOf('/api/v1/documents/'.$forKept->public_id, $admin))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['audience']]]);
     }
 }

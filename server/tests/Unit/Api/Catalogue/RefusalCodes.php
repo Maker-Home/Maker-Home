@@ -114,7 +114,6 @@ final class RefusalCodes
         'audienceExcludes' => 403,
         'fileRefused' => 422,
         'documentRetired' => 409,
-        'documentChangedSince' => 409,
         'documentNotSignable' => 409,
         'documentSigned' => 409,
         'documentInUse' => 409,
@@ -146,6 +145,8 @@ final class RefusalCodes
         'caseNotOpen' => 409,
         // The API layer.
         'idempotencyKeyNeeded' => 400,
+        'ifMatchNeeded' => 428,
+        'changedSinceRead' => 412,
         // The incoming webhooks part.
         'callNotKept' => 409,
         'pluginSwitchedOff' => 409,

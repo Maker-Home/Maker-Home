@@ -204,7 +204,7 @@ final readonly class RestSamples implements SampleChapter
             if ($key === 'shopRules') {
                 $actions[] = new SampleAction($context->at(0.3), $this->key(), function () use ($context, &$made): int {
                     $current = $this->documents->current($made['shopRules']);
-                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), $current->number, ActedBy::person($context->admin()), null, null));
+                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), ActedBy::person($context->admin()), null, null));
 
                     return 0;
                 });

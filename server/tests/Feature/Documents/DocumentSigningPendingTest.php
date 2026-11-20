@@ -56,7 +56,7 @@ final class DocumentSigningPendingTest extends SignedDocumentsTestCase
             $this->callOperation('GET', $path.'/versions/2', headers: $viewer)->assertStatus(200)->assertJsonPath('signAgainBy', null);
             $this->setSigning($plain, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $as)->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', 'You can\'t require signing until the update finishes.');
-            $this->callOperation('DELETE', self::pathOf($plain).'/signing', headers: $as)->assertStatus(200)->assertJsonPath('signing', null);
+            $this->callOperation('DELETE', self::pathOf($plain).'/signing', headers: $this->withTagOf(self::pathOf($plain), $as))->assertStatus(200)->assertJsonPath('signing', null);
             $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Made while pending', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'pending-'.$tag])->assertStatus(201)->assertJsonPath('signing', null);
             $ours[] = (string) $made->json('id');
 

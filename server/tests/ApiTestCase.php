@@ -7,6 +7,7 @@ namespace Tests;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\EntityTagHeader;
@@ -58,6 +59,23 @@ abstract class ApiTestCase extends TestCase
         $this->assertAnswersAsDeclared($response);
 
         return $response;
+    }
+
+    /**
+     * The headers of a write that takes its record's version tag, as a client sends them (docs/design.md
+     * API-26): those given, with `If-Match` set to the `ETag` the record's read gives the same caller now.
+     * Where the read gives no tag, as to a caller who may not read the record, the headers are given as
+     * they are, and the write is refused for its own reason.
+     *
+     * @param  string  $readUri  The path of the record's read.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    protected function withTagOf(string $readUri, array $headers): array
+    {
+        $tag = $this->call('GET', $readUri, [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true])))->headers->get(EntityTagHeader::HEADER);
+
+        return is_string($tag) ? [...$headers, RequireIfMatch::HEADER => $tag] : $headers;
     }
 
     /**

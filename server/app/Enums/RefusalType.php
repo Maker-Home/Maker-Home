@@ -25,6 +25,18 @@ enum RefusalType: string
     /** The request clashes with the state of the record, such as a repeated key with a different body. */
     case Conflict = 'conflict';
 
+    /**
+     * A write that changes a record came without the record's version tag in `If-Match` (API-26, RFC 6585
+     * section 3).
+     */
+    case PreconditionRequired = 'preconditionRequired';
+
+    /**
+     * The record changed since the caller read the version tag the write sent in `If-Match`, so nothing was
+     * written (API-26, RFC 9110 sections 13.1.1 and 15.5.13).
+     */
+    case PreconditionFailed = 'preconditionFailed';
+
     /** A rule of the system refused it: a missing certification, a full class. */
     case Rule = 'rule';
 
@@ -43,13 +55,15 @@ enum RefusalType: string
     /**
      * Whether a call answered with a refusal of this type fails, and so is counted against its source's
      * failure limit (docs/design.md SEC-7): every type a caller's own call brings about. Never one over a
-     * limit, since each retry would lengthen the wait, and never one of the server's own state.
+     * limit, since each retry would lengthen the wait, never one of the server's own state, and never a
+     * write's missing or stale version tag, which another caller's save or a client that read nothing first
+     * brings about and which guesses nothing (API-26).
      */
     public function isFailure(): bool
     {
         return match ($this) {
             self::Malformed, self::TooLarge, self::NoCredential, self::Forbidden, self::NotFound, self::Conflict, self::Rule => true,
-            self::RateLimited, self::Unexpected, self::Unavailable => false,
+            self::PreconditionRequired, self::PreconditionFailed, self::RateLimited, self::Unexpected, self::Unavailable => false,
         };
     }
 }

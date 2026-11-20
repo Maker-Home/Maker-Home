@@ -12,7 +12,8 @@
  * key kept for an operation whose answer may be a stored file; a write given the person its path
  * names that does not say it names them; a list with a filter that says nothing of what it reads; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
- * sign-in.
+ * sign-in; and the record's version tag declared on a GET, twice, outside its forms, and beside keeping its
+ * own transactions.
  */
 
 declare(strict_types=1);
@@ -21,6 +22,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -28,6 +30,7 @@ use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Api\DeclarationSamples\AimTargets;
@@ -132,3 +135,7 @@ Route::post('/people/{personId}/sampleSignIns', ForgetSamplePerson::class)->midd
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+Route::get('/ifMatchOnRead', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+Route::post('/ifMatchTwice', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::of('sampleId'), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::post('/ifMatchOutOfForm', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::class.':none,whenever']);
+Route::post('/ifMatchOwnTransactions', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, RequireIfMatch::of('signInState')]);

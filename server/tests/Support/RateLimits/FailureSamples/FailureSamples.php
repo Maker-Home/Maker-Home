@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 final class FailureSamples
 {
     /** The codes the sample may answer beyond the layer's own. */
-    public const array DECLARED = [RefusalCode::LastSystemAdmin, RefusalCode::InChargeElsewhere, RefusalCode::Unavailable, RefusalCode::Unexpected];
+    public const array DECLARED = [RefusalCode::LastSystemAdmin, RefusalCode::InChargeElsewhere, RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IfMatchNeeded, RefusalCode::ChangedSinceRead];
 
     /**
      * Register the routes and the script on an application.

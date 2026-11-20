@@ -47,7 +47,7 @@ final readonly class AgreementFixture
     {
         $document = self::accepted($this->documents->create(new DocumentWriting($title, $text), null, false, ActedBy::personOrSystem($by)));
 
-        return self::accepted($this->documents->setSigning($document, $holdsMemberships, $signatureLifetimeDays, 1, null));
+        return self::accepted($this->documents->setSigning($document, $holdsMemberships, $signatureLifetimeDays, null));
     }
 
     /**
@@ -64,7 +64,7 @@ final readonly class AgreementFixture
     {
         $current = $this->agreements->currentVersions([$agreement])[$agreement->id];
 
-        return self::accepted($this->documents->publish($agreement, new DocumentWriting($current->title, $text), $current->number, ActedBy::personOrSystem($by), $signAgainBy, null));
+        return self::accepted($this->documents->publish($agreement, new DocumentWriting($current->title, $text), ActedBy::personOrSystem($by), $signAgainBy, null));
     }
 
     /**
@@ -78,7 +78,7 @@ final readonly class AgreementFixture
      */
     public function terms(Document $agreement, bool $holdsMemberships, ?int $signatureLifetimeDays): Document
     {
-        return self::accepted($this->documents->setSigning($agreement, $holdsMemberships, $signatureLifetimeDays, null, null));
+        return self::accepted($this->documents->setSigning($agreement, $holdsMemberships, $signatureLifetimeDays, null));
     }
 
     /**

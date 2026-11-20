@@ -114,12 +114,12 @@ final class AgreementStandingTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $agreement = $this->agreement(holdsMemberships: false);
         $path = "/api/v1/documents/{$agreement->public_id}/signing";
-        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $this->fixture->day(1));
+        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $this->fixture->day(1));
         $first = $this->fixture->day(1);
 
         $this->travelTo(CarbonImmutable::now()->addDay());
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $first);
+        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $first);
 
         $this->assertSame($first, $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
     }

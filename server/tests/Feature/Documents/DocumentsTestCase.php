@@ -77,15 +77,18 @@ abstract class DocumentsTestCase extends MembershipsTestCase
     }
 
     /**
-     * Publish a version of a document through the operation, under an idempotency key of its own.
+     * Publish a version of a document through the operation, under an idempotency key of its own, with the
+     * document's tag as the caller reads it now, unless the headers name one.
      *
      * @param  string  $documentPath  The document's path, `/api/v1/documents/{id}`.
-     * @param  array<string, mixed>  $body  The text, and the version it was written from where one is named.
+     * @param  array<string, mixed>  $body  The text.
      * @param  array<string, string>  $headers  Headers to send.
      * @return TestResponse<Response>
      */
     protected function publish(string $documentPath, array $body, array $headers): TestResponse
     {
+        $headers = isset($headers['If-Match']) ? $headers : $this->withTagOf($documentPath, $headers);
+
         return $this->callOperation('POST', $documentPath.'/versions', $body, [...$headers, 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
     }
 

@@ -8,6 +8,7 @@ use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Hardware\Hardware;
 use App\Http\Resources\People\PostalAddress;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
@@ -27,8 +28,8 @@ final readonly class AccessArea
      * @param  ?PostalAddress  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
      * @param  ?AreaSummary  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
      * @param  bool  $inService  False while it, or an area above it, is marked out of service, when every access check from hardware located at it or inside it is refused. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
-     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
+     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
      * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired area takes no change.
@@ -41,12 +42,12 @@ final readonly class AccessArea
         public PublicId $id,
         public string $name,
         public ?AreaSummary $parent,
-        public ?PostalAddress $address,
-        public ?AreaSummary $addressInheritedFrom,
-        public bool $inService,
-        public ?string $outOfServiceReason,
-        public ?\DateTimeInterface $outOfServiceSince,
-        public ?AreaSummary $outOfServiceInheritedFrom,
+        #[Derived] public ?PostalAddress $address,
+        #[Derived] public ?AreaSummary $addressInheritedFrom,
+        #[Derived] public bool $inService,
+        #[Derived] public ?string $outOfServiceReason,
+        #[Derived] public ?\DateTimeInterface $outOfServiceSince,
+        #[Derived] public ?AreaSummary $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,

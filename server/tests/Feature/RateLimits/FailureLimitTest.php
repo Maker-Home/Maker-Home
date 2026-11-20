@@ -536,6 +536,8 @@ final class FailureLimitTest extends RateLimitsTestCase
             RefusalType::Forbidden => RefusalCode::PermissionMissing,
             RefusalType::NotFound => RefusalCode::NotFound,
             RefusalType::Conflict => RefusalCode::LastSystemAdmin,
+            RefusalType::PreconditionRequired => RefusalCode::IfMatchNeeded,
+            RefusalType::PreconditionFailed => RefusalCode::ChangedSinceRead,
             RefusalType::Rule => RefusalCode::InChargeElsewhere,
             RefusalType::RateLimited => RefusalCode::OverLimit,
             RefusalType::Unexpected => RefusalCode::Unexpected,

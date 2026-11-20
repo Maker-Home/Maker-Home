@@ -159,8 +159,8 @@ final class DocumentReadersTest extends DocumentsTestCase
         $listed = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $unlisted = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $retired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $this->callOperation('PATCH', '/api/v1/documents/'.$unlisted->public_id, ['inMenu' => false], $viewer)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $viewer)->assertStatus(200)->assertJsonPath('inMenu', false);
+        $this->callOperation('PATCH', '/api/v1/documents/'.$unlisted->public_id, ['inMenu' => false], $this->withTagOf('/api/v1/documents/'.$unlisted->public_id, $viewer))->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $this->withTagOf('/api/v1/documents/'.$retired->public_id, $viewer))->assertStatus(200)->assertJsonPath('inMenu', false);
         $ours = ['listed' => $listed->public_id, 'unlisted' => $unlisted->public_id, 'retired' => $retired->public_id];
 
         $this->assertSame(['listed'], array_keys($this->listed('/api/v1/documents?inMenu=true', $viewer, $ours)));

@@ -40,7 +40,9 @@ use Tests\Support\StaticSettings;
  * an unknown line are refused; a retired tool or area takes none. The read gives every band as the bands
  * are set now, with the line in force, the strictest of the place's own and of each area above it, the
  * nearest of two equal ones, in the same statements however deep; the lists give none. Each change is in
- * the audit trail with its actor, and while the migration is pending every band reads alone.
+ * the audit trail with its actor, and while the migration is pending every band reads alone. The lines are set
+ * from the place's tag (API-26): from one another save moved past they are refused, a line in force moved by an
+ * area above leaves the tag, and so does a change of what the caller is not shown, whose value the save keeps.
  */
 final class AgeLinesTest extends AreasTestCase
 {
@@ -173,6 +175,79 @@ final class AgeLinesTest extends AreasTestCase
             $this->setLines($without, $path, [])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame([16], $this->ownAges(ToolAgeLine::class, 'tool_id', $tool));
+    }
+
+    public function test_a_key_that_may_set_the_lines_and_not_read_the_place_is_asked_no_tag_and_one_that_may_read_it_is(): void
+    {
+        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $area = $this->area($admin['headers']);
+        $tool = $this->tool($admin['headers'], $area);
+        $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.area.manage'])['key']);
+        $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.area.manage', 'access.tool.view', 'access.area.view'])['key']);
+        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $otherTag = (string) $this->withTagOf('/api/v1/areas/'.$this->area($admin['headers']), $admin['headers'])['If-Match'];
+
+        foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
+            $read = $this->withTagOf('/api/v1/'.$path, $reader);
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]], $blind)->assertStatus(200);
+            foreach ([$otherTag, '*'] as $wrong) {
+                $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => [['fromAge' => 0, 'line' => 'notAtAll']]], [...$blind, 'If-Match' => $wrong])->assertStatus(200);
+            }
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], $reader)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], $read)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], [...$reader, 'If-Match' => '*'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        }
+        $this->assertSame([0], $this->ownAges(ToolAgeLine::class, 'tool_id', $tool), 'The reader set nothing.');
+    }
+
+    public function test_lines_set_from_a_tag_another_save_moved_past_are_refused_and_from_the_answers_tag_set_again(): void
+    {
+        $admin = $this->manager();
+        $area = $this->area($admin['headers']);
+        $tool = $this->tool($admin['headers'], $area);
+
+        foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
+            $read = $this->withTagOf('/api/v1/'.$path, $admin['headers']);
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], $admin['headers'])->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
+            $set = $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]], $read)->assertStatus(200);
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => [['fromAge' => 0, 'line' => 'notAtAll']]], $read)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => [['fromAge' => 0, 'line' => 'notAtAll']]], [...$admin['headers'], 'If-Match' => (string) $set->json('etag')])->assertStatus(200);
+        }
+        $this->assertSame([0], $this->ownAges(ToolAgeLine::class, 'tool_id', $tool), 'The stale lines were never set.');
+    }
+
+    public function test_a_line_in_force_moved_by_an_area_above_leaves_the_tools_tag_and_its_save_stands(): void
+    {
+        $admin = $this->manager();
+        $area = $this->area($admin['headers']);
+        $tool = $this->tool($admin['headers'], $area);
+        $read = $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers']);
+
+        $this->setLines($admin['headers'], 'areas/'.$area, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(200);
+
+        $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertJsonPath('ageLines.0.lineInForce', 'notAtAll')->assertHeader('ETag', $read['If-Match']);
+        $this->callOperation('PUT', '/api/v1/tools/'.$tool.'/ageLines', ['ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]], $read)->assertStatus(200)->assertJsonPath('ageLines.0.lineInForce', 'notAtAll');
+    }
+
+    public function test_a_change_of_what_a_caller_is_not_shown_leaves_their_tag_and_their_save_keeps_it(): void
+    {
+        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $tool = $this->tool($admin['headers'], $this->area($admin['headers']));
+        $piece = $this->addReader($admin['headers']);
+        $this->locate($admin['headers'], $piece['id'], 'tool', $tool)->assertStatus(200);
+        // A key that manages tools and sees no hardware.
+        $key = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.tool.view'])['key']);
+        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $keyRead = $this->withTagOf('/api/v1/tools/'.$tool, $key);
+        $adminRead = $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers']);
+
+        $this->callOperation('PATCH', '/api/v1/hardware/'.$piece['id'], ['name' => 'Renamed reader'], $admin['headers'])->assertStatus(200);
+
+        $this->assertArrayNotHasKey('hardware', (array) $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $key)->json());
+        $this->assertSame($keyRead['If-Match'], $this->withTagOf('/api/v1/tools/'.$tool, $key)['If-Match'], 'The key is shown nothing that changed.');
+        $this->assertNotSame($adminRead['If-Match'], $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers'])['If-Match'], 'The admin is shown the hardware.');
+        $this->callOperation('PUT', '/api/v1/tools/'.$tool.'/ageLines', ['ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]], $keyRead)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertJsonPath('hardware.0.name', 'Renamed reader');
     }
 
     public function test_a_retired_tool_and_a_retired_area_answer_not_found(): void
@@ -308,6 +383,10 @@ final class AgeLinesTest extends AreasTestCase
                 DB::statement('DROP TABLE area_age_lines');
             });
             $this->app->instance(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
+            // The reads made for the lines' tags above kept their controllers, so each is made again here too.
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                $route->flushController();
+            }
 
             foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
                 $this->assertSame(['alone', 'alone', 'alone'], array_column((array) $this->callOperation('GET', '/api/v1/'.$path, headers: $admin['headers'])->assertStatus(200)->json('ageLines'), 'lineInForce'), $path);
@@ -352,7 +431,7 @@ final class AgeLinesTest extends AreasTestCase
      */
     private function setLines(array $as, string $path, array $lines): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => $lines], $as);
+        return $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => $lines], $this->withTagOf('/api/v1/'.$path, $as));
     }
 
     /**

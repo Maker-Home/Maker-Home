@@ -153,7 +153,6 @@ final readonly class DocumentBook
      *
      * @param  Document  $document  The document.
      * @param  DocumentWriting  $writing  The whole text.
-     * @param  ?int  $fromVersion  The number of the version it was written from; null where none was named.
      * @param  ActedBy  $by  Who publishes it: a person, an integration key, or the system.
      * @param  ?string  $signAgainBy  The day by which everyone who signed an earlier version signs this one,
      *                                `Y-m-d`, checked by the caller as after today and kept on the version; null
@@ -161,13 +160,12 @@ final readonly class DocumentBook
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return DocumentVersion|Refusal The version the document stands at after it; the permission function's
      *                                 refusal where the caller may not write the document as it now stands; a
-     *                                 refusal with code `documentRetired` for a retired document, `documentChangedSince` for a
-     *                                 text written from a version the document has moved past, or `malformed`
+     *                                 refusal with code `documentRetired` for a retired document, or `malformed`
      *                                 naming `signAgainBy` for a day on a document that need not be signed.
      */
-    public function publish(Document $document, DocumentWriting $writing, ?int $fromVersion, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
+    public function publish(Document $document, DocumentWriting $writing, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($document, $writing, $fromVersion, $by, $signAgainBy, $caller): DocumentVersion|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $writing, $by, $signAgainBy, $caller): DocumentVersion|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -179,9 +177,6 @@ final readonly class DocumentBook
                 return StandardRefusals::malformed(['signAgainBy' => 'Only an agreement asks people to sign again.'], 'signAgainBy is taken only on a document that must be signed.');
             }
             $current = $this->versions->current($locked);
-            if ($fromVersion !== null && $fromVersion !== $current->number) {
-                return self::changedSince($current->number);
-            }
             if ($writing->sameAs(DocumentVersions::writingOf($current))) {
                 return $current;
             }
@@ -290,44 +285,32 @@ final readonly class DocumentBook
      * the document's lock, through its own audit path (CNT-7, AGR-1). Holding memberships follows an agreement's
      * rule: turned on, it holds a membership whose cover begins from tomorrow in the organization's days; turned
      * on while it holds them, it keeps its day; turned off, the day is cleared. Terms that are the stored ones
-     * again write nothing. Signing is turned on only over the text the caller read: the version they name must be
-     * the one the document stands at under the lock, so a version published meanwhile by someone who does not
-     * manage agreements is never the one people sign. A change of the terms of a document signed already may name
-     * one too, and is checked where it does.
+     * again write nothing. Signing is turned on only over the text the caller read: the operation takes the
+     * document's version tag in If-Match, compared under the lock before this is reached (API-26), so a version
+     * published meanwhile by someone who does not manage agreements is never the one people sign.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  bool  $holdsMemberships  Whether it holds a membership at pending until it is signed.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for signatures that never run out.
-     * @param  ?int  $fromVersion  The number of the version the caller read; null where none was named, which
-     *                             only a document signed already takes.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not set it
-     *                          now; a refusal with code `documentRetired` for a retired document, `malformed`
-     *                          naming `fromVersion` for signing turned on with no version named,
-     *                          `documentChangedSince` for a version the document has moved past,
+     *                          now; a refusal with code `documentRetired` for a retired document,
      *                          `documentNotSignable` for a document for fewer than everyone or one that holds
      *                          files, now or at any version before, or `unavailable` while the migration that keeps signing is pending.
      */
-    public function setSigning(Document $document, bool $holdsMemberships, ?int $signatureLifetimeDays, ?int $fromVersion, ?Caller $caller): Document|Refusal
+    public function setSigning(Document $document, bool $holdsMemberships, ?int $signatureLifetimeDays, ?Caller $caller): Document|Refusal
     {
         if (! $this->signing->isThere()) {
             return new Refusal(RefusalCode::Unavailable, 'You can\'t require signing until the update finishes.', 'The migration that keeps whether a document must be signed has not run.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $fromVersion, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $caller): Document|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MembersAgreementManage);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
-            }
-            if ($fromVersion === null && ! $locked->mustBeSigned()) {
-                return StandardRefusals::malformed(['fromVersion' => 'Name the version you read, to require signing on it.'], 'fromVersion is required where signing is turned on.');
-            }
-            $current = $this->versions->current($locked)->number;
-            if ($fromVersion !== null && $fromVersion !== $current) {
-                return new Refusal(RefusalCode::DocumentChangedSince, 'This document was changed since you opened it. Read the current version, then set signing again.', "Signing names a version the document has moved past; it stands at version {$current}.", ['fromVersion' => 'The document has moved past this version.']);
             }
             if ($this->versions->audienceOf($locked, $this->versions->current($locked)) !== null) {
                 return self::notSignable('Only a document that everyone can read can be signed. Change who can read it to everyone first.', 'The document is for a set of people; a document that must be signed is for everyone.');
@@ -713,16 +696,6 @@ final readonly class DocumentBook
         }
 
         return $this->sets->choosable($audience) ? null : self::unknownAudience('No '.($audience->key->recordType()->value ?? 'record').' in use has that id.');
-    }
-
-    /**
-     * The refusal of a change made from a version the document has moved past.
-     *
-     * @param  int  $current  The number of the version the document stands at.
-     */
-    private static function changedSince(int $current): Refusal
-    {
-        return new Refusal(RefusalCode::DocumentChangedSince, 'This document was changed since you opened it. Open it again, then make your change there.', "The change names a version the document has moved past; it stands at version {$current}.", ['fromVersion' => 'The document has moved past this version.']);
     }
 
     /**

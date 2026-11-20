@@ -393,7 +393,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start);
-        $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $admin['headers'])->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $this->withTagOf('/api/v1/areas/'.$door, $admin['headers']))->assertStatus(200);
         $waivers = $this->app->make(WaiverFixture::class);
         $unsigned = $waivers->waiver();
         $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $unsigned->public_id);

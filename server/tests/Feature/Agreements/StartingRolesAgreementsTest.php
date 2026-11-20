@@ -37,9 +37,9 @@ final class StartingRolesAgreementsTest extends AgreementsTestCase
         $board = $this->holding(StartingRoles::BOARD);
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Shop waiver', 'body' => 'I take part at my own risk.', 'audience' => null], [...$board, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(201);
         $path = '/api/v1/documents/'.$made->json('id');
-        $this->callOperation('PUT', $path.'/signing', ['holdsMemberships' => false, 'signatureLifetimeDays' => null, 'fromVersion' => 1], $board)->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', null);
-        $this->callOperation('POST', $path.'/versions', ['title' => 'Shop waiver', 'body' => 'I take part at my own risk, and follow the rules.', 'fromVersion' => 1], [...$board, 'Idempotency-Key' => 'version-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('version', 2);
-        $this->callOperation('DELETE', $path, headers: $board)->assertStatus(200);
+        $this->callOperation('PUT', $path.'/signing', ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $this->withTagOf($path, $board))->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', null);
+        $this->callOperation('POST', $path.'/versions', ['title' => 'Shop waiver', 'body' => 'I take part at my own risk, and follow the rules.'], [...$this->withTagOf($path, $board), 'Idempotency-Key' => 'version-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('version', 2);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $board))->assertStatus(200);
         $this->assertNotNull($this->stored(Document::class)->where('public_id', $made->json('id'))->value('retired_at'));
 
         $membership = $this->holding(StartingRoles::MEMBERSHIP);

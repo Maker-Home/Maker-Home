@@ -16,20 +16,19 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of publishing a version of a document (docs/design.md CNT-4, CNT-7): its whole text, the title and
- * the body, and the version it was written from where the caller names one. Who may read the document and
+ * the body. The version it was written from is the document's version tag the call takes in If-Match (API-26). Who may read the document and
  * whether it is listed are changed by changeDocument, and are refused here as fields this operation does not
  * take. A version of a document that must be signed may require everyone to sign again, by a day after today.
  */
 #[Describes('The whole text of the next version. A text that is the current version\'s again writes nothing, and the version the document stands at is answered.')]
 #[Describes('What the document is called, one line; a document always has a title.', field: 'title', checkedBeyondRules: true)]
 #[Describes('The document\'s text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty.', field: 'body')]
-#[Describes('The number of the version the text was written from: the version the document stood at when the caller read it. Where the document has moved past it since, the version is refused with documentChangedSince and nothing is written. Left out, the version follows the one the document stands at.', field: 'fromVersion')]
 #[Describes('The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization\'s time zone, a signature of an earlier version no longer counts. It is after today in the organization\'s time zone, so that people have time to sign, it is taken only on a document that must be signed, and it is refused while the server\'s update has not finished. Null or left out where earlier signatures still count.', field: 'signAgainBy', checkedBeyondRules: true)]
-#[Example(['title' => 'Workshop rules', 'body' => "# Before you start\n\n- Sign in at the desk.\n- Wear safety glasses.", 'fromVersion' => 1])]
+#[Example(['title' => 'Workshop rules', 'body' => "# Before you start\n\n- Sign in at the desk.\n- Wear safety glasses."])]
 final class PublishDocumentVersionRequest extends ApiRequest
 {
     /**
-     * The fields: the title and the body required, the version it was written from optional.
+     * The fields: the title and the body required, the day to sign again by optional.
      *
      * @return array<string, list<mixed>>
      */
@@ -38,7 +37,6 @@ final class PublishDocumentVersionRequest extends ApiRequest
     {
         return [
             ...DocumentFields::textRules(),
-            'fromVersion' => ['sometimes', 'integer:strict', 'min:1'],
             'signAgainBy' => ['sometimes', 'nullable', 'string', AgreementFields::DAY_FORMAT],
         ];
     }
@@ -98,15 +96,5 @@ final class PublishDocumentVersionRequest extends ApiRequest
         $day = $this->validated('signAgainBy');
 
         return is_string($day) ? $day : null;
-    }
-
-    /**
-     * The number of the version it was written from; null where none was named.
-     */
-    public function fromVersion(): ?int
-    {
-        $fromVersion = $this->validated('fromVersion');
-
-        return is_int($fromVersion) ? $fromVersion : null;
     }
 }

@@ -82,7 +82,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->rebuilt(SearchGroup::Documents);
         $after = $this->word('Gable');
 
-        $this->callOperation('POST', '/api/v1/documents/'.$document->public_id.'/versions', ['title' => 'Sign up '.$after, 'body' => 'How to join.'], [...$admin, 'Idempotency-Key' => 'version-'.$after])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/documents/'.$document->public_id.'/versions', ['title' => 'Sign up '.$after, 'body' => 'How to join.'], [...$this->withTagOf('/api/v1/documents/'.$document->public_id, $admin), 'Idempotency-Key' => 'version-'.$after])->assertStatus(201);
 
         $this->assertSame('Sign up '.$before, $this->held(SearchGroup::Documents, $document->public_id)?->fields['title'] ?? null, 'Nothing reaches the engine inside the change.');
         $this->drain();
@@ -106,7 +106,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->rebuilt(SearchGroup::Documents);
         $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $word, $memberHeaders), 'id'), 'Before, a holder of the first role finds it.');
 
-        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $admin)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $this->withTagOf('/api/v1/documents/'.$document->public_id, $admin))->assertStatus(200);
         $this->drain();
 
         $this->assertHeldAsRebuilt(SearchGroup::Documents, $document->public_id);

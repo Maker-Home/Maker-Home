@@ -15,12 +15,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Documents\CrossingDocumentLocks;
 
 /**
- * A document that changed between what a caller saw and what they write (docs/design.md CNT-7, AGR-1, PRM-11):
- * signing is turned on only over the version the agreement manager read, so a version published meanwhile by
- * someone who manages documents alone is never the one people sign; and a write that passed the operation's step
- * while the document need not be signed is refused, under the document's lock, where it was made one that must be
- * signed meanwhile, as the step would refuse it. The second is made by a change that crosses: it runs once, just
- * before the write takes the document's lock, as the roles' lock is crossed in its own tests.
+ * A document that changed between what a caller saw and what they write (docs/design.md CNT-7, AGR-1, PRM-11,
+ * API-26): signing is turned on only over the version the agreement manager read, by the document's tag, so a
+ * version published meanwhile by someone who manages documents alone is never the one people sign; and a write that
+ * passed the operation's step while the document need not be signed is refused, under the document's lock, where it
+ * was made one that must be signed meanwhile, as the step would refuse it. The second is made by a change that
+ * crosses: it runs once, just before the write takes the document's lock for its caller, after the check of the tag,
+ * as the roles' lock is crossed in its own tests.
  */
 final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
 {
@@ -29,19 +30,18 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
         [, $agreements] = $this->signedIn([Permission::MembersAgreementManage]);
         [, $documents] = $this->signedIn([Permission::MessagesDocumentManage]);
         $document = $this->documents->document();
-        $read = $this->callOperation('GET', self::pathOf($document), headers: $agreements)->assertStatus(200)->json('version');
+        $read = $this->withTagOf(self::pathOf($document), $agreements);
         $this->publish(self::pathOf($document), ['title' => 'Rules', 'body' => "Written meanwhile.\n"], $documents)->assertStatus(201)->assertJsonPath('version', 2);
 
-        $refused = $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null, 'fromVersion' => $read], $agreements)->assertStatus(409);
-        $refused->assertJsonPath('error.code', 'documentChangedSince')->assertJsonPath('error.message', 'This document was changed since you opened it. Read the current version, then set signing again.');
+        $refused = $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $read)->assertStatus(412);
+        $refused->assertJsonPath('error.code', 'changedSinceRead')->assertJsonPath('error.message', 'Someone changed this since you opened it. Open it again and make your change there.');
         $this->assertFalse($this->stored(Document::class)->whereKey($document->id)->sole()->signing, 'Nothing is signed.');
-        $named = $this->callOperation('PUT', self::pathOf($document).'/signing', ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $agreements)->assertStatus(400);
-        $this->assertSame('Name the version you read, to require signing on it.', $named->json('error.fields.fromVersion'));
-        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null, 'fromVersion' => 2], $agreements)->assertStatus(200)->assertJsonPath('version', 2);
+        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $agreements)->assertStatus(200)->assertJsonPath('version', 2);
 
-        // The terms of a document signed already may be changed with no version named, and are checked where one is.
-        $this->callOperation('PUT', self::pathOf($document).'/signing', ['holdsMemberships' => false, 'signatureLifetimeDays' => 30], $agreements)->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', 30);
-        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 60, 'fromVersion' => 1], $agreements)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
+        // The terms of a document signed already are changed over the version read too.
+        $terms = $this->withTagOf(self::pathOf($document), $agreements);
+        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 30], $terms)->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', 30);
+        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 60], $terms)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame(30, $this->stored(Document::class)->whereKey($document->id)->sole()->signing_lifetime_days);
     }
 
@@ -50,8 +50,8 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
         [, $documents] = $this->signedIn([Permission::MessagesDocumentManage]);
         $writes = [
             'publish' => fn (string $path): TestResponse => $this->publish($path, ['title' => 'Rules', 'body' => "Over the agreement.\n"], $documents),
-            'change' => fn (string $path): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $documents),
-            'retire' => fn (string $path): TestResponse => $this->callOperation('DELETE', $path, headers: $documents),
+            'change' => fn (string $path): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $documents)),
+            'retire' => fn (string $path): TestResponse => $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $documents)),
             'addFile' => fn (string $path): TestResponse => $this->putFile($path.'/fileNames/added.png', $this->picture(), $documents),
             'removeFile' => fn (string $path, string $fileId): TestResponse => $this->callOperation('DELETE', $path.'/files/'.$fileId, headers: $documents),
         ];

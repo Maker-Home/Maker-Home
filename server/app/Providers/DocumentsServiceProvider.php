@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Documents\DocumentLocks;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Services\Documents\DocumentFileNameAnswer;
 use App\Services\Documents\DocumentFileNamePathResolver;
 use App\Services\Documents\DocumentFilePathResolver;
 use App\Services\Documents\DocumentFiles;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Services\Documents\DocumentPathResolver;
+use App\Services\Documents\DocumentRecordAnswer;
 use App\Services\Documents\DocumentReferenceHolder;
 use App\Services\Documents\DocumentRowLocks;
 use App\Services\Documents\DocumentSearchSource;
@@ -34,7 +37,8 @@ use Illuminate\Support\ServiceProvider;
  * It declares the purpose a document's files are kept for, so the files part keeps them for their document and
  * refuses to delete a document that holds one; resolves the path parameters `documentId`, `documentFileId` and
  * `documentVersionNumber`, which name its records, and `documentFileName`, the name a file is put at, declaring
- * the two that are not ids; and registers its holder of references to people for a merge. Whether a document
+ * the two that are not ids; registers the answers of `documentId` and `documentFileName` for the check of a
+ * write's `If-Match`; and registers its holder of references to people for a merge. Whether a document
  * keeps its own audience yet is asked of the database once for the life of the process, until it does.
  */
 final class DocumentsServiceProvider extends ServiceProvider
@@ -52,7 +56,8 @@ final class DocumentsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the file purpose, the path parameters and the holder.
+     * Declare the file purpose, the path parameters, the document's answer a write's If-Match is compared with,
+     * and the holder.
      */
     public function boot(): void
     {
@@ -62,9 +67,11 @@ final class DocumentsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('documentId', fn (): PathRecordResolver => $this->app->make(DocumentPathResolver::class));
+        $paths->registerAnswer(DocumentRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(DocumentRecordAnswer::class));
         $paths->register('documentFileId', fn (): PathRecordResolver => $this->app->make(DocumentFilePathResolver::class));
         $paths->register('documentVersionNumber', fn (): PathRecordResolver => $this->app->make(DocumentVersionPathResolver::class));
         $paths->register('documentFileName', fn (): PathRecordResolver => $this->app->make(DocumentFileNamePathResolver::class));
+        $paths->registerAnswer(DocumentFileNameAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(DocumentFileNameAnswer::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('documentVersionNumber', 'The number of a version of the document, from 1.', pattern: DocumentVersionPathResolver::NUMBER_PATTERN);
         $schemas->declare('documentFileName', 'The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', pattern: DocumentFileName::PATTERN, maxLength: DocumentFileName::MAX_LENGTH);

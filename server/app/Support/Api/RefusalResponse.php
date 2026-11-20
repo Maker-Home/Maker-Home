@@ -71,6 +71,8 @@ final class RefusalResponse extends JsonResponse
             RefusalType::Forbidden => 403,
             RefusalType::NotFound => 404,
             RefusalType::Conflict => 409,
+            RefusalType::PreconditionFailed => 412,
+            RefusalType::PreconditionRequired => 428,
             RefusalType::Rule => 422,
             RefusalType::RateLimited => 429,
             RefusalType::TooLarge => 413,

@@ -13,6 +13,7 @@ use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\PublicId;
@@ -35,13 +36,13 @@ final readonly class Hardware
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
      * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service.
+     * @param  ?string  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState  $state  Where it stands. Derived.
-     * @param  ?\DateTimeInterface  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
-     * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
-     * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
+     * @param  ?\DateTimeInterface  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code. Derived.
+     * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
+     * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
-     * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
+     * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
@@ -54,16 +55,16 @@ final readonly class Hardware
         public HardwareType $type,
         public array $credentialTypes,
         public ?HardwareLocation $location,
-        public ?AreaSummary $area,
-        public bool $inService,
-        public ?string $outOfServiceReason,
-        public HardwareState $state,
-        public ?\DateTimeInterface $setUpExpiresAt,
-        public ?\DateTimeInterface $lastSeenAt,
-        public ?HardwareSoftware $software,
+        #[Derived] public ?AreaSummary $area,
+        #[Derived] public bool $inService,
+        #[Derived] public ?string $outOfServiceReason,
+        #[Derived] public HardwareState $state,
+        #[Derived] public ?\DateTimeInterface $setUpExpiresAt,
+        #[Derived] public ?\DateTimeInterface $lastSeenAt,
+        #[Derived] public ?HardwareSoftware $software,
         public HardwareScreen $screen,
-        public ?HardwareDemonstration $demonstration,
-        public ?HardwarePointedAt $pointedAt,
+        #[Derived] public ?HardwareDemonstration $demonstration,
+        #[Derived] public ?HardwarePointedAt $pointedAt,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $addedByIntegrationKeyId = null,

@@ -31,6 +31,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $rest = [
@@ -75,4 +76,5 @@ Route::put('/areas/{areaId}/ageLines', [SetAreaAgeLines::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AgeBandUnknown, RefusalCode::Unavailable),
+    RequireIfMatch::of('areaId'),
 ]);

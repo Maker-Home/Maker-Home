@@ -113,16 +113,16 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $before = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
         try {
-            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}", headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
+            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
             $this->assertSame('You can\'t delete it while it holds memberships. Stop holding memberships first.', $refused->json('error.message'));
-            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$waiver->public_id}", headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
+            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$waiver->public_id}", headers: $this->withTagOf("/api/v1/documents/{$waiver->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
             $this->assertSame('You can\'t delete it while events ask it as the waiver.', $refused->json('error.message'));
             $this->assertSame(0, $this->stored(Document::class)->whereKey([$holding->id, $waiver->id])->whereNotNull('retired_at')->count());
         } finally {
             $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $before);
         }
 
-        $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $as)->assertStatus(200);
+        $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 
         $this->assertNull($this->book->find($plain->public_id), 'A retired agreement is offered to nobody to sign.');
         [, $viewer] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
@@ -143,9 +143,9 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $void = $this->sign($voided, $this->people->person());
         DB::transaction(static fn (): bool => (new AgreementSignatureVoid(['agreement_signature_id' => $void->id, 'reason' => AgreementSignatureVoidReason::MergedRecord]))->save());
 
-        $this->callOperation('DELETE', "/api/v1/documents/{$unsigned->public_id}/signing", headers: $as)->assertStatus(200)->assertJsonPath('signing', null);
+        $this->callOperation('DELETE', "/api/v1/documents/{$unsigned->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$unsigned->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
         foreach ([$signed, $voided] as $agreement) {
-            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$agreement->public_id}/signing", headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'documentHasSignatures');
+            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$agreement->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentHasSignatures');
             $this->assertSame('People have signed it, so it stays an agreement. Delete it instead to stop offering it.', $refused->json('error.message'));
             $this->assertTrue($this->stored(Document::class)->whereKey($agreement->id)->value('signing'));
         }

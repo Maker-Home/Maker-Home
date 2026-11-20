@@ -29,9 +29,9 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), "The first words.\n");
         [$file] = $this->documents->file($document, 'plan.png');
         $path = '/api/v1/documents/'.$document->public_id;
-        $this->callOperation('PATCH', $path, ['inMenu' => false], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $as))->assertStatus(200);
 
-        $published = $this->publish($path, ['title' => 'New title', 'body' => "New words.\n", 'fromVersion' => 2], $as)->assertStatus(201);
+        $published = $this->publish($path, ['title' => 'New title', 'body' => "New words.\n"], $as)->assertStatus(201);
 
         $published->assertJsonPath('version', 3)->assertJsonPath('title', 'New title')->assertJsonPath('audience.set', 'goodStanding')->assertJsonPath('inMenu', false)
             ->assertJsonPath('files.0.id', $file->public_id);
@@ -46,7 +46,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $document = $this->documents->document();
         $path = '/api/v1/documents/'.$document->public_id.'/versions';
         $text = ['title' => 'Once', 'body' => "Said once.\n"];
-        $headers = [...$as, 'Idempotency-Key' => 'version-'.$this->unknownId()->value];
+        $headers = [...$this->withTagOf('/api/v1/documents/'.$document->public_id, $as), 'Idempotency-Key' => 'version-'.$this->unknownId()->value];
 
         $this->callOperation('POST', $path, $text, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperation('POST', $path, $text, $headers)->assertStatus(201);
@@ -83,7 +83,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $path = '/api/v1/documents/'.$document->public_id;
         $this->callOperation('GET', $path, headers: $member)->assertStatus(200);
 
-        $this->callOperation('PATCH', $path, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $as)->assertStatus(200)
+        $this->callOperation('PATCH', $path, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('audience.recordId', $role->public_id)->assertJsonPath('version', 2);
 
         $this->callOperation('GET', $path, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
@@ -103,9 +103,9 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $path = '/api/v1/documents/'.$document->public_id;
 
-        $this->callOperation('PATCH', $path, ['inMenu' => false], $as)->assertStatus(200)->assertJsonPath('inMenu', false)->assertJsonPath('audience.set', 'goodStanding');
-        $this->callOperation('PATCH', $path, ['title' => 'Renamed'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
-        $this->callOperation('PATCH', $path, ['inMenu' => 'no'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inMenu']]]);
+        $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('inMenu', false)->assertJsonPath('audience.set', 'goodStanding');
+        $this->callOperation('PATCH', $path, ['title' => 'Renamed'], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
+        $this->callOperation('PATCH', $path, ['inMenu' => 'no'], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inMenu']]]);
 
         $this->callOperation('GET', $path, headers: $member)->assertStatus(200)->assertJsonPath('inMenu', false);
         $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403);
@@ -122,11 +122,11 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $key = $this->key([Permission::MessagesDocumentViewAll]);
 
         foreach ([$viewer, $member, $key] as $caller) {
-            $this->callOperation('PATCH', $path, ['audience' => null], $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation('PATCH', $path, ['audience' => null], $this->withTagOf($path, $caller))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200);
-        $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $as))->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['audience' => null], $this->withTagOf($path, $as))->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
 
         $this->assertNotNull(DB::table('documents')->where('id', $document->id)->value('audience_set'), 'The document is for members still.');
     }
