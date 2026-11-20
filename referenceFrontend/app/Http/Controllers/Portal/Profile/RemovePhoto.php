@@ -9,6 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /portal/profile/photo`: remove the person's photo (docs/design.md MEM-13, `removePersonPhoto`),
  * from the "are you sure" on the profile; with it goes its place on the page of a class the person
- * teaches. Back to the profile, which says so, or shows the API's refusal in the photo's card.
+ * teaches. Back to the profile, which says so, or shows the API's refusal in the photo's card. It goes with
+ * the version tag of the record the box was drawn with ({@see RecordTags}).
  */
 final readonly class RemovePhoto
 {
@@ -46,7 +48,11 @@ final readonly class RemovePhoto
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', SetPhoto::FORM, $profile);
         }
-        $removed = $this->api->removePersonPhoto($token->personId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'removePersonPhoto', SetPhoto::FORM, $profile);
+        }
+        $removed = $this->api->removePersonPhoto($token->personId, $etag);
         if ($removed instanceof Refusal) {
             return $this->outcome->refused($request, $removed, 'removePersonPhoto', SetPhoto::FORM, $profile);
         }

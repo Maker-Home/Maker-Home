@@ -22,7 +22,7 @@ final class ShellAccessTest extends TestCase
 
         $listed = (object) ['adminTwoAdminTwoAdmin2' => true, 'goneGoneGoneGoneGone01' => true, 'hiddenHiddenHiddenHid1' => true];
 
-        $shell = ShellAccess::of($holders, $listed, ['goneGoneGoneGoneGone01']);
+        $shell = ShellAccess::of($holders, $listed, ['goneGoneGoneGoneGone01'], '"r0"');
 
         $this->assertSame([['id' => 'adminOneAdminOneAdmin1', 'name' => 'One', 'listed' => false], ['id' => 'adminTwoAdminTwoAdmin2', 'name' => 'Two', 'listed' => true]], $shell->admins);
         $this->assertSame(['goneGoneGoneGoneGone01', 'hiddenHiddenHiddenHid1'], ShellAccess::apart($holders, ShellAccess::listedIds($listed)));
@@ -35,11 +35,11 @@ final class ShellAccessTest extends TestCase
     {
         $holders = [new PermissionHolder('"r79790586d3ee15905285e8265853033b"', new PersonSummary('adminOneAdminOneAdmin1', '"r676911fb256e21f1eda0cc5ccb869b22"', 'One'), [], [], [])];
 
-        $this->assertFalse(ShellAccess::of($holders, null, [])->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1', [])->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, ['adminOneAdminOneAdmin1'], [])->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, new \stdClass, [])->admins[0]['listed']);
-        $this->assertSame([], ShellAccess::of($holders, (object) ['otherOtherOtherOther01' => false], [])->listed());
+        $this->assertFalse(ShellAccess::of($holders, null, [], '"r0"')->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1', [], '"r0"')->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, ['adminOneAdminOneAdmin1'], [], '"r0"')->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, new \stdClass, [], '"r0"')->admins[0]['listed']);
+        $this->assertSame([], ShellAccess::of($holders, (object) ['otherOtherOtherOther01' => false], [], '"r0"')->listed());
     }
 
     public function test_a_save_adds_each_newly_ticked_takes_off_each_unticked_and_names_nobody_else(): void

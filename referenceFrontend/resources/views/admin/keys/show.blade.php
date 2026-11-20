@@ -47,7 +47,8 @@
                     @endif
                     <x-permitted-action :when="$mayManage" label="Revoke the key" testid="revokeKey">
                         <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete" :target="\App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS"
-                                          :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])">
+                                          :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $key->etag)">
                             <p @class(['mb-0' => ! $ownKey])>The key stops working immediately, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
                             @if ($ownKey && $key->firstParty && $key->clientId !== null)
                                 <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>

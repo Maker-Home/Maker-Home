@@ -9,9 +9,11 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\RecordTags;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -43,9 +45,10 @@ final readonly class ShowChangeClient
     /**
      * The form.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $clientId  The client's id.
      */
-    public function __invoke(string $clientId): Response
+    public function __invoke(Request $request, string $clientId): Response
     {
         $client = $this->api->readClient($clientId);
         if ($client instanceof Refusal) {
@@ -57,6 +60,7 @@ final readonly class ShowChangeClient
 
         return new Response($this->views->make('admin.clients.edit', [
             'client' => $client,
+            'etag' => RecordTags::forForm($request, ChangeClient::FORM, $client->etag),
             'ownClient' => $token instanceof CurrentToken && $token->clientId === $client->id,
             'ownAddresses' => array_map(static fn (string $address): string => $address.$returnPath, $this->wiring->frontendAddresses()),
         ])->render());

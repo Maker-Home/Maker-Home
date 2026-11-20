@@ -71,9 +71,11 @@ final readonly class ShowPerson
     /**
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
      * where it shows nothing. Each set names, the part the press is made in first, every part that shows
-     * the same fact. Suspend and Reinstate change the standing, in the head and on the memberships.
+     * the same fact, and a press that changes the person also every part that holds a form carrying the
+     * person's version tag (App\Support\Admin\RecordTags), the head and the Details card, so a second
+     * press sends the new tag. Suspend and Reinstate change the standing, in the head and on the memberships.
      */
-    public const string STANDING = 'personHead membershipsList';
+    public const string STANDING = 'personHead membershipsList personDetails';
 
     /**
      * Reset second factor: the head's button, the Sign-in card's line, and the Sign-ins and tokens card,
@@ -90,8 +92,8 @@ final readonly class ShowPerson
     /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
     public const string IDENTITY = 'identityChecks personHead';
 
-    /** Add a photo and Replace: the Private photo card. */
-    public const string PHOTO = 'personPrivatePhoto';
+    /** Add a photo and Replace: the Private photo card, and the head and the Details card, which carry the person's tag. */
+    public const string PHOTO = 'personPrivatePhoto personHead personDetails';
 
     /** Record a paper waiver and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';

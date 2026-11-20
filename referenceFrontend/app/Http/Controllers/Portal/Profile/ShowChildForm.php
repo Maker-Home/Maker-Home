@@ -9,10 +9,12 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -49,9 +51,10 @@ final readonly class ShowChildForm
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The child's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         if (! $this->person->isGuardianOf($personId)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', self::TITLE);
@@ -67,6 +70,7 @@ final readonly class ShowChildForm
             'own' => false,
             'acceptedOn' => null,
             'form' => UpdateChild::FORM,
+            'etag' => RecordTags::forForm($request, UpdateChild::FORM, $child->etag),
             'action' => $this->urls->route('portal.profile.updateChild', ['personId' => $personId]),
             'back' => $childPage,
             'faults' => FormFaults::fromSession($this->session),

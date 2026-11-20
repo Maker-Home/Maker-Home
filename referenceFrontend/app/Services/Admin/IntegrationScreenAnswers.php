@@ -71,6 +71,21 @@ final readonly class IntegrationScreenAnswers
     }
 
     /**
+     * The form arrived without the version of the record it was drawn from (App\Support\Admin\RecordTags::sent()
+     * null), a fault of the page: nothing was sent, and the browser goes back to the form's page as the API's
+     * `ifMatchNeeded` would, in its words, with what was typed, and the fault logged.
+     *
+     * @param  string  $operationId  The operation the form would have called, for the log.
+     * @param  string  $pageAddress  The page.
+     * @param  array<string, mixed>  $typed  What the person typed, never a secret.
+     * @param  ?string  $form  The form, on a page of several; null for none named.
+     */
+    public function untagged(string $operationId, string $pageAddress, array $typed = [], ?string $form = null): RedirectResponse
+    {
+        return $this->back($this->refusals->untagged($operationId), $pageAddress, $typed, $form);
+    }
+
+    /**
      * Send the browser back to a form's page with a refusal.
      *
      * @param  ShownRefusal  $refusal  The refusal.

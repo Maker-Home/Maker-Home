@@ -18,7 +18,8 @@
                 </x-permitted-action>
                 <x-permitted-action :when="$mayManage" label="Remove the app" testid="removeClient">
                     <x-confirm-action id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete" page
-                                      :action="route('admin.clients.remove', ['clientId' => $client->id])">
+                                      :action="route('admin.clients.remove', ['clientId' => $client->id])"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $client->etag)">
                         @if ($ownClient)
                             <p class="text-danger" data-testid="ownClientWarning">This is the site you are using now. Removing it revokes this site's key, so every page here stops, for you and everyone else. It also signs everyone out, and only a system admin can put it back, on the server.</p>
                         @endif

@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ use Illuminate\Http\Response;
  * Only for a person the guardian's own record names among their children; anyone else is answered as not
  * found, and the API is not asked. A refusal goes back to the form's own page ({@see ShowChildForm}) in
  * the API's words, so a form sent from a modal is drawn again in it; a change saved goes to the child's
- * page, which says so.
+ * page, which says so. The change goes with the version tag of the child's record the form was drawn with
+ * ({@see RecordTags}).
  */
 final readonly class UpdateChild
 {
@@ -55,7 +57,11 @@ final readonly class UpdateChild
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'changePerson', 'Your child');
         }
         $backTo = $this->urls->route('portal.profile.child.edit', ['personId' => $personId]);
-        $changed = $this->api->changePerson($personId, (new DetailsInput($request))->change());
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changePerson', self::FORM, $backTo);
+        }
+        $changed = $this->api->changePerson($personId, (new DetailsInput($request))->change(), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }

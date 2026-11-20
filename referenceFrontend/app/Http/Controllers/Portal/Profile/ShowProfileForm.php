@@ -11,11 +11,13 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use App\Support\IdentityDocuments;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -53,8 +55,10 @@ final readonly class ShowProfileForm
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
@@ -67,6 +71,7 @@ final readonly class ShowProfileForm
             'own' => true,
             'acceptedOn' => $this->acceptedOn($record),
             'form' => UpdateProfile::FORM,
+            'etag' => RecordTags::forForm($request, UpdateProfile::FORM, $record->etag),
             'action' => $this->urls->route('portal.profile.update'),
             'back' => $profile,
             'faults' => FormFaults::fromSession($this->session),

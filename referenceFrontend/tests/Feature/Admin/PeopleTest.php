@@ -22,6 +22,12 @@ final class PeopleTest extends AdminTestCase
 {
     private const string PEOPLE = '/api/v1/people';
 
+    /** The person's version tag after their legal name is set. */
+    private const string NAMED = '"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"';
+
+    /** The person's version tag after their date of birth is changed. */
+    private const string BORN = '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"';
+
     public function test_the_list_sends_its_search_filters_and_sort_and_pages_with_the_cursor(): void
     {
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView, PermissionKey::MembersPlanView, PermissionKey::MembersPersonCreate);
@@ -151,7 +157,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/suspension', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
-        $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words'])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
+        $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
         $refused = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
 
         $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'mh-page-header__actions', 'Suspend', 'Reset second factor', 'class="mh-split"', 'data-testid="details"', 'data-testid="memberships"'], false);
@@ -380,18 +386,18 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPersonCorrect);
         $path = self::PEOPLE.'/'.self::OTHER;
-        $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
-        $this->api->answer('PUT', $path.'/dateOfBirth', 200, self::person(self::OTHER));
+        $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name', 'etag' => self::NAMED]));
+        $this->api->answer('PUT', $path.'/dateOfBirth', 200, self::person(self::OTHER, ['etag' => self::BORN]));
         $this->api->answer('PATCH', $path, 200, self::person(self::OTHER));
         $this->api->answer('PATCH', $path, 200, self::person(self::OTHER));
         $address = ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''];
         $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
         $drawn = ['legalName' => 'Sample Person', 'displayName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'drawn' => $drawn])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => '', 'phone' => '+15555550123', 'drawn' => $drawn])
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => '', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The details were saved.');
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''], 'drawn' => $drawn])
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''], 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
             ->assertSessionHas('admin.done', 'The details were saved.');
 
         $order = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
@@ -400,6 +406,8 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(['dateOfBirth' => null], $this->api->callsTo('PUT', $path.'/dateOfBirth')[0]['body'], 'A date of birth left empty is none on record.');
         $this->assertSame(['phone' => '+15555550123'], $this->api->callsTo('PATCH', $path)[0]['body'], 'The parts typed as drawn are left as they are now, someone else\'s change to them included.');
         $this->assertSame(['displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199']], $this->api->callsTo('PATCH', $path)[1]['body'], 'The display name is changed by changePerson, and the legal name typed as drawn is not sent.');
+        $tags = array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame([self::PERSON_TAG, self::NAMED, self::BORN, self::PERSON_TAG], $tags, 'The first save goes with the tag the form was drawn with, and each after it with the tag the one before it answered.');
     }
 
     public function test_the_first_refusal_stops_the_rest_and_comes_back_to_the_form_saying_what_was_saved_before_it(): void
@@ -413,10 +421,10 @@ final class PeopleTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100'];
 
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn], [AnswerModal::HEADER => '1'])
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn])->assertRedirect('http://localhost'.$form);
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
         $nameRefused = $this->get($form)->assertOk();
 
         $this->assertSame([], $this->api->callsTo('PATCH', $path), 'The contact details are not sent after a refusal.');
@@ -437,6 +445,7 @@ final class PeopleTest extends AdminTestCase
             'postalAddress' => ['lines' => ['1 Sample Street', ''], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
             'drawn' => ['postalAddress' => ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'emergencyContact' => ['name' => '', 'phone' => '', 'relationship' => '']],
+            'etag' => self::PERSON_TAG,
         ])->assertSessionHas('admin.done', 'The details were saved.');
 
         $this->assertSame([], $this->api->callsTo('PUT', $path.'/legalName'));
@@ -544,9 +553,9 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/merges', 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/merges', 422, self::refusal('signInOnRecord', 'One of the records has a sign-in: choose whose is kept.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD])
+        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
-        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD])
+        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD);
 
         $this->assertSame(['mergedPersonId' => self::THIRD], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/merges')[0]['body']);
@@ -557,7 +566,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonMergeWithSignIn);
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/signInMerges', 200, self::person(self::OTHER));
 
-        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD])
+        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
             ->assertSessionHas('admin.done', 'The records were merged.');
 
         $this->assertSame(['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/signInMerges')[0]['body']);
@@ -573,7 +582,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $merges, 200, self::person(self::OTHER));
 
-        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD])
+        $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
             ->assertRedirect();
         $asked = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($asked);
@@ -602,7 +611,7 @@ final class PeopleTest extends AdminTestCase
         $drawn = ['displayName' => 'Sample Person', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
         $opener = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personDetails');
-        $this->call('POST', $page.'/details', [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn], [], [], InPlace::fromModal('http://localhost'.$page))
+        $this->call('POST', $page.'/details', [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.$page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::DETAILS);

@@ -90,7 +90,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
 
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
         $this->from(self::PAGE)->post(self::ACTION, [
             Reauthentications::STATE_FIELD => $this->waitingState(),

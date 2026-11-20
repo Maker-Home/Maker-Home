@@ -11,7 +11,8 @@
     Each press acts in place: a test redraws its card (ShowNotification::TEST), Save and each Preview the
     text's card and the preview (ShowNotification::WORDING). A refusal of a test is drawn in the test's
     card ($testRefusal), and one of the text in the text's card ($refusal); the preview is always drawn as
-    a part, empty where there is none, and a preview shown scrolls into view (data-mh-reveal).
+    a part, empty where there is none, and a preview shown scrolls into view (data-mh-reveal). The text's form
+    carries the notification's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @php
     use App\ApiClient\WordingVersion;
@@ -94,6 +95,7 @@
                     @endif
                     <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING }}" data-testid="wordingForm" novalidate>
                         @csrf
+                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $notification->etag)" />
                         <fieldset {{ $mayManage ? '' : 'disabled' }}>
                             @foreach ($versions as $shown)
                                 @php

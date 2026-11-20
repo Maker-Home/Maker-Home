@@ -42,7 +42,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->answer('POST', self::ANSWERS, 204);
 
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
 
         $this->assertSame([['operationId' => 'suspendPerson', 'pathParameters' => ['personId' => self::OTHER]]], array_column($this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'body'));
         $page = $this->get(self::PAGE)->assertOk();
@@ -83,7 +83,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->asksAReauthentication();
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->answer('POST', self::ANSWERS, 204);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $store = $this->app->make('session.store');
         $before = $store->getId();
@@ -105,7 +105,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->asksAReauthentication();
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Another reason typed with the answer.', 'extra' => 'A field the form never had.'] + $this->answer($this->drawnState(), '123456'))->assertSessionHas('admin.done');
 
@@ -118,7 +118,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
 
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '999111'))->assertRedirect(self::PAGE);
@@ -142,7 +142,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not right.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, 'WrongCode4242'));
         $store = $this->app->make('session.store');
@@ -173,7 +173,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->asksAReauthentication();
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 409, self::refusal('alreadySuspended', 'This person is already suspended.'));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->from(self::PAGE.'?tab=standing')->post(self::ACTION, $this->answer($this->drawnState(), '123456'))
             ->assertRedirect(self::PAGE)
@@ -191,7 +191,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->always('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begun());
         $this->api->answer('POST', self::ANSWERS, 204);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->post(self::ACTION, $this->answer($this->drawnState(), '123456'))
             ->assertRedirect('http://localhost'.self::PAGE)
@@ -210,7 +210,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begun());
         $this->api->answer('POST', self::ANSWERS, 204);
 
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
         $page = $this->get(self::PAGE)->assertOk()->assertSee('<p data-testid="reauthentication-action">'.self::WORDS.'</p>', false);
 
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($this->stateDrawnIn((string) $page->getContent()), '123456'))->assertSessionHas('admin.done');
@@ -227,7 +227,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->always('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begun());
         $this->api->answer('POST', self::ANSWERS, 204);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($this->drawnState(), '123456'))
             ->assertRedirect(self::PAGE)
@@ -241,7 +241,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_a_form_whose_reauthentication_has_run_out_is_gone_from_the_session_store_and_not_only_unanswered(): void
     {
         $this->asksAReauthentication(expiresIn: '+10 minutes');
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'A reason with a secret in it.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'A reason with a secret in it.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $this->assertCount(1, (array) session(Reauthentications::SESSION_KEY));
 
@@ -257,7 +257,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_cancel_drops_the_form_and_goes_back_to_the_page_with_no_dialog(): void
     {
         $this->asksAReauthentication();
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
 
         $this->get('/confirm/cancel?state='.$state)->assertRedirect(self::PAGE);
@@ -272,7 +272,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_an_answer_whose_state_waits_for_another_form_or_for_nothing_sends_nothing(): void
     {
         $this->asksAReauthentication();
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
 
         $this->post('/admin/people/'.self::OTHER.'/reinstatement', $this->answer($state, '123456'))->assertNotFound()->assertSee('Nothing waits');
@@ -287,7 +287,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_while_the_api_cannot_say_who_is_signed_in_the_answer_sends_nothing_and_the_form_waits(): void
     {
         $this->asksAReauthentication();
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $this->api->always('GET', '/api/v1/tokens/current', 503, self::refusal('unavailable', 'The system cannot answer just now.'));
         $this->app->forgetScopedInstances();
@@ -305,7 +305,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('DELETE', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, self::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/reinstatement')
+        $this->post('/admin/people/'.self::OTHER.'/reinstatement', ['etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::PAGE)
             ->assertSessionHas('admin.refusal.code', 'noReauthenticationAsked')
             ->assertSessionHas('admin.refusal.form', 'reinstate');
@@ -317,7 +317,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonCorrect);
         $this->api->answerOutsideTheContract('PUT', '/api/v1/people/'.self::OTHER.'/legalName', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/details', ['legalName' => 'A Name'])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
+        $this->post('/admin/people/'.self::OTHER.'/details', ['legalName' => 'A Name', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
@@ -327,7 +327,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->asksAReauthentication(ways: ['password'], passwordInUse: true);
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('With your password')->assertSee('Current password')->assertSee('name="passwordInUse"', false)
@@ -342,7 +342,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_a_passkey_way_draws_a_form_for_the_passkey_script_with_the_challenge_and_loads_the_script(): void
     {
         $this->asksAReauthentication(ways: ['passkeyOrSecurityKey', 'recoveryCode'], passkeyOptions: ['challenge' => 'Q2hhbGxlbmdl', 'rpId' => 'frontend.mh.test', 'allowCredentials' => []], elsewhere: false);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -356,7 +356,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_a_person_whose_passkeys_belong_elsewhere_is_told_so_beside_the_recovery_code(): void
     {
         $this->asksAReauthentication(ways: ['recoveryCode'], elsewhere: true);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('With a recovery code')
             ->assertDontSee('With your passkey or security key');
@@ -367,7 +367,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->asksAReauthentication(ways: ['emailedLink']);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => self::REAUTHENTICATION]);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -387,7 +387,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/links', 202);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => self::REAUTHENTICATION]);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $page = (string) $this->get(self::PAGE)->getContent();
         $this->assertSame(1, preg_match('#<form method="post" action="/confirm/linkRequest" data-mh-page(?:="")?>(.*?)</form>#s', $page, $form), 'The dialog draws the link form.');
@@ -412,7 +412,7 @@ final class ReauthenticationTest extends AdminTestCase
     {
         $this->asksAReauthentication(ways: ['emailedLink']);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => 'AnotherProofEntirely01']);
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->from(self::PAGE)->post(self::ACTION, [Reauthentications::STATE_FIELD => $this->drawnState(), Reauthentications::WAY_FIELD => 'emailedLink'])->assertRedirect(self::PAGE);
 
@@ -424,7 +424,7 @@ final class ReauthenticationTest extends AdminTestCase
     {
         $this->asksAReauthentication();
 
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'password' => 'NeverKeptHere']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'password' => 'NeverKeptHere', 'etag' => self::PERSON_TAG]);
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
         $this->assertNull(session(Reauthentications::SESSION_KEY));
@@ -437,7 +437,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->answer('POST', self::ANSWERS, 204);
 
-        $this->call('POST', self::ACTION, ['reason' => 'Left the door propped open.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $page = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $state = $this->stateDrawnIn($page);

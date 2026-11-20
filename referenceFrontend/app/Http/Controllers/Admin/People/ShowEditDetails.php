@@ -16,9 +16,11 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\IdentityDocuments;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -31,7 +33,8 @@ use Illuminate\Http\Response;
  * the emergency contact where the read gave them, drawn disabled for a caller who may not change them. What the import source is in charge of (the legal name, the date of
  * birth, the email address and the phone) is drawn disabled and marked Imported, so it is not sent
  * (MIG-25). The person is read for the values the form starts from, which it also carries as
- * drawn, so a save sends only what was typed otherwise ({@see ChangePerson}).
+ * drawn, so a save sends only what was typed otherwise ({@see ChangePerson}), and whose version tag the
+ * form carries ({@see RecordTags}).
  *
  * Where an ID check accepted the legal name (MEM-13), the form asks a reason under it, sent with a changed
  * legal name, and says on which day the check was made where the caller may see the person's checks,
@@ -71,9 +74,10 @@ final readonly class ShowEditDetails
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         $person = $this->api->readPerson($personId, PersonInclude::IdentityChecks->value);
         if ($person instanceof Refusal) {
@@ -83,6 +87,7 @@ final readonly class ShowEditDetails
 
         return new Response($this->views->make('admin.people.editDetails', [
             'person' => $person,
+            'etag' => RecordTags::forForm($request, ChangePerson::FORM, $person->etag),
             'ownRecord' => $this->access->id() === $person->id,
             'acceptedOn' => $accepting?->checkedAt->setTimezone($this->time->zone())->format('j M Y'),
             'mayCorrectName' => $this->access->holds(PermissionKey::MembersPersonCorrect),

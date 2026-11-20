@@ -147,7 +147,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $keyId = A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
-        $saved = $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600'], self::FROM_MODAL);
+        $saved = $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600', 'etag' => self::SAMPLE_TAG], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/keys/'.$keyId);
         $this->assertSame('The key was changed.', session(AdminFeedback::DONE));
@@ -161,13 +161,49 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('malformed', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
-        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => '', 'heartbeatIntervalSeconds' => ''], self::FROM_MODAL)
+        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => '', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/'.$keyId.'/edit');
         $body = self::bodyOf($this->get('/admin/keys/'.$keyId.'/edit', self::FROM_MODAL));
 
         $this->assertStringContainsString('data-mh-modal-refusal', $body);
         $this->assertStringContainsString('Give the key a name.', $body);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="keyName" name="name" value=""#', $body, 'What was typed is put back, not the key\'s old name.');
+    }
+
+    public function test_a_key_and_a_client_are_changed_with_the_tag_their_forms_were_drawn_with_and_a_change_made_since_is_drawn_in_the_modal_with_the_record_as_it_stands(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $keyId = A::id('door');
+        $clientId = A::id('app');
+        $newer = '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"';
+        $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
+        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 412, A::refusal('changedSinceRead', $changed));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, [...A::integrationKey('door', 'Renamed since'), 'etag' => $newer]);
+        $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
+        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 412, A::refusal('changedSinceRead', $changed));
+        $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, [...A::client('app', 'Renamed app'), 'etag' => $newer]);
+
+        $keyForm = self::bodyOf($this->get('/admin/keys/'.$keyId.'/edit', self::FROM_MODAL));
+        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'My name', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG], self::FROM_MODAL)
+            ->assertRedirect('http://localhost/admin/keys/'.$keyId.'/edit');
+        $keyAgain = self::bodyOf($this->get('/admin/keys/'.$keyId.'/edit', self::FROM_MODAL));
+        $clientForm = self::bodyOf($this->get('/admin/clients/'.$clientId.'/edit', self::FROM_MODAL));
+        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'My app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], self::FROM_MODAL)
+            ->assertRedirect('http://localhost/admin/clients/'.$clientId.'/edit');
+        $clientAgain = self::bodyOf($this->get('/admin/clients/'.$clientId.'/edit', self::FROM_MODAL));
+
+        $hidden = '<input type="hidden" name="etag" value="'.e(self::SAMPLE_TAG).'">';
+        $this->assertStringContainsString($hidden, $keyForm);
+        $this->assertStringContainsString($hidden, $clientForm);
+        $this->assertSame(self::SAMPLE_TAG, $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(self::SAMPLE_TAG, $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[0]['headers']['If-Match'] ?? null);
+        foreach ([$keyAgain, $clientAgain] as $again) {
+            $this->assertStringContainsString($changed, $again);
+            $this->assertStringContainsString($hidden, $again, 'The form keeps the tag it was sent with until the record is opened again.');
+        }
+        $this->assertStringContainsString('value="My name"', $keyAgain, 'What was typed is put back.');
+        $this->assertStringContainsString('Renamed app', $clientAgain, 'The form is drawn from the record as it now stands.');
     }
 
     public function test_registering_a_client_from_the_modal_closes_it_for_the_reauthentication_and_shows_the_secret_once_on_a_whole_page(): void
@@ -212,7 +248,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('malformed', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
 
-        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/back'], self::FROM_MODAL)
+        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/back', 'etag' => self::SAMPLE_TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/clients/'.$clientId.'/edit');
         $body = self::bodyOf($this->get('/admin/clients/'.$clientId.'/edit', self::FROM_MODAL));
 

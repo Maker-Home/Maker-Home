@@ -150,7 +150,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
 
-        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn'], 'changeClient', ['clientId' => $clientId]);
+        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn', 'etag' => self::SAMPLE_TAG], 'changeClient', ['clientId' => $clientId]);
 
         $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
         $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
@@ -161,7 +161,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
 
-        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, [], 'removeClient', ['clientId' => $clientId]);
+        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, ['etag' => self::SAMPLE_TAG], 'removeClient', ['clientId' => $clientId]);
 
         $answer->assertRedirect('/admin/clients')->assertSessionHas(AdminFeedback::DONE, 'The app was removed.');
     }
@@ -174,7 +174,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, A::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
 
-        $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId), '/admin/clients/'.$clientId, 'This action does not ask you to prove it is you.');
+        $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId, ['etag' => self::SAMPLE_TAG]), '/admin/clients/'.$clientId, 'This action does not ask you to prove it is you.');
     }
 
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void

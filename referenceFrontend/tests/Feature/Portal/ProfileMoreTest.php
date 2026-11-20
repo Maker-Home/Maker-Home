@@ -110,8 +110,8 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->get('/portal/profile/photo/edit')->assertOk()->assertSee('enctype="multipart/form-data"', false)->assertSee('Save the photo');
 
-        $this->api->answer('PUT', $this->person().'/photo', 200, ['personId' => $this->personId, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => A::MOMENT]);
-        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])->assertRedirect('/portal/profile');
+        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
+        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE), 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile');
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', $this->person().'/photo')[0]['body']);
     }
@@ -120,9 +120,9 @@ final class ProfileMoreTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowProfile::PHOTO.'">Add a photo</a>', (string) $this->get('/portal/profile')->getContent());
-        $this->api->answer('PUT', $this->person().'/photo', 200, ['personId' => $this->personId, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => A::MOMENT]);
+        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
 
-        $this->call('PUT', '/portal/profile/photo', [], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
+        $this->call('PUT', '/portal/profile/photo', ['etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
         $this->drawAfresh();
         $this->signInAsMember(['hasPhoto' => true]);
@@ -162,7 +162,7 @@ final class ProfileMoreTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        $this->put('/portal/profile/photo', [])->assertRedirect('/portal/profile/photo/edit');
+        $this->put('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile/photo/edit');
 
         $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/photo'));
         $this->get('/portal/profile/photo/edit')->assertSeeText('Choose a picture to use as your photo.');
@@ -173,7 +173,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/photo', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
 
-        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', 'not a picture')])->assertRedirect('/portal/profile/photo/edit');
+        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', 'not a picture'), 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile/photo/edit');
 
         $this->get('/portal/profile/photo/edit')->assertSeeText('That file is not a picture we can use.');
     }
@@ -181,9 +181,9 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_removing_the_photo_says_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', $this->person().'/photo', 204);
+        $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
 
-        $this->delete('/portal/profile/photo')->assertRedirect('/portal/profile');
+        $this->delete('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/photo'));
         $this->get('/portal/profile')->assertSeeText('Your photo was removed.');
@@ -192,9 +192,9 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_remove_the_photo_acts_in_place_redrawing_the_photos_card_and_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', $this->person().'/photo', 204);
+        $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
 
-        $this->call('DELETE', '/portal/profile/photo', [], [], [], InPlace::pressed(ShowProfile::PHOTO, url('/portal/profile')))
+        $this->call('DELETE', '/portal/profile/photo', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::PHOTO, url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::PHOTO))->assertOk()->getContent();
 
@@ -225,9 +225,9 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_saving_the_fields_sends_every_value_and_an_empty_one_clears_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, ['personId' => $this->personId, 'nameFields' => [], 'profileFields' => []]);
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['nameFields' => [], 'profileFields' => []]));
 
-        $this->put('/portal/profile/fields', ['values' => ['skills' => ' Welding ', 'shirt' => '']])->assertRedirect('/portal/profile');
+        $this->put('/portal/profile/fields', ['values' => ['skills' => ' Welding ', 'shirt' => ''], 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile');
 
         $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]],
             $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['body']);
@@ -236,15 +236,19 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_the_fields_saved_from_the_modal_close_it_and_redraw_their_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, ['personId' => $this->personId, 'nameFields' => [], 'profileFields' => []]);
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['nameFields' => [], 'profileFields' => []]));
 
-        $this->call('PUT', '/portal/profile/fields', ['values' => ['skills' => 'Welding']], [], [], InPlace::fromModal(url('/portal/profile')))
+        $this->call('PUT', '/portal/profile/fields', ['values' => ['skills' => 'Welding'], 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
         $this->drawAfresh();
-        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->signInAsMember(['etag' => '"r6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"', 'hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::FIELDS))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Welding', InPlace::part($html, ShowProfile::FIELDS));
+        $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['headers']['If-Match'] ?? null, 'The fields go with the tag their form was drawn with.');
+        $this->assertStringContainsString('Welding', InPlace::part($html, 'profileFields'));
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e('"r6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"').'">', InPlace::part($html, 'profilePhoto'),
+            'The photo\'s card is drawn again with the tag the save left, so Remove the photo sends it.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
     }
 
@@ -253,7 +257,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'That field is not one you can fill in.'));
 
-        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Typed here']])->assertRedirect('/portal/profile/fields/edit');
+        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Typed here'], 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile/fields/edit');
 
         $field = ['key' => 'skills', 'etag' => '"r77b0b368c27f53cf0e5e3ceea97436be"', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field]));

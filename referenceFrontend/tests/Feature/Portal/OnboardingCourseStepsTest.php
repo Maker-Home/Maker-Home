@@ -165,10 +165,10 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
         $page = 'http://localhost'.self::PAGE;
 
-        $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
+        $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['field' => 'profileField:skills', 'confirmed' => '1', 'value' => 'Welding']);
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => 'Welding']);
 
         $this->assertSame([
             ['course' => A::id('orientation'), 'dateOfBirth' => '2001-04-02'],
@@ -177,6 +177,9 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         ], array_column($this->api->callsTo('PATCH', self::PERSON.'/courseFields'), 'body'));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('id="stepDateOfBirth"', InPlace::part($html, ShowOnboardingPerson::STEPS), 'The steps are redrawn for the course.');
+        $this->assertMatchesRegularExpression('#data-testid="stepDateOfBirthConfirm"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="PATCH">\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::MEMBER_TAG), '#').'">#',
+            InPlace::part($html, ShowOnboardingPerson::STEPS), 'Confirm carries the tag of the person as the steps read them.');
+        $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PATCH', self::PERSON.'/courseFields')[0]['headers']['If-Match'] ?? null);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Confirmed.</div>', $html);
     }
 
@@ -189,10 +192,10 @@ final class OnboardingCourseStepsTest extends PortalTestCase
 
         $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
         $this->api->answer('PATCH', self::PERSON.'/courseFields', 422, A::refusal('inChargeElsewhere', 'You can\'t change the date of birth while the import keeps it.', ['dateOfBirth' => 'The import keeps it.']));
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['field' => 'emergencyContact', 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111', 'relationship' => '']])
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111', 'relationship' => '']])
             ->assertRedirect('http://localhost'.self::PAGE);
         $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/dateOfBirth/edit?course='.A::id('orientation');
-        $this->from($edit)->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['field' => 'dateOfBirth', 'dateOfBirth' => '2099-01-01'])
+        $this->from($edit)->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'dateOfBirth' => '2099-01-01'])
             ->assertRedirect('http://localhost'.$edit);
 
         $this->assertSame(['course' => A::id('orientation'), 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111']], $this->api->callsTo('PATCH', self::PERSON.'/courseFields')[0]['body']);
@@ -202,9 +205,9 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     public function test_use_this_photo_keeps_the_photo_they_gave_as_their_private_photo(): void
     {
         $this->scriptPage();
-        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => A::MOMENT]);
+        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::student());
 
-        $this->post('/portal/onboarding/'.self::NEW_MEMBER.'/privatePhoto/fromPhoto?course='.A::id('orientation'))->assertRedirect('http://localhost'.self::PAGE);
+        $this->post('/portal/onboarding/'.self::NEW_MEMBER.'/privatePhoto/fromPhoto?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
     }

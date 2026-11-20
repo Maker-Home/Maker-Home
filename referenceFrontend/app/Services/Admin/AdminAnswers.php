@@ -115,6 +115,19 @@ final readonly class AdminAnswers
     }
 
     /**
+     * The form arrived without the version of the record it was drawn from (App\Support\Admin\RecordTags::sent()
+     * null), a fault of the page: nothing was sent, and it goes back to the form as the API's `ifMatchNeeded`
+     * would, in its words, with the fields as they were typed, and the fault logged.
+     *
+     * @param  string  $operationId  The operation the form would have called, for the log.
+     * @param  Request  $request  The form the person sent.
+     */
+    public function untagged(string $operationId, Request $request): RedirectResponse
+    {
+        return $this->back($this->refusals->untagged($operationId), $request);
+    }
+
+    /**
      * Back to the form the request came from, with a refusal and the fields as they were typed: for a
      * form sent once its dialog was answered, the page it was first sent from.
      *

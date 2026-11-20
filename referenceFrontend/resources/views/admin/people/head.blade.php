@@ -21,7 +21,8 @@
     Reinstate under it. On the Overview tab each act acts in place (public/assets/parts.js) and names the
     parts of that page that show the same fact (App\Http\Controllers\Admin\People\ShowPerson); on
     another tab those parts are not there, so the act is sent as a form and the Overview tab is drawn,
-    as its answer sends it there. Each keeps its box and the dialog that confirms it is you.
+    as its answer sends it there. Each keeps its box and the dialog that confirms it is you. Suspend and
+    Reinstate carry the person's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @php
     $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
@@ -51,7 +52,8 @@
                 <x-confirm-action id="reinstate" testid="reinstate" label="Reinstate" tone="primary" confirm="Reinstate"
                                   :title="'Reinstate '.$person->displayName.'?'"
                                   :action="route('admin.people.reinstate', ['personId' => $person->id])"
-                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING">
+                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING"
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\People\ReinstatePerson::FORM, $person->etag)">
                     <p class="mb-0">Their standing returns to what their payments give.</p>
                 </x-confirm-action>
             </x-permitted-action>
@@ -61,6 +63,7 @@
                                   :title="'Suspend '.$person->displayName.'?'"
                                   :action="route('admin.people.suspend', ['personId' => $person->id])"
                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING"
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\People\SuspendPerson::FORM, $person->etag)"
                                   :open="$faults->form === 'suspend'">
                     <p>They lose access now and are signed out everywhere.</p>
                     @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])

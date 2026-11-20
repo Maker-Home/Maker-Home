@@ -7,6 +7,7 @@
     the address the photo is sent to. A refusal comes back here in the API's words. Above the field, a
     line for whoever onboards to say to the member first: this is the photo the organization keeps of
     them, which admins and their instructors see, and not the profile photo that other people see.
+    It carries $etag, the version tag of the person it was drawn with (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\SetPrivatePhoto')
 @php
@@ -17,7 +18,7 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="privatePhoto" testid="privatePhotoForm" save="Save" method="put" files
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor(SetPrivatePhoto::FORM)">
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor(SetPrivatePhoto::FORM)" :etag="$etag">
         <p class="mb-3" data-testid="privatePhotoPrivate">Tell the member before you take it: this is their private photo, not their public one. Only admins and their instructors see it.</p>
         <x-photo-field id="privatePhoto-file" :name="SetPrivatePhoto::FILE_FIELD" label="Private photo" testid="privatePhotoCamera" camera="environment" required
                        :invalid="$faults->refusalFor(SetPrivatePhoto::FORM) !== null" :error="$photoFault" />

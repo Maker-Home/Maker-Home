@@ -13,7 +13,8 @@
     drawn in their place), labelled with its name and starting from the value on record, drawn disabled
     so without $mayChangeContact (and then not sent), the form carrying the values they were drawn with.
     It is a form's own page (<x-modal-page>): the Details card opens it in a modal, and it is a page of its
-    own with script off. A refusal comes back here with the server's words, what was typed, and what was
+    own with script off. It carries $etag, the version tag of the person it was drawn with
+    (App\Support\Admin\RecordTags). A refusal comes back here with the server's words, what was typed, and what was
     saved before it.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonInput')
@@ -34,7 +35,7 @@
     <x-modal-page :title="ShowEditDetails::TITLE" id="details" testid="detailsForm" save="Save"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.details', ['personId' => $person->id])"
-                  :refusal="$faults->refusalFor('details')">
+                  :refusal="$faults->refusalFor('details')" :etag="$etag">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         @if ($faults->done !== null && $faults->refusalFor('details') !== null)
             <div class="alert alert-success" role="status" data-testid="savedBefore">{{ $faults->done }}</div>

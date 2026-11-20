@@ -9,6 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
  * `changePerson`), each part as the form holds it, a part left empty as none. A refusal goes back
  * to the form's own page ({@see ShowProfileForm}) in the API's words, with what was typed, each field at
  * fault marked, so a form sent from a modal is drawn again in it; a change saved goes to the profile,
- * which says so.
+ * which says so. The change goes with the version tag of the record the form was drawn with
+ * ({@see RecordTags}).
  */
 final readonly class UpdateProfile
 {
@@ -51,7 +53,11 @@ final readonly class UpdateProfile
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $changed = $this->api->changePerson($token->personId, (new DetailsInput($request))->change());
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changePerson', self::FORM, $backTo);
+        }
+        $changed = $this->api->changePerson($token->personId, (new DetailsInput($request))->change(), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }

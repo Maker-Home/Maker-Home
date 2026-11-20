@@ -6,13 +6,14 @@
     details, kept by their guardian; $form is the form's name, $action where it is sent and $back the page
     it was opened from. A refusal of it comes back to this page in the API's words, with what was typed
     and each field at fault marked.
+    It carries $etag, the version tag of the record it was drawn with (App\Support\Admin\RecordTags).
 --}}
 @php
     $title = $own ? 'Edit your details' : 'Edit their details';
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="details" :testid="$form.'Form'" save="Save the details" method="patch"
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)"
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag"
                   :line="$own ? null : 'For '.$person->displayName">
         @include('portal.profile.detailsFields')
     </x-modal-page>

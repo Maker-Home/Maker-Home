@@ -7,7 +7,8 @@
     with nothing to press, or the API's refusal of its read ($privatePhotoRefused); with none, nothing. Then their values
     of the fields the organization defines for itself ($fieldValues), with Edit, which opens its form's
     own page in a modal. The two cards are the parts ShowProfile::PHOTO and ShowProfile::FIELDS, which
-    their forms' saves, and Remove the photo, redraw in place (public/assets/parts.js).
+    their forms' saves, and Remove the photo, redraw in place (public/assets/parts.js). Remove the photo
+    carries the record's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Profile\SetPhoto')
 <x-card title="Your photo" id="photoTitle" part="profilePhoto" testid="photo">
@@ -21,7 +22,8 @@
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::PHOTO }}" data-testid="changePhoto">Change the photo</a>
             <x-confirm-action id="removePhoto" testid="removePhoto" label="Remove the photo" title="Remove your photo?" small
-                              confirm="Remove the photo" :action="route('portal.profile.photo.remove')" method="delete" :target="\App\Http\Controllers\Portal\Profile\ShowProfile::PHOTO">
+                              confirm="Remove the photo" :action="route('portal.profile.photo.remove')" method="delete" :target="\App\Http\Controllers\Portal\Profile\ShowProfile::PHOTO"
+                              :etag="\App\Support\Admin\RecordTags::forForm(request(), SetPhoto::FORM, $person->etag)">
                 <p class="mb-0">It is no longer kept, and no longer shows on the page of a class you teach.</p>
             </x-confirm-action>
         </div>

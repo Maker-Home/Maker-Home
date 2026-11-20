@@ -19,6 +19,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 abstract class PortalTestCase extends AdminScreenTestCase
 {
+    /** The version tag of a person as {@see personAnswer()} gives them, which a form drawn from that record sends back. */
+    protected const string MEMBER_TAG = '"r477a2f1ff840283b724a591f1c027bd8"';
+
     /**
      * Give what a page that lists a person's agreements reads of every member, which a test scripts
      * itself only to say something else: no agreement. The home and the profile read them with the

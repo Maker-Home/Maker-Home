@@ -59,7 +59,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not right.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->state();
 
         $pages = [
@@ -77,7 +77,7 @@ final class NothingSecretKeptTest extends AdminTestCase
     {
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'], [AnswerModal::HEADER => '1']);
+        $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1']);
         $fromModal->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $state = $this->state();
 
@@ -94,7 +94,7 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     public function test_an_answer_that_meets_a_failure_is_drawn_as_the_plain_error_page_and_the_form_can_be_answered_again(): void
     {
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->state();
         $scripted = $this->api;
         $this->app->instance(ApiTransport::class, new class($scripted) implements ApiTransport

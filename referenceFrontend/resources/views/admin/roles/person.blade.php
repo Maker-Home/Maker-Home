@@ -7,7 +7,8 @@
     named by $meanings, the catalogue's words by key, or by its key where the catalogue gave none. A refused change of one
     holding's end is marked on that holding's form alone. Giving, changing the end and ending redraw the
     roles held and the permissions in place (ShowPersonRoles::HELD, public/assets/parts.js), each with its
-    box where it has one and the dialog that confirms it is you.
+    box where it has one and the dialog that confirms it is you. Each holding's form carries the holding's
+    version tag as the page read it, or, on the holding's form that came back, the one RecordTags gives.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -49,6 +50,7 @@
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="holding" value="{{ $holding->id }}">
+                                            <x-record-tag :etag="$thisSent ? \App\Support\Admin\RecordTags::forForm(request(), null, $holding->etag) : $holding->etag" />
                                             <input type="hidden" name="endsAtShown" value="{{ $holding->endsAt?->format(DATE_ATOM) }}">
                                             <fieldset class="row g-2 align-items-end" {{ $mayChange ? '' : 'disabled' }}>
                                                 <div class="col">

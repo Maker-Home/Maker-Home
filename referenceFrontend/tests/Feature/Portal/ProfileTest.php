@@ -73,7 +73,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSeeInOrder(['data-testid="details"', 'member@example.org', '+15555550100', '1 Sample Street', 'Sample City, Sample Region 00000', 'US'], false);
         $response->assertSeeInOrder(['data-testid="emergencyContact"', 'Sample Contact', 'href="tel:+15555550199"', 'Their relationship to you', 'Friend'], false);
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact" data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto" data-testid="editDetails">Edit your details</a>', false);
         $response->assertDontSee('<form method="post" action="http://localhost/portal/profile"', false)->assertDontSee('data-testid="detailsForm"', false);
         $response->assertDontSee('data-testid="guardians"', false)->assertDontSee('data-testid="children"', false);
     }
@@ -107,6 +107,7 @@ final class ProfileTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
         $response = $this->from('/portal/profile/edit')->patch('/portal/profile', [
+            'etag' => self::MEMBER_TAG,
             'email' => 'new@example.org',
             'phone' => '',
             'postalAddress' => ['lines' => ['2 New Street', '', ''], 'city' => 'New City', 'region' => 'New Region', 'postalCode' => '11111', 'country' => 'US'],
@@ -130,6 +131,7 @@ final class ProfileTest extends PortalTestCase
 
         $form = $this->get('/portal/profile/edit')->assertOk();
         $this->from('/portal/profile/edit')->patch('/portal/profile', [
+            'etag' => self::MEMBER_TAG,
             'legalName' => 'Sample Member Legal',
             'displayName' => 'Sam',
             'drawn' => ['legalName' => 'Sample Member Legal', 'displayName' => 'Sample'],
@@ -149,7 +151,7 @@ final class ProfileTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
-        $saved = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'member@example.org', 'phone' => '+15555550111'], self::FROM_MODAL);
+        $saved = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'member@example.org', 'phone' => '+15555550111', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile')->assertHeaderMissing('Location');
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId));
@@ -167,7 +169,7 @@ final class ProfileTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
 
-        $this->call('PATCH', '/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143'], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
+        $this->call('PATCH', '/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile/children/'.$child));
         $this->drawAfresh();
         $child = $this->signInAsGuardian(['displayName' => 'Robin Child', 'phone' => '+15555550143']);
@@ -184,7 +186,7 @@ final class ProfileTest extends PortalTestCase
         $this->signInReadEveryTime();
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
 
-        $response = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'not an address', 'phone' => '+15555550100'], self::FROM_MODAL);
+        $response = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'not an address', 'phone' => '+15555550100', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
 
         $response->assertStatus(303)->assertRedirect('http://localhost/portal/profile/edit');
         $page = $this->get('/portal/profile/edit', self::FROM_MODAL);
@@ -207,7 +209,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Your legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
         $response->assertSee('member@example.org')->assertSee('1 Sample Street')->assertSee('Sample Contact');
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact" data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto" data-testid="editDetails">Edit your details</a>', false);
     }
 
     public function test_the_form_of_an_imported_record_draws_what_the_old_member_system_keeps_disabled_and_the_rest_open(): void
@@ -236,6 +238,7 @@ final class ProfileTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
         $this->from('/portal/profile/edit')->patch('/portal/profile', [
+            'etag' => self::MEMBER_TAG,
             'displayName' => 'Sam',
             'drawn' => ['displayName' => 'Sample'],
             'postalAddress' => ['lines' => ['1 Sample Street', '', ''], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'],
@@ -253,7 +256,7 @@ final class ProfileTest extends PortalTestCase
         $words = 'The system being left is still in charge of this person\'s details, so they are read-only here.';
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('inChargeElsewhere', $words));
 
-        $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'new@example.org'], self::FROM_MODAL)
+        $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'new@example.org', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/edit');
 
         $body = self::bodyOf((string) $this->get('/portal/profile/edit', self::FROM_MODAL)->getContent());
@@ -269,7 +272,7 @@ final class ProfileTest extends PortalTestCase
         $response = $this->get('/portal/profile');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact">Add one</a>'], false);
+        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto">Add one</a>'], false);
         $response->assertSeeInOrder(['data-testid="detailsPhone">None', 'data-testid="detailsAddress">', 'None'], false);
     }
 
@@ -309,7 +312,7 @@ final class ProfileTest extends PortalTestCase
         $form->assertSee('action="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Messages to them go here.');
         $form->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile/children/'.$child.'" data-mh-modal-close>Cancel</a>', false);
 
-        $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143']);
+        $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143', 'etag' => self::MEMBER_TAG]);
 
         $saved->assertRedirect('http://localhost/portal/profile/children/'.$child);
         $this->assertSame(['email' => null, 'phone' => '+15555550143', 'postalAddress' => null, 'emergencyContact' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$child)[0]['body']);
@@ -321,7 +324,7 @@ final class ProfileTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $this->api->answer('PATCH', '/api/v1/people/'.$child, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
-        $refused = $this->from('/portal/profile/children/'.$child)->patch('/portal/profile/children/'.$child, ['phone' => 'nine'], self::FROM_MODAL);
+        $refused = $this->from('/portal/profile/children/'.$child)->patch('/portal/profile/children/'.$child, ['phone' => 'nine', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
 
         $refused->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/edit');
         $this->get('/portal/profile/children/'.$child.'/edit')->assertSee('This is not a phone number.')->assertSee('value="nine"', false)
@@ -352,7 +355,7 @@ final class ProfileTest extends PortalTestCase
 
         $page = $this->get('/portal/profile/children/'.$other);
         $form = $this->get('/portal/profile/children/'.$other.'/edit');
-        $change = $this->patch('/portal/profile/children/'.$other, ['phone' => '+15555550143']);
+        $change = $this->patch('/portal/profile/children/'.$other, ['phone' => '+15555550143', 'etag' => self::MEMBER_TAG]);
 
         self::assertPortalPage($page, 404);
         $page->assertSee('There is no such person among your children.');

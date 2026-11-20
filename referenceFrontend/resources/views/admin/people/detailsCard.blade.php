@@ -54,7 +54,8 @@
                                 <x-confirm-action id="removePersonPhoto" testid="removePersonPhoto" label="Remove the photo" small confirm="Remove the photo"
                                                   :title="'Remove '.$person->displayName.'\'s photo?'"
                                                   :action="route('admin.people.photo.remove', ['personId' => $person->id])" method="delete"
-                                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::DETAILS">
+                                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::DETAILS"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\People\SetPersonPhoto::FORM, $person->etag)">
                                     <p class="mb-0">It is no longer kept, and no longer shows in the directory or on the page of a class they teach.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

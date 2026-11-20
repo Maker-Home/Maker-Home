@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -18,9 +18,10 @@ use Illuminate\Http\Request;
  * `POST /admin/settings/{settingKey}/unset`: put a setting back to its default (clearSetting,
  * docs/design.md OPS-16, R133), which asks for a reauthentication each time (SEC-59). Its stored value is
  * removed, and the setting then reads its declared default, a secret only where its declaration makes it
- * one. It is offered behind a confirm on a setting that is set.
+ * one. It is offered behind a confirm on a setting that is set, and goes with the setting's version tag the
+ * confirm was drawn with ({@see RecordTags}).
  */
-final readonly class ClearSetting implements ProvenAction
+final readonly class ClearSetting
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -38,26 +39,29 @@ final readonly class ClearSetting implements ProvenAction
     /**
      * Put it back.
      *
-     * @param  Request  $request  The confirmed form, which carries nothing but its forgery token.
+     * @param  Request  $request  The confirmed form, which carries its forgery token and the setting's version tag.
      * @param  string  $settingKey  The setting's key, from the path.
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {
         $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey]);
 
-        return $this->answers->carryOut($this, $request, 'clearSetting', ['settingKey' => $settingKey], ['settingKey' => $settingKey], [], $page, $page);
+        $etag = RecordTags::sent($request);
+        $outcome = $etag === null ? $this->refusals->untagged('clearSetting') : $this->unsetValue(['settingKey' => $settingKey], $etag);
+
+        return $this->answers->settle($outcome, $request, 'clearSetting', ['settingKey' => $settingKey], ['etag' => $etag ?? ''], $page, $page);
     }
 
     /**
      * Make the call.
      *
      * @param  array<string, mixed>  $data  `settingKey`.
+     * @param  string  $etag  The setting's version tag the form sent.
      */
-    #[\Override]
-    public function perform(array $data): string|ShownRefusal
+    private function unsetValue(array $data, string $etag): string|ShownRefusal
     {
         $settingKey = is_string($data['settingKey'] ?? null) ? $data['settingKey'] : '';
-        $unset = $this->api->clearSetting($settingKey);
+        $unset = $this->api->clearSetting($settingKey, $etag);
         if ($unset instanceof Refusal) {
             return $this->refusals->forPerson($unset, 'clearSetting');
         }

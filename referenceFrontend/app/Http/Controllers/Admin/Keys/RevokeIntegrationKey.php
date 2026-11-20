@@ -7,13 +7,15 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/keys/{integrationKeyId}`: revoke a key, which stops working at once and stays listed as
- * revoked (`revokeIntegrationKey`, docs/design.md API-22, SEC-29). It asks for a recent reauthentication.
+ * revoked (`revokeIntegrationKey`, docs/design.md API-22, SEC-29). It asks for a recent reauthentication,
+ * and goes with the key's version tag the box was drawn with ({@see RecordTags}).
  */
 final readonly class RevokeIntegrationKey
 {
@@ -36,7 +38,11 @@ final readonly class RevokeIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
     {
-        $revoked = $this->api->revokeIntegrationKey($integrationKeyId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->answers->untagged('revokeIntegrationKey', $request);
+        }
+        $revoked = $this->api->revokeIntegrationKey($integrationKeyId, $etag);
         if ($revoked instanceof Refusal) {
             return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request);
         }

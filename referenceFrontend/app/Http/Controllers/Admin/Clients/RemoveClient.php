@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Clients;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,8 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/clients/{clientId}`: remove a client, which can then no longer send people to the
  * sign-in pages, exchange a code or renew a token (`removeClient`, docs/design.md API-14, D185). It asks
- * for a reauthentication each time.
+ * for a reauthentication each time, and goes with the client's version tag the box was drawn with
+ * ({@see RecordTags}).
  */
 final readonly class RemoveClient
 {
@@ -37,7 +39,11 @@ final readonly class RemoveClient
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse
     {
-        $removed = $this->api->removeClient($clientId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->answers->untagged('removeClient', $request);
+        }
+        $removed = $this->api->removeClient($clientId, $etag);
         if ($removed instanceof Refusal) {
             return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request);
         }

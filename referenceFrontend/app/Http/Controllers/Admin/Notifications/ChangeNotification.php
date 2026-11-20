@@ -20,6 +20,7 @@ use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\NotificationVersions;
 use App\Support\Admin\ReauthenticationFor;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,9 @@ use Illuminate\Http\Response;
  * nothing is sent. The form's fields of a version are named as the API names them (`longVersion[body]`),
  * so a field the API refuses is marked as it is named; a shared place is named by its place in the list
  * sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it came from (`places.2.place`)
- * before the page marks it, and what was typed is put back into the form.
+ * before the page marks it, and what was typed is put back into the form. What is sent goes with the
+ * notification's version tag the form was drawn with ({@see RecordTags}), so a notification changed since
+ * is refused in the server's words and nothing is saved.
  */
 final readonly class ChangeNotification
 {
@@ -85,7 +88,12 @@ final readonly class ChangeNotification
 
             return new RedirectResponse($page, 303);
         }
-        $answer = $this->api->changeNotification($notificationKey, $body);
+        $etag = RecordTags::sent($request);
+        $typed = [...self::typed($wording), 'places' => self::placeRows($sentPlaces), RecordTags::FIELD => $etag ?? ''];
+        if ($etag === null) {
+            return $this->answers->untagged('changeNotification', $page, $typed);
+        }
+        $answer = $this->api->changeNotification($notificationKey, $body, $etag);
 
         return $this->answers->settle(
             $answer instanceof Refusal ? self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))) : $answer,
@@ -93,10 +101,7 @@ final readonly class ChangeNotification
             $page,
             'The notification was saved.',
             new ReauthenticationFor(['notificationKey' => $notificationKey], $request),
-            [
-                ...self::typed($wording),
-                'places' => self::placeRows($sentPlaces),
-            ],
+            $typed,
         );
     }
 

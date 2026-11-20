@@ -26,7 +26,9 @@
     press drawn in its row. The access card is drawn only where the organization's hardware reads cards
     and the read gives the cards ($steps['card']); its button opens Assign card in the modal and its save
     redraws the steps. Last, while not done, Grant ($steps['grant'], titled by the course's name or
-    Orientation), which opens the confirm in the modal, drawn disabled until the ID is checked.
+    Orientation), which opens the confirm in the modal, drawn disabled until the ID is checked. Each press
+    that writes the person (the age, Use this photo, Confirm) carries $person's version tag as the page read
+    it (App\Support\Admin\RecordTags); each redraws the steps, so the next press sends the new one.
 
     Where the course or the class cannot be read, the step keyed "field:course" holds the server's refusal
     (`refused`), drawn in its own words in place of the fields' steps and Grant; where the organization's
@@ -96,6 +98,7 @@
                                     <form method="post" action="{{ $age['action'] }}" data-testid="stepAgreementsAge{{ ucfirst($value) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
                                         @csrf
                                         @method('PUT')
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM, $person->etag)" />
                                         <input type="hidden" name="{{ \App\Http\Controllers\Portal\Onboarding\SaveStatedAge::FIELD }}" value="{{ $value }}">
                                         <button type="submit" class="btn btn-primary">{{ $words }}</button>
                                     </form>
@@ -140,6 +143,7 @@
                                 <x-permitted-action :when="$step['permitted']" label="Use this photo" testid="stepPhotoUse">
                                     <form method="post" action="{{ $step['usePhoto'] }}" data-testid="stepPhotoUse" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS }}">
                                         @csrf
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::USE_PHOTO_FORM, $person->etag)" />
                                         <button type="submit" class="btn btn-primary">Use this photo</button>
                                     </form>
                                 </x-permitted-action>
@@ -158,6 +162,7 @@
                                     <form method="post" action="{{ $step['confirm']['action'] }}" data-testid="{{ $stepId }}Confirm" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
                                         @csrf
                                         @method('PATCH')
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CONFIRM_FORM.substr($key, strlen('field:')), $person->etag)" />
                                         @foreach ($step['confirm']['values'] as $name => $value)
                                             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                                         @endforeach

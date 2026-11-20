@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,7 +21,7 @@ use Illuminate\Http\Request;
  * private photo, in place of the one they had (docs/design.md MEM-13, MEM-18,
  * setPersonPrivatePhoto). Its bytes go to the API as they came, which reads their type from them and
  * refuses a file that is no picture it takes, or too large, in its own words; the frontend keeps nothing
- * of it. A refusal goes back to the form's own page; a photo kept goes to the person's page, which shows it.
+ * of it. A refusal goes back to the form's own page; a photo kept goes to the person's page, which shows it. It goes with the person's version tag the form was drawn with ({@see RecordTags}).
  */
 final readonly class SetPrivatePhoto
 {
@@ -62,7 +63,11 @@ final readonly class SetPrivatePhoto
 
             return new RedirectResponse($backTo, 303);
         }
-        $kept = $this->api->setPersonPrivatePhoto($personId, $upload->bytes);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPersonPrivatePhoto', self::FORM, $backTo);
+        }
+        $kept = $this->api->setPersonPrivatePhoto($personId, $upload->bytes, $etag);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'setPersonPrivatePhoto', self::FORM, $backTo);
         }

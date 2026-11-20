@@ -6,6 +6,7 @@
     of at most $maxLength characters. Each starts from the value on record ($person, $value), and an
     emptied one removes it. It sends $field, the field's token, to $action; $back is the person's page. A
     refusal comes back here in the server's words, on its field where it names one.
+    It carries $etag, the version tag of the person it was drawn with (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\InstructorEditableField')
 @use('App\Http\Controllers\Portal\Onboarding\SetCourseField')
@@ -15,7 +16,7 @@
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="courseField" testid="courseFieldForm" save="Save" method="patch"
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag">
         <input type="hidden" name="{{ SetCourseField::FIELD }}" value="{{ $field }}">
         @if ($type === InstructorEditableField::DateOfBirth)
             @include('admin.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'value' => $person->dateOfBirth ?? ''])

@@ -51,11 +51,11 @@ final class PersonProfileFieldsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 200, ['personId' => self::OTHER, 'nameFields' => [], 'profileFields' => []]);
+        $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['nameFields' => [], 'profileFields' => []]));
 
         $this->post(self::PAGE.'/details', [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => 'they/them', 'skills' => 'Welding', 'tshirt' => '']],
-            'profileFields' => ['pronouns' => '', 'skills' => 'Welding', 'tshirt' => 'Large'],
+            'profileFields' => ['pronouns' => '', 'skills' => 'Welding', 'tshirt' => 'Large'], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The details were saved.');
 
         $this->assertSame(['PATCH '.self::PERSON, 'PUT '.self::PERSON.'/profileFields'], array_values(array_filter(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls), static fn (string $call): bool => ! str_starts_with($call, 'GET '))));
@@ -73,7 +73,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
 
         $this->post(self::PAGE.'/details', [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['skills' => 'Welding', 'tshirt' => '']],
-            'profileFields' => ['skills' => 'Welding', 'tshirt' => 'Far too long'],
+            'profileFields' => ['skills' => 'Welding', 'tshirt' => 'Far too long'], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 

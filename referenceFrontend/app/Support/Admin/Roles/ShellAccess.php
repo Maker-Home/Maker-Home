@@ -14,7 +14,9 @@ use App\ApiClient\PermissionHolder;
  * off once their shell is gone; the rest are people the API does not show this viewer (R129), who may
  * still be system admins, so the page says to check the role before taking anyone off. Nothing here is
  * worked out beyond putting the answers side by side: the list is the setting, who holds the permission
- * is the API's answer, and whether one person holds it no longer is that person's own answer.
+ * is the API's answer, and whether one person holds it no longer is that person's own answer. The
+ * setting's version tag, as it was read, goes with the list, for the form that saves it
+ * (App\Support\Admin\RecordTags).
  */
 final readonly class ShellAccess
 {
@@ -31,11 +33,13 @@ final readonly class ShellAccess
      * @param  list<array{id: string, name: string, listed: bool}>  $admins  Each system admin now, and whether the list names them.
      * @param  list<string>  $noLonger  The ids on the list of people the API says hold the global admin permission no longer.
      * @param  list<string>  $unseen  The ids on the list of people who are not among the holders shown to this viewer, and whom the API did not say hold it no longer.
+     * @param  string  $etag  The setting's version tag, as it was read.
      */
     public function __construct(
         public array $admins,
         public array $noLonger,
         public array $unseen,
+        public string $etag,
     ) {}
 
     /**
@@ -76,8 +80,9 @@ final readonly class ShellAccess
      * @param  list<PermissionHolder>  $holders  Who holds the global admin permission now, every page of it.
      * @param  string|int|float|bool|array<mixed>|\stdClass|null  $listed  The setting's value: an object of person id to true.
      * @param  list<string>  $noLonger  Those apart whom the API answered as holding it no longer.
+     * @param  string  $etag  The setting's version tag, as it was read.
      */
-    public static function of(array $holders, string|int|float|bool|array|\stdClass|null $listed, array $noLonger): self
+    public static function of(array $holders, string|int|float|bool|array|\stdClass|null $listed, array $noLonger, string $etag): self
     {
         $ids = self::listedIds($listed);
         $admins = [];
@@ -86,7 +91,7 @@ final readonly class ShellAccess
         }
         $apart = self::apart($holders, $ids);
 
-        return new self(array_values($admins), array_values(array_intersect($apart, $noLonger)), array_values(array_diff($apart, $noLonger)));
+        return new self(array_values($admins), array_values(array_intersect($apart, $noLonger)), array_values(array_diff($apart, $noLonger)), $etag);
     }
 
     /**

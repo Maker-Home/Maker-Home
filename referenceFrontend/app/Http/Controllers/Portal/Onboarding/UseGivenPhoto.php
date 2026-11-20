@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Onboarding;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
  * of a person's onboarding (docs/design.md MEM-22, MEM-13, readPersonPhoto, setPersonPrivatePhoto): reads
  * the photo the person gave and keeps it as their private photo, its bytes sent as they came; the
  * frontend keeps nothing of it. Saved or refused, the browser goes to the person's page, which redraws
- * the step, a refusal drawn in it in the server's words.
+ * the step, a refusal drawn in it in the server's words. It goes with the version tag of the person the
+ * step was drawn with ({@see RecordTags}).
  */
 final readonly class UseGivenPhoto
 {
@@ -41,11 +43,15 @@ final readonly class UseGivenPhoto
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPersonPrivatePhoto', ShowOnboardingPerson::USE_PHOTO_FORM, $page);
+        }
         $given = $this->api->readPersonPhoto($personId);
         if ($given instanceof Refusal) {
             return $this->outcome->refused($request, $given, 'readPersonPhoto', ShowOnboardingPerson::USE_PHOTO_FORM, $page);
         }
-        $kept = $this->api->setPersonPrivatePhoto($personId, $given->bytes);
+        $kept = $this->api->setPersonPrivatePhoto($personId, $given->bytes, $etag);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'setPersonPrivatePhoto', ShowOnboardingPerson::USE_PHOTO_FORM, $page);
         }

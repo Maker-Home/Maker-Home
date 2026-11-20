@@ -19,6 +19,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class PhoneConfirmationTest extends PortalTestCase
 {
+    /** The version tag of the consent as {@see consent()} gives it, which a form drawn from it sends back. */
+    private const string CONSENT_TAG = '"r6b8f03b62e9efa03c4b20975c49f6e46"';
+
     /** A code as the person types it. */
     private const string CODE = '482 913';
 
@@ -218,7 +221,7 @@ final class PhoneConfirmationTest extends PortalTestCase
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('e', 32)])->assertRedirect(self::PAGE);
         $this->api->answer('PUT', $this->person().'/textConsent', 200, ['etag' => '"r73987fa3febe656f348225d99f902d44"', ...self::consent(), 'consented' => true, 'phone' => '+15555550100', 'mayBeTexted' => true]);
 
-        $this->put(self::PAGE, ['phone' => '+15555550100', 'wordingVersion' => '0123456789abcdef'])->assertRedirect('/portal/notifications');
+        $this->put(self::PAGE, ['phone' => '+15555550100', 'wordingVersion' => '0123456789abcdef', 'etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications');
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="beginPhoneConfirmationForm"', false)->assertDontSee('I agree to texts');
     }
@@ -230,7 +233,7 @@ final class PhoneConfirmationTest extends PortalTestCase
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect(self::PAGE);
         $this->api->answer('PUT', $this->person().'/textConsent', 422, A::refusal('phoneNotConfirmed', 'Confirm your phone number first, from the code we text to it.'));
 
-        $this->put(self::PAGE, ['phone' => '+15555550100', 'wordingVersion' => '0123456789abcdef'])->assertRedirect(self::PAGE);
+        $this->put(self::PAGE, ['phone' => '+15555550100', 'wordingVersion' => '0123456789abcdef', 'etag' => self::CONSENT_TAG])->assertRedirect(self::PAGE);
 
         $this->get(self::PAGE)->assertOk()->assertSeeText('Confirm your phone number first, from the code we text to it.')
             ->assertSee('data-testid="beginPhoneConfirmationForm"', false)->assertDontSee('I agree to texts');

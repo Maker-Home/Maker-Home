@@ -34,6 +34,9 @@ abstract class AdminScreenTestCase extends TestCase
     /** The name the account menu shows for the signed-in person, as readPerson answers it. */
     public const string ACCOUNT_NAME = 'Account Holder';
 
+    /** The version tag the contract's samples give a record (Tests\Support\Admin\ContractAnswers), which a form drawn from one sends back. */
+    protected const string SAMPLE_TAG = '"rbe701ba0d5e06b83a2dac5f435fad6dd"';
+
     /** The sign-in address the account menu shows for the signed-in person. */
     public const string ACCOUNT_ADDRESS = 'account.holder@example.org';
 

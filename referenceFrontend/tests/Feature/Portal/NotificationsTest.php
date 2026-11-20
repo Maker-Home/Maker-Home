@@ -18,6 +18,9 @@ use Tests\Support\InPlace;
  */
 final class NotificationsTest extends PortalTestCase
 {
+    /** The version tag of the consent as {@see consent()} gives it, which a form drawn from it sends back. */
+    private const string CONSENT_TAG = '"ra3da215006bc96cb4f8f8436663569f5"';
+
     /**
      * The member's path at the API.
      */
@@ -210,8 +213,9 @@ final class NotificationsTest extends PortalTestCase
             ->assertSeeText('Texts go to +15555550100.')->assertSee('I agree to texts');
 
         $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
-        $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3'])->assertRedirect('/portal/notifications');
+        $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications');
         $this->assertSame(['phone' => '+15555550100', 'wordingVersion' => '3'], $this->api->callsTo('PUT', $this->person().'/textConsent')[0]['body']);
+        $this->assertSame(self::CONSENT_TAG, $this->api->callsTo('PUT', $this->person().'/textConsent')[0]['headers']['If-Match'] ?? null, 'Agreeing goes with the tag of the consent the form was drawn with.');
     }
 
     public function test_agreeing_in_the_modal_closes_it_and_redraws_the_card_of_texts_saying_so(): void
@@ -222,7 +226,7 @@ final class NotificationsTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowNotifications::TEXTS.'" data-testid="agreeToTexts"', (string) $this->get('/portal/notifications')->getContent());
         $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
 
-        $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3'], [], [], InPlace::fromModal(url('/portal/notifications')))
+        $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
@@ -247,7 +251,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/textConsent', 422, A::refusal('phoneNotConfirmed', 'Confirm your phone number first, from the code we text to it.'));
 
-        $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3'])->assertRedirect('/portal/notifications/texts');
+        $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications/texts');
 
         $this->get('/portal/notifications/texts')->assertSeeText('Confirm your phone number first, from the code we text to it.')
             ->assertSee('data-testid="beginPhoneConfirmationForm"', false)->assertDontSee('I agree to texts');
@@ -259,7 +263,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
 
-        $this->delete('/portal/notifications/texts')->assertRedirect('/portal/notifications');
+        $this->delete('/portal/notifications/texts', ['etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/textConsent'));
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
@@ -272,7 +276,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
 
-        $this->call('DELETE', '/portal/notifications/texts', [], [], [], InPlace::pressed(ShowNotifications::TEXTS, url('/portal/notifications')))
+        $this->call('DELETE', '/portal/notifications/texts', ['etag' => self::CONSENT_TAG], [], [], InPlace::pressed(ShowNotifications::TEXTS, url('/portal/notifications')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
         $this->scriptNotices();
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));

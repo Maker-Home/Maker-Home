@@ -2,7 +2,8 @@
     Two records side by side before one is merged into the other (App\Http\Controllers\Admin\People\ShowMerge,
     MEM-14). $kept stays and $merged is merged into it; both histories are kept. Where either has a
     sign-in the API's answer shows, the person chooses whose is kept, and a reauthentication is asked.
-    Merge is a page of its own: the merged record is gone, and its answer is the kept person's page.
+    Merge is a page of its own: the merged record is gone, and its answer is the kept person's page. The
+    form carries $etag, the kept record's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @php
     $withSignIn = array_values(array_filter([$kept, $merged], static fn (\App\ApiClient\Person $record): bool => $record->signInAddress !== null));
@@ -40,6 +41,7 @@
             <p>{{ $merged->displayName }} will be merged into {{ $kept->displayName }}. Both histories are kept. Anything {{ $kept->displayName }}'s record is missing is filled in from the other.</p>
             <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id]) }}" data-mh-page data-testid="mergeForm">
                 @csrf
+                <x-record-tag :etag="$etag" />
                 <input type="hidden" name="mergedPersonId" value="{{ $merged->id }}">
                 @if ($withSignIn !== [])
                     <fieldset class="mb-3">

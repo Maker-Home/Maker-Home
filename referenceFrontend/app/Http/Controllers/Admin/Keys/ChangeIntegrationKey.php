@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,8 @@ use Illuminate\Http\Request;
  *
  * The form is a page of its own ({@see ShowChangeIntegrationKey}), which the key's page opens in a modal.
  * A refusal goes back to that page, never to the key's page under the modal, so the modal draws the form
- * again with the refusal; a change that was made goes on to the key's page, which says so.
+ * again with the refusal; a change that was made goes on to the key's page, which says so. The change goes
+ * with the key's version tag the form was drawn with ({@see RecordTags}).
  */
 final readonly class ChangeIntegrationKey
 {
@@ -58,7 +60,11 @@ final readonly class ChangeIntegrationKey
 
             return new RedirectResponse($backTo, 303);
         }
-        $changed = $this->api->changeIntegrationKey($integrationKeyId, new ChangeIntegrationKeyRequest(FormInput::text($request, 'name'), $every));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeIntegrationKey', self::FORM, $backTo);
+        }
+        $changed = $this->api->changeIntegrationKey($integrationKeyId, new ChangeIntegrationKeyRequest(FormInput::text($request, 'name'), $every), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeIntegrationKey', self::FORM, $backTo, ['integrationKeyId' => $integrationKeyId]);
         }

@@ -12,10 +12,12 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -53,8 +55,10 @@ final readonly class ShowFieldsForm
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
@@ -68,6 +72,7 @@ final readonly class ShowFieldsForm
         return new Response($this->views->make('portal.profile.fields', [
             'fields' => self::fieldsOfTheirOwn($fields->items),
             'values' => self::values($record),
+            'etag' => RecordTags::forForm($request, SetFields::FORM, $record->etag),
             'action' => $this->urls->route('portal.profile.fields.update'),
             'back' => $this->urls->route('portal.profile'),
             'faults' => FormFaults::fromSession($this->session),

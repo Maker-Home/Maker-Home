@@ -26,8 +26,9 @@ use Illuminate\Http\Request;
  * names the agreement, the version on the paper, the day it was signed, and the name written on it; for a
  * person under 18 (the form says so with the field `minor`) the paper's two parts, the member's own name
  * and a parent or guardian's, the guardian on record chosen or one not on record, either part left out
- * where it is empty, so the answer lists one signature or two, and the scan is put on each; the scan's bytes go to the API as they came, which reads their type
- * from them. A form without a scan, or with a version that is not a whole number, is sent back before
+ * where it is empty, so the answer lists one signature or two, and the scan is put on each, with the
+ * version tag that answer gave the signature, so nothing is read again; the scan's bytes go to the API as they
+ * came, which reads their type from them. A form without a scan, or with a version that is not a whole number, is sent back before
  * anything is recorded. The signature is sent with the idempotency key the form's page drew, so a second
  * press records no second signature (API-4).
  *
@@ -104,7 +105,7 @@ final readonly class RecordPaperSignature
         }
         $person = $this->urls->route('admin.people.show', ['personId' => $personId]);
         foreach ($signatures->items as $signature) {
-            $kept = $this->api->setSignatureScan($signature->id, $scan->bytes);
+            $kept = $this->api->setSignatureScan($signature->id, $scan->bytes, $signature->etag);
             if ($kept instanceof Refusal) {
                 $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
 

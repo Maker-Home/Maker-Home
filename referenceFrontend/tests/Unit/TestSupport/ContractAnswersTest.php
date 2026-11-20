@@ -19,7 +19,8 @@ final class ContractAnswersTest extends TestCase
     public function test_an_answer_the_contract_gives_passes(): void
     {
         $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, self::SETTING));
-        $this->assertNull(ContractAnswers::problem('DELETE', '/api/v1/settings/organization.name', 204, ''));
+        $this->assertNull(ContractAnswers::problem('DELETE', '/api/v1/settings/organization.name', 200, self::SETTING));
+        $this->assertNull(ContractAnswers::problem('DELETE', '/api/v1/roles/RoleRoleRoleRoleRole01', 204, ''));
         $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 400, self::refusal('malformed')));
         $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 403, self::refusal('reauthenticationNeeded')));
         $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":['.self::SETTING.'],"nextCursor":null}'));

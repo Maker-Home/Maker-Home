@@ -4,6 +4,7 @@
     profile opens in a modal over itself. One text field for each field ($fields), named as the
     organization names it, starting from the value on record ($values) or after a refusal from what was
     typed. With no field to fill in it says so and draws no form.
+    It carries $etag, the version tag of the record it was drawn with (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Profile\SetFields')
 @use('App\Http\Controllers\Portal\Profile\ShowFieldsForm')
@@ -20,7 +21,7 @@
         </section>
     @else
         <x-modal-page :title="ShowFieldsForm::TITLE" id="profileFields" testid="profileFieldsForm" save="Save the details" method="put"
-                      :back="$back" :action="$action" :refusal="$faults->refusalFor(SetFields::FORM)"
+                      :back="$back" :action="$action" :refusal="$faults->refusalFor(SetFields::FORM)" :etag="$etag"
                       line="Leave a field empty to clear it.">
             @foreach ($fields as $field)
                 @include('portal.shared.field', [

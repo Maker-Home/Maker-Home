@@ -72,6 +72,7 @@
                 @else
                     <form method="post" action="{{ route('admin.roles.shellAccess') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL }}">
                         @csrf
+                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $shell->etag)" />
                         @method('PUT')
                         @foreach ($shell->listed() as $personId)
                             <input type="hidden" name="{{ \App\Support\Admin\Roles\ShellAccess::LISTED_FIELD }}[]" value="{{ $personId }}">

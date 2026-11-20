@@ -314,7 +314,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.person.correct']);
         $this->api->answer('PATCH', self::PERSON, 200, self::newMember(fields: ['dateOfBirth' => null, 'statedAge' => 'under18', 'under18' => true]));
 
-        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'under18'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))
+        $this->call('PUT', self::PAGE.'/statedAge', ['etag' => self::MEMBER_TAG, 'statedAge' => 'under18'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $this->assertSame(['statedAge' => 'under18'], $this->api->callsTo('PATCH', self::PERSON)[0]['body']);
 
@@ -334,7 +334,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.person.correct']);
         $this->api->answer('PATCH', self::PERSON, 200, self::newMember(fields: ['dateOfBirth' => null, 'statedAge' => 'adult', 'under18' => false]));
 
-        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertNoContent();
+        $this->call('PUT', self::PAGE.'/statedAge', ['etag' => self::MEMBER_TAG, 'statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertNoContent();
         $this->assertSame(['statedAge' => 'adult'], $this->api->callsTo('PATCH', self::PERSON)[0]['body']);
 
         $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => 'adult', 'under18' => false]));
@@ -354,7 +354,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
         $words = 'You can\'t change the age on your own record.';
         $this->api->answer('PATCH', self::PERSON, 422, A::refusal('ownRecord', $words));
-        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
+        $this->call('PUT', self::PAGE.'/statedAge', ['etag' => self::MEMBER_TAG, 'statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
         $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => null, 'under18' => null]), permissions: [...self::ONBOARDS, 'members.person.correct']);
         $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepAgreementsRefusal">', $steps);
@@ -467,17 +467,20 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_the_photo_is_taken_with_the_camera_facing_away_sent_as_it_came_and_redraws_the_head_and_the_steps(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, self::newMember());
 
         $form = $this->get(self::PAGE.'/privatePhoto/edit');
         self::assertPortalPage($form);
         $form->assertSee('capture="environment"', false)->assertSee('enctype="multipart/form-data"', false)->assertSee('/assets/camera.js?v=', false);
         $form->assertSee('Tell the member before you take it: this is their private photo, not their public one. Only admins and their instructors see it.');
 
-        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
-        $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
+        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::newMember());
+        $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
+        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::MEMBER_TAG).'">', false);
+        $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['headers']['If-Match'] ?? null, 'The photo goes with the tag of the person its form was drawn from.');
         $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);

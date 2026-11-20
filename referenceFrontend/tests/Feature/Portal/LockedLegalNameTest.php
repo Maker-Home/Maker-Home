@@ -47,6 +47,7 @@ final class LockedLegalNameTest extends PortalTestCase
         $this->from('/portal/profile/edit')->patch('/portal/profile', [
             'displayName' => 'Sam',
             'drawn' => ['legalName' => 'Sample Member Legal', 'displayName' => 'Sample Member'],
+            'etag' => self::MEMBER_TAG,
         ])->assertRedirect('http://localhost/portal/profile');
 
         $this->assertMatchesRegularExpression('#name="legalName"\s+value="Sample Member Legal"[^>]*disabled#', (string) $form->getContent());

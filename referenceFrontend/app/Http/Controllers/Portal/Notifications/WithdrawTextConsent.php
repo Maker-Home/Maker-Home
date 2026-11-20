@@ -9,6 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
  * `DELETE /portal/notifications/texts`: withdraw the consent to texts (docs/design.md MSG-9,
  * `withdrawTextConsent`), from the "are you sure" on the Notifications page. No text is sent from then on.
  * Withdrawing a consent that does not stand changes nothing. Either way the browser goes back to the
- * page, which says so, or shows the API's refusal in the consent's card.
+ * page, which says so, or shows the API's refusal in the consent's card. It goes with the version tag of
+ * the consent the box was drawn with ({@see RecordTags}).
  */
 final readonly class WithdrawTextConsent
 {
@@ -47,7 +49,11 @@ final readonly class WithdrawTextConsent
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowNotifications::TEXT_FORM, $page);
         }
-        $withdrawn = $this->api->withdrawTextConsent($token->personId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
+        }
+        $withdrawn = $this->api->withdrawTextConsent($token->personId, $etag);
         if ($withdrawn instanceof Refusal) {
             return $this->outcome->refused($request, $withdrawn, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
         }

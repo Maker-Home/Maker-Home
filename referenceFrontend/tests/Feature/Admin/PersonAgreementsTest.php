@@ -22,6 +22,9 @@ use Tests\Support\InPlace;
  */
 final class PersonAgreementsTest extends AdminTestCase
 {
+    /** The version tag of a signature as {@see signature()} gives it. */
+    private const string SIGNATURE_TAG = '"rc1e67c89a8a2066d39d4819883bf6c84"';
+
     private const string PERSON = '/api/v1/people/'.self::OTHER;
 
     private const string PAGE = '/admin/people/'.self::OTHER;
@@ -195,7 +198,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
         $key = str_repeat('ab', 16);
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
-        $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
+        $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => $key, 'scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper waiver was recorded with its scan.');
@@ -205,6 +208,9 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'signedOn' => self::on('-1 day'), 'nameAsSigned' => 'Paper Signer'], $recorded[0]['body'], 'An adult\'s paper carries the one name.');
         $this->assertSame($key, $recorded[0]['headers']['Idempotency-Key']);
         $this->assertSame(self::PDF, $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan')[0]['body']);
+        $this->assertSame(self::SIGNATURE_TAG, $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan')[0]['headers']['If-Match'] ?? null,
+            'The scan goes with the tag the recorded signature was answered with, and nothing is read for it.');
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON));
     }
 
     public function test_a_minors_paper_sends_both_parts_and_puts_the_scan_on_each_signature(): void
@@ -213,10 +219,10 @@ final class PersonAgreementsTest extends AdminTestCase
         $second = A::id('guardiansSignature');
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [
             self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')),
-            ['etag' => '"rd740b9f51f35d5310e74ee33b41b6422"', ...self::signature($second, 'paper', 2, false, self::at('-1 day')), 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian'],
+            [...self::signature($second, 'paper', 2, false, self::at('-1 day')), 'etag' => '"rd740b9f51f35d5310e74ee33b41b6422"', 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian'],
         ]]);
         foreach ([self::UNSCANNED, $second] as $id) {
-            $this->api->answer('PUT', '/api/v1/agreementSignatures/'.$id.'/scan', 200, ['agreementSignatureId' => $id, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
+            $this->api->answer('PUT', '/api/v1/agreementSignatures/'.$id.'/scan', 200, self::signature($id, 'paper', 2, true, self::at('-1 day')));
         }
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'minor' => '1', 'nameAsSigned' => 'Sample Child', 'guardianPersonId' => self::GUARDIAN, 'guardianNameAsSigned' => 'Sample Guardian',
@@ -227,6 +233,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(['Sample Child', 'Sample Guardian', self::GUARDIAN], [$body['nameAsSigned'] ?? null, $body['guardianNameAsSigned'] ?? null, $body['guardianPersonId'] ?? null]);
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan'));
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.$second.'/scan'));
+        $this->assertSame('"rd740b9f51f35d5310e74ee33b41b6422"', $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.$second.'/scan')[0]['headers']['If-Match'] ?? null, 'Each scan goes with its own signature\'s tag.');
     }
 
     public function test_a_minors_paper_leaves_out_the_part_left_empty(): void
@@ -234,7 +241,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
         foreach ([1, 2] as $ignored) {
             $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
-            $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
+            $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
         }
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'minor' => '1', 'nameAsSigned' => '', 'guardianPersonId' => '', 'guardianNameAsSigned' => 'Sample Guardian',
@@ -298,19 +305,24 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
         $path = '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan';
         $form = self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan';
-        $this->api->answer('PUT', $path, 200, ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))])])));
+        $this->api->answer('PUT', $path, 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
         $this->api->answer('PUT', $path, 409, self::refusal('scanNotTaken', 'This signature has its scan already. A scan is never replaced.'));
 
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
+
         $drawn = $this->get($form.'/new')->assertOk();
-        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The scan was attached.');
-        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)])->assertRedirect('http://localhost'.$form.'/new');
+        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF), 'etag' => self::SIGNATURE_TAG])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The scan was attached.');
+        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF), 'etag' => self::SIGNATURE_TAG])->assertRedirect('http://localhost'.$form.'/new');
         $this->get($form.'/new')->assertOk()->assertSee('This signature has its scan already. A scan is never replaced.');
         $this->put($form, [])->assertRedirect('http://localhost'.$form.'/new')->assertSessionHas('admin.refusal.fields.scan', 'Choose the scan of the paper.');
 
         $drawn->assertSee('enctype="multipart/form-data"', false)->assertSee('name="_method" value="PUT"', false)->assertSee('Attach it');
         $this->assertSame(self::PDF, $this->api->callsTo('PUT', $path)[0]['body']);
         $this->assertCount(2, $this->api->callsTo('PUT', $path), 'A form with no file reaches no address.');
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON), 'The form reads nothing.');
+        $drawn->assertSee('<input type="hidden" name="etag" value="'.e(self::SIGNATURE_TAG).'">', false);
+        $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The form reads the person\'s agreements for the signature\'s tag.');
+        $this->assertSame(self::SIGNATURE_TAG, $this->api->callsTo('PUT', $path)[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_a_scan_is_downloaded_as_an_attachment_never_kept_and_a_refusal_is_shown_in_its_words(): void
@@ -332,7 +344,7 @@ final class PersonAgreementsTest extends AdminTestCase
     public function test_a_paper_waiver_and_a_scan_saved_from_their_modals_redraw_the_card_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView, PermissionKey::MembersAgreementRecordPaper);
-        $kept = ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')];
+        $kept = self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [])])));
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);
@@ -344,7 +356,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->call('POST', self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)], [], ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $recorded = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
-        $this->call('PUT', self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan', [], [], ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('PUT', self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan', ['etag' => self::SIGNATURE_TAG], [], ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $attached = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
 

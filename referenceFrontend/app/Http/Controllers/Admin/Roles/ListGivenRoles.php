@@ -147,7 +147,7 @@ final readonly class ListGivenRoles
             }
         }
 
-        return ShellAccess::of($holders, $listed->value, $noLonger);
+        return ShellAccess::of($holders, $listed->value, $noLonger, $listed->etag);
     }
 
     /**

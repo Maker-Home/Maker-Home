@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -13,8 +17,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/onboarding/{personId}/privatePhoto/edit`: the private photo, step 3 of onboarding
  * (docs/design.md MEM-22, MEM-13, MEM-18, setPersonPrivatePhoto), a form's own page that the person's
- * page opens in the modal. It reads nothing: the step offers it to a caller who may set the photo, draws
- * it disabled for one who may not, and the API says the rest when the photo is sent.
+ * page opens in the modal. The step offers it to a caller who may set the photo, draws it disabled for
+ * one who may not, and the API says the rest when the photo is sent. The person is read for the version
+ * tag the form carries ({@see RecordTags}), since the photo is the person's.
  */
 final readonly class ShowPrivatePhoto
 {
@@ -22,10 +27,14 @@ final readonly class ShowPrivatePhoto
     public const string TITLE = 'Private photo';
 
     /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalAnswers  $answers  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiClient $api,
+        private PortalAnswers $answers,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -38,7 +47,13 @@ final readonly class ShowPrivatePhoto
      */
     public function __invoke(Request $request, string $personId): Response
     {
+        $person = $this->api->readPerson($personId);
+        if ($person instanceof Refusal) {
+            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+        }
+
         return new Response($this->views->make('portal.onboarding.privatePhoto', [
+            'etag' => RecordTags::forForm($request, SetPrivatePhoto::FORM, $person->etag),
             'title' => self::TITLE,
             'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'action' => $this->urls->route('portal.onboarding.privatePhoto.set', ['personId' => $personId, ...OnboardingFrom::query($request)]),

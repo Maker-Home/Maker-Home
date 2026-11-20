@@ -59,7 +59,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"', 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-        $this->post('/admin/people/'.self::PERSON.'/details', ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal']])
+        $this->post('/admin/people/'.self::PERSON.'/details', ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal'], 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"'])
             ->assertRedirect('http://localhost/admin/people/'.self::PERSON);
 
         $this->assertMatchesRegularExpression('#id="details-legalName" name="legalName"\s+value="Samira Sample-Legal"\s+autocomplete="name"\s+maxlength="200"\s+data-testid="legalName"\s+required\s#', $html, 'The legal name is drawn to be typed in, one long line.');

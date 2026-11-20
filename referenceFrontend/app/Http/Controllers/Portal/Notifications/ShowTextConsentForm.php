@@ -11,6 +11,7 @@ use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -88,6 +89,7 @@ final readonly class ShowTextConsentForm
         return new Response($this->views->make('portal.notifications.texts', [
             'step' => $step,
             'consent' => $consent,
+            'etag' => RecordTags::forForm($request, GiveTextConsent::FORM, $consent->etag),
             'wording' => array_values(array_filter(array_map(trim(...), explode("\n", $consent->wording)), static fn (string $line): bool => $line !== '')),
             'phone' => $phone,
             'action' => $this->urls->route('portal.notifications.texts.give'),

@@ -12,6 +12,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,8 @@ use Illuminate\Http\Request;
  * or words changed since the form was drawn, are refused by the API; its words go back to the form's own
  * page, which then shows the words as they now stand, or, for a number not confirmed, starts again at
  * the step that asks for a code ({@see TextConsentSteps}). Agreed goes to the Notifications page, which
- * says so, and the steps are forgotten.
+ * says so, and the steps are forgotten. It goes with the version tag of the consent the form was drawn
+ * with ({@see RecordTags}).
  */
 final readonly class GiveTextConsent
 {
@@ -63,10 +65,14 @@ final readonly class GiveTextConsent
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'giveTextConsent', self::FORM, $backTo);
+        }
         $given = $this->api->giveTextConsent($token->personId, new GiveTextConsentRequest(
             FormInput::text($request, self::PHONE_FIELD),
             FormInput::text($request, self::VERSION_FIELD),
-        ));
+        ), $etag);
         if ($given instanceof Refusal) {
             if ($given->error->code === RefusalCode::PhoneNotConfirmed->value) {
                 $this->steps->forget();

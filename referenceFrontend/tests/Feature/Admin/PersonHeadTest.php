@@ -25,6 +25,12 @@ final class PersonHeadTest extends AdminTestCase
     /** The parts a tab names. */
     private const string TABS = 'tabHead tabStrip tabPanel';
 
+    /** The person's version tag after a change made since the page was drawn. */
+    private const string NEWER = '"r9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c"';
+
+    /** The server's words for a save over a version changed since it was read. */
+    private const string CHANGED = 'Someone changed this since you opened it. Open it again and make your change there.';
+
     public function test_the_head_shows_the_standing_the_plan_and_its_paid_through_day_and_the_tabs_with_billing_flagged_overdue(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
@@ -169,18 +175,18 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'memberships' => []]));
         $this->api->answer('PUT', self::PERSON.'/suspension', 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'suspended' => true, 'standing' => 'suspended', 'secondFactorSetUp' => true, 'memberships' => [],
+            'etag' => self::NEWER, 'suspended' => true, 'standing' => 'suspended', 'secondFactorSetUp' => true, 'memberships' => [],
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-1 minute'), 'suspendedBy' => null],
         ]));
         $this->api->answer('PUT', self::PERSON.'/suspension', 409, self::refusal('alreadySuspended', 'This person is already suspended.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => []]));
 
         $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
-        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Left the door propped open.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::STANDING);
-        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Again.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
+        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Again.', 'etag' => self::NEWER], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
         $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent(), 'personHead');
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::STANDING.'"', $before, 'Suspend names the parts that show the standing.');
@@ -191,15 +197,36 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">The person is suspended and has been signed out everywhere.</div>', $html);
         $this->assertStringContainsString('This person is already suspended.', $refused, 'The refusal is drawn in the head, beside the box.');
         $this->assertCount(2, $this->api->callsTo('PUT', self::PERSON.'/suspension'));
+        $this->assertSame([self::PERSON_TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', self::PERSON.'/suspension')),
+            'Suspend sends the tag it was drawn with.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::NEWER).'"', $parts['personHead'], 'The head is drawn again with the tag the change left.');
+        $this->assertStringContainsString('id="personDetails"', $parts['personDetails'], 'The Details card, which carries the tag too, is drawn again.');
+    }
+
+    public function test_a_suspension_over_a_change_made_since_is_drawn_in_the_head_in_the_servers_words_with_the_person_as_they_stand_and_the_tag_it_was_sent_with(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
+        $this->api->answer('PUT', self::PERSON.'/suspension', 412, self::refusal('changedSinceRead', self::CHANGED));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::NEWER, 'displayName' => 'Renamed Since']));
+
+        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $head = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent(), 'personHead');
+
+        $this->assertStringContainsString(self::CHANGED, $head);
+        $this->assertStringContainsString('Suspend Renamed Since?', $head, 'The head is drawn from the person as they now stand.');
+        $this->assertStringContainsString('data-testid="suspend" open=""', $head, 'The box is drawn open beside the refusal.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::PERSON_TAG).'"', $head, 'The box keeps the tag it was sent with until the person is opened again.');
+        $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PERSON.'/suspension')[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_reinstate_acts_in_place_redrawing_the_head(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
-        $this->api->answer('DELETE', self::PERSON.'/suspension', 204);
+        $this->api->answer('DELETE', self::PERSON.'/suspension', 200, self::person(self::OTHER, ['standing' => 'good']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good']));
 
-        $this->call('POST', self::PAGE.'/reinstatement', [], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/reinstatement', ['etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::STANDING);
@@ -235,7 +262,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/suspension', 200, self::person(self::OTHER, ['suspended' => true]));
 
         $html = (string) $this->get(self::PAGE.'/messages')->assertOk()->getContent();
-        $this->post(self::PAGE.'/suspension', ['reason' => 'Left the door propped open.'])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/suspension', ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::STANDING.'"', InPlace::part($html, 'personHead'));
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::SECOND_FACTOR.'"', InPlace::part($html, 'personHead'));

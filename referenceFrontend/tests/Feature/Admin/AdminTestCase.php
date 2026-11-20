@@ -35,6 +35,9 @@ abstract class AdminTestCase extends TestCase
     /** A third person's id. */
     protected const string THIRD = 'ThirdThirdThirdThird01';
 
+    /** The version tag of a person as {@see person()} gives them, which a form drawn from that read sends back. */
+    protected const string PERSON_TAG = '"r0024204e8560936eef9b5d4c5f915194"';
+
     /** The organization's time zone, which is not UTC, so a moment shown in UTC is told apart. */
     protected const string ZONE = 'America/New_York';
 

@@ -298,7 +298,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Samira Newname']));
 
         $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
-        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => 'Married.', 'drawn' => ['legalName' => 'Samira Sample']])
+        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => 'Married.', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame(['include' => 'identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -314,7 +314,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/legalName', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why the legal name changes.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
-        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => ' ', 'drawn' => ['legalName' => 'Samira Sample']])
+        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => ' ', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::PAGE.'/details/edit');
         $form = $this->get(self::PAGE.'/details/edit')->assertOk();
 

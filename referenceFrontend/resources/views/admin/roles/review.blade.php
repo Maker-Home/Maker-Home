@@ -3,7 +3,8 @@
     as it is stored, $name and $levels (each area's level now and after) and $apartSent as the form sent
     them, the extra permissions $added and $takenAway, with their $meanings, and $holders, the
     first page of who holds the role. Its one form sends the change as typed, and is a page of its own: the
-    last step of the change, whose answer is the role's page.
+    last step of the change, whose answer is the role's page. It carries the version tag of the role as this
+    step read it, the role the person checks the change against (App\Support\Admin\RecordTags).
 --}}
 <x-layouts.admin :title="'Save '.$role->name.'?'">
     <x-page-header :title="'Save '.$role->name.'?'">Nothing is saved yet. Check the change, then save.</x-page-header>
@@ -81,6 +82,7 @@
     <form method="post" action="{{ route('admin.roles.change', ['roleId' => $role->id]) }}" class="mt-3" data-mh-page data-testid="roleChangeSend">
         @csrf
         @method('PATCH')
+        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $role->etag)" />
         <input type="hidden" name="name" value="{{ $name }}">
         @foreach ($levels as $area => $level)
             <input type="hidden" name="levels[{{ $area }}]" value="{{ $level['after'] }}">

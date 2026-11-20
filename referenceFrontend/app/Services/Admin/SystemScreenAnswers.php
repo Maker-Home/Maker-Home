@@ -53,7 +53,25 @@ final readonly class SystemScreenAnswers
      */
     public function carryOut(ProvenAction $action, Request $request, string $operationId, array $pathParameters, array $data, array $input, string $backTo, string $doneTo): RedirectResponse
     {
-        $outcome = $action->perform($data);
+        return $this->settle($action->perform($data), $request, $operationId, $pathParameters, $input, $backTo, $doneTo);
+    }
+
+    /**
+     * Send the browser on with what came of a call the screen made itself, as {@see carryOut()} does with
+     * what came of an action's: a screen whose call goes with the version tag its form sent
+     * (App\Support\Admin\RecordTags) makes it where it reads the form, and the same form is sent again
+     * after a reauthentication, so the same call is made once more.
+     *
+     * @param  string|ShownRefusal  $outcome  The sentence that says it was done, or the API's refusal as a person may see it.
+     * @param  Request  $request  The form the person sent, which is offered again after a reauthentication.
+     * @param  string  $operationId  The operation it called, for the reauthentication, as the contract names it.
+     * @param  array<string, string>  $pathParameters  That operation's path parameters, by name.
+     * @param  array<string, string>  $input  What the form is filled with again if the call was refused.
+     * @param  string  $backTo  The form's page.
+     * @param  string  $doneTo  The page to go to once it is done.
+     */
+    public function settle(string|ShownRefusal $outcome, Request $request, string $operationId, array $pathParameters, array $input, string $backTo, string $doneTo): RedirectResponse
+    {
         if ($outcome instanceof ShownRefusal) {
             $outcome = $this->reauthentications->roundTrip($outcome, $operationId, $pathParameters, $request);
             if ($outcome instanceof RedirectResponse) {

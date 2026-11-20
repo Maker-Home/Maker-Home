@@ -15,6 +15,7 @@ use App\ApiClient\SetPersonCourseFieldsRequest;
 use App\ApiClient\SetPersonCourseFieldsRequestProfileFields;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Events\EditableFieldWords;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -29,7 +30,8 @@ use Illuminate\Http\Request;
  * organization's fields; a value emptied is sent as null, which removes it. Confirm sends the value on
  * record as it is, which the person's history keeps as a set through the course. Saved, the browser goes
  * to the person's page, which redraws the step; refused, Confirm's refusal goes back to the step and
- * Edit's to its form, in the server's words.
+ * Edit's to its form, in the server's words. Either goes with the version tag of the person it was drawn
+ * with ({@see RecordTags}).
  */
 final readonly class SetCourseField
 {
@@ -70,8 +72,12 @@ final readonly class SetCourseField
         $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...$from]);
         $backTo = $confirmed ? $page : $this->urls->route('portal.onboarding.courseFields.edit', ['personId' => $personId, ...$from, 'field' => $token]);
         $form = $confirmed ? ShowOnboardingPerson::CONFIRM_FORM.$token : self::EDIT_FORM;
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPersonCourseFields', $form, $backTo);
+        }
         $body = $this->body($request, $from[OnboardingFrom::COURSE] ?? null, $token);
-        $set = $body instanceof Refusal ? $body : $this->api->setPersonCourseFields($personId, $body);
+        $set = $body instanceof Refusal ? $body : $this->api->setPersonCourseFields($personId, $body, $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setPersonCourseFields', $form, $backTo);
         }

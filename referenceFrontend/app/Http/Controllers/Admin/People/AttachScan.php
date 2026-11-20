@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,8 +20,9 @@ use Illuminate\Http\Request;
  * `PUT /admin/people/{personId}/agreementSignatures/{agreementSignatureId}/scan`: attach the scan of an
  * agreement signed on paper (docs/design.md AGR-7, setSignatureScan). Its bytes go to the API as they
  * came, which reads their type from them and refuses a file it does not take, or a second scan, in its
- * own words; the frontend keeps nothing of it. A refusal goes back to the form's own page; a scan kept
- * goes to the person's page.
+ * own words; the frontend keeps nothing of it. It goes with the signature's version tag the form was
+ * drawn with ({@see RecordTags}). A refusal goes back to the form's own page; a scan kept goes to the
+ * person's page.
  */
 final readonly class AttachScan
 {
@@ -60,7 +62,11 @@ final readonly class AttachScan
 
             return new RedirectResponse($backTo, 303);
         }
-        $kept = $this->api->setSignatureScan($agreementSignatureId, $scan->bytes);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setSignatureScan', self::FORM, $backTo);
+        }
+        $kept = $this->api->setSignatureScan($agreementSignatureId, $scan->bytes, $etag);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'setSignatureScan', self::FORM, $backTo);
         }

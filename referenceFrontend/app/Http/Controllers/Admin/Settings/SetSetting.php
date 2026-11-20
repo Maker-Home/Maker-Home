@@ -10,10 +10,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SetSettingRequest;
 use App\ApiClient\SettingType;
-use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -33,9 +33,10 @@ use Illuminate\Http\Request;
  *
  * A secret's field is always drawn empty, so a secret's field left empty keeps the value stored: nothing is
  * sent, and the form says to type the new value. Clearing a secret text is its own tick, which sends the
- * empty text; the field is never read as a clearing (docs/design.md SEC-4).
+ * empty text; the field is never read as a clearing (docs/design.md SEC-4). The value goes with the setting's
+ * version tag the form was drawn with ({@see RecordTags}).
  */
-final readonly class SetSetting implements ProvenAction
+final readonly class SetSetting
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -69,17 +70,11 @@ final readonly class SetSetting implements ProvenAction
         if (! $secret && ! $wasSecret && is_string($value)) {
             $input['value'] = $value;
         }
+        $etag = RecordTags::sent($request);
+        $input['etag'] = $etag ?? '';
+        $outcome = $etag === null ? $this->refusals->untagged('setSetting') : $this->setValue(['settingKey' => $settingKey, 'type' => $type->value, 'value' => is_string($value) ? $value : '', 'secret' => $secret, 'wasSecret' => $wasSecret, 'clear' => $clear], $etag);
 
-        return $this->answers->carryOut(
-            $this,
-            $request,
-            'setSetting',
-            ['settingKey' => $settingKey],
-            ['settingKey' => $settingKey, 'type' => $type->value, 'value' => is_string($value) ? $value : '', 'secret' => $secret, 'wasSecret' => $wasSecret, 'clear' => $clear],
-            $input,
-            $page,
-            $page,
-        );
+        return $this->answers->settle($outcome, $request, 'setSetting', ['settingKey' => $settingKey], $input, $page, $page);
     }
 
     /**
@@ -88,9 +83,9 @@ final readonly class SetSetting implements ProvenAction
      * @param  array<string, mixed>  $data  `settingKey`, `type`, `value` (the text typed), `secret`,
      *                                      `wasSecret` (the setting is a secret now) and `clear` (its
      *                                      clearing was ticked).
+     * @param  string  $etag  The setting's version tag the form sent.
      */
-    #[\Override]
-    public function perform(array $data): string|ShownRefusal
+    private function setValue(array $data, string $etag): string|ShownRefusal
     {
         $settingKey = is_string($data['settingKey'] ?? null) ? $data['settingKey'] : '';
         $text = is_string($data['value'] ?? null) ? $data['value'] : '';
@@ -107,7 +102,7 @@ final readonly class SetSetting implements ProvenAction
         if ($value instanceof ShownRefusal) {
             return $value;
         }
-        $set = $this->api->setSetting($settingKey, new SetSettingRequest($value, ($data['secret'] ?? false) === true ? true : Omitted::Field));
+        $set = $this->api->setSetting($settingKey, new SetSettingRequest($value, ($data['secret'] ?? false) === true ? true : Omitted::Field), $etag);
         if ($set instanceof Refusal) {
             return $this->refusals->forPerson($set, 'setSetting');
         }

@@ -64,7 +64,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $roleId = $this->answerRole(['system.globalAdmin']);
         $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 422, A::refusal('roleHasAllPermissions', 'This role has all permissions, so its levels cannot be changed.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'levels' => ['money' => 'view'] + self::MANAGE, 'permissionsApart' => ['system.globalAdmin']]);
+        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'levels' => ['money' => 'view'] + self::MANAGE, 'permissionsApart' => ['system.globalAdmin'], 'etag' => self::SAMPLE_TAG]);
 
         $answer->assertRedirect('/admin/roles/'.$roleId);
         $this->get('/admin/roles/'.$roleId)->assertSee('This role has all permissions, so its levels cannot be changed.');

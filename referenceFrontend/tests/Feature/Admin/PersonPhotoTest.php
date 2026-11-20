@@ -109,7 +109,8 @@ final class PersonPhotoTest extends AdminTestCase
     public function test_the_form_sends_the_bytes_and_its_save_redraws_the_card_from_the_modal_and_as_a_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $kept = ['personId' => self::OTHER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => self::at('-1 minute')];
+        $kept = self::person(self::OTHER, ['hasPhoto' => true]);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/photo', 200, $kept);
         $this->api->answer('PUT', self::PERSON.'/photo', 200, $kept);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
@@ -119,24 +120,26 @@ final class PersonPhotoTest extends AdminTestCase
         $form->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="personPhotoTitle">Photo</h1>', false)
             ->assertSee('enctype="multipart/form-data"', false)->assertSee('name="_method" value="PUT"', false)
             ->assertSee('id="personPhoto-file" name="photo"', false)->assertSee('data-mh-camera="personPhoto-file"', false)
-            ->assertSee('>Save the photo</button>', false);
-        $this->call('PUT', self::FORM, [], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertSee('>Save the photo</button>', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::PERSON_TAG).'">', false);
+        $this->call('PUT', self::FORM, ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
-        $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('again.png', self::PICTURE.'2')])
+        $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('again.png', self::PICTURE.'2'), 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The photo was saved.');
 
         $this->assertStringContainsString('data-testid="personPicture"', InPlace::part($html, 'personDetails'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The photo was saved.</div>', $html);
         $this->assertSame([self::PICTURE, self::PICTURE.'2'], array_column($this->api->callsTo('PUT', self::PERSON.'/photo'), 'body'));
+        $this->assertSame([self::PERSON_TAG, self::PERSON_TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', self::PERSON.'/photo')), 'The photo goes with the tag of the person the form was drawn from.');
     }
 
     public function test_a_file_the_api_refuses_is_said_beside_the_field(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
         $this->api->answer('PUT', self::PERSON.'/photo', 422, self::refusal('fileRefused', 'That file is not a picture we can use.'));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('photo.png', 'not a picture')])->assertRedirect('http://localhost'.self::FORM.'/edit');
+        $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('photo.png', 'not a picture'), 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.self::FORM.'/edit');
 
         $this->get(self::FORM.'/edit')->assertOk()->assertSee('<div class="invalid-feedback" id="personPhoto-file-error">That file is not a picture we can use.</div>', false);
     }
@@ -144,10 +147,10 @@ final class PersonPhotoTest extends AdminTestCase
     public function test_remove_confirms_and_redraws_the_card_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $this->api->answer('DELETE', self::PERSON.'/photo', 204);
+        $this->api->answer('DELETE', self::PERSON.'/photo', 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->call('DELETE', self::FORM, [], [], [], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))
+        $this->call('DELETE', self::FORM, ['etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
 

@@ -9,6 +9,7 @@ use App\ApiClient\ChangeClientRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
  *
  * The form is a page of its own ({@see ShowChangeClient}), which the client's page opens in a modal. A
  * refusal goes back to that page, never to the client's page under the modal, so the modal draws the
- * form again with the refusal; a change that was made goes on to the client's page, which says so.
+ * form again with the refusal; a change that was made goes on to the client's page, which says so. The
+ * change goes with the client's version tag the form was drawn with ({@see RecordTags}).
  */
 final readonly class ChangeClient
 {
@@ -45,12 +47,17 @@ final readonly class ChangeClient
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.clients.edit', ['clientId' => $clientId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeClient', self::FORM, $backTo);
+        }
         $changed = $this->api->changeClient($clientId, new ChangeClientRequest(
             FormInput::text($request, 'name'),
             FormInput::lines($request, 'returnAddresses'),
-        ));
+        ), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeClient', self::FORM, $this->urls->route('admin.clients.edit', ['clientId' => $clientId]), ['clientId' => $clientId]);
+            return $this->outcome->refused($request, $changed, 'changeClient', self::FORM, $backTo, ['clientId' => $clientId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.clients.show', ['clientId' => $clientId]), 'The app was saved.');

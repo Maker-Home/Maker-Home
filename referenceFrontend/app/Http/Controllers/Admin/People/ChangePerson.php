@@ -13,6 +13,7 @@ use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,13 +24,15 @@ use Illuminate\Http\Request;
  * form was drawn with: setPersonLegalName, with the reason where one was typed (asked where an ID check
  * accepted the legal name, MEM-13), changePersonDateOfBirth (a date left empty is sent as none on
  * record), and changePerson with the display name and the parts of the contact details that changed
- * ({@see PersonInput::detailsChange()}), so a save from a form drawn before someone else's change leaves
- * that change in place. Last, setPersonProfileFields with every value of the fields the organization
+ * ({@see PersonInput::detailsChange()}). Last, setPersonProfileFields with every value of the fields the organization
  * defines that changed, an emptied one as none ({@see PersonInput::profileFieldsChange()}); a field it
  * finds at fault, which it names by its place in what was sent, is marked on its own input. A field the form did not send, one drawn disabled because the import source is in
  * charge of it (MIG-25) or one the caller may not change, is left out. The first refusal stops the rest:
  * the browser goes back to the form with the server's words and what was typed, and with a sentence that
- * says what was saved before it. Saved, it goes to the person's page.
+ * says what was saved before it. Saved, it goes to the person's page. The first call goes with the
+ * person's version tag the form was drawn with ({@see RecordTags}), so a person changed since the form
+ * was opened is refused in the server's words and nothing is saved; each call after it goes with the tag
+ * the call before it answered, the person as that call left them.
  */
 final readonly class ChangePerson
 {
@@ -60,38 +63,45 @@ final readonly class ChangePerson
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changePerson', self::FORM, $form);
+        }
         $input = new PersonInput($request);
         $saved = [];
         if ($input->changed('legalName')) {
             $reason = $input->text('reason');
-            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason));
+            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason), $etag);
             if ($named instanceof Refusal) {
                 return $this->outcome->refused($request, $named, 'setPersonLegalName', self::FORM, $form);
             }
+            $etag = $named->etag;
             $saved[] = 'legal name';
         }
         if ($input->changed('dateOfBirth')) {
-            $born = $this->api->changePersonDateOfBirth($personId, new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')));
+            $born = $this->api->changePersonDateOfBirth($personId, new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')), $etag);
             if ($born instanceof Refusal) {
                 $this->savedBefore($saved);
 
                 return $this->outcome->refused($request, $born, 'changePersonDateOfBirth', self::FORM, $form);
             }
+            $etag = $born->etag;
             $saved[] = 'date of birth';
         }
         $change = $input->detailsChange();
         if ($change !== null) {
-            $changed = $this->api->changePerson($personId, $change);
+            $changed = $this->api->changePerson($personId, $change, $etag);
             if ($changed instanceof Refusal) {
                 $this->savedBefore($saved);
 
                 return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $form);
             }
+            $etag = $changed->etag;
             $saved[] = 'contact details';
         }
         $values = $input->profileFieldsChange();
         if ($values !== []) {
-            $set = $this->api->setPersonProfileFields($personId, new SetPersonProfileFieldsRequest($values));
+            $set = $this->api->setPersonProfileFields($personId, new SetPersonProfileFieldsRequest($values), $etag);
             if ($set instanceof Refusal) {
                 $this->savedBefore($saved);
 

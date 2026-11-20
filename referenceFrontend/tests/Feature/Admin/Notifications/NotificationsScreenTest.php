@@ -22,6 +22,9 @@ use Tests\Support\PluginAnswers;
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
 {
+    /** The version tag of the notification as {@see notification()} gives it, which the form drawn from it sends back. */
+    private const string TAG = '"r819709b7a4088ef1a743ef8693c266b9"';
+
     private const string KEY = 'membershipLapsed';
 
     private const string PATH = '/api/v1/notifications/'.self::KEY;
@@ -157,12 +160,14 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
             'shortVersion' => ['body' => 'Your membership lapsed.'],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.done', 'The notification was saved.');
         $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $this->onlyCallTo('PATCH', self::PATH)['body']);
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
             'shortVersion' => ['body' => 'Your membership lapsed.'],
         ])->assertSessionHas('admin.done', 'Nothing was changed.');
@@ -185,6 +190,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         ];
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             ...$drawn,
             'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'],
             'drawn' => $drawn,
@@ -201,11 +207,13 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['pluginId' => '', 'place' => '']],
             'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0'],
         ])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
         ]);
 
@@ -227,6 +235,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 200, $shared);
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']],
         ]);
@@ -240,6 +249,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'],
             'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.'],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
@@ -260,7 +270,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed.']]);
+        $this->post('/admin/notifications/'.self::KEY.'/wording', ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed.'], 'etag' => self::TAG]);
         $page = $this->get('/admin/notifications/'.self::KEY);
 
         $page->assertSee('class="form-control is-invalid" id="body0"', false)->assertSee('The notification has no long version.');
@@ -274,6 +284,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'etag' => self::TAG,
             'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'noSuchChannel']],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
@@ -292,7 +303,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->reauthenticationAddressAnswered();
         $wording = ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', $wording)
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [...$wording, 'etag' => self::TAG])
             ->assertRedirect();
         $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
@@ -410,10 +421,10 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
         $typed = ['shortVersion' => ['body' => 'Hello {unknown}.']];
 
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', $typed, [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
             ->assertRedirect($page);
         $refused = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING);
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', $typed, [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $saved = (string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent();
 
@@ -422,6 +433,30 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('Hello {unknown}.', $refused['notificationWording']);
         $this->assertStringContainsString('data-mh-notice data-testid="notice">The notification was saved.</div>', $saved);
         $this->assertStringNotContainsString('is-invalid', InPlace::part($saved, 'notificationWording'));
+    }
+
+    public function test_a_save_goes_with_the_tag_the_form_was_drawn_with_and_a_change_made_since_is_drawn_in_its_card_with_the_notification_as_it_stands(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $page = 'http://localhost/admin/notifications/'.self::KEY;
+        $newer = '"r5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b"';
+        $since = self::notification(['etag' => $newer, 'shortVersion' => ['body' => 'Changed by another admin.', 'channels' => ['chatDirectMessage']]]);
+        $this->api->answer('GET', self::PATH, 200, self::notification());
+        $this->api->answer('GET', self::PATH, 200, $since);
+        $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->always('GET', self::PATH, 200, $since);
+
+        $drawn = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', ['etag' => self::TAG, 'shortVersion' => ['body' => 'My words.'], 'drawn' => ['shortVersion' => ['body' => 'Your membership lapsed.']]], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+            ->assertRedirect($page);
+        $card = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING)['notificationWording'];
+
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $drawn);
+        $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::PATH)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $card);
+        $this->assertStringContainsString('My words.', $card, 'What was typed is put back.');
+        $this->assertStringContainsString('name="drawn[shortVersion][body]" value="Changed by another admin."', $card, 'The form is drawn from the notification as it now stands.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $card, 'The form keeps the tag it was sent with.');
     }
 
     public function test_a_preview_in_place_draws_the_preview_as_a_part_that_scrolls_into_view(): void

@@ -15,6 +15,7 @@
 
     The first two steps draw the answers of their forms in a modal opened here (data-mh-modal-stays), so
     the next step follows in the same modal. A refusal comes back to its step in the API's own words.
+    The consent's form carries $etag, the version tag of the consent it was drawn with (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Notifications\AnswerPhoneConfirmation')
 @use('App\Http\Controllers\Portal\Notifications\BeginPhoneConfirmation')
@@ -97,7 +98,7 @@
         </section>
     @else
         <x-modal-page :title="ShowTextConsentForm::TITLE" id="textConsent" testid="textConsentForm" save="I agree to texts" method="put"
-                      :back="$back" :action="$action" :refusal="$faults->refusalFor(GiveTextConsent::FORM)">
+                      :back="$back" :action="$action" :refusal="$faults->refusalFor(GiveTextConsent::FORM)" :etag="$etag">
             @if ($faults->done !== null)
                 <div class="alert alert-success" role="status" data-testid="textConsentNotice">{{ $faults->done }}</div>
             @endif

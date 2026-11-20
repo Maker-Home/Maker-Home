@@ -8,9 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeSettingRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +22,10 @@ use Illuminate\Http\Request;
  * (SEC-59). The parts are typed as a JSON object, a part set to null removing it; the server checks the
  * result against the setting's own definition. The object is sent as typed, objects kept apart from lists,
  * so a part set to `{}` stays an object and an object keyed by numbers is not made a list. What is not a
- * JSON object with a part in it is not sent.
+ * JSON object with a part in it is not sent. The change goes with the setting's version tag the form was
+ * drawn with ({@see RecordTags}).
  */
-final readonly class ChangeSetting implements ProvenAction
+final readonly class ChangeSetting
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -51,25 +52,19 @@ final readonly class ChangeSetting implements ProvenAction
         $patch = is_string($patch) ? $patch : '';
         $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey]);
 
-        return $this->answers->carryOut(
-            $this,
-            $request,
-            'changeSetting',
-            ['settingKey' => $settingKey],
-            ['settingKey' => $settingKey, 'patch' => $patch],
-            ['patch' => $patch],
-            $page,
-            $page,
-        );
+        $etag = RecordTags::sent($request);
+        $outcome = $etag === null ? $this->refusals->untagged('changeSetting') : $this->patchValue(['settingKey' => $settingKey, 'patch' => $patch], $etag);
+
+        return $this->answers->settle($outcome, $request, 'changeSetting', ['settingKey' => $settingKey], ['patch' => $patch, 'etag' => $etag ?? ''], $page, $page);
     }
 
     /**
      * Make the call.
      *
      * @param  array<string, mixed>  $data  `settingKey` and `patch`, the parts as the JSON typed.
+     * @param  string  $etag  The setting's version tag the form sent.
      */
-    #[\Override]
-    public function perform(array $data): string|ShownRefusal
+    private function patchValue(array $data, string $etag): string|ShownRefusal
     {
         $settingKey = is_string($data['settingKey'] ?? null) ? $data['settingKey'] : '';
         $decoded = json_decode(is_string($data['patch'] ?? null) ? $data['patch'] : '');
@@ -80,7 +75,7 @@ final readonly class ChangeSetting implements ProvenAction
                 ['patch' => 'Write at least one entry in JSON, such as {"name": "value"}.'],
             );
         }
-        $patched = $this->api->changeSetting($settingKey, new ChangeSettingRequest($decoded));
+        $patched = $this->api->changeSetting($settingKey, new ChangeSettingRequest($decoded), $etag);
         if ($patched instanceof Refusal) {
             return $this->refusals->forPerson($patched, 'changeSetting');
         }

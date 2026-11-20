@@ -14,7 +14,8 @@
     to default and Save as a secret are drawn disabled with the kit's sentence, and each form is drawn
     inside a disabled fieldset with its value, its submit drawn disabled. Each form, the box that saves
     it as a secret and Reset to default act in place: each redraws the head, the card and the details
-    (ShowSetting::PARTS).
+    (ShowSetting::PARTS). Each carries the setting's version tag as the page read it
+    (App\Support\Admin\RecordTags), outside the fieldset, so a form drawn disabled still names it.
 
     The box that asks before a value is saved hidden is drawn as <x-confirm-action> draws one, by hand,
     because its button sends the value typed into the form around it (`form="settingSet"`), where the
@@ -38,6 +39,7 @@
         default => null,
     };
     $valueFault = $refusal?->concerns('value') ?? false;
+    $etag = $setting === null ? null : \App\Support\Admin\RecordTags::forForm(request(), null, $setting->etag);
 @endphp
 <x-layouts.admin :title="$name" width="reading">
     <div id="settingHead" data-mh-part>
@@ -48,7 +50,7 @@
                     @if ($setting->isSet && ! $setting->keyed)
                         <x-permitted-action :when="$mayManage" label="Reset to default" testid="unsetConfirm">
                             <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
-                                              confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::PARTS">
+                                              confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::PARTS" :etag="$etag">
                                 <dl class="row" data-testid="unsetValues">
                                     <dt class="col-sm-4">Now</dt>
                                     <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
@@ -83,6 +85,7 @@
             @if (! $setting->keyed)
                 <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingSet" novalidate>
                     @csrf
+                    <x-record-tag :etag="$etag" />
                     <fieldset {{ $mayManage ? '' : 'disabled' }}>
                         <input type="hidden" name="type" value="{{ $type->value }}">
                         @if ($setting->secret)
@@ -159,6 +162,7 @@
             @if ($setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass))
                 <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" @class(['mt-4' => ! $setting->keyed]) data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingPatch" novalidate>
                     @csrf
+                    <x-record-tag :etag="$etag" />
                     <fieldset {{ $mayManage ? '' : 'disabled' }}>
                         <div class="mb-3">
                             <label class="form-label required" for="patch">Entries to change</label>

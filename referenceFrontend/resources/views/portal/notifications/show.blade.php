@@ -8,6 +8,7 @@
     the API refused says so in its place. Every press acts in place (public/assets/parts.js): Edit redraws
     the card of notifications when its modal saves (ShowNotifications::CHOICES), and Agree to texts and
     Withdraw redraw the card of texts (ShowNotifications::TEXTS).
+    Withdraw carries the version tag of the consent as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Notifications\ShowNotifications')
 @use('App\Support\Portal\NoticeWords')
@@ -68,7 +69,8 @@
                     <a class="btn btn-primary" href="{{ route('portal.notifications.texts') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS }}">Agree to texts</a>
                 @endif
                 <x-confirm-action id="withdrawTexts" testid="withdrawTexts" label="Withdraw your consent" title="Stop all texts to you?"
-                                  confirm="Withdraw my consent" :action="route('portal.notifications.texts.withdraw')" method="delete" :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS">
+                                  confirm="Withdraw my consent" :action="route('portal.notifications.texts.withdraw')" method="delete" :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS"
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXT_FORM, $consent->etag)">
                     <p class="mb-0">No text is sent to you from then on. Notifications that must reach you go by your other ways.</p>
                 </x-confirm-action>
             </div>

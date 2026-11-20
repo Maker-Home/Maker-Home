@@ -32,7 +32,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Front door'));
 
-        $this->call('PATCH', '/admin/keys/'.A::id('door'), ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600'], [], [], InPlace::fromModal($keyPage))
+        $this->call('PATCH', '/admin/keys/'.A::id('door'), ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600', 'etag' => self::SAMPLE_TAG], [], [], InPlace::fromModal($keyPage))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $keyPage);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 600] + A::integrationKey('door', 'Front door'));
         $html = (string) $this->get($keyPage, InPlace::read(ShowIntegrationKey::PARTS))->assertOk()->getContent();
@@ -47,9 +47,9 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 204, null);
+        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
 
-        $this->call('DELETE', '/admin/keys/'.A::id('door'), [], [], [], InPlace::pressed(ShowIntegrationKey::PARTS, $keyPage))
+        $this->call('DELETE', '/admin/keys/'.A::id('door'), ['etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowIntegrationKey::PARTS, $keyPage))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $keyPage);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.A::id('door')));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
@@ -99,7 +99,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $appPage = 'http://localhost/admin/clients/'.A::id('app');
         $this->api->answer('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
 
-        $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/back'], [], [], InPlace::fromModal($appPage))
+        $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], [], [], InPlace::fromModal($appPage))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $appPage);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
         $html = (string) $this->get($appPage, InPlace::read(ShowClient::PARTS))->assertOk()->getContent();

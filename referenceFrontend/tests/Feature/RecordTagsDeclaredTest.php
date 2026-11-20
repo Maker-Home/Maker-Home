@@ -41,7 +41,16 @@ final class RecordTagsDeclaredTest extends TestCase
         $this->assertSame([], array_values(array_diff($waiting, $untagged)), 'A row whose form carries the tag now, or names none, is taken out of the table.');
     }
 
-    public function test_the_walk_finds_a_tag_made_up_or_read_by_hand_and_a_tag_carried_through_a_service(): void
+    public function test_the_walk_reads_the_clients_writes_by_their_method(): void
+    {
+        $writes = RecordTagWalk::writes((string) file_get_contents(app_path('ApiClient/ApiClient.php')));
+
+        $this->assertContains('retireDocument', $writes);
+        $this->assertContains('recordPaperSignature', $writes, 'A write that takes no tag is a write too.');
+        $this->assertNotContains('readDocument', $writes);
+    }
+
+    public function test_the_walk_finds_a_tag_made_up_or_read_by_hand_and_a_tag_carried_through_a_service_and_takes_one_a_write_answered(): void
     {
         $sources = ['sample/Made.php' => <<<'PHP'
             <?php
@@ -55,13 +64,25 @@ final class RecordTagsDeclaredTest extends TestCase
                 public function sent($request): void { $tag = RecordTags::sent($request); $this->service->forward('id', $tag); }
                 public function forward(string $id, string $tag): void { $this->api->retireDocument($id, $tag); }
                 public function forwardedWrong(): void { $this->service->forward('id', 'made up'); }
+                public function answered($request): void { $tag = RecordTags::sent($request); $changed = $this->api->changeDocument('id', $body, $tag); $tag = $changed->etag; $this->api->retireDocument('id', $tag); }
+                public function eachAnswered($request): void { $made = $this->api->addDocumentFiles('id'); foreach ($made->items as $file) { $this->api->retireDocument($file->id, $file->etag); } }
+                public function eachRead($request): void { $read = $this->api->readDocument('id'); foreach ($read->items as $file) { $this->api->retireDocument($file->id, $file->etag); } }
             }
             PHP];
 
-        $walked = RecordTagWalk::calls($sources, ['changeDocument' => 2, 'retireDocument' => 1]);
+        $walked = RecordTagWalk::calls($sources, ['changeDocument' => 2, 'retireDocument' => 1], ['addDocumentFiles', 'changeDocument', 'retireDocument']);
 
-        $this->assertSame(['sample/Made.php:6', 'sample/Made.php:7', 'sample/Made.php:8', 'sample/Made.php:11'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']));
+        $this->assertSame(['sample/Made.php:6', 'sample/Made.php:7', 'sample/Made.php:8', 'sample/Made.php:11', 'sample/Made.php:14'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']));
         $this->assertSame(['App\\Sample\\Made'], $walked['callers']);
+        $answeredAlone = RecordTagWalk::calls(['sample/Answered.php' => <<<'PHP'
+            <?php
+            namespace App\Sample;
+            final class Answered
+            {
+                public function eachAnswered(): void { $made = $this->api->addDocumentFiles('id'); foreach ($made->items as $file) { $this->api->retireDocument($file->id, $file->etag); } }
+            }
+            PHP], ['retireDocument' => 1], ['addDocumentFiles', 'retireDocument']);
+        $this->assertSame(['faults' => [], 'callers' => []], $answeredAlone, 'A class whose tags a write answered alone takes none from a form.');
     }
 
     public function test_the_walk_finds_a_form_a_page_and_a_box_sent_to_such_a_route_without_the_tag(): void
@@ -87,7 +108,7 @@ final class RecordTagsDeclaredTest extends TestCase
      */
     private function walked(): array
     {
-        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded());
+        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded(), RecordTagWalk::writes((string) file_get_contents(app_path('ApiClient/ApiClient.php'))));
     }
 
     /**

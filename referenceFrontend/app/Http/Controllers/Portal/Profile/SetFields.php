@@ -12,6 +12,7 @@ use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * `PUT /portal/profile/fields`: set the person's values of the fields the organization defines
  * (docs/design.md MEM-13, `setPersonProfileFields`): every field the form held, each by its key, a field
  * left empty cleared. All are set or none. A refusal goes back to the form's own page in the API's words,
- * with what was typed; values saved go to the profile, which says so.
+ * with what was typed; values saved go to the profile, which says so. They go with the version tag of the
+ * record the form was drawn with ({@see RecordTags}).
  */
 final readonly class SetFields
 {
@@ -56,7 +58,11 @@ final readonly class SetFields
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $set = $this->api->setPersonProfileFields($token->personId, new SetPersonProfileFieldsRequest(self::values($request)));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPersonProfileFields', self::FORM, $backTo);
+        }
+        $set = $this->api->setPersonProfileFields($token->personId, new SetPersonProfileFieldsRequest(self::values($request)), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setPersonProfileFields', self::FORM, $backTo);
         }

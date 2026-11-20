@@ -8,9 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\IntegrationKeyState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -37,9 +39,10 @@ final readonly class ShowChangeIntegrationKey
     /**
      * The form, or the key's page for a key that no longer works.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $integrationKeyId  The key's id.
      */
-    public function __invoke(string $integrationKeyId): Response|RedirectResponse
+    public function __invoke(Request $request, string $integrationKeyId): Response|RedirectResponse
     {
         $key = $this->api->readIntegrationKey($integrationKeyId);
         if ($key instanceof Refusal) {
@@ -49,6 +52,6 @@ final readonly class ShowChangeIntegrationKey
             return new RedirectResponse($this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]), 303);
         }
 
-        return new Response($this->views->make('admin.keys.edit', ['key' => $key])->render());
+        return new Response($this->views->make('admin.keys.edit', ['key' => $key, 'etag' => RecordTags::forForm($request, ChangeIntegrationKey::FORM, $key->etag)])->render());
     }
 }

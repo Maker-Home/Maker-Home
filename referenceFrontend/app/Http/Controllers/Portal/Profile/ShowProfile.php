@@ -63,14 +63,18 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowProfile
 {
-    /** The parts a change of the details redraws: the contact details and the emergency contact. */
-    public const string DETAILS = 'profileDetails profileContact';
+    /**
+     * The parts a change of the details redraws: the contact details and the emergency contact, and the
+     * photo's card, whose Remove carries the record's version tag (App\Support\Admin\RecordTags), so a
+     * press there after the change sends the new one.
+     */
+    public const string DETAILS = 'profileDetails profileContact profilePhoto';
 
     /** The part a photo saved or removed redraws: the card of the photo, with the refusal of its forms. */
     public const string PHOTO = 'profilePhoto';
 
-    /** The part the organization's fields saved redraw: their card. */
-    public const string FIELDS = 'profileFields';
+    /** The parts the organization's fields saved redraw: their card, and the photo's card, for its tag as for {@see DETAILS}. */
+    public const string FIELDS = 'profileFields profilePhoto';
 
     /** The part an agreement signed from the profile redraws: the card of agreements. */
     public const string AGREEMENTS = 'profileAgreements';
