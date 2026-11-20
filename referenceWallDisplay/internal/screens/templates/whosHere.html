@@ -1,0 +1,8 @@
+{{define "body"}}<section class="whosHere">
+<h1>Who's here</h1>
+{{with .Body}}<p class="count" data-names>{{.Count}}</p>
+<ul class="names" data-names>
+{{range .Names}}<li>{{.}}</li>
+{{end}}</ul>
+{{else}}<p class="since">{{.Since}}</p>
+{{end}}</section>{{end}}

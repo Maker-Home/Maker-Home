@@ -1,0 +1,19 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="300">
+<meta name="viewport" content="width=1920, height=1080">
+<title>{{if .Heading}}{{.Heading}}{{else}}Wall display{{end}}</title>
+<link rel="stylesheet" href="/assets/page.css">
+<script src="/assets/page.js" defer></script>
+</head>
+<body data-version="{{.Version}}" data-drawn="{{.Drawn}}">
+<header class="bar">{{.Heading}}</header>
+<main>
+{{template "body" .}}
+</main>
+<footer class="foot" data-stale>{{.Foot}}</footer>
+</body>
+</html>
+{{end}}

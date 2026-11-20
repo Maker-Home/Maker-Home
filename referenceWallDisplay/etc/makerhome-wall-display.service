@@ -1,0 +1,47 @@
+# The MakerHome wall display's program, run as a service of its own user. It holds the key, calls the
+# server and serves the page on the loopback address. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome wall display
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# Keep restarting however often it exits.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=makerhome-wall-display
+Group=makerhome-wall-display
+ExecStart=/usr/local/bin/makerhome-wall-display -settings /etc/makerhome-wall-display/settings.json -state /var/lib/makerhome-wall-display
+Restart=always
+RestartSec=5
+UMask=0077
+# The program's own folder, the only place it can write: the key a set-up code brings and the server
+# the code named.
+StateDirectory=makerhome-wall-display
+StateDirectoryMode=0700
+
+# Hardening.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/makerhome-wall-display
+ReadOnlyPaths=/etc/makerhome-wall-display
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,107 @@
+/* The wall display's page: a television in landscape, 1920 by 1080, read from across a room. Nothing
+   on it is touched, so there is no pointer and nothing can be selected. */
+html {
+  cursor: none;
+  user-select: none;
+}
+
+body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #111111;
+  font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+  font-size: 40px;
+  line-height: 1.25;
+}
+
+.bar {
+  flex: none;
+  min-height: 96px;
+  padding: 16px 48px;
+  box-sizing: border-box;
+  background: #1f2937;
+  color: #ffffff;
+  font-size: 52px;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+main {
+  flex: 1;
+  padding: 32px 48px 0;
+  overflow: hidden;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 80px;
+}
+
+.foot {
+  flex: none;
+  padding: 12px 48px;
+  color: #4b5563;
+  font-size: 32px;
+}
+
+.count {
+  margin: 0 0 24px;
+  font-size: 56px;
+  font-weight: bold;
+}
+
+.names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-count: 4;
+  column-gap: 48px;
+  font-size: 44px;
+}
+
+.names li {
+  break-inside: avoid;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.events {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 44px;
+}
+
+.events td {
+  padding: 8px 24px 8px 0;
+  border-bottom: 2px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.events .title {
+  width: 100%;
+  white-space: normal;
+}
+
+.events .members {
+  color: #1d4ed8;
+  font-weight: bold;
+}
+
+.own {
+  padding-top: 160px;
+  text-align: center;
+}
+
+.own p,
+.since,
+.empty {
+  font-size: 48px;
+}

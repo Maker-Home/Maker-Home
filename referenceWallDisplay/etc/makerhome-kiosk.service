@@ -1,0 +1,40 @@
+# The MakerHome wall display's kiosk browser: cage, a Wayland compositor that runs one program full
+# screen with no desktop, running Chromium in kiosk mode on the screen's console, as the kiosk user,
+# which can read none of the program's files. Chromium's profile is in a folder made afresh at each
+# start and removed at each stop, so the browser keeps nothing. etc/install.sh puts it in place and
+# fills in the browser's path and the page's port.
+[Unit]
+Description=MakerHome wall display's kiosk browser
+Wants=makerhome-wall-display.service
+After=systemd-user-sessions.service makerhome-wall-display.service
+# The login prompt on the screen's console is masked by the install; this keeps it off as well.
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+ConditionPathExists=/dev/tty1
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=makerhome-kiosk
+Group=makerhome-kiosk
+# A session on the console, so the compositor may open the screen and the input devices.
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+RuntimeDirectory=makerhome-kiosk
+RuntimeDirectoryMode=0700
+Environment=HOME=/run/makerhome-kiosk
+ExecStartPre=/bin/rm -rf /run/makerhome-kiosk/profile
+ExecStart=/usr/bin/cage -- @CHROMIUM@ --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI --user-data-dir=/run/makerhome-kiosk/profile http://127.0.0.1:@PORT@/
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

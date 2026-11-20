@@ -1,0 +1,257 @@
+// Package apitest is a stand-in for the server's API, for tests alone: an httptest TLS server that
+// answers the calls the wall display makes, field for field as the contract has them, and records
+// every request it is sent.
+package apitest
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// Refusal is a refusal the stand-in answers a path with.
+type Refusal struct {
+	Status     int
+	Code       string
+	RetryAfter int
+	// Location, where it is set, is where the refusal points, as a redirect does.
+	Location string
+}
+
+// Meeting is one meeting of an event.
+type Meeting struct {
+	StartsAt time.Time
+	Day      string
+}
+
+// Event is an event on the calendar.
+type Event struct {
+	Title    string
+	Members  bool
+	Canceled bool
+	Meetings []Meeting
+}
+
+// Request is a request the stand-in was sent.
+type Request struct {
+	Method        string
+	Path          string
+	Query         url.Values
+	Key           string
+	Authorization string
+	Agent         string
+	Body          string
+}
+
+// API is the stand-in. Set its fields under Lock, or before the first call.
+type API struct {
+	*httptest.Server
+
+	sync.Mutex
+	// Key is the one key it takes.
+	Key string
+	// Name, Layout, Every and State are the hardware the key stands for.
+	Name   string
+	Layout string
+	Every  int
+	State  string
+	// Names is who is in the building, and Events the calendar.
+	Names  []string
+	Events []Event
+	// Codes are the set-up codes it takes, each once, and the key it hands out for one.
+	Codes  map[string]bool
+	NewKey string
+	// Refuse answers a path with a refusal in place of its answer.
+	Refuse map[string]Refusal
+	// Requests is every request it was sent.
+	Requests []Request
+}
+
+// New starts a stand-in that takes key.
+func New(key string) *API {
+	api := &API{Key: key, Name: "Lobby display", Every: 60, State: "online", Codes: map[string]bool{}, NewKey: "mhk_newkey0000000000000000", Refuse: map[string]Refusal{}}
+	api.Server = httptest.NewTLSServer(http.HandlerFunc(api.serve))
+	return api
+}
+
+// Sent is a copy of the requests sent to a path.
+func (a *API) Sent(path string) []Request {
+	a.Lock()
+	defer a.Unlock()
+	var sent []Request
+	for _, request := range a.Requests {
+		if request.Path == path {
+			sent = append(sent, request)
+		}
+	}
+	return sent
+}
+
+// serve answers one request.
+func (a *API) serve(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+	a.Lock()
+	defer a.Unlock()
+	a.Requests = append(a.Requests, Request{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Key: r.Header.Get("MH-Integration-Key"), Authorization: r.Header.Get("Authorization"), Agent: r.Header.Get("User-Agent"), Body: string(body)})
+	w.Header().Set("MH-Request-Id", "req_test")
+	if refusal, ok := a.Refuse[r.URL.Path]; ok {
+		if refusal.Location != "" {
+			w.Header().Set("Location", refusal.Location)
+		}
+		if refusal.RetryAfter > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(refusal.RetryAfter))
+		}
+		refuse(w, refusal.Status, refusal.Code)
+		return
+	}
+	switch {
+	case r.Method == http.MethodPost && r.URL.Path == "/api/v1/hardwareKeys":
+		a.setUp(w, body)
+	case r.Method != http.MethodGet:
+		refuse(w, http.StatusNotFound, "notFound")
+	case r.Header.Get("MH-Integration-Key") != a.Key || a.Key == "":
+		refuse(w, http.StatusUnauthorized, "noCredential")
+	case r.URL.Path == "/api/v1/integrationKeys/current":
+		a.current(w)
+	case r.URL.Path == "/api/v1/presences":
+		a.presences(w, r.URL.Query())
+	case r.URL.Path == "/api/v1/events":
+		a.events(w, r.URL.Query())
+	default:
+		refuse(w, http.StatusNotFound, "notFound")
+	}
+}
+
+// current answers readCurrentIntegrationKey, with the hardware whole.
+func (a *API) current(w http.ResponseWriter) {
+	answer(w, map[string]any{
+		"name":                     "Hardware key",
+		"permissionsHeld":          []string{"access.presence.view"},
+		"heartbeatIntervalSeconds": a.Every,
+		"expiresAt":                nil,
+		"hardware": map[string]any{
+			"id": "hw0000000000000000000a", "name": a.Name, "createdAt": stamp(), "type": "wallDisplay",
+			"credentialTypes": []string{}, "location": nil, "area": nil, "inService": true, "outOfServiceReason": nil,
+			"state": a.State, "setUpExpiresAt": nil, "lastSeenAt": nil, "software": nil,
+			"screen":        map[string]any{"layout": a.Layout, "values": map[string]string{}},
+			"demonstration": nil, "key": nil, "addedBy": nil,
+		},
+	})
+}
+
+// page is one page of a list from offset, of at most limit items: limit is 1 to 200, 50 where it is
+// left out, and the cursor is the offset of the next page.
+func page(w http.ResponseWriter, query url.Values, total int) (from, to int, ok bool) {
+	limit := 50
+	if text := query.Get("limit"); text != "" {
+		n, err := strconv.Atoi(text)
+		if err != nil || n < 1 || n > 200 {
+			refuse(w, http.StatusBadRequest, "malformed")
+			return 0, 0, false
+		}
+		limit = n
+	}
+	if text := query.Get("cursor"); text != "" {
+		n, err := strconv.Atoi(text)
+		if err != nil || n < 0 {
+			refuse(w, http.StatusBadRequest, "malformed")
+			return 0, 0, false
+		}
+		from = n
+	}
+	from = min(from, total)
+	return from, min(from+limit, total), true
+}
+
+// next is the cursor after a page that ends at to, null on the last page.
+func next(to, total int) any {
+	if to >= total {
+		return nil
+	}
+	return strconv.Itoa(to)
+}
+
+// presences answers listPresences.
+func (a *API) presences(w http.ResponseWriter, query url.Values) {
+	from, to, ok := page(w, query, len(a.Names))
+	if !ok {
+		return
+	}
+	items := []map[string]any{}
+	for _, name := range a.Names[from:to] {
+		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp()})
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Names))})
+}
+
+// events answers listEvents, as a visitor sees it.
+func (a *API) events(w http.ResponseWriter, query url.Values) {
+	if query.Get("from") == "" || query.Get("until") == "" || query.Get("coming") != "true" {
+		refuse(w, http.StatusBadRequest, "malformed")
+		return
+	}
+	from, to, ok := page(w, query, len(a.Events))
+	if !ok {
+		return
+	}
+	items := []map[string]any{}
+	for i, event := range a.Events[from:to] {
+		audience := "everyone"
+		if event.Members {
+			audience = "members"
+		}
+		meetings := []map[string]any{}
+		for j, meeting := range event.Meetings {
+			meetings = append(meetings, map[string]any{"id": "mt" + strconv.Itoa(i) + "x" + strconv.Itoa(j), "startsAt": meeting.StartsAt.UTC().Format(time.RFC3339), "endsAt": meeting.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "day": meeting.Day})
+		}
+		item := map[string]any{"id": "ev" + strconv.Itoa(from+i), "title": event.Title, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "meetings": meetings, "whole": !event.Members}
+		if event.Canceled {
+			item["cancellation"] = map[string]string{"canceledAt": stamp(), "reason": "Canceled"}
+		}
+		items = append(items, item)
+	}
+	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Events))})
+}
+
+// setUp answers setUpHardware: a code it takes, once, with a new key, which is then the one it takes.
+func (a *API) setUp(w http.ResponseWriter, body []byte) {
+	var sent map[string]any
+	if json.Unmarshal(body, &sent) != nil || len(sent) != 1 {
+		refuse(w, http.StatusBadRequest, "malformed")
+		return
+	}
+	code, _ := sent["code"].(string)
+	if !a.Codes[code] {
+		refuse(w, http.StatusNotFound, "notFound")
+		return
+	}
+	delete(a.Codes, code)
+	a.Key = a.NewKey
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"key": a.NewKey, "hardware": map[string]any{"id": "hw0000000000000000000a", "name": a.Name, "type": "wallDisplay"}})
+}
+
+// answer writes a 200 with a JSON body.
+func answer(w http.ResponseWriter, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+// refuse writes a refusal in the API's one shape.
+func refuse(w http.ResponseWriter, status int, code string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": code, "message": "Refused.", "devMessage": "Refused.", "fields": map[string]string{}}})
+}
+
+// stamp is a moment for a field the display does not read: now.
+func stamp() string {
+	return time.Now().UTC().Format(time.RFC3339)
+}
