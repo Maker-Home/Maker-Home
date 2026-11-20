@@ -40,9 +40,9 @@ final readonly class DocumentFilePathResolver implements PathRecordResolver
         }
         $file = $this->files->find(DocumentForAudience::documentOf($named), $value);
         if ($named instanceof DocumentForAudience) {
-            return new DocumentFileForAudience($file, $named->audience, $named->mustBeSigned());
+            return new DocumentFileForAudience($file, $named->audience, $named->mustBeSigned(), $named->document);
         }
 
-        return $file?->namedOn($named->mustBeSigned());
+        return $file?->namedOn($named->mustBeSigned(), $named);
     }
 }

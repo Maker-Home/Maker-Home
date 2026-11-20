@@ -58,7 +58,8 @@ use Database\Fixtures\AgreementFixture;
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
  * a full service with people waiting. Totes include two units with each of the two Supporting plans, and
  * one member on a Supporting plan takes an included tote at the real now. A Shop steward role includes two
- * totes and an instructor certification one locker ({@see IncludedSourceSamples}). Two donations and two storage items have a picture, a flat colour
+ * totes and an instructor certification one locker ({@see IncludedSourceSamples}). The table saw's certification
+ * carries a procedure its steward wrote, and its course a handout ({@see AttachedDocumentSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's profile fields. Six pages, one of them
@@ -107,6 +108,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  IncludedUnits  $included  Which member has room for an included tote.
      * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
      * @param  IncludedSourceSamples  $sources  The units included with a role and with a certification.
+     * @param  AttachedDocumentSamples  $attachedDocuments  The documents a certification and a course carry.
      * @param  AgreementDocuments  $agreements  The version each agreement stands at.
      * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
      * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
@@ -134,6 +136,7 @@ final readonly class RestSamples implements SampleChapter
         private IncludedUnits $included,
         private RecurringItemReader $reader,
         private IncludedSourceSamples $sources,
+        private AttachedDocumentSamples $attachedDocuments,
     ) {}
 
     /**
@@ -238,7 +241,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context);
+        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context);
     }
 
     /**

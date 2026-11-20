@@ -63,7 +63,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ]],
             'waiverAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [],
+            'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
@@ -124,7 +124,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rdb35383489b214fdd142d4b73de3f302"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

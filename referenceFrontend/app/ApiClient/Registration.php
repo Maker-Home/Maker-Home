@@ -45,6 +45,7 @@ final readonly class Registration
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
+     * @param  list<DocumentSummary>|null  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      */
     public function __construct(
         public string $id,
@@ -78,6 +79,7 @@ final readonly class Registration
         public ?RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
         public ?Money $refundOwed,
+        public ?array $documents,
     ) {}
 
     /**
@@ -121,6 +123,7 @@ final readonly class Registration
             noShow: (Decode::field($data, 'noShow')) === null ? null : RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: ($data['noShowExcuse'] ?? null) === null ? null : NoShowExcuse::fromArray(Decode::asObject($data['noShowExcuse'] ?? null)),
             refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
+            documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
         );
     }
 
@@ -163,6 +166,7 @@ final readonly class Registration
         $fields['noShow'] = $this->noShow === null ? null : $this->noShow->toArray();
         $fields['noShowExcuse'] = $this->noShowExcuse === null ? null : $this->noShowExcuse->toArray();
         $fields['refundOwed'] = $this->refundOwed === null ? null : $this->refundOwed->toArray();
+        $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
 
         return $fields;
     }

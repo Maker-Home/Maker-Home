@@ -71,7 +71,7 @@ final class ClassesTest extends PortalTestCase
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'needsMoreInstructors' => false,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
             'nextClass' => null,
             'yours' => self::yours(),
             'retiredAt' => null,

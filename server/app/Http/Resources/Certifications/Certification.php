@@ -10,6 +10,7 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\GivenWithin;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Roles\RoleLevels;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Format;
@@ -20,7 +21,9 @@ use App\Support\PublicId;
 /**
  * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15, PRM-3, PRM-5): the record
  * that a person has completed something, as an admin defines it, with the permissions it carries. One
- * shape for its read, a row of its list and every write to it; a row leaves out what requires it.
+ * shape for its read, a row of its list and every write to it; a row leaves out what requires it. It carries
+ * documents, such as a tool's procedure, each given to a caller who may read it, and every one to whoever
+ * manages the certification (CNT-7, CNT-2).
  */
 final readonly class Certification
 {
@@ -45,6 +48,7 @@ final readonly class Certification
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  ?CertificationRequiredBy  $requiredBy  The tools and the areas that require it, those the caller may see. Given by the read alone.
      */
     public function __construct(
@@ -70,6 +74,7 @@ final readonly class Certification
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        public array $documents,
         /** @var CertificationRequiredBy The tools and the areas that require it, those the caller may see. Given by the read alone. */
         #[ReadAlone] public ?CertificationRequiredBy $requiredBy = null,
     ) {}
@@ -81,9 +86,10 @@ final readonly class Certification
      * @param  AreaLevels  $levels  The level it carries in each area.
      * @param  list<Permission>  $permissionsApart  The permissions apart it carries.
      * @param  ?GivenWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
+     * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      */
-    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, ?CertificationRequiredBy $requiredBy = null): self
+    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, array $documents, ?CertificationRequiredBy $requiredBy = null): self
     {
         return new self(
             $certification->publicId(),
@@ -106,6 +112,7 @@ final readonly class Certification
             $certification->retired_at,
             $certification->created_at,
             $certification->updated_at,
+            $documents,
             $requiredBy,
         );
     }

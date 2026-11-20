@@ -161,7 +161,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [],
+            'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],

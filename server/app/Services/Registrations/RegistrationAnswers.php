@@ -39,6 +39,7 @@ use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
@@ -81,6 +82,7 @@ final readonly class RegistrationAnswers
      * @param  AgreementSignatures  $signatures  Who still signs the waiver for each person.
      * @param  AgreementDocuments  $agreementBook  The agreement of the waiver's version.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
+     * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -104,6 +106,7 @@ final readonly class RegistrationAnswers
         private AgreementSignatures $signatures,
         private AgreementDocuments $agreementBook,
         private RegistrationReader $reader,
+        private AttachedDocumentAnswers $documents,
     ) {}
 
     /**
@@ -113,9 +116,11 @@ final readonly class RegistrationAnswers
      * @param  bool  $byLink  Whether the caller holds the token of the link that manages one: it is given
      *                        who registered it as none, and who is registered as none while the address
      *                        its confirmation went to is not proven.
+     * @param  ?Caller  $presentedTo  The caller presented the documents of each class's course they may read, as
+     *                                the list of a person's registrations presents them; null for none.
      * @return list<RegistrationAnswer>
      */
-    public function registrations(array $registrations, bool $byLink = false): array
+    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null): array
     {
         if ($registrations === []) {
             return [];
@@ -134,8 +139,10 @@ final readonly class RegistrationAnswers
         $noShows = $this->noShows->of($registrations, $attended, $people);
         $keys = self::keysOf($registrations);
         $owed = $this->refundsNotMade->owedOfEach($registrations);
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, array_values($events->all())), static fn (?int $key): bool => $key !== null)));
+        $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses($courseKeys, $presentedTo);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -179,6 +186,7 @@ final readonly class RegistrationAnswers
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
                 $person->publicId(),
                 $registration,
+                $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
             );
         }, $registrations);
     }

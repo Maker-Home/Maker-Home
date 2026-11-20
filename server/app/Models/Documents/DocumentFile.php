@@ -6,6 +6,7 @@ namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\AgreementManagedRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('document_files')]
 #[Fillable(['document_id', 'name', 'stored_file_id'])]
-final class DocumentFile extends Model implements AgreementManagedRecord, AuditedRecord
+final class DocumentFile extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited;
     use HasPublicId;
@@ -43,15 +44,20 @@ final class DocumentFile extends Model implements AgreementManagedRecord, Audite
     /** Whether the document a path names it on must be signed, as the path's resolver found it. */
     private bool $onAgreement = false;
 
+    /** The document a path names it on, which says whose stewards write it; null for a file not named by a path. */
+    private ?Document $namedOnDocument = null;
+
     /**
      * Say whether the document a path names this file on must be signed, as the path is resolved, so that whoever
      * writes the document writes its file.
      *
      * @param  bool  $onAgreement  Whether it must be signed.
+     * @param  ?Document  $document  The document, which says whose stewards write it and so its file.
      */
-    public function namedOn(bool $onAgreement): static
+    public function namedOn(bool $onAgreement, ?Document $document = null): static
     {
         $this->onAgreement = $onAgreement;
+        $this->namedOnDocument = $document;
 
         return $this;
     }
@@ -63,6 +69,17 @@ final class DocumentFile extends Model implements AgreementManagedRecord, Audite
     public function mustBeSigned(): bool
     {
         return $this->onAgreement;
+    }
+
+    /**
+     * The certifications whose stewards write the document a path names it on; none for a file not named by a path.
+     *
+     * @return list<object>
+     */
+    #[\Override]
+    public function stewardedBy(): array
+    {
+        return $this->namedOnDocument?->stewardedBy() ?? [];
     }
 
     /**

@@ -51,6 +51,7 @@ final readonly class CalendarEvent
      * @param  \DateTimeImmutable|null  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
+     * @param  list<DocumentSummary>|null  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
      */
     public function __construct(
         public string $id,
@@ -90,6 +91,7 @@ final readonly class CalendarEvent
         public ?\DateTimeImmutable $teachingClosedAt,
         public ?PendingChangeRequest $pendingChangeRequest,
         public ?EventPicture $picture,
+        public ?array $documents,
     ) {}
 
     /**
@@ -139,6 +141,7 @@ final readonly class CalendarEvent
             teachingClosedAt: ($data['teachingClosedAt'] ?? null) === null ? null : Decode::asMoment($data['teachingClosedAt'] ?? null),
             pendingChangeRequest: ($data['pendingChangeRequest'] ?? null) === null ? null : PendingChangeRequest::fromArray(Decode::asObject($data['pendingChangeRequest'] ?? null)),
             picture: ($data['picture'] ?? null) === null ? null : EventPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
+            documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
         );
     }
 
@@ -187,6 +190,7 @@ final readonly class CalendarEvent
         $fields['teachingClosedAt'] = $this->teachingClosedAt === null ? null : Decode::moment($this->teachingClosedAt);
         $fields['pendingChangeRequest'] = $this->pendingChangeRequest === null ? null : $this->pendingChangeRequest->toArray();
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
+        $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
 
         return $fields;
     }

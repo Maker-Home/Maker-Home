@@ -239,7 +239,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         return ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'requiresIdCheck' => true, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'grantedByHand' => true, 'requiresIdCheck' => true, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -256,7 +256,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
         return ['id' => A::id('holding'), 'etag' => '"r0947cbf9e3a2d272d30b24cd041ef5a2"', 'person' => ['id' => self::NEW_MEMBER, 'etag' => '"r2f481a6e0fa0957f4683f460ed7272f8"', 'name' => 'Sam'], 'certification' => ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name],
             'state' => $state, 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => A::id('grant'), 'etag' => '"ra09402e7616d7b9e2af16ae8784af45a"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"ra09402e7616d7b9e2af16ae8784af45a"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => $at, 'updatedAt' => $at];
     }
 }

@@ -6,17 +6,24 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\SettingsReader;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
+use App\Support\System\SystemSettings;
 
 /**
  * The holder a hook of the certifications part is about, as its `personId` names them (docs/design.md
  * CERT-4, CERT-9, NTF-1), with the certification's name and how long it is valid, read as the holding
- * named stands now. Nobody is told about a person who no longer stands, or a holding no longer there.
+ * named stands now. Nobody is told about a person who no longer stands, or a holding no longer there. The notice
+ * of a grant names, one line each, the documents the certification carries that the holder reads, each with a link
+ * to it on the frontend, and nothing where it carries none (CNT-7).
  */
 final readonly class HolderOfCertificationHook implements NotificationReceivers
 {
@@ -26,15 +33,25 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
     /** The parameter that says, as a sentence, until when it is valid. */
     public const string VALID_UNTIL = 'validUntil';
 
+    /** The parameter that names, one line each, the documents a granted certification carries. */
+    public const string DOCUMENTS = 'documents';
+
+    /** The path of a document's page on the frontend, before its id. */
+    private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
+
     /**
      * @param  PersonRecords  $people  Finds the holder.
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
+     * @param  AttachedDocumentAnswers  $documents  The documents a certification carries that the holder reads.
+     * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private PersonRecords $people,
         private CertificationHoldings $holdings,
         private NoticeValues $values,
+        private AttachedDocumentAnswers $documents,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -62,6 +79,21 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
             ...$this->values->of($person, $hook),
             self::CERTIFICATION => $holding->certification->name,
             self::VALID_UNTIL => $until === null ? 'It does not expire.' : "It is valid until {$until}.",
+            self::DOCUMENTS => $entry->key === CertificationNotices::GRANTED ? $this->documentLines($holding->certification_id, $person) : '',
         ])];
+    }
+
+    /**
+     * The documents a certification carries that the holder reads, one line each, "{title}: {link}", the link the
+     * document's page on the frontend; empty where there are none.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  Person  $person  The holder.
+     */
+    private function documentLines(int $certificationKey, Person $person): string
+    {
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+
+        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCertificationFor($certificationKey, $person)));
     }
 }

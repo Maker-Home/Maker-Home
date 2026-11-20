@@ -6533,12 +6533,14 @@ final readonly class ApiClient
      *
      * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
+     * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
+     * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
     {
         $query = [];
         if ($inMenu !== null) {
@@ -6546,6 +6548,12 @@ final readonly class ApiClient
         }
         if ($signing !== null) {
             $query['signing'] = $signing ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($certificationId !== null) {
+            $query['certificationId'] = $certificationId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -14174,6 +14182,29 @@ final readonly class ApiClient
         }
 
         return Certification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a document from a certification.
+     *
+     * `POST /api/v1/certifications/{certificationId}/documents`, permission certifications.certification.manage.
+     *
+     * @param  string  $certificationId  The certification's id.
+     * @param  CreateCertificationDocumentRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createCertificationDocument(string $certificationId, CreateCertificationDocumentRequest $body, string $idempotencyKey): Document|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/certifications/{certificationId}/documents', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**

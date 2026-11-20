@@ -6,6 +6,7 @@ namespace App\Support\Documents;
 
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Services\Documents\DocumentPathResolver;
@@ -25,7 +26,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * while their holding is current, due for renewal or expired, and not once it has lapsed or been revoked. The
  * read, the list and search each ask the permission function of this record, so each reads the set so.
  */
-final readonly class DocumentForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord
+final readonly class DocumentForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord, CertificationStewardedRecord
 {
     /**
      * @param  Document  $document  The document, not retired.
@@ -54,6 +55,17 @@ final readonly class DocumentForAudience implements AgreementManagedRecord, Audi
     public function mustBeSigned(): bool
     {
         return $this->document->mustBeSigned();
+    }
+
+    /**
+     * The certifications whose stewards write the document, as the document reads them.
+     *
+     * @return list<object>
+     */
+    #[\Override]
+    public function stewardedBy(): array
+    {
+        return $this->document->stewardedBy();
     }
 
     /**

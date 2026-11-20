@@ -17,7 +17,8 @@ use App\Support\Notifications\Wording;
  * The certifications part's notices (docs/design.md CERT-4, CERT-8, CERT-9, NTF-1, NTF-3): the holder is
  * told when a certification is granted to them, renewed or not, when one is revoked, when one can be
  * renewed or ends soon, and when one has expired, by email or a chat direct message; the last two name
- * the refresher course and its next class. Each is about their own certifications, so none may be
+ * the refresher course and its next class, and the grant names the documents the certification carries that they
+ * read, with a link to each. Each is about their own certifications, so none may be
  * switched off. The certification's name is an admin's, and the person's name is typed, so an address
  * nobody confirmed is greeted with a neutral word. Every system admin is told when what a certification
  * carries, or how one that carries permissions lasts or is earned, changes (PRM-7); that may not be
@@ -45,6 +46,7 @@ final class CertificationNotices
         ...NoticeValues::SAMPLES,
         HolderOfCertificationHook::CERTIFICATION => 'Sample certification',
         HolderOfCertificationHook::VALID_UNTIL => 'It is valid until the day it runs out.',
+        HolderOfCertificationHook::DOCUMENTS => 'Sample procedure: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp',
         HolderOfCertificationMoment::EXPIRES_ON => 'the last day it is valid',
         HolderOfCertificationMoment::RENEW_BY => 'the last day it can be renewed',
         HolderOfCertificationMoment::CARRIES => 'When it runs out you also lose: events.event.manage.',
@@ -60,7 +62,7 @@ final class CertificationNotices
     {
         return [
             self::entry(self::GRANTED, HookName::CertificationGranted, 'You are certified on {certification}',
-                'Hello {name}. You hold the certification {certification} at {organization} from {when}. {validUntil}'),
+                "Hello {name}. You hold the certification {certification} at {organization} from {when}. {validUntil}\n\n{documents}"),
             self::entry(self::REVOKED, HookName::CertificationRevoked, 'Your certification {certification} was revoked',
                 'Hello {name}. Your certification {certification} at {organization} was revoked at {when}, and it no longer lets you use what it gave you. If this is wrong, tell an admin.'),
             self::entry(self::EXPIRING, HookName::CertificationExpiring, 'Your certification {certification} expires on {expiresOn}',

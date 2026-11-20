@@ -1,0 +1,188 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Documents;
+
+use App\Contracts\Certifications\CertificationGrants;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\PermissionsWithin;
+use App\Enums\Certifications\RenewalMethod;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
+use App\Models\Documents\Document;
+use App\Models\People\Person;
+use App\Services\Certifications\Certifications;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Documents\DocumentBook;
+use App\Support\ActedBy;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Documents\DocumentWriting;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Permissions\HoldingLimit;
+use Database\Fixtures\AreaFixture;
+use Database\Fixtures\CourseFixture;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Certifications\CarriedPermissions;
+
+/**
+ * The base of the tests of the documents a course and a certification carry (docs/design.md CNT-7, PRM-5), on
+ * the base of the tests of documents that must be signed, the clock stopped: areas and certifications managed from
+ * them, a course that grants one, the stewards of each type, and documents tied to certifications and courses past
+ * the operations, so each test sets up only what it asks.
+ */
+abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
+{
+    use CarriedPermissions;
+
+    /** How many days a sample certification lasts. */
+    protected const int VALIDITY_DAYS = 365;
+
+    /** How many days before it ends renewal opens. */
+    protected const int RENEWAL_OPENS_DAYS = 30;
+
+    /** How many days after it ends it can still be renewed. */
+    protected const int RENEWABLE_DAYS = 60;
+
+    /**
+     * A new area, at the top.
+     */
+    protected function newArea(): Area
+    {
+        $facts = $this->app->make(AreaFixture::class)->area('Shop');
+
+        return $this->stored(Area::class)->whereKey($facts->key)->sole();
+    }
+
+    /**
+     * A certification managed from an area, or from none, granted by a course where one is given.
+     *
+     * @param  ?Area  $area  The area it is managed from.
+     * @param  ?Course  $course  The course that grants it.
+     * @param  string  $stem  The start of its name, which ends in an id of its own.
+     */
+    protected function certificationIn(?Area $area, ?Course $course = null, string $stem = 'Certification'): Certification
+    {
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts(
+            $stem.' '.$this->ids->next()->value,
+            '',
+            $area,
+            self::VALIDITY_DAYS,
+            self::RENEWAL_OPENS_DAYS,
+            self::RENEWABLE_DAYS,
+            [RenewalMethod::Grant],
+            $course,
+            null,
+            true,
+        )));
+    }
+
+    /**
+     * A course made through the courses part's fixture.
+     *
+     * @param  string  $stem  The start of its name, which ends in a tail of its own.
+     */
+    protected function course(string $stem = 'Safety class one'): Course
+    {
+        return $this->app->make(CourseFixture::class)->forMembers(stem: $stem);
+    }
+
+    /**
+     * A person with a second factor holding the permission to manage certifications through a role limited to
+     * one record, signed in: an area's steward, or a course's.
+     *
+     * @param  HoldingLimitType  $type  The type of record.
+     * @param  string  $recordId  The record's public id.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    protected function stewardOf(HoldingLimitType $type, string $recordId): array
+    {
+        $person = $this->withFactor();
+        $this->giveWithin($person, [Permission::CertificationsCertificationManage], new HoldingLimit($type, $recordId));
+
+        return [$person, $this->callers->signedIn($person)['headers']];
+    }
+
+    /**
+     * A person with a second factor who holds, for a course, the certification its instructors hold, which
+     * carries the permission to manage certifications within its course, signed in.
+     *
+     * @param  Course  $course  The course, which is given that certification for its instructors.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    protected function carriedWithin(Course $course): array
+    {
+        $instructors = $this->carry($this->certificationIn(null), [Permission::CertificationsCertificationManage], PermissionsWithin::Course);
+        DB::transaction(static function () use ($course, $instructors): void {
+            $course->instructor_certification_id = $instructors->id;
+            $course->save();
+        });
+        $person = $this->withFactor();
+        $this->grantNow($person, $instructors);
+
+        return [$person, $this->callers->signedIn($person)['headers']];
+    }
+
+    /**
+     * Grant a person a certification by hand, now, as the certifications part grants it to another part.
+     *
+     * @param  Person  $person  The person.
+     * @param  Certification  $certification  The certification.
+     */
+    protected function grantNow(Person $person, Certification $certification): void
+    {
+        $grants = $this->app->make(CertificationGrants::class);
+        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+    }
+
+    /**
+     * A document a steward would write: need not be signed, not in the menu, for a certification's holders or as
+     * given, made by the system.
+     *
+     * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
+     * @param  bool  $inMenu  Whether it is listed in the menu.
+     * @param  ?string  $title  Its title; null for one of its own.
+     */
+    protected function procedure(?PeopleSetChoice $audience = null, bool $inMenu = false, ?string $title = null): Document
+    {
+        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title ?? 'Procedure '.$this->ids->next()->value, "Check the guard.\n"), $audience, $inMenu, ActedBy::system());
+        $this->assertInstanceOf(Document::class, $made);
+
+        return $made;
+    }
+
+    /**
+     * The holders of a certification, as an audience.
+     *
+     * @param  Certification  $certification  The certification.
+     */
+    protected static function holdersOf(Certification $certification): PeopleSetChoice
+    {
+        return new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id);
+    }
+
+    /**
+     * Set a certification's documents whole, past the operations.
+     *
+     * @param  Certification  $certification  The certification.
+     * @param  list<Document>  $documents  Its documents, in order.
+     */
+    protected function carriedBy(Certification $certification, array $documents): void
+    {
+        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCertification($certification, $documents)));
+    }
+
+    /**
+     * Set a course's documents whole, past the operations.
+     *
+     * @param  Course  $course  The course.
+     * @param  list<Document>  $documents  Its documents, in order.
+     */
+    protected function carriedByCourse(Course $course, array $documents): void
+    {
+        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, $documents)));
+    }
+}

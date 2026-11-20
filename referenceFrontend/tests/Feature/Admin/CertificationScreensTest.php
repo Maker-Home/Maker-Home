@@ -625,7 +625,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+            'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }
 
@@ -649,7 +649,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'person' => ['id' => A::id($personWord), 'etag' => '"r7a6afbb2be356b11be866bf8804c06cd"', 'name' => $personName], 'certification' => ['id' => A::id($certificationWord), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => $certificationName],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => self::day('+20 days'), 'renewableFrom' => self::day('-40 days'), 'renewableUntil' => self::day('+110 days'),
-            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'etag' => '"rdbf954c6734fdfe876312203751f0c1d"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'etag' => '"rdbf954c6734fdfe876312203751f0c1d"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }

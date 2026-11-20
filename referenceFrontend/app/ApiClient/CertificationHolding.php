@@ -30,6 +30,7 @@ final readonly class CertificationHolding
      * @param  \DateTimeImmutable  $updatedAt  When it last changed: its last grant, or its revocation.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
      * @param  list<string>|null  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
+     * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
      */
     public function __construct(
         public string $id,
@@ -48,6 +49,7 @@ final readonly class CertificationHolding
         public \DateTimeImmutable $updatedAt,
         public ?\DateTimeImmutable $lastUsedAt,
         public ?array $carries,
+        public array $documents,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class CertificationHolding
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             lastUsedAt: ($data['lastUsedAt'] ?? null) === null ? null : Decode::asMoment($data['lastUsedAt'] ?? null),
             carries: ($data['carries'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['carries'] ?? null)),
+            documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
         );
     }
 
@@ -103,6 +106,7 @@ final readonly class CertificationHolding
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
         $fields['carries'] = $this->carries;
+        $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
 
         return $fields;
     }

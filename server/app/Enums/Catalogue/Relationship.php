@@ -64,6 +64,15 @@ enum Relationship: string
      */
     case AgreementManager = 'agreementManager';
 
+    /**
+     * The record is a document that goes with one certification or more and with no course, need not be signed
+     * and is not in the menu, and the caller holds `certifications.certification.manage` for every certification it goes with, as
+     * the permission function answers it for that certification, through a role or a certification that carries
+     * it, whole or limited to an area or a course (PRM-5): such a document is written by its certifications'
+     * stewards as well (CNT-7). It holds while the caller's roles' powers are live.
+     */
+    case CertificationSteward = 'certificationSteward';
+
     // The events part.
 
     /**
@@ -103,7 +112,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::Instructor, self::CourseInstructor, self::Student => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
         };
     }
 }

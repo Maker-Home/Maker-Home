@@ -64,6 +64,11 @@ use Psr\Clock\ClockInterface;
  * while it is on its audience is not changed and it takes no file. Who writes it is the permission function's
  * ({@see mayChange()}). A version of it may name the day by which everyone signs it again, kept on the version.
  *
+ * A document that goes with certifications, need not be signed and is not in the menu is written by those
+ * certifications' stewards as well, as the permission function answers it ({@see AttachedDocuments}); they
+ * read it as they write it, whoever it is for, and neither retire it nor put it in the menu, which is the
+ * admins' who manage documents.
+ *
  * Retiring a document removes its files and keeps the document and every version of it: it is shown to nobody
  * then but the admins who read every document, and is changed no more. Where it held files, taking them off is a
  * version of its own. A document retired already is answered as it is.
@@ -90,6 +95,8 @@ final readonly class DocumentBook
      * @param  RefusedPermissions  $refused  Counts a caller refused a document's versions.
      * @param  AfterTransactions  $after  Counts it once the operation's transaction has ended, so the count stands.
      * @param  AuditReader  $trail  Whether a document was ever for a set of people.
+     * @param  AttachedDocuments  $attached  The courses and certifications that carry a document, and whose stewards write it.
+     * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -108,6 +115,8 @@ final readonly class DocumentBook
         private RefusedPermissions $refused,
         private AfterTransactions $after,
         private AuditReader $trail,
+        private AttachedDocuments $attached,
+        private ReadableDocuments $readable,
     ) {}
 
     /**
@@ -198,7 +207,9 @@ final readonly class DocumentBook
      * @param  DocumentChange  $change  What changes.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not write the
-     *                          document as it now stands; a refusal with code `documentRetired` for a retired document,
+     *                          document as it now stands, and `permissionMissing` naming the permission to manage
+     *                          documents for a steward who puts it in the menu or takes it out; a refusal with code
+     *                          `documentRetired` for a retired document,
      *                          `documentSigned` for a change of who may read a document that must be signed,
      *                          which everyone reads, or `unknownReference` naming `audience` as
      *                          {@see create()} refuses it.
@@ -224,6 +235,9 @@ final readonly class DocumentBook
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
             }
+            if ($change->inMenu !== null && $caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller)) {
+                return $this->refusedToSteward($caller);
+            }
             if ($change->setsAudience && $locked->mustBeSigned()) {
                 return DocumentFiles::signed('You can\'t change who can read an agreement. Everyone reads it.', 'The document must be signed, so it is for everyone and its audience is not changed.');
             }
@@ -247,14 +261,17 @@ final readonly class DocumentBook
      * Retire a document: its files are removed, as a version of their own where it held any, and it is shown
      * to nobody but the admins who manage documents. A document retired already is left as it is. An agreement
      * is retired only once nothing asks it: it holds no membership, and events do not ask it as the waiver;
-     * retired, it asks nobody to sign, and every version and signature of it is kept.
+     * retired, it asks nobody to sign, and every version and signature of it is kept. A document a course or a
+     * certification carries is not retired, and a steward who writes it retires none.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  ActedBy  $by  Who retires it: a person, an integration key, or the system.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not write
-     *                          the document as it now stands; a refusal with code `documentInUse` for an
-     *                          agreement that holds memberships or that events ask as the waiver.
+     *                          the document as it now stands, and `permissionMissing` naming the permission to
+     *                          manage documents for a steward who writes it; a refusal with code `documentInUse` for
+     *                          an agreement that holds memberships or that events ask as the waiver, and for a
+     *                          document a course or a certification carries.
      */
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
@@ -264,7 +281,10 @@ final readonly class DocumentBook
                 return $locked;
             }
             if ($locked->retired_at === null) {
-                $inUse = $locked->mustBeSigned() ? $this->agreements->refusalToRetire($locked) : null;
+                if ($caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller)) {
+                    return $this->refusedToSteward($caller);
+                }
+                $inUse = ($locked->mustBeSigned() ? $this->agreements->refusalToRetire($locked) : null) ?? $this->attached->refusalToRetire($locked);
                 if ($inUse !== null) {
                     return $inUse;
                 }
@@ -374,15 +394,30 @@ final readonly class DocumentBook
 
     /**
      * Whether the caller may change a document as it stands: the permission function's answer for it, to manage
-     * documents, which for a document that must be signed is whoever manages agreements; false for a retired
-     * document, which is changed no more.
+     * documents, which for a document that must be signed is whoever manages agreements, and for one that goes
+     * with certifications its stewards as well; false for a retired document, which is changed no more.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
      */
     public function mayChange(Caller $caller, Document $document): bool
     {
-        return $document->retired_at === null && $this->permissions->forRecord($caller, Permission::MessagesDocumentManage, $document) === true;
+        return $document->retired_at === null && $this->permissions->forRecord($caller, Permission::MessagesDocumentManage, $this->attached->readLater($document)) === true;
+    }
+
+    /**
+     * Of some documents, those the caller may read ({@see refusalToRead()}, without a steward's own reading), asked
+     * once for each audience among them: every one to a caller who reads every document, a retired one to nobody
+     * else.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Document>  $documents  The documents.
+     * @param  array<int, DocumentVersion>  $current  The version each stands at, by its row key.
+     * @return list<Document> Those the caller may read, in the order given.
+     */
+    public function readableAmong(Caller $caller, array $documents, array $current): array
+    {
+        return $this->readable->among($caller, $documents, $current);
     }
 
     /**
@@ -397,7 +432,8 @@ final readonly class DocumentBook
 
     /**
      * A document as a path names it: the document for a set of people while it is shown to one, and otherwise its
-     * plain record (a document for everyone, or a retired document), which no relationship reaches.
+     * plain record (a document for everyone, or a retired document), which no relationship reaches. A document not
+     * retired reads the certifications whose stewards write it when the permission function first asks.
      *
      * @param  Document  $document  The document.
      */
@@ -406,6 +442,7 @@ final readonly class DocumentBook
         if ($document->retired_at !== null) {
             return $document;
         }
+        $this->attached->readLater($document);
         $current = $this->versions->current($document);
         $audience = $this->versions->audienceOf($document, $current);
 
@@ -468,7 +505,7 @@ final readonly class DocumentBook
      * Why the caller may not read a document's versions, or null where they may (CNT-4, AGR-1): every version
      * of a document that must be signed is read by anyone, with no credential or any, since it is what people
      * sign; the versions of any other document are read by a caller who reads every document
-     * ({@see readsEvery()}). Anyone else is refused `permissionMissing` naming the permission to read every
+     * ({@see readsEvery()}), and by a steward who writes it ({@see mayChange()}). Anyone else is refused `permissionMissing` naming the permission to read every
      * document, and the refusal is counted against a caller who is someone.
      *
      * @param  Caller  $caller  Who is calling.
@@ -476,7 +513,7 @@ final readonly class DocumentBook
      */
     public function refusalToReadVersions(Caller $caller, Document $document): ?Refusal
     {
-        if ($document->mustBeSigned() || $this->readsEvery($caller)) {
+        if ($document->mustBeSigned() || $this->readsEvery($caller) || $this->mayChange($caller, $document)) {
             return null;
         }
         if ($caller->logName() !== 'nobody') {
@@ -499,8 +536,7 @@ final readonly class DocumentBook
      */
     public function readsEvery(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentViewAll) === true
-            || $this->changesAny($caller);
+        return $this->readable->readsEvery($caller);
     }
 
     /**
@@ -527,7 +563,8 @@ final readonly class DocumentBook
      *    permission to read documents, which it gives to the people in the set, reads it: a personal token
      *    reads it as its person does (API-18). Anyone else, a caller with no credential included, is refused
      *    `audienceExcludes`, naming the set: a document is no person's record and its being there is no
-     *    secret, so the refusal is not counted as a permission refused.
+     *    secret, so the refusal is not counted as a permission refused. A steward who writes it
+     *    ({@see mayChange()}) reads it, whoever it is for, since nobody writes what they may not read.
      *
      * A file obeys its document, so it is asked of the file's document.
      *
@@ -549,7 +586,8 @@ final readonly class DocumentBook
             return StandardRefusals::scopeExcludes();
         }
         $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience));
-        if ($answer === true) {
+        // Nobody writes what they may not read: a steward who writes it reads it, whoever it is for (CNT-2, CNT-7).
+        if ($answer === true || $this->mayChange($caller, $document)) {
             return null;
         }
 
@@ -570,14 +608,16 @@ final readonly class DocumentBook
      *                         not, a retired one among them; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
+     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null): ListPage|Refusal
+    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListPage|Refusal
     {
         if ($this->readsEvery($caller)) {
-            return $this->every($request, $inMenu, $signing);
+            return $this->every($request, $inMenu, $signing, $courseId, $certificationId);
         }
-        $query = $this->listed($inMenu, $signing);
+        $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
         $query->whereNull('documents.retired_at');
         if (! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false)) {
             $query->whereNull($this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set');
@@ -606,12 +646,14 @@ final readonly class DocumentBook
      *                         not, a retired one among them; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
+     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function every(PageRequest $request, ?bool $inMenu = null, ?bool $signing = null): ListPage|Refusal
+    public function every(PageRequest $request, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListPage|Refusal
     {
         /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($this->listed($inMenu, $signing), $request);
+        return $this->pager->page($this->listed($inMenu, $signing, $courseId, $certificationId), $request);
     }
 
     /**
@@ -717,6 +759,19 @@ final readonly class DocumentBook
     }
 
     /**
+     * The refusal of what only an admin who manages documents does to a document a steward writes as well: putting
+     * it in the menu or taking it out, and retiring it. It is counted as the lock counts its own.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function refusedToSteward(Caller $caller): Refusal
+    {
+        $this->refused->refusedPermission($caller->logName());
+
+        return StandardRefusals::permissionMissing(Permission::MessagesDocumentManage);
+    }
+
+    /**
      * The refusal of signing on a document that cannot be signed as it stands.
      *
      * @param  string  $message  What the person cannot do, and what to do first.
@@ -747,9 +802,12 @@ final readonly class DocumentBook
      * @param  ?bool  $inMenu  True for only the documents listed, false for only those that are not; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
+     * @param  ?string  $courseId  Only the documents the course of this id carries, ordered by its list; null for any.
+     * @param  ?string  $certificationId  Only the documents the certification of this id carries, ordered by its
+     *                                    list where no course is given; null for any.
      * @return Builder<Model>
      */
-    private function listed(?bool $inMenu, ?bool $signing = null): Builder
+    private function listed(?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Builder
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Document::query()->join('document_versions', 'document_versions.document_id', '=', 'documents.id')
@@ -778,7 +836,27 @@ final readonly class DocumentBook
             }
         }
 
-        return $query->orderBy('current_title')->orderBy('documents.id');
+        $carriedBy = array_filter(['course' => $courseId, 'certification' => $certificationId], static fn (?string $id): bool => $id !== null);
+        if ($carriedBy !== [] && ! $this->attached->isThere()) {
+            $query->whereRaw('false');
+        }
+        $ordered = false;
+        foreach ($carriedBy as $type => $id) {
+            if (! $this->attached->isThere()) {
+                break;
+            }
+            $records = $type === 'course' ? 'courses' : 'certifications';
+            $query->join("{$type}_documents", "{$type}_documents.document_id", '=', 'documents.id')
+                ->join("{$records} as carrying_{$records}", "carrying_{$records}.id", '=', "{$type}_documents.{$type}_id")
+                ->where("carrying_{$records}.public_id", $id);
+            if (! $ordered) {
+                // A list kept to what a record carries is in the record's order, and its cursor follows that place.
+                $query->addSelect("{$type}_documents.position as carried_position")->orderBy('carried_position');
+                $ordered = true;
+            }
+        }
+
+        return $ordered ? $query->orderBy('documents.id') : $query->orderBy('current_title')->orderBy('documents.id');
     }
 
     /**

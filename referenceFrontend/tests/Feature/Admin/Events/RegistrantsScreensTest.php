@@ -267,7 +267,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'id' => A::id($word.'Holding'),
             'etag' => '"r405d381b6fe81f99b4985d7532e35df1"', 'person' => ['id' => A::id('found'), 'etag' => '"r169a221efe9ae9c18f9ae817019ef2dd"', 'name' => 'Found Person'], 'certification' => ['id' => A::id($word), 'etag' => '"r2a111558af540f9851233d58ce9e15a9"', 'name' => $name],
             'state' => $state, 'validFrom' => $started, 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"rc40a16b20a797e4b57689a6c54d0078e"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"rc40a16b20a797e4b57689a6c54d0078e"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

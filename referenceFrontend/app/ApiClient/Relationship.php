@@ -21,6 +21,7 @@ enum Relationship: string
     case Audience = 'audience';
     case ScopeSubject = 'scopeSubject';
     case AgreementManager = 'agreementManager';
+    case CertificationSteward = 'certificationSteward';
     case Instructor = 'instructor';
     case CourseInstructor = 'courseInstructor';
     case Student = 'student';

@@ -13,6 +13,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Registrations\AttendanceReader;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Support\Api\Caller;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
@@ -23,7 +24,8 @@ use App\Support\Registrations\RegistrationFilter;
  * event starts; or those with one attendance (EVT-21): the person's no-shows, as the no-show policy's
  * ladder names them, or those checked in at a meeting, kept before the page is cut. A person reads their
  * own, a guardian their child's, and an adult on a family account those of everyone on it (PRM-15, D142); a person the caller may not be given is
- * answered not found, as an id that names nobody (R129).
+ * answered not found, as an id that names nobody (R129). A registration for a class presents the documents its
+ * course carries that the caller may read (CNT-7).
  */
 final readonly class ListPersonEventRegistrations
 {
@@ -56,7 +58,7 @@ final readonly class ListPersonEventRegistrations
             return $page;
         }
 
-        return new RegistrationList($this->answers->registrations($page->items), $page->nextCursor);
+        return new RegistrationList($this->answers->registrations($page->items, presentedTo: Caller::of($request)), $page->nextCursor);
     }
 
     /**

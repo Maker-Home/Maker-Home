@@ -66,7 +66,7 @@ final class PersonalTokenScopes
         $byStanding = $this->standing->heldByStanding($person);
         $held = static fn (Permission $permission): bool => $holdings->gives($permission) || $holdings->givesWithin($permission) !== []
             || in_array($permission, $byStanding, true)
-            || array_filter($permission->relationships(), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::QueueRole && $relationship !== Relationship::AgreementManager) !== [];
+            || array_filter($permission->relationships(), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::QueueRole && $relationship !== Relationship::AgreementManager && $relationship !== Relationship::CertificationSteward) !== [];
         $usable = [TokenScope::Everything->value => true];
         foreach (self::entries() as $entry) {
             $usable[$entry->value] = $entry === TokenScope::RolePowers

@@ -14,7 +14,8 @@ use App\Support\Refusal;
 
 /**
  * List the documents (docs/design.md CNT-1, CNT-2, API-25): the portal's Documents list, which the main menu
- * opens, and the admin's list of every document. By title, then the first made first.
+ * opens, and the admin's list of every document. By title, then the first made first; kept to the documents a
+ * course or a certification carries, in the order it shows them (CNT-7).
  *
  * Anyone may call it, and it lists for each caller the documents they may read, as readDocument answers them:
  * every document for everyone, and each document for a set of people the caller is in. A caller who holds the
@@ -43,7 +44,7 @@ final readonly class ListDocuments
     public function __invoke(ListDocumentsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $list = $this->book->readable($caller, $request->page(), $request->inMenu(), $request->signing());
+        $list = $this->book->readable($caller, $request->page(), $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId());
         if ($list instanceof Refusal) {
             return $list;
         }

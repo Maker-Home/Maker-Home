@@ -6,6 +6,8 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
@@ -15,7 +17,8 @@ use App\Support\PublicId;
 /**
  * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
  * its list and every write to it. Its title and its version are the version it stands at; who may read it and
- * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files are given by the read alone. The body
+ * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
+ * courses and certifications it goes with, are given by the read alone. The body
  * is plain text with marks, exactly as the admin wrote it, markup included: a client draws the marks as markup
  * of its own and shows everything else as the text it is, never as markup (SEC-19). Whether its audience can
  * still be chosen is given only to a caller who holds the permission to read every document or to manage
@@ -46,6 +49,8 @@ final readonly class Document
      *                                           exactly as typed, as a version of an agreement from before
      *                                           agreements were documents is. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
+     * @param  ?list<CourseSummary>  $courses  The courses it goes with, by name. Given by the read alone.
+     * @param  ?list<CertificationSummary>  $certifications  The certifications it goes with, by name. Given by the read alone.
      */
     public function __construct(
         public PublicId $id,
@@ -64,5 +69,9 @@ final readonly class Document
         #[ReadAlone] public ?DocumentBodyFormat $bodyFormat = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
         #[ReadAlone] public ?array $files = null,
+        /** @var list<CourseSummary> The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone. */
+        #[ReadAlone] public ?array $courses = null,
+        /** @var list<CertificationSummary> The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone. */
+        #[ReadAlone] public ?array $certifications = null,
     ) {}
 }

@@ -152,7 +152,7 @@ final readonly class PracticeClass
             seats: null, prices: null, priceFor: null, asks: null, waiverAsked: true, dateOfBirthAsked: null, over: false, move: null, terms: null,
             yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::practiceTag('certification'), self::CERTIFICATION)], waitlistMode: null, instructors: null,
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)), rosterType: 'standard',
-            attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null, picture: null,
+            attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null, picture: null, documents: null,
         );
     }
 

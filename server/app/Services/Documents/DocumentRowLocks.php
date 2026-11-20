@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * The lock on a document's row ({@see DocumentLocks}): the row is read again under `FOR UPDATE`, named as a path
  * would name it, a document for a set of people with its set, and the permission function is asked of it. A
  * refusal is counted as a security event, as the step for records counts its own, but for a document for a set
- * the caller is not in, which hides nothing.
+ * the caller is not in, which hides nothing. The certifications whose stewards write it are read again for the
+ * row as it is locked, when the permission function first asks.
  */
 final readonly class DocumentRowLocks implements DocumentLocks
 {
@@ -26,11 +27,13 @@ final readonly class DocumentRowLocks implements DocumentLocks
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  DocumentVersions  $versions  The version a document stands at, and who may read it.
      * @param  RefusedPermissions  $refusals  Counts each refusal.
+     * @param  AttachedDocuments  $attached  The certifications whose stewards write the document, read again for the row locked.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private DocumentVersions $versions,
         private RefusedPermissions $refusals,
+        private AttachedDocuments $attached,
     ) {}
 
     /**
@@ -43,7 +46,7 @@ final readonly class DocumentRowLocks implements DocumentLocks
     #[\Override]
     public function lockToWrite(Document $document, ?Caller $caller, Permission $permission): Document|Refusal
     {
-        $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
+        $locked = $this->attached->readLater(Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail());
         if ($caller === null) {
             return $locked;
         }

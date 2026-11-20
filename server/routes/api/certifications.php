@@ -6,8 +6,8 @@
  * granting by hand and revoking. An area's steward keeps the certifications managed from their own area and
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their
  * course grants or refreshes. What a certification carries is set by a system admin alone, as is how long
- * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). Loaded under /api/v1 in the api
- * group.
+ * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and
+ * its steward writes one for it (CNT-7). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -17,8 +17,10 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Certifications\ChangeCertification;
 use App\Http\Controllers\Api\Certifications\CreateCertification;
+use App\Http\Controllers\Api\Certifications\CreateCertificationDocument;
 use App\Http\Controllers\Api\Certifications\DeleteCertification;
 use App\Http\Controllers\Api\Certifications\GrantCertification;
 use App\Http\Controllers\Api\Certifications\ListCertificationGrants;
@@ -37,6 +39,8 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $admin = [
@@ -66,7 +70,17 @@ Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CertificationInUse, RefusalCode::LimitNotAllowed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CertificationInUse, RefusalCode::LimitNotAllowed, RefusalCode::Unavailable),
+]);
+// A steward writes a document for a certification they manage, which then goes with it (CNT-7).
+Route::post('/certifications/{certificationId}/documents', [CreateCertificationDocument::class, '__invoke'])->middleware([
+    ...$manage,
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A document sent twice by a person's hand is made once (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse)]);
 Route::put('/certifications/{certificationId}/permissions', [SetCertificationPermissions::class, '__invoke'])->middleware([

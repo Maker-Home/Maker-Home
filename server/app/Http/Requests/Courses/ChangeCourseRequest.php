@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
@@ -41,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
 #[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
+#[Describes(CourseFields::DOCUMENTS_WORDS, field: 'documentIds')]
 #[Describes(CourseFields::GRANTED_WORDS.' Left out, it is unchanged.', field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS.' Left out, it is unchanged.', field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -142,6 +144,16 @@ final class ChangeCourseRequest extends ApiRequest
     public function editableFields(): ?array
     {
         return CourseFields::editableFields($this);
+    }
+
+    /**
+     * The documents it carries, whole, in order, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function documentIds(): ?array
+    {
+        return AttachedDocumentFields::ids($this);
     }
 
     /**

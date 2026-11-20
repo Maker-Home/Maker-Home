@@ -43,11 +43,12 @@ final readonly class CourseFixture
      *
      * @param  int  $seats  Its seats: three to eight, as today.
      * @param  int  $memberPrice  The member's price, in minor units: zero is free.
+     * @param  string  $stem  The start of its name, which ends in a tail of its own.
      */
-    public function forMembers(int $seats = 6, int $memberPrice = 0): Course
+    public function forMembers(int $seats = 6, int $memberPrice = 0, string $stem = 'Safety class one'): Course
     {
         return $this->course(new NewCourse(
-            'Safety class one '.$this->tail(),
+            $stem.' '.$this->tail(),
             "How to use the sample machine safely.\nBring closed shoes.",
             $this->money($memberPrice),
             null,

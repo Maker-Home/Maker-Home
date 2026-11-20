@@ -727,6 +727,8 @@ final readonly class RouteWalk
             'listPlugins state' => 'A plugin\'s state is no field of a row of the list but a part of its settings, which the permission to view plugins shows; a list asked for one state keeps only the plugins whose settings the caller may see before it is paged, so it tells nothing of the others.',
             'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
             'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
+            'listDocuments courseId' => 'Which documents a course carries is no secret: the course\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
+            'listDocuments certificationId' => 'Which documents a certification carries is no secret: the certification\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
         ];
     }
 

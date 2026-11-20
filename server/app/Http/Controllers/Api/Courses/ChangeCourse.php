@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * once, as its rules do; what a person paid, and a purchase already open, keep their own. What a class's
  * registrations open, where sent, replaces the course's whole, each area and tool one the caller may see
  * (EVT-34), and changes no class already made. What it grants and what it requires before registering,
- * where sent, replace the course's whole (CERT-1, CERT-5).
+ * where sent, replace the course's whole (CERT-1, CERT-5), and so do the documents it carries (CNT-7).
  */
 final readonly class ChangeCourse
 {
@@ -50,7 +50,8 @@ final readonly class ChangeCourse
      *                        `unknownReference` naming the field of a certification not on record, deleted or
      *                        not the caller's to reach; `permissionMissing` naming `grantedCertificationIds`
      *                        for a caller who may not manage certifications; `malformed` naming the field
-     *                        where it would require one it grants. Nothing is changed where it refuses.
+     *                        where it would require one it grants; `unknownReference` naming `documentIds` for a
+     *                        document not on record or retired. Nothing is changed where it refuses.
      */
     public function __invoke(ChangeCourseRequest $request, CourseRecord|CourseForAudience $courseId): Course|Refusal
     {
@@ -59,7 +60,7 @@ final readonly class ChangeCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields());
+        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

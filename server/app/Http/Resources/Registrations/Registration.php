@@ -10,6 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Registrations\Registration as RegistrationRecord;
@@ -63,6 +64,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
      * @param  ?Money  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      * @param  ?RegistrationRecord  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
+     * @param  ?list<DocumentSummary>  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -97,6 +99,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Money)] public ?Money $refundOwed,
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
+        #[Visibility(VisibilityClass::Name)] public ?array $documents = null,
     ) {}
 
     /**

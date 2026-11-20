@@ -44,6 +44,7 @@ final readonly class Course
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
+     * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      */
     public function __construct(
         public string $id,
@@ -76,6 +77,7 @@ final readonly class Course
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public ?CoursePicture $picture,
+        public array $documents,
     ) {}
 
     /**
@@ -118,6 +120,7 @@ final readonly class Course
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             picture: ($data['picture'] ?? null) === null ? null : CoursePicture::fromArray(Decode::asObject($data['picture'] ?? null)),
+            documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
         );
     }
 
@@ -159,6 +162,7 @@ final readonly class Course
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
+        $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
 
         return $fields;
     }

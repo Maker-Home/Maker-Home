@@ -21,6 +21,7 @@ use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\NextClasses;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\InstructorPay\PayArrangementReader;
@@ -46,7 +47,8 @@ use App\Support\Memberships\Money as MoneyValue;
  * is worked out in one statement more, for every reader (EVT-41), and the courses on whose list of
  * instructors the caller's person is, with whether they are active for each, in two (CERT-11). Their open
  * instructor application for each, and whether they may apply, is read in two statements at most (EVT-41).
- * Their pictures are read in two statements more (EVT-38).
+ * Their pictures are read in two statements more (EVT-38), and the documents each carries that the caller may
+ * read in two more and one for each audience among them, every one to whoever manages courses (CNT-7, CNT-2).
  */
 final readonly class CourseAnswers
 {
@@ -68,6 +70,7 @@ final readonly class CourseAnswers
      * @param  RosterTypes  $rosterTypes  Whether each one's roster type is declared.
      * @param  CoursePictures  $pictures  Each one's picture.
      * @param  CourseEditableFields  $editable  The fields each lets its instructors set.
+     * @param  AttachedDocumentAnswers  $documents  The documents each carries.
      */
     public function __construct(
         private Courses $courses,
@@ -87,6 +90,7 @@ final readonly class CourseAnswers
         private RosterTypes $rosterTypes,
         private CoursePictures $pictures,
         private CourseEditableFields $editable,
+        private AttachedDocumentAnswers $documents,
     ) {}
 
     /**
@@ -119,6 +123,8 @@ final readonly class CourseAnswers
             || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         $pictures = $this->pictures->of($keys);
+        // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
+        $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true ? $keys : []);
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -163,6 +169,7 @@ final readonly class CourseAnswers
                 $course->created_at,
                 $course->updated_at,
                 isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null,
+                $documents[$course->id] ?? [],
                 $everyCourse || $taught === null || $paysShown || in_array($course->id, $taught, true) ? $course : null,
             );
         }

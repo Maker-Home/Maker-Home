@@ -20,6 +20,7 @@ use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
 use App\Http\Resources\Certifications\CertificationSourceEvent;
 use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Areas\Area;
@@ -32,6 +33,7 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Areas\Areas;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\HoldingUses;
@@ -50,7 +52,10 @@ use App\Support\PublicId;
  * named only to a caller who may see their names, and null to any other; the holder is always named, so a
  * holding of a person whose name the caller may not see is not given at all. A grant by completing a class
  * names the class, by its title, read in one statement more. A holding answers the permissions its
- * certification carries and its last use (PRM-8), read for the page in four statements more.
+ * certification carries and its last use (PRM-8), read for the page in four statements more. A certification
+ * answers the documents it carries that the caller may read, every one to whoever manages it, and a holding those
+ * of its certification that the caller may read while it can still be the holder's, read for the page in two
+ * statements more and one for each audience among them (CNT-7, CNT-2).
  */
 final readonly class CertificationAnswers
 {
@@ -64,6 +69,7 @@ final readonly class CertificationAnswers
      * @param  IntegrationKeyService  $keys  The id of a key that granted or revoked a holding.
      * @param  CertificationSources  $sources  The permissions each certification carries.
      * @param  HoldingUses  $uses  When each holding of a certification that carries permissions was last used.
+     * @param  AttachedDocumentAnswers  $documents  The documents each certification carries.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -75,6 +81,7 @@ final readonly class CertificationAnswers
         private IntegrationKeyService $keys,
         private CertificationSources $sources,
         private HoldingUses $uses,
+        private AttachedDocumentAnswers $documents,
     ) {}
 
     /**
@@ -88,22 +95,47 @@ final readonly class CertificationAnswers
     {
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
 
-        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller));
+        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requiredBy($certification, $caller));
     }
 
     /**
      * The answers for a page of certifications, their areas and courses read at once.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
+     * @param  Caller  $caller  Who is answered, who is given the documents they may read.
      * @return list<CertificationAnswer>
      */
-    public function certifications(array $certifications): array
+    public function certifications(array $certifications, Caller $caller): array
     {
         (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
 
-        $apart = $this->sources->apartOfEach(array_map(static fn (Certification $certification): int => $certification->id, $certifications));
+        $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
+        $apart = $this->sources->apartOfEach($keys);
+        $documents = $this->documentsOf($certifications, $caller);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], $documents[$certification->id] ?? []), $certifications);
+    }
+
+    /**
+     * The documents each certification carries that the caller may read, and every one of a certification the
+     * caller manages, since they set its list: whoever manages every certification, or a steward of an area for a
+     * certification managed from it or from an area inside it, with their powers live. Two statements and one for
+     * each audience among them, and one more for a steward's areas, however many certifications.
+     *
+     * @param  list<Certification>  $certifications  The certifications, saved.
+     * @param  Caller  $caller  Who is answered.
+     * @return array<int, list<DocumentSummary>> By the certification's row key.
+     */
+    private function documentsOf(array $certifications, Caller $caller): array
+    {
+        $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
+        $managed = $this->within($caller, Permission::CertificationsCertificationManage);
+        $whole = $managed === null ? $keys : array_values(array_map(
+            static fn (Certification $certification): int => $certification->id,
+            array_filter($certifications, static fn (Certification $certification): bool => $certification->area_id !== null && in_array($certification->area_id, $managed, true)),
+        ));
+
+        return $this->documents->ofCertifications($keys, $caller, $whole);
     }
 
     /**
@@ -112,9 +144,10 @@ final readonly class CertificationAnswers
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  list<Permission>  $apart  The permissions apart it carries.
+     * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      */
-    private function answerOf(Certification $certification, array $apart, ?CertificationRequiredBy $requiredBy = null): CertificationAnswer
+    private function answerOf(Certification $certification, array $apart, array $documents, ?CertificationRequiredBy $requiredBy = null): CertificationAnswer
     {
         $withLevels = array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes());
         $within = match ($withLevels ? $certification->permissionsWithin() : null) {
@@ -124,7 +157,7 @@ final readonly class CertificationAnswers
             false => null,
         };
 
-        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $requiredBy);
+        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requiredBy);
     }
 
     /**
@@ -178,6 +211,8 @@ final readonly class CertificationAnswers
         }
         $carrying = array_values(array_filter($holdings, static fn (CertificationHolding $holding): bool => ($carries[$holding->certification_id] ?? []) !== []));
         $used = $this->uses->lastUsedAt(HoldingType::CertificationHolding, array_map(static fn (CertificationHolding $holding): int => $holding->id, $carrying));
+        // What each certification carries is presented to the caller, those they may read, while a holding of it can still be theirs.
+        $documents = $this->documents->ofCertifications(array_keys($certifications), $caller);
         $answers = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
@@ -198,6 +233,7 @@ final readonly class CertificationAnswers
                 $holding->updated_at,
                 $used[$holding->id] ?? null,
                 $carries[$holding->certification_id] ?? [],
+                $standing->state->renewable() ? $documents[$holding->certification_id] ?? [] : [],
                 $holding->person,
             );
         }

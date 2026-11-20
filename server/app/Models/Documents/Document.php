@@ -6,6 +6,7 @@ namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\AgreementManagedRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Enums\AuditClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
@@ -14,6 +15,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentBook;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -26,7 +28,9 @@ use Illuminate\Database\Eloquent\Model;
  * none, and so does whether it must be signed, with the terms of its signatures: a document that must be signed
  * is an agreement, written by whoever manages agreements and by nobody else ({@see AgreementManagedRecord}).
  * Until the migration that keeps signing has run, the three columns are not there and no document must be
- * signed. A retired document is kept with its versions and shown to nobody but the admins who manage documents.
+ * signed. A document that goes with certifications, need not be signed and is not in the menu is written by those
+ * certifications' stewards as well ({@see CertificationStewardedRecord}); which they are is read by the
+ * documents part when first asked, never kept in a column. A retired document is kept with its versions and shown to nobody but the admins who manage documents.
  * Written only through {@see DocumentBook}.
  *
  * @property int $id
@@ -45,11 +49,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('documents')]
 #[Fillable(['audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_lifetime_days', 'retired_at'])]
-final class Document extends Model implements AgreementManagedRecord, AuditedRecord
+final class Document extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited;
     use HasPublicId;
     use WritesMoments;
+
+    /** @var ?list<object> The certifications whose stewards write it, once read; null until then. */
+    private ?array $stewards = null;
+
+    /** @var ?Closure(self): list<object> Reads them when first asked; null where nothing was given to read them. */
+    private ?Closure $stewardsReader = null;
 
     /**
      * Each column's audit class: nothing of a document is a person's.
@@ -91,6 +101,55 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
     public function mustBeSigned(): bool
     {
         return $this->getAttribute('signing') === true;
+    }
+
+    /**
+     * The certifications whose stewards write it, read when first asked by what the documents part gave
+     * ({@see readsStewardsBy()}), or as it gave them; none where it gave neither.
+     *
+     * @return list<object>
+     */
+    #[\Override]
+    public function stewardedBy(): array
+    {
+        if ($this->stewards === null && $this->stewardsReader !== null) {
+            $this->stewards = ($this->stewardsReader)($this);
+        }
+
+        return $this->stewards ?? [];
+    }
+
+    /**
+     * Say how the certifications whose stewards write it are read when first asked, forgetting any read before.
+     *
+     * @param  Closure(self): list<object>  $reader  Reads them for the document as it stands.
+     */
+    public function readsStewardsBy(Closure $reader): static
+    {
+        $this->stewardsReader = $reader;
+        $this->stewards = null;
+
+        return $this;
+    }
+
+    /**
+     * Say which the certifications whose stewards write it are, read already for a list.
+     *
+     * @param  list<object>  $certifications  The certifications.
+     */
+    public function stewardedByThese(array $certifications): static
+    {
+        $this->stewards = $certifications;
+
+        return $this;
+    }
+
+    /**
+     * Whether it was told how to read the certifications whose stewards write it, or which they are.
+     */
+    public function knowsItsStewards(): bool
+    {
+        return $this->stewards !== null || $this->stewardsReader !== null;
     }
 
     /**

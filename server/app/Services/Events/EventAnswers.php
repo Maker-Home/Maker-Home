@@ -45,6 +45,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventGround\AgeLineCheck;
@@ -102,6 +103,7 @@ final readonly class EventAnswers
      * @param  RosterTypes  $rosterTypes  Each class's roster type in force, from its course's.
      * @param  EventListingAnswers  $listings  Where each event is posted, for an admin's read.
      * @param  EventPictures  $pictures  Each event's picture: a general event's own, and a class's its course's.
+     * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries, those the caller may read.
      */
     public function __construct(
         private EventBook $book,
@@ -128,6 +130,7 @@ final readonly class EventAnswers
         private RosterTypes $rosterTypes,
         private EventListingAnswers $listings,
         private EventPictures $pictures,
+        private AttachedDocumentAnswers $documents,
     ) {}
 
     /**
@@ -155,7 +158,7 @@ final readonly class EventAnswers
         $whole = [];
         $rights = $asking === null || $shown === [] ? [[], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
-        foreach ($this->whole($shown, $viewer, $caller, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody()) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -271,9 +274,10 @@ final readonly class EventAnswers
      * @param  array{0: list<int>, 1: list<int>, 2: list<int>, 3: list<int>}  $rights  The row keys of the events whose attendance the caller may take, then of those whose roster they may read, then of those whose waiting request to move or cancel them they are told of, then of those they may ask to move or cancel, as {@see rosterRights()} answers them.
      * @param  list<int>  $submitted  The row keys of the events whose attendance the caller has just submitted, who is told when whatever their right now.
      * @param  bool  $withPictures  Whether each event's picture is given; false for a read whose reader is not given its bytes.
+     * @param  ?Caller  $presentedTo  Who is calling, who is presented the documents of each class's course they may read; null for none.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = [], bool $withPictures = true): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null): array
     {
         if ($events === []) {
             return [];
@@ -300,8 +304,10 @@ final readonly class EventAnswers
         $closed = $this->teachingClosed($events, $meetings, $caller, $taught);
         // A class's picture is its course's, read with the general events' own, however many there are.
         $pictures = $withPictures ? $this->pictures->of($events) : [];
+        // A class's documents are its course's, read for the page at once and kept to those the caller may read (CNT-7).
+        $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses(array_values(array_unique($courseKeys)), $presentedTo);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -358,6 +364,7 @@ final readonly class EventAnswers
                 teachingClosedAt: $closed[$event->id] ?? null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
                 picture: isset($pictures[$event->id]) ? EventPicture::of(...$pictures[$event->id]) : null,
+                documents: $event->course_id === null || $presentedTo === null ? null : $documents[$event->course_id] ?? [],
             );
         }, $events);
     }
@@ -378,7 +385,7 @@ final readonly class EventAnswers
         $rules = $this->rules->of($events);
         $rights = $asking === null || $events === [] ? [[], [], [], []] : $this->rosterRights($asking, $events, $asking->signedInPersonId() !== null);
         [$takers, $readers] = $rights;
-        $calendar = $this->whole($events, $viewer, null, $rules, $rights);
+        $calendar = $this->whole($events, $viewer, null, $rules, $rights, presentedTo: $asking ?? Caller::nobody());
         $runEnds = $this->runEnds($events);
         $firsts = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));

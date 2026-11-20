@@ -62,6 +62,6 @@ final readonly class ListCertifications
             return $page;
         }
 
-        return new Page($this->answers->certifications($page->items), $page->nextCursor);
+        return new Page($this->answers->certifications($page->items, Caller::of($request)), $page->nextCursor);
     }
 }

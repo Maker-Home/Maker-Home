@@ -16,6 +16,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HeldCertificationSources;
@@ -162,6 +163,14 @@ use Psr\Clock\ClockInterface;
  *   roles' powers are missing (CNT-7, AGR-1). Any other record is reached by the permission held for every
  *   record, as though no relationship gave it, and the operation's own step lets past only a caller who holds
  *   the one or the other.
+ * - `certificationSteward` reaches a record its certifications' stewards write ({@see CertificationStewardedRecord}),
+ *   a document that goes with certifications, need not be signed and is not in the menu, for a caller who holds
+ *   the permission to manage certifications for every one of them, as this function answers it for each, a
+ *   role's limited holding or a certification that carries it within its area or its course among them, and so
+ *   only while the roles' powers are live (CNT-7, PRM-5). A document that also goes with another area's
+ *   certification is the admins' alone. The operation's own step lets past a caller who holds that permission
+ *   by any source, so the record is asked; a caller who holds it limited, with powers not live, is asked the
+ *   second factor.
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
  *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
@@ -266,8 +275,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
         $byAgreementManager = in_array(Relationship::AgreementManager, $permission->relationships(), true);
+        $bySteward = in_array(Relationship::CertificationSteward, $permission->relationships(), true);
         if (! self::cameWithToken($caller)) {
             return $this->keyHolds($caller, $permission) || $this->keyHoldsAtAnEvent($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MembersAgreementManage))
+                || ($bySteward && $this->keyHolds($caller, Permission::CertificationsCertificationManage))
                 ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
@@ -284,7 +295,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return true;
         }
         $relationships = $permission->relationships();
-        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::Student->value]) !== []) {
+        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value]) !== []) {
             return true;
         }
         if (in_array(Relationship::QueueRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
@@ -295,6 +306,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return $this->powers->areLive($caller) ? true : self::secondFactorNeededForStudents($permission);
         }
         if ($held->givesWithin($permission) !== [] || ($permission === Permission::MembersPrivatePhotoSet && $held->givesWithin(Permission::MembersCourseFieldSet) !== [])) {
+            return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
+        }
+        // A steward is let past to the record, whose certifications are asked there.
+        if ($bySteward && ($held->gives(Permission::CertificationsCertificationManage) || $held->givesWithin(Permission::CertificationsCertificationManage) !== [])) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         $managesAgreements = $byAgreementManager ? $this->holdsUnstamped($caller, Permission::MembersAgreementManage) : null;
@@ -434,8 +449,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * must be signed is reached by a caller who holds the permission to manage agreements for every record, as
      * that permission answers them, the second factor asked where their roles' powers are not live, and the
      * permission itself held by a role gives it nothing there; any other record is reached by the permission
-     * held for every record, as before the relationship was listed. Null where the permission is not given
-     * through it.
+     * held for every record, as before the relationship was listed, and by its certifications' stewards where
+     * the permission is given through `certificationSteward` too ({@see writtenByStewards()}). Null where the
+     * permission is not given through `agreementManager`.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
@@ -446,8 +462,79 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! in_array(Relationship::AgreementManager, $permission->relationships(), true)) {
             return null;
         }
+        if (self::mustBeSigned($record)) {
+            return $this->holdsForEveryRecord($caller, Permission::MembersAgreementManage);
+        }
+        $everyRecord = $this->holdsForEveryRecord($caller, $permission);
 
-        return $this->holdsForEveryRecord($caller, self::mustBeSigned($record) ? Permission::MembersAgreementManage : $permission);
+        return $everyRecord === true ? true : ($this->writtenByStewards($caller, $permission, $record) ?? $everyRecord);
+    }
+
+    /**
+     * The answer for a record by a permission given through `certificationSteward` (CNT-7, PRM-5): true where
+     * the caller is a steward of the record ({@see stewardReach()}); the second factor, naming the permission,
+     * where only the roles' powers stand between them; null otherwise.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record.
+     */
+    private function writtenByStewards(Caller $caller, Permission $permission, object $record): true|Refusal|null
+    {
+        if (! in_array(Relationship::CertificationSteward, $permission->relationships(), true)) {
+            return null;
+        }
+
+        return match ($this->stewardReach($caller, $record)) {
+            true => true,
+            false => self::secondFactorNeeded($permission),
+            null => null,
+        };
+    }
+
+    /**
+     * Whether the caller is a steward of a record ({@see CertificationStewardedRecord}): true where the record's
+     * certifications' stewards write it and the caller holds the permission to manage every one of them, as this
+     * function answers it for each; false where only the roles' powers stand between them; null otherwise, and
+     * for a caller who manages no certification, who is asked nothing of the record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $record  The record.
+     */
+    private function stewardReach(Caller $caller, object $record): ?bool
+    {
+        if (! $record instanceof CertificationStewardedRecord || ! $this->managesSomeCertification($caller)) {
+            return null;
+        }
+        $certifications = $record->stewardedBy();
+        if ($certifications === []) {
+            return null;
+        }
+        foreach ($certifications as $certification) {
+            $answer = $this->forRecord($caller, Permission::CertificationsCertificationManage, $certification);
+            if ($answer !== true) {
+                return $answer->code === RefusalCode::SecondFactorNeeded ? false : null;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the caller holds the permission to manage certifications for some record: for every one, or by a
+     * holding limited to an area or a course, with or without the roles' powers live. Asked of what the caller
+     * holds already, so it reads nothing of a record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function managesSomeCertification(Caller $caller): bool
+    {
+        if (! self::cameWithToken($caller)) {
+            return $this->keyHolds($caller, Permission::CertificationsCertificationManage);
+        }
+        $held = $this->held($caller);
+
+        return $held->gives(Permission::CertificationsCertificationManage) || $held->givesWithin(Permission::CertificationsCertificationManage) !== [];
     }
 
     /**
@@ -1243,6 +1330,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
         if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MembersAgreementManage) === true) {
             $found[] = Relationship::AgreementManager;
+        }
+        if (in_array(Relationship::CertificationSteward, $through, true) && ! self::mustBeSigned($record) && $this->stewardReach($caller, $record) === true) {
+            $found[] = Relationship::CertificationSteward;
         }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
             $found[] = Relationship::Audience;

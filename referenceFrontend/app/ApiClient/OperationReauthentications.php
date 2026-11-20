@@ -603,6 +603,7 @@ final class OperationReauthentications
         'readCertification' => Reauthentication::None,
         'changeCertification' => Reauthentication::Recent,
         'deleteCertification' => Reauthentication::None,
+        'createCertificationDocument' => Reauthentication::None,
         'setCertificationPermissions' => Reauthentication::Recent,
         'previewCertificationPermissions' => Reauthentication::None,
         'listPersonCertificationHoldings' => Reauthentication::None,

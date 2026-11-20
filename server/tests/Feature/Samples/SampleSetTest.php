@@ -217,6 +217,19 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(1, $instructor->units);
     }
 
+    public function test_the_table_saw_carries_a_procedure_its_steward_wrote_and_the_woodshop_safety_course_a_handout(): void
+    {
+        $certification = DB::table('certifications')->where('name', 'Table saw')->whereNull('retired_at')->sole();
+        $procedure = DB::table('certification_documents')->join('documents', 'documents.id', '=', 'certification_documents.document_id')->where('certification_documents.certification_id', $certification->id)->sole(['documents.*']);
+        $steward = DB::table('role_grants')->join('roles', 'roles.id', '=', 'role_grants.role_id')->where('roles.name', IncludedSourceSamples::STEWARD_ROLE)->value('role_grants.person_id');
+        $course = DB::table('courses')->where('name', SampleSetWords::COURSES['woodshopSafety'][0])->value('id');
+        $handout = DB::table('course_documents')->where('course_id', $course)->count();
+
+        $this->assertSame($steward, DB::table('document_versions')->where('document_id', $procedure->id)->where('number', 1)->value('made_by_person_id'), 'The Shop steward wrote it.');
+        $this->assertSame(['certificationHolders', false, false], [$procedure->audience_set, $procedure->in_menu, $procedure->signing]);
+        $this->assertSame(1, $handout, 'The woodshop safety course carries a handout.');
+    }
+
     public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_lists_their_fields_and_a_member_with_no_role_guides_it(): void
     {
         $course = DB::table('courses')->where('name', SampleSetWords::COURSES[CertificationSamples::ORIENTATION_COURSE][0])->sole();

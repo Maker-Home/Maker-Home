@@ -9,6 +9,7 @@ use App\Enums\Courses\RosterScope;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\ClassRequests\ClassSummary;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\Memberships\Money;
@@ -42,7 +43,9 @@ use App\Support\PublicId;
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
  * course, the demand for every course or the pay of instructors, or who is on its list of instructors,
  * so for anyone else such a field is left out without asking. Its picture, which every class of it shows
- * as its own, is given to every reader, and left out where it has none.
+ * as its own, is given to every reader, and left out where it has none. The documents it carries, such as a
+ * handout of its classes, are given in its order, those the caller may read, and every one to whoever manages
+ * courses (CNT-7, CNT-2).
  */
 final readonly class Course implements ShownForRecord
 {
@@ -82,6 +85,7 @@ final readonly class Course implements ShownForRecord
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
+     * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
@@ -114,6 +118,7 @@ final readonly class Course implements ShownForRecord
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[MayBeLeftOut] public ?CoursePicture $picture = null,
+        public array $documents = [],
         private ?CourseRecord $record = null,
     ) {}
 

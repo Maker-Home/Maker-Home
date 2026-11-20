@@ -43,7 +43,7 @@ final readonly class IncludedSourceSamples
     private const int STEWARD_UNITS = 2;
 
     /** The roster number of the member who holds it. */
-    private const int STEWARD = 3;
+    public const int STEWARD = 3;
 
     /** The sample area they hold it for, by its key in the set's words. */
     private const string STEWARD_AREA = 'woodShop';

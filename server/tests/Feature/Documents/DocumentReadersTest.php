@@ -53,14 +53,21 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class DocumentReadersTest extends DocumentsTestCase
 {
+    /**
+     * The start of the titles of this test's own documents, which are in the menu: it sorts before any title of a
+     * document in the menu that the other tests leave in the shared database, so a list of those from its start
+     * reaches this test's documents first and asks of no other.
+     */
+    private const string FIRST = '00000000000000000000000000000000';
+
     /** The statements one call of the list costs a member, whatever the documents of two audiences number. */
     private const int LIST_STATEMENTS = 31;
 
     /** The statements one call of the list costs a caller who reads every document, likewise. */
     private const int LIST_STATEMENTS_FOR_EVERY = 26;
 
-    /** The statements one read of a document costs a caller who reads every document, whatever its files number. */
-    private const int READ_STATEMENTS = 28;
+    /** The statements one read of a document costs a caller who reads every document, whatever its files number, with the two that read what carries it. */
+    private const int READ_STATEMENTS = 30;
 
     /** What each caller is answered for each document: read, refused for the audience or the scope, not found, or its credential refused. */
     private const array TABLE = [
@@ -179,7 +186,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         $tag = bin2hex(random_bytes(4));
         $made = [];
         foreach ([['Mu', null], ['Alpha', PeopleSetKey::GoodStanding], ['Zeta', null], ['Alpha', null], ['Beta', PeopleSetKey::GoodStanding], ['Alpha', PeopleSetKey::GoodStanding]] as [$word, $set]) {
-            $made[] = $this->made("{$word} {$tag}", $set === null ? null : new PeopleSetChoice($set))->public_id;
+            $made[] = $this->made(self::FIRST." {$tag} {$word}", $set === null ? null : new PeopleSetChoice($set))->public_id;
         }
         $ours = array_flip($made);
         // By title, the three of one title in the order they were made.
@@ -198,7 +205,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         $make = function (int $count) use ($tag): void {
             for ($made = 0; $made < $count; $made++) {
                 // Titled to come first, so a page of as many as there are holds these alone.
-                $this->made("0000 {$tag} ".$this->ids->next()->value, $made % 2 === 0 ? null : new PeopleSetChoice(PeopleSetKey::GoodStanding));
+                $this->made(self::FIRST." {$tag} ".$this->ids->next()->value, $made % 2 === 0 ? null : new PeopleSetChoice(PeopleSetKey::GoodStanding));
             }
         };
         $make(3);
@@ -454,7 +461,9 @@ final class DocumentReadersTest extends DocumentsTestCase
     }
 
     /**
-     * The documents of some that the list answers a caller, two to a page, in the order it answers them.
+     * The documents of some that the list of the documents in the menu answers a caller, two to a page, in the
+     * order it answers them, following its cursor from the start until each of them is found or the list ends.
+     * They are titled to come first, so the calls are as many as they need, whatever else the database holds.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @param  array<string, int>  $ours  The documents, by id.
@@ -463,12 +472,18 @@ final class DocumentReadersTest extends DocumentsTestCase
     private function listedInOrder(array $headers, array $ours): array
     {
         $found = [];
-        foreach ($this->walk('/api/v1/documents', $headers, 2) as $item) {
-            $id = (string) $item['id'];
-            if (isset($ours[$id])) {
-                $found[$id] = true;
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/documents?inMenu=true&limit=2'.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                $id = (string) ((array) $item)['id'];
+                if (isset($ours[$id])) {
+                    $found[$id] = true;
+                }
             }
-        }
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) && count($found) < count($ours) ? $next : null;
+        } while ($cursor !== null);
 
         return $found;
     }
@@ -513,7 +528,7 @@ final class DocumentReadersTest extends DocumentsTestCase
     }
 
     /**
-     * One call of the list, a page of a size.
+     * One call of the list of the documents in the menu, a page of a size.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @param  int  $limit  The size of the page.
@@ -521,7 +536,7 @@ final class DocumentReadersTest extends DocumentsTestCase
      */
     private function listCall(array $headers, int $limit): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/documents?limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
+        return $this->callOperation('GET', '/api/v1/documents?inMenu=true&limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
     }
 
     /**

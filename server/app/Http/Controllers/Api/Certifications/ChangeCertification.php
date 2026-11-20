@@ -11,6 +11,7 @@ use App\Models\Certifications\Certification as CertificationRecord;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\Certifications;
+use App\Services\Documents\AttachedDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Places\NamedPlaces;
 use App\Support\Api\Caller;
@@ -25,7 +26,9 @@ use App\Support\Refusal;
  * new validity period takes effect today, so no holder's runs out at once. A deleted certification takes
  * no change. Of one that carries permissions, only a system admin changes how long it lasts or how it is
  * earned: its validity, its renewal, the courses that grant and refresh it, and its area (PRM-7). A change
- * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives.
+ * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The
+ * documents it carries, where sent, replace its whole; a steward names only those it carries already and those
+ * they write (CNT-7).
  */
 final readonly class ChangeCertification
 {
@@ -35,6 +38,7 @@ final readonly class ChangeCertification
      * @param  CertificationReferences  $references  The courses the body names.
      * @param  CertificationAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
+     * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
      */
     public function __construct(
         private Certifications $certifications,
@@ -42,6 +46,7 @@ final readonly class ChangeCertification
         private CertificationReferences $references,
         private CertificationAnswers $answers,
         private ActedByCaller $actors,
+        private AttachedDocuments $documents,
     ) {}
 
     /**
@@ -55,7 +60,8 @@ final readonly class ChangeCertification
      *                               that carries permissions lasts or how it is earned from a caller who
      *                               does not hold the global admin permission, `notFound` for one deleted,
      *                               `limitNotAllowed` for no area on one whose permissions reach its area,
-     *                               or `malformed` naming `courseId` for a course that requires it.
+     *                               or `malformed` naming `courseId` for a course that requires it; what
+     *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry.
      */
     public function __invoke(ChangeCertificationRequest $request, CertificationRecord $certificationId): Certification|Refusal
     {
@@ -75,6 +81,11 @@ final readonly class ChangeCertification
         if ($refresher instanceof Refusal) {
             return $refresher;
         }
+        $ids = $request->documentIds();
+        $documents = $ids === null ? null : $this->documents->checked(Caller::of($request), $ids, $certificationId);
+        if ($documents instanceof Refusal) {
+            return $documents;
+        }
         $changed = $this->certifications->change($certificationId, new CertificationChange(
             name: $request->text('name'),
             description: $request->text('description'),
@@ -92,6 +103,7 @@ final readonly class ChangeCertification
             grantedByHand: $request->grantedByHand(),
             requiresIdCheck: $request->requiresIdCheck(),
             removesFromCourseChannel: $request->removesFromCourseChannel(),
+            documents: $documents,
         ), $by);
 
         return $changed instanceof Refusal ? $changed : $this->answers->certification($changed, Caller::of($request));

@@ -6,14 +6,15 @@ namespace App\Http\Requests\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): any of its
- * fields.
+ * The input of changing a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15, CNT-7): any of
+ * its fields, and the documents it carries.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
@@ -29,6 +30,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
 #[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
+#[Describes('The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with malformed, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.manage. Left out, it is unchanged.', field: 'documentIds')]
 #[Example(['validityDays' => 730, 'renewalMethods' => ['grant']])]
 final class ChangeCertificationRequest extends ApiRequest
 {
@@ -40,7 +42,7 @@ final class ChangeCertificationRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return CertificationFields::rules('sometimes');
+        return [...CertificationFields::rules('sometimes'), ...AttachedDocumentFields::rules()];
     }
 
     /**
@@ -115,6 +117,16 @@ final class ChangeCertificationRequest extends ApiRequest
         $sent = $this->validated('requiresIdCheck');
 
         return is_bool($sent) ? $sent : null;
+    }
+
+    /**
+     * The documents it carries, whole, in order, as sent; null where they are not sent.
+     *
+     * @return ?list<string>
+     */
+    public function documentIds(): ?array
+    {
+        return AttachedDocumentFields::ids($this);
     }
 
     /**

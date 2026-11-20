@@ -35,6 +35,7 @@ final readonly class Certification
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  CertificationRequiredBy|null  $requiredBy  The tools and the areas that require it, those the caller may see. Given by the read alone.
      */
     public function __construct(
@@ -59,6 +60,7 @@ final readonly class Certification
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public array $documents,
         public ?CertificationRequiredBy $requiredBy,
     ) {}
 
@@ -93,6 +95,7 @@ final readonly class Certification
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             requiredBy: ($data['requiredBy'] ?? null) === null ? null : CertificationRequiredBy::fromArray(Decode::asObject($data['requiredBy'] ?? null)),
         );
     }
@@ -126,6 +129,7 @@ final readonly class Certification
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['requiredBy'] = $this->requiredBy === null ? null : $this->requiredBy->toArray();
 
         return $fields;

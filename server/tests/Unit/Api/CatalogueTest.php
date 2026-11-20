@@ -50,6 +50,7 @@ final class CatalogueTest extends TestCase
         'audience' => ['onlyUnder18' => false],
         'scopeSubject' => ['onlyUnder18' => false],
         'agreementManager' => ['onlyUnder18' => false],
+        'certificationSteward' => ['onlyUnder18' => false],
         'instructor' => ['onlyUnder18' => false],
         'courseInstructor' => ['onlyUnder18' => false],
         'student' => ['onlyUnder18' => false],

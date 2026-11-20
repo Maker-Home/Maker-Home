@@ -20,6 +20,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Services\Certifications\IdentityCheckColumn;
+use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
@@ -93,6 +94,9 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
 
     /** The days after a period ends that it can still be renewed, where an admin gives no other figure. */
     public const int RENEWABLE_DAYS_AFTER_EXPIRY = 90;
+
+    /** The chain of the area it is managed from, where a list read it already for a page; null to read it when asked. */
+    private ?AreaChain $chainKnown = null;
 
     /**
      * Each column's audit class: nothing of a definition is secret or names a person.
@@ -230,6 +234,17 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
     }
 
     /**
+     * Keep the chain of the area it is managed from, read already with the chains of the other certifications of
+     * a page, so asking whether it is under a limit reads nothing more.
+     *
+     * @param  AreaChain  $chain  The chain of its area.
+     */
+    public function knowChain(AreaChain $chain): void
+    {
+        $this->chainKnown = $chain;
+    }
+
+    /**
      * Whether it is under the limits taken together: a limit to the area it is managed from or to an area
      * above that, or a limit to the course that grants it or the one that refreshes it. One managed from
      * no area and tied to no course is under none, so only a caller who holds the permission for every
@@ -242,7 +257,8 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
     {
         $names = [];
         if ($this->area_id !== null && $this->area !== null) {
-            foreach ($this->area->chain()->publicIds() as $areaId) {
+            $chain = $this->chainKnown !== null && ($this->chainKnown->areas[0] ?? null)?->id === $this->area_id ? $this->chainKnown : $this->area->chain();
+            foreach ($chain->publicIds() as $areaId) {
                 $names[] = new HoldingLimit(HoldingLimitType::Area, $areaId);
             }
         }

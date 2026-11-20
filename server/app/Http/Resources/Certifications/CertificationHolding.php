@@ -7,6 +7,7 @@ namespace App\Http\Resources\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Support\Contract\Format;
@@ -19,7 +20,8 @@ use App\Support\PublicId;
  * CERT-10, PRM-8): who holds what, where it stands today and the days of its latest period, worked out when asked
  * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
  * may see the holder's name. The permissions its certification carries and its last use are given only
- * to a caller who may see the holder's roles, as a role held is (SEC-10). One shape for its read, a row of a list and every write to it.
+ * to a caller who may see the holder's roles, as a role held is (SEC-10). The documents its certification carries are
+ * presented with it while it can still be the holder's (CNT-7). One shape for its read, a row of a list and every write to it.
  */
 final readonly class CertificationHolding implements ShownForRecord
 {
@@ -39,6 +41,7 @@ final readonly class CertificationHolding implements ShownForRecord
      * @param  list<Permission>  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeInterface  $createdAt  When its first grant was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
+     * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
      * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries and its last use; not a field of the answer.
      */
     public function __construct(
@@ -57,6 +60,7 @@ final readonly class CertificationHolding implements ShownForRecord
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::SystemRoleView)] public ?\DateTimeInterface $lastUsedAt,
         #[ShownWith(Permission::SystemRoleView)] public array $carries,
+        public array $documents,
         private Person $holder,
     ) {}
 

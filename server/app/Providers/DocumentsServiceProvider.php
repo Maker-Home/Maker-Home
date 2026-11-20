@@ -10,6 +10,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Services\Documents\AttachedDocumentsTables;
 use App\Services\Documents\DocumentFileNameAnswer;
 use App\Services\Documents\DocumentFileNamePathResolver;
 use App\Services\Documents\DocumentFilePathResolver;
@@ -44,14 +45,16 @@ use Illuminate\Support\ServiceProvider;
 final class DocumentsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the questions of whether a document keeps its own audience yet and whether it keeps whether it
-     * must be signed, so each is asked once, and the lock every change to a document takes.
+     * Bind the questions of whether a document keeps its own audience yet, whether it keeps whether it must be
+     * signed and whether courses and certifications carry documents yet, so each is asked once, and the lock
+     * every change to a document takes.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(DocumentInMenuColumn::class);
         $this->app->singleton(DocumentSigningColumns::class);
+        $this->app->singleton(AttachedDocumentsTables::class);
         $this->app->bind(DocumentLocks::class, DocumentRowLocks::class);
     }
 

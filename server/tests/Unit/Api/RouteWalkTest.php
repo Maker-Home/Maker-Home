@@ -447,7 +447,7 @@ final class RouteWalkTest extends TestCase
         }
         $letOff = array_keys(RouteWalk::filtersEveryoneSees());
         sort($letOff);
-        $this->assertSame(['listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit'], $letOff, 'Only a plugin\'s state, which its own read gives, and how many lines a group of the search answers are let off saying what they read.');
+        $this->assertSame(['listDocuments certificationId', 'listDocuments courseId', 'listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit'], $letOff, 'Only what a course and a certification carry, which their reads give, a plugin\'s state, which its own read gives, and how many lines a group of the search answers are let off saying what they read.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Documents;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Certifications\CertificationDocument;
+use App\Models\Documents\Document;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Documents\DocumentBook;
+use App\Support\ActedBy;
+use App\Support\PeopleSets\PeopleSetChoice;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\IntegrationKeys\KeysAlone;
+
+/**
+ * The documents a course and a certification carry (docs/design.md CNT-7): each list set whole by its record's
+ * change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
+ * answered by the course and the certification to each reader as far as they may read each, and whole to whoever
+ * manages the record; the courses and certifications a document goes with answered by its read; the
+ * list of documents kept to what one record carries, in its order; a document carried not retired; and a
+ * document made from a certification, added last to it, once for a repeat.
+ */
+final class AttachedDocumentsTest extends AttachedDocumentsTestCase
+{
+    public function test_a_course_carries_documents_in_order_replaced_whole_and_emptied(): void
+    {
+        $course = $this->course();
+        [, $admin] = $this->signedIn([Permission::EventsCourseManage]);
+        $path = '/api/v1/courses/'.$course->public_id;
+        [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
+
+        $this->callOperation('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
+            ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id])->assertJsonPath('documents.0.signing', false)
+            ->assertJsonPath('documents.0.title', $this->current($two)->title);
+        $this->callOperation('PATCH', $path, ['documentIds' => [$three->public_id, $two->public_id]], $admin)->assertStatus(200)
+            ->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);
+        $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);
+        $this->callOperation('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
+
+        $this->assertSame(0, $this->rowsOf('course_documents', $two->id));
+    }
+
+    public function test_a_certification_carries_documents_in_order_replaced_whole_and_emptied_and_each_change_is_audited(): void
+    {
+        $certification = $this->certificationIn(null);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::MessagesDocumentManage]);
+        $path = '/api/v1/certifications/'.$certification->public_id;
+        [$one, $two] = [$this->procedure(), $this->procedure()];
+
+        $this->callOperation('PATCH', $path, ['documentIds' => [$one->public_id, $two->public_id]], $admin)->assertStatus(200)
+            ->assertJsonPath('documents.*.id', [$one->public_id, $two->public_id]);
+        $ties = DB::table('certification_documents')->where('certification_id', $certification->id)->pluck('public_id')->all();
+        $this->callOperation('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
+            ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+        $this->callOperation('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
+
+        $actions = DB::table('audit_entries')->where('record_type', 'certificationDocument')->where('operation_id', 'changeCertification')->whereIn('record_public_id', $ties)->orderBy('id')->pluck('action')->all();
+        $this->assertSame(['created', 'created', 'updated', 'updated', 'deleted', 'deleted'], $actions);
+    }
+
+    public function test_a_list_of_twenty_one_a_repeat_an_unknown_and_a_retired_document_are_refused_and_nothing_is_changed(): void
+    {
+        $course = $this->course();
+        [, $admin] = $this->signedIn([Permission::EventsCourseManage]);
+        $path = '/api/v1/courses/'.$course->public_id;
+        $kept = $this->procedure();
+        $this->carriedByCourse($course, [$kept]);
+        $retired = $this->procedure();
+        $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null);
+        $many = [];
+        for ($made = 0; $made <= AttachedDocuments::MOST; $made++) {
+            $many[] = $this->procedure()->public_id;
+        }
+
+        $this->callOperation('PATCH', $path, ['documentIds' => $many], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $kept->public_id]], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, ['documentIds' => [$this->unknownId()->value]], $admin)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.0']]]);
+        $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $retired->public_id]], $admin)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.1']]]);
+
+        $this->callOperation('GET', $path, headers: $admin)->assertJsonPath('documents.*.id', [$kept->public_id]);
+    }
+
+    public function test_a_reader_of_a_course_or_a_certification_is_given_the_documents_they_may_read_and_its_manager_every_one(): void
+    {
+        $course = $this->course();
+        $certification = $this->certificationIn(null);
+        $forHolders = $this->procedure(self::holdersOf($certification));
+        $forEveryone = $this->procedure();
+        $this->carriedByCourse($course, [$forHolders, $forEveryone]);
+        $this->carriedBy($certification, [$forEveryone, $forHolders]);
+        [, $member] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
+        [$holder, $asHolder] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
+        $this->grantNow($holder, $certification);
+        [, $viewer] = $this->signedIn([Permission::CertificationsCertificationView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        $coursePath = '/api/v1/courses/'.$course->public_id;
+        $certificationPath = '/api/v1/certifications/'.$certification->public_id;
+
+        // A document for another audience shows nothing of itself to the reader (CNT-2, POR-18).
+        $this->callOperation('GET', $coursePath, headers: $member)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id]);
+        $this->callOperation('GET', $coursePath, headers: $asHolder)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
+        $this->callOperation('GET', $certificationPath, headers: $viewer)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id]);
+        $listed = $this->callOperation('GET', '/api/v1/certifications?limit=100', headers: $viewer)->assertStatus(200);
+        $this->assertSame([$forEveryone->public_id], array_column((array) collect((array) $listed->json('items'))->firstWhere('id', $certification->public_id)['documents'], 'id'));
+        // Whoever manages the record sets its list, and is given it whole.
+        $this->callOperation('GET', $coursePath, headers: $courses)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
+        $this->callOperation('GET', $certificationPath, headers: $certifications)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id, $forHolders->public_id]);
+    }
+
+    public function test_a_manager_naming_a_document_they_may_not_read_is_refused_as_an_id_that_names_nothing(): void
+    {
+        $course = $this->course();
+        $certification = $this->certificationIn(null);
+        $kept = $this->procedure();
+        $this->carriedByCourse($course, [$kept]);
+        $this->carriedBy($certification, [$kept]);
+        $hidden = $this->procedure(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
+        [, $courses] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        $coursePath = '/api/v1/courses/'.$course->public_id;
+        $certificationPath = '/api/v1/certifications/'.$certification->public_id;
+
+        foreach ([[$coursePath, $courses], [$certificationPath, $certifications]] as [$path, $manager]) {
+            $unknown = $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
+            $refused = $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $hidden->public_id]], $manager)->assertStatus(422);
+
+            // An unreadable document before a made-up id is refused at its own place, so the place tells nothing of whether it exists.
+            $hiddenFirst = $this->callOperation('PATCH', $path, ['documentIds' => [$hidden->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
+            $madeUpFirst = $this->callOperation('PATCH', $path, ['documentIds' => [$this->unknownId()->value, $this->unknownId()->value]], $manager)->assertStatus(422);
+
+            $this->assertSame($unknown->json('error'), $refused->json('error'), $path);
+            $this->assertSame($madeUpFirst->json('error'), $hiddenFirst->json('error'), $path);
+            $refused->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.1']]]);
+            $hiddenFirst->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.0']]]);
+            $this->assertSame(['documentIds.0'], array_keys((array) $hiddenFirst->json('error.fields')), $path);
+            $this->callOperation('GET', $path, headers: $manager)->assertJsonPath('documents.*.id', [$kept->public_id]);
+        }
+    }
+
+    public function test_a_document_s_read_names_what_carries_it_and_the_list_keeps_to_one_record_in_its_order(): void
+    {
+        $course = $this->course();
+        $certification = $this->certificationIn(null);
+        [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
+        $this->carriedByCourse($course, [$three, $one]);
+        $this->carriedBy($certification, [$two, $one]);
+        [, $member] = $this->signedIn();
+
+        $this->callOperation('GET', self::pathOf($one), headers: $member)->assertStatus(200)
+            ->assertJsonPath('courses', [['id' => $course->public_id, 'name' => $course->name]])
+            ->assertJsonPath('certifications', [['id' => $certification->public_id, 'name' => $certification->name]]);
+        $this->callOperation('GET', '/api/v1/documents?courseId='.$course->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$three->public_id, $one->public_id]);
+        $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id, $one->public_id]);
+        $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id.'&limit=1', headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id]);
+        $this->callOperation('GET', '/api/v1/documents?courseId='.$this->unknownId()->value, headers: $member)->assertStatus(200)->assertJsonPath('items', []);
+    }
+
+    public function test_a_document_a_course_or_a_certification_carries_is_not_retired(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentManage]);
+        $course = $this->course();
+        $certification = $this->certificationIn(null);
+        $handout = $this->procedure();
+        $procedure = $this->procedure();
+        $this->carriedByCourse($course, [$handout]);
+        $this->carriedBy($certification, [$procedure]);
+
+        $this->callOperation('DELETE', self::pathOf($handout), headers: $this->withTagOf(self::pathOf($handout), $admin))->assertStatus(409)
+            ->assertJsonPath('error.code', 'documentInUse')->assertJsonPath('error.message', "You can't delete it while {$course->name} carries it. Take it off there first.");
+        $this->callOperation('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(409)
+            ->assertJsonPath('error.message', "You can't delete it while {$certification->name} carries it. Take it off there first.");
+
+        $this->carriedBy($certification, []);
+        $this->callOperation('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(200);
+    }
+
+    public function test_a_document_made_from_a_certification_is_added_last_once_for_a_repeat_and_twenty_at_most(): void
+    {
+        $certification = $this->certificationIn(null);
+        $carried = [];
+        for ($made = 1; $made < AttachedDocuments::MOST; $made++) {
+            $carried[] = $this->procedure();
+        }
+        $this->carriedBy($certification, $carried);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        $path = '/api/v1/certifications/'.$certification->public_id.'/documents';
+        $headers = [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value];
+
+        $first = $this->callOperation('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
+        $again = $this->callOperation('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
+        $over = $this->callOperation('POST', $path, ['title' => 'One too many', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
+
+        $this->assertSame($first->json('id'), $again->json('id'));
+        $first->assertJsonPath('audience', null);
+        $this->assertSame(AttachedDocuments::MOST, $this->stored(CertificationDocument::class)->where('certification_id', $certification->id)->count());
+        $this->assertSame(AttachedDocuments::MOST, (int) $this->stored(CertificationDocument::class)->where('certification_id', $certification->id)->where('document_id', $this->stored(Document::class)->where('public_id', $first->json('id'))->value('id'))->value('position'));
+        $over->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.message', 'A certification carries twenty documents at most.')->assertJsonStructure(['error' => ['fields' => ['certificationId']]]);
+        $this->assertFalse(DB::table('document_versions')->where('title', 'One too many')->exists(), 'Nothing is made where it is refused.');
+    }
+
+    public function test_a_key_makes_a_document_from_a_certification_and_its_version_names_the_key(): void
+    {
+        $certification = $this->certificationIn(null);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationManage]);
+
+        $made = $this->callOperation('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'By a key', 'body' => ''], KeysAlone::headers($key))->assertStatus(201);
+
+        $document = $this->stored(Document::class)->where('public_id', $made->json('id'))->sole();
+        $version = $this->current($document);
+        $this->assertNull($version->made_by_person_id);
+        $this->assertSame($key->key->id, $version->made_by_integration_key_id);
+    }
+}

@@ -6,6 +6,8 @@ namespace App\Support\Documents;
 
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
+use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Support\PeopleSets\PeopleSetChoice;
 
@@ -16,20 +18,23 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * caller outside the set is refused as for the document whether the id names a file or not, and learns
  * nothing of which files the document holds; a caller who reaches the document is then answered not found. A file
  * of a document for everyone, or of a retired one, is named by its plain record. It says whether its document
- * must be signed, as its document does, so whoever writes the document writes its file. Its set is read as its
+ * must be signed, and which certifications' stewards write it, as its document does, so whoever writes the
+ * document writes its file. Its set is read as its
  * document's is, while what it follows can still be renewed (CNT-7).
  */
-final readonly class DocumentFileForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord
+final readonly class DocumentFileForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord, CertificationStewardedRecord
 {
     /**
      * @param  ?DocumentFile  $file  The file; null where the id names no file of the document.
      * @param  PeopleSetChoice  $audience  The set its document is for.
      * @param  bool  $onAgreement  Whether its document must be signed.
+     * @param  ?Document  $document  Its document, which says whose stewards write it; null for none known.
      */
     public function __construct(
         public ?DocumentFile $file,
         public PeopleSetChoice $audience,
         public bool $onAgreement = false,
+        public ?Document $document = null,
     ) {}
 
     /**
@@ -39,6 +44,17 @@ final readonly class DocumentFileForAudience implements AgreementManagedRecord, 
     public function mustBeSigned(): bool
     {
         return $this->onAgreement;
+    }
+
+    /**
+     * The certifications whose stewards write the file's document.
+     *
+     * @return list<object>
+     */
+    #[\Override]
+    public function stewardedBy(): array
+    {
+        return $this->document?->stewardedBy() ?? [];
     }
 
     /**

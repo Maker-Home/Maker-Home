@@ -16,6 +16,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\Certifications;
+use App\Services\Documents\AttachedDocuments;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseCertificationChoice;
@@ -68,6 +69,7 @@ final readonly class CourseCertifications
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
      * @param  CourseEditableFieldChecks  $editableChecks  Whether the caller may send a list of the fields instructors may set.
      * @param  CourseEditableFields  $editable  Writes that list.
+     * @param  AttachedDocuments  $documents  Checks and writes the documents it carries.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -79,6 +81,7 @@ final readonly class CourseCertifications
         private CertificationHoldings $holdings,
         private CourseEditableFieldChecks $editableChecks,
         private CourseEditableFields $editable,
+        private AttachedDocuments $documents,
     ) {}
 
     /**
@@ -130,12 +133,14 @@ final readonly class CourseCertifications
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
      * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, whole, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, or what {@see Courses::change()} refuses; nothing
+     * @param  ?list<string>  $documentIds  The documents it carries, whole, in order, as sent; null where not sent.
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, what
+     *                        {@see AttachedDocuments::checked()} refuses, or what {@see Courses::change()} refuses; nothing
      *                        of the change is made where any refuses.
      */
-    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null): Course|Refusal
+    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $documentIds = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds, $editableFields): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds, $editableFields, $documentIds): Course|Refusal {
             $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -148,6 +153,10 @@ final readonly class CourseCertifications
             if ($editable instanceof Refusal) {
                 return $editable;
             }
+            $documents = $documentIds === null ? null : $this->documents->checked($caller, $documentIds, $course);
+            if ($documents instanceof Refusal) {
+                return $documents;
+            }
             $changed = $this->courses->change($course, $change, $access);
             if ($changed instanceof Refusal) {
                 return $changed;
@@ -155,6 +164,10 @@ final readonly class CourseCertifications
             $this->set($changed, $choice);
             if ($editable !== null) {
                 $this->editable->set($changed, $editable);
+            }
+            $carried = $documents === null ? null : $this->documents->setOnCourse($changed, $documents);
+            if ($carried !== null) {
+                return $carried;
             }
 
             return $changed;

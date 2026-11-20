@@ -18,6 +18,7 @@ use App\Models\Courses\CourseRequiredCertification;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
+use App\Services\Documents\AttachedDocuments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
@@ -71,6 +72,7 @@ final readonly class Certifications
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
      * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
+     * @param  AttachedDocuments  $documents  Writes the documents one carries.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -82,6 +84,7 @@ final readonly class Certifications
         private CertificationPermissions $permissions,
         private RoleService $roles,
         private HoldingsCache $cache,
+        private AttachedDocuments $documents,
     ) {}
 
     /**
@@ -145,7 +148,9 @@ final readonly class Certifications
      *                               on one whose permissions reach its area, `malformed` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
-     *                               course, while a course names it for its teachers (CERT-11).
+     *                               course, while a course names it for its teachers (CERT-11), or
+     *                               `unknownReference` naming `documentIds` for a document retired since it was
+     *                               checked. The documents it carries, where sent, replace its whole (CNT-7).
      */
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
@@ -209,6 +214,10 @@ final readonly class Certifications
             }
             if ($locked->isDirty()) {
                 $locked->save();
+            }
+            $carried = $change->documents === null ? null : $this->documents->setOnCertification($locked, $change->documents);
+            if ($carried !== null) {
+                return $carried;
             }
             if ($guarded) {
                 $this->permissions->announce($locked, $by ?? ActedBy::system());

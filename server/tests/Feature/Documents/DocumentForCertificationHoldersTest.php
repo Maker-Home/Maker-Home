@@ -136,8 +136,9 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         $tag = bin2hex(random_bytes(4));
         $make = function (int $count) use ($tag, $set): void {
             for ($made = 0; $made < $count; $made++) {
-                // Titled to come first, so a page of as many as there are holds these alone.
-                $this->app->make(DocumentBook::class)->create(new DocumentWriting("0000 {$tag} ".$this->ids->next()->value, ''), $set, true, ActedBy::system());
+                // Not in the menu, and titled to come first among the documents not in it that the other tests
+                // leave in the shared database, so a page of as many as there are holds these alone.
+                $this->app->make(DocumentBook::class)->create(new DocumentWriting(str_repeat('0', 40)." {$tag} ".$this->ids->next()->value, ''), $set, false, ActedBy::system());
             }
         };
         $make(5);
@@ -243,7 +244,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
     }
 
     /**
-     * One call of the list, a page of a size.
+     * One call of the list of the documents not in the menu, a page of a size.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @param  int  $limit  The size of the page.
@@ -251,7 +252,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
      */
     private function listCall(array $headers, int $limit): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/documents?limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
+        return $this->callOperation('GET', '/api/v1/documents?inMenu=false&limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
     }
 
     /**

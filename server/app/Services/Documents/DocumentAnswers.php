@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\Documents\DocumentFile;
@@ -34,16 +36,19 @@ final readonly class DocumentAnswers
      * @param  DocumentFiles  $files  The documents' files.
      * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
      * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
+     * @param  AttachedDocuments  $attached  The courses and certifications it goes with, and whose stewards write each.
      */
     public function __construct(
         private DocumentBook $book,
         private DocumentFiles $files,
         private DocumentVersions $versions,
         private IntegrationKeyService $keys,
+        private AttachedDocuments $attached,
     ) {}
 
     /**
-     * A document as its read gives it to the caller, with its body and its files.
+     * A document as its read gives it to the caller, with its body and its files, and the courses and
+     * certifications it goes with, in two statements more.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
@@ -58,8 +63,12 @@ final readonly class DocumentAnswers
         }
         $audience = $this->versions->audienceOf($document, $current);
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
+        $carriers = $this->attached->carriersOf($document);
 
-        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files, $current->body_format);
+        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files, $current->body_format, [
+            array_values(array_filter(array_map(CourseSummary::of(...), $carriers['courses']))),
+            array_map(CertificationSummary::of(...), $carriers['certifications']),
+        ]);
     }
 
     /**
@@ -67,7 +76,9 @@ final readonly class DocumentAnswers
      * audience can still be chosen is worked out only for a caller who reads every document, once for each
      * audience among them. Whether the caller may change a document hangs only on whether it must be signed and
      * whether it is retired, so the permission function is asked once for a document that must be signed and
-     * once for one that need not.
+     * once for one that need not; for a caller who does not manage documents, who may write some as a steward of
+     * their certifications, it is asked of each document that need not be signed, and what those certifications are
+     * is read for the page in one statement, only where the caller is a steward.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<Document>  $documents  The documents.
@@ -79,11 +90,19 @@ final readonly class DocumentAnswers
         $everyDocument = $this->book->readsEvery($caller);
         $inUse = [];
         $mayChange = [];
+        // A steward writes some documents and not others: each is asked, and what their certifications are is read
+        // for the whole page at once, the first time the permission function asks, which it does only of a steward.
+        $oneByOne = ! $this->book->changesAny($caller);
+        if ($oneByOne) {
+            $this->attached->readLaterTogether($documents);
+        }
 
-        return array_map(function (Document $document) use ($caller, $current, $everyDocument, &$inUse, &$mayChange): DocumentAnswer {
+        return array_map(function (Document $document) use ($caller, $current, $everyDocument, $oneByOne, &$inUse, &$mayChange): DocumentAnswer {
             $audience = $this->versions->audienceOf($document, $current[$document->id]);
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
-            $changes = $document->retired_at === null && ($mayChange[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->book->mayChange($caller, $document));
+            $changes = $document->retired_at === null && ($oneByOne && ! $document->mustBeSigned()
+                ? $this->book->mayChange($caller, $document)
+                : ($mayChange[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->book->mayChange($caller, $document)));
 
             return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $changes, null, null);
         }, $documents);
@@ -100,8 +119,9 @@ final readonly class DocumentAnswers
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
      * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
+     * @param  ?array{0: list<CourseSummary>, 1: list<CertificationSummary>}  $carriers  The courses and the certifications it goes with; null for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -119,6 +139,8 @@ final readonly class DocumentAnswers
             $body,
             $bodyFormat,
             $files,
+            $carriers[0] ?? null,
+            $carriers[1] ?? null,
         );
     }
 
