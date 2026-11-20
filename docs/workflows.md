@@ -117,7 +117,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-79 | Signing in to a connected service through the member system (*Future*) | Member |
 | W-80 | Registering a connected service (*Future*) | System admin |
 | W-81 | The directory: being listed, and finding someone | Member |
-| W-82 | Publishing a members-only page | Admins |
+| W-82 | Publishing a members-only document | Admins |
 | **Admins** | | |
 | W-62 | An admin sits down to work | Any admin role |
 | W-63 | The monthly board summary | Board |
@@ -399,15 +399,15 @@ The refund, its confirmation, settling it by hand and recording a refund made ou
 **Who:** the treasurer. **Starts when:** a payment was received and could be applied to nothing: what follows a paid line failed, a line owed less than its charge, or a purchase was paid and what it bought could not be given.
 
 A payment received for something that cannot be given is refunded at once to the method that paid, with nobody asked, and the payer is told. Only where no refund can be made, because the payment came by no method that takes one or the payment company refuses it, does it wait for the treasurer as below. The refund at once is not built yet, and until it is every such payment waits for the treasurer (`design.md` PAY-24).
-1. What could not be applied is kept in the payer's billing, as a credit awaiting a decision. It can be neither spent nor paid out. A buyer whose purchase could not be given is told in one message that the money is kept and that an admin will be in touch.
+1. What could not be applied is kept in the payer's billing, as a credit awaiting a decision. It can be neither spent nor paid out. The payer is told in one message why, and that the rest is held as credit, and no receipt is sent where nothing was applied.
 2. The payment appears in the "Payments with no member" queue, about its payer, and stays there until it is decided.
-3. The treasurer decides. To give back the money of a payment that paid for nothing, they order a refund of it, whole or in part, and confirm it with a reauthentication (W-108): it goes back to where it came from, out of that credit. To keep it, they release the credit, with a reason and a reauthentication, and the next invoice that the payer owes spends it.
+3. The treasurer decides. To give back the money, they order a refund of it, whole or in part, and confirm it with a reauthentication (W-108): it goes back to where it came from, out of that credit first and only then from the lines it paid. To keep it, they release the credit, with a reason and a reauthentication, and the next invoice that the payer owes spends it.
 4. The payment leaves the queue once nothing of it awaits a decision.
 
 Both ways are built, on the server and on the admin's payment page, and the queue's page lists the payment (`design.md` PAY-24).
 
 **Ends with:** the money back where it came from, or a credit that the payer can spend, and a row on the ledger for each.
-**Goes wrong:** a refund of the credit is still under way (a release is refused until it is settled); a credit was released and is then to go back (an order no longer refunds it, and it is paid out as any credit is, PAY-41); the payment paid a line and left the credit beside it (an order gives back of the line alone, so the credit is released).
+**Goes wrong:** a refund of the credit is still under way (a release is refused until it is settled); a credit was released and is then to go back (an order no longer refunds it, and it is paid out as any credit is, PAY-41); the payment paid a line and left the credit beside it (an order that names no lines takes the credit first, so the line that was given keeps its money).
 **Needs:** PAY-24, PAY-10, PAY-41, QUE-3, SEC-59.
 
 ### W-17 Month end
@@ -540,14 +540,17 @@ Built, on the server and on the reference frontend: the code and the link, the p
 **Needs:** SVC-1 to SVC-4, SVC-12, PAY-5, PAY-32, PAY-33. **Open:** question 14.
 
 ### W-21 No unit is free
-1. The member joins the waiting list for that service.
+1. The member joins the waiting list on the sold-out item's page, and sees their place in line.
 2. When a unit frees, the first person waiting is offered it for a set time, then the next.
+3. The offer is first on the Store, under Offered to you, and on the item's page. They buy it there, or turn it down with No thanks.
+
+Built, every step.
 
 **Needs:** SVC-10.
 
 ### W-22 A service expires
 **Who:** the system and a shop steward. **Starts when:** a service's paid-through date passes without renewal.
-1. The member was told ahead, and is told again now.
+1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4); there is no screen for it yet.
 2. After the grace period the service is **expired**. It appears in the "Expired services" queue and the admin channel, with its unit and how long it has been expired.
 3. A steward deals with the contents under the storage policy and confirms the unit is empty. The unit is free again.
 
@@ -555,9 +558,9 @@ Built, on the server and on the reference frontend: the code and the link, the p
 
 ### W-23 A tote that comes with a plan, a role or a certification
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
-2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The included units then appear in the "Leaving" queue, and the member can keep one by paying for it.
+2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The included units then appear in the "Leaving" queue, and the member can keep one by renewing it, which charges it.
 
-Built, on the server: a plan's included units, the take that charges nothing, the term to the membership's last paid day, and the notice when one is no longer included. Not built yet: a role's and a certification's, keeping one by paying for it, and the screens (`design.md` SVC-11).
+Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. Not built yet: the screens (`design.md` SVC-4, SVC-11).
 
 **Needs:** SVC-11, MEM-19.
 
@@ -674,11 +677,11 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 8. Each check for a scan is recorded: who asked, the person if known, the type of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
 
-The slice is built (`design.md` section 18). What it builds of each requirement is said in `design.md` section 10, with the choices behind it. Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge, cards and the cap on unknown codes are not built by this slice (W-26, W-27, W-112).
+The slice is built (`design.md` section 18). What it builds of each requirement is said in `design.md` section 10, with the choices behind it. Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge, cards and the failure limit are not built by this slice (W-26, W-27, W-112).
 
 **Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
-**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the reader calls from outside the building's own network (refused, and it alerts, W-32); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and nothing caps unknown codes until phase 4, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
-**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, ACC-25, API-22, HW-3, HW-4, INT-14, PRM-12, PRM-14, SEC-59, SEC-60, NTF-9, AUD-1.
+**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the reader calls from outside the building's own network (refused, and it alerts, W-32); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and each unknown code is a failure of that key, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
+**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, API-22, HW-3, HW-4, INT-14, PRM-12, PRM-14, SEC-59, SEC-60, NTF-9, AUD-1.
 
 ### W-117 An admin types what a reader shows while it waits (*Proposed*)
 **Who:** an admin who may manage hardware. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
@@ -828,7 +831,7 @@ Not built: a certification that carries permissions, and the guards on it (PRM-3
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. A class also needs an instructor, and is refused without one (EVT-18). The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
+A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built on the server, posted to every place in use; the choice of step 10 is not built yet (`design.md` EVT-38).
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, ACC-29, SLK-5, QUE-3.
@@ -1033,21 +1036,23 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Who:** the treasurer. **Starts when:** they open the instructor pay queue, or their usual day for paying comes round.
 1. They open Instructor pay, under Money, on its Waiting tab, or an item of the queue, which leads to its row. They see the earnings waiting for approval, class by class, each with the facts behind it.
 2. They approve them. Where an amount is wrong they change it, stating the instructor's figure for the class with a reason, which approves that instructor's waiting lines for it, and the change is a new line.
-3. They run the "owed now" report: approved and unpaid earnings by instructor.
+3. They open the Approved tab, or run the report Instructor pay owed: approved and unpaid earnings by instructor.
 4. They pay each instructor outside the system, by cash, check or transfer.
-5. They record each payment against the lines it covers: how it was paid and its reference. Its amount is the lines' total. Those lines now show as paid, to the treasurer and to the instructor.
+5. They record each payment on the Approved tab, against the lines it covers: how it was paid and its reference. Its amount is the lines' total. Those lines now show as paid, to the treasurer and to the instructor.
 
 **Ends with:** every earning either waiting, approved or paid, and a report that matches what left the bank.
-**Goes wrong:** a class has no start and stop recorded for an hourly arrangement (it is on the "to look at" report, and the treasurer can correct the times with a reason); the recorded times run far outside the class's schedule (nothing bounds them: this review is the check, INS-2); a payment was recorded against the wrong lines or by mistake (it is voided with a reason and kept, its lines are owed again, and the right payment is recorded; nothing is edited).
+**Goes wrong:** a class has no start and stop recorded for an hourly arrangement (it is on the report Instructor pay to check, and the treasurer can correct the times with a reason); the recorded times run far outside the class's schedule (nothing bounds them: this review is the check, INS-2); a payment was recorded against the wrong lines or by mistake (it is voided with a reason and kept, its lines are owed again, and the right payment is recorded; nothing is edited).
 
-Built: steps 1 and 2 on the Waiting tab, and recording and voiding a payment through the API. Not built yet: the tabs of what is approved and what is paid, the reports of step 3 and the instructor's view (`design.md` INS-6 to INS-8).
+Built, every step (`design.md` INS-5 to INS-8). A payment is voided on the Paid tab.
 
 **Needs:** INS-2, INS-5, INS-6, INS-8, QUE-3, AUD-1.
 
 ### W-98 An instructor checks what they taught and were paid
-1. The instructor opens their statement in the portal: each class they taught, its times, what it earned, and whether that is waiting, approved or paid.
-2. If a line looks wrong they question it, with a note. It goes to the treasurer's queue.
-3. The treasurer answers: either a correcting line, or a note saying why it stands.
+1. The instructor opens Your pay, from Teaching in the portal: each class they taught in a year, its times, what it earned, and whether that is waiting, approved or paid, and the payments made to them.
+2. If a line looks wrong they press Ask about this on it, with a note. It goes to the treasurer's queue and to the Questions tab.
+3. The treasurer answers with a note, and changes the amount where the line was wrong (W-97). The line shows the answer, and can be asked about again.
+
+Built, every step.
 
 **Needs:** INS-7, INS-5.
 
@@ -1340,14 +1345,14 @@ The directory's pages are out of the reference frontend for now, and the directo
 **Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the directory at all, and their own listing says why, DIR-1).
 **Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 101.
 
-### W-82 Publishing a members-only page
-1. Admins write the page, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the page. Everything else is shown as typed.
-2. It appears in the portal for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan or the role the page is for.
-3. Each later change of its text is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the page then held.
+### W-82 Publishing a members-only document
+1. Admins write the document, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the document. Everything else is shown as typed.
+2. It appears in the portal, under Documents, for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan, the role or the certification the document is for.
+3. Each later change of its text is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the document then held.
 
-Pages and their files are built on the server, with the marks, the naming of the plan or the role, and what a version says of a page's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens. Who may read a page is kept on the page and not on a version, and a change of it writes no version. Where one save changes both the text and who may read it, the narrower audience is in force whenever the new text can be read (CNT-7).
+Documents and their files are built, with the marks, the naming of the audience and what a version says of a document's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens, where Edit publishes the text and Change sets who may read it, each alone. Who may read a document is kept on the document and not on a version, and a change of it writes no version (CNT-7).
 
-**Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the page as it stands); a member's script asks for a page with a personal token (it reads what its person reads, and a page for everyone needs no token).
+**Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the document as it stands); a member's script asks for a document with a personal token (it reads what its person reads, and a document for everyone needs no token).
 **Needs:** CNT-1 to CNT-4, CNT-7, API-18, POR-15. **Open:** question 45.
 
 ## Admins
@@ -1512,17 +1517,16 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 
 ### W-112 Someone tries codes at a reader
 **Who:** the system; admins when the alert comes. **Starts when:** a reader keeps sending codes that belong to nobody: someone is holding made-up codes to its scanner, or is using its key from inside the building.
-1. Each unknown code is refused, and is counted against that reader's key, by the hour and by the day.
-2. Past either cap, that key's unknown codes are no longer answered: the call is refused as over the limit. Admins are alerted.
-3. A code that belongs to someone is still answered at once at that reader, whatever the count. Nobody's guessing shuts a door on a member.
-4. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
-5. Unknown codes are answered again when the cap resets.
+1. Each unknown code is refused, and is a failure of that reader's key. A refusal for a person's standing is not a failure.
+2. Twenty failures in a minute stop that reader for the rest of the minute: every call of its key is answered as over the limit, a member's included. Admins are alerted. No other door is touched.
+3. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
+4. The reader is answered again when the minute ends.
 
-The caps are phase 4. The first slice of access counts the access check by the key alone, and caps no unknown codes (W-116).
+The failure limit is not built. Today the access check counts calls by the key alone (W-116).
 
-**Ends with:** a guesser held to the few tries the caps allow, and a reader that never stopped answering members.
-**Goes wrong:** the code is of a type that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
-**Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
+**Ends with:** a guesser held to twenty tries a minute at one door, and every other door answering as before.
+**Goes wrong:** the code is of a type that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody, and a failure); the codes being guessed are class passes (a failure like any other unknown code).
+**Needs:** ACC-24, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-115 Something has gone wrong: the one-step responses
 **Who:** a system admin. Four of the responses are made on the server, by a system admin who has a shell there. **Starts when:** there is a sign that a credential, a key, a plugin or the server is in the wrong hands, or that the system is under attack.
@@ -1665,15 +1669,15 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained. Meanwhile the hackerspace asks members for a card, in person.
 3. The first group, admins, is told what is coming and is then asked for a card, in person. Who gives one: the payer of each membership that renews automatically, a household's payer for the household. None is needed from a payer who already holds a card here that can be charged, from a member who pays by invoice, cash or check, or from a legacy PayPal subscriber (W-104). Each saves a card on their Billing page, signed in (W-73).
 4. The group is told again before it is switched: the day, the card that will be charged, and what their statement will show.
-5. An admin switches each membership, one at a time, with a reauthentication (W-108). The member's record is refreshed from Wild Apricot first. The switch is refused while Wild Apricot still renews the membership automatically, so its renewal there is stopped first. It is refused as well while the payer has no card here that can be charged. The step writes the biller and the billing day, which is the day after the last day paid in Wild Apricot.
+5. An admin switches each membership, one at a time, with a reauthentication (W-108). The member's record is refreshed from Wild Apricot first, within the last 15 minutes, and no import is running. The switch is refused while Wild Apricot still renews the membership automatically, so its renewal there is stopped first. It is refused as well while the payer has no card here that can be charged. The step writes the biller and the billing day, which is the day after the last day paid in Wild Apricot.
 6. The group's first charges are watched daily. Then a small group is asked and switched, then everyone else, each watched before the next. Members who pay by invoice, cash or check are switched as a group of their own, with no card. A renewal of theirs that is not paid is followed as a failed one is (W-6).
 7. A member who has saved no card stays billed by Wild Apricot, which goes on charging the card that it holds, until the last group (W-74).
 8. From its switch, a membership is kept in step in Wild Apricot for as long as Wild Apricot is still used: in force there at no charge while it stands good or in grace here, and not in force otherwise. In production the member system writes this there itself, every hour, and a development site never writes. What is out of step is an item of the "Wild Apricot out of step" queue, and the membership role works by hand whatever a write could not do (MIG-42).
 
-Saving a card on the Billing page is built. The list of the move and the switch are not built yet, and neither are the queue of step 8 and the writing. The switch and the list are proposed (MIG-14, MIG-16).
+Saving a card on the Billing page is built. The list of the move and the switch are built on the server, with no screen yet (MIG-14, MIG-16). The queue of step 8 and the writing are not built yet.
 
 **Ends with:** every membership billed by exactly one system at every moment.
-**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is canceled in the switch; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
+**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is to be canceled in the switch, which as built calls no payment company; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
 **Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, MIG-42, PAY-9, PAY-14, PAY-22, PAY-51, QUE-3, SEC-59. **Open:** questions 43 and 95.
 
 ### W-73 A member gives a card again
@@ -1699,7 +1703,9 @@ Saving a card on the Billing page is built.
 ### W-86 Handing a membership back to Wild Apricot
 **Who:** the treasurer. **Starts when:** something is wrong with a switched membership that cannot be put right quickly.
 1. The treasurer chooses to hand the membership back, with the reason.
-2. In one step its biller becomes Wild Apricot again, the member system stops charging it, and its renewal in Wild Apricot is switched back on.
+2. In one step its biller becomes Wild Apricot again and the member system stops charging it. It is refused while anything is unpaid here, until the record was refreshed in the last 15 minutes, while an import is running, and while Wild Apricot's last paid day is before the last day paid here. Its renewal in Wild Apricot is switched back on there, by hand.
+
+Built on the server, with no screen yet (`design.md` MIG-16).
 3. The member is told only if something they see changes.
 
 **Ends with:** the membership billed by exactly one system, as before the switch.
