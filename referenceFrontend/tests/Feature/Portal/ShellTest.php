@@ -19,7 +19,7 @@ final class ShellTest extends PortalTestCase
 {
     public function test_the_manifest_names_the_organization_and_installs_the_portal_with_its_icons(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed']);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
 
         $response = $this->get('/portal/manifest.webmanifest');
 

@@ -56,6 +56,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
             'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
             'calendarFeedAddress' => $answer['calendarFeedAddress'],
+            'readsAccessCards' => $answer['readsAccessCards'],
         ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

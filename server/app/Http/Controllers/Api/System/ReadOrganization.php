@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
 use App\Services\EventGround\WaitlistModes;
+use App\Services\Hardware\AccessCardReaders;
 use App\Services\Settings\SettingsStore;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\People\AgeBand;
@@ -24,8 +25,8 @@ use App\Support\System\SystemSettings;
  * own host as the server does on the back end's; and the age groups, which a form that adds a person to a plan
  * offers (AGE-2, MEM-2); and the way an event's waiting list follows where it states none, which a form
  * that makes an event offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
- * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14).
- * All of it but the feed's address is settings, and none of it is in the code.
+ * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
+ * waits for (MEM-22, ACC-18). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -35,6 +36,7 @@ final readonly class ReadOrganization
      * @param  PersonAges  $ages  The age groups as set.
      * @param  WaitlistModes  $waitlistModes  The way an event's waiting list follows where it states none.
      * @param  CalendarFeedAddresses  $feedAddresses  The address of the public calendar feed.
+     * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
      */
     public function __construct(
         private SettingsReader $settings,
@@ -42,6 +44,7 @@ final readonly class ReadOrganization
         private PersonAges $ages,
         private WaitlistModes $waitlistModes,
         private CalendarFeedAddresses $feedAddresses,
+        private AccessCardReaders $accessCardReaders,
     ) {}
 
     /**
@@ -67,6 +70,7 @@ final readonly class ReadOrganization
             array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands()),
             $this->waitlistModes->default(),
             $this->feedAddresses->publicFeed(),
+            $this->accessCardReaders->any(),
         );
     }
 }

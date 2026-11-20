@@ -11,10 +11,10 @@ use App\Support\Contract\Example;
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
  * headline of its public home and the line under it, its reasons to join, what it says of teaching there, where a problem with the system's
- * security is reported, its age groups, and the address of its public calendar feed (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14): all of it settings, which a frontend
+ * security is reported, its age groups, the address of its public calendar feed, and whether any of its hardware reads access cards (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22): all of it but the last two settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed'])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false])]
 final readonly class Organization
 {
     /**
@@ -30,6 +30,7 @@ final readonly class Organization
      * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
      * @param  WaitlistMode  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
      * @param  string  $calendarFeedAddress  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
+     * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. Onboarding gives a new member an access card only while this is true. It says nothing of which hardware or where.
      */
     public function __construct(
         public string $name,
@@ -44,5 +45,6 @@ final readonly class Organization
         public array $ageBands,
         public WaitlistMode $waitlistMode,
         public string $calendarFeedAddress,
+        public bool $readsAccessCards,
     ) {}
 }

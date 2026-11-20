@@ -201,7 +201,7 @@ final class DevBarCallsTest extends TestCase
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed']);
+            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->app->instance(ApiTransport::class, $api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
             $this->app->make(ApiClient::class)->readOrganization();
