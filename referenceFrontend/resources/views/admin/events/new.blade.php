@@ -13,11 +13,16 @@
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
-    (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file. A refusal
+    (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file, for a
+    general event alone. A class's description and picture are its course's: where the course is known as
+    the form is drawn, the course's picture and the line that says so stand in the field's place
+    (admin.events.classPicture), and where a course is chosen on the form, the field is shown while none
+    is and each course's line while it is. A refusal
     of the picture alone is drawn beside the field and not above the form. Before it, where it is posted
     when it is published (admin.events.listings.choices, $listingChoices), but for Book an area, where
     $listingChoices is null.
 --}}
+@use('App\ApiClient\Course')
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
 @use('App\ApiClient\RefusalCode')
@@ -41,6 +46,19 @@
         'waitlistMode' => $organization->organization()?->waitlistMode->value ?? '',
     ];
     $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
+    $pictureWhen = null;
+    $classCourses = [];
+    if ($classCourse instanceof Course) {
+        $classCourses[] = ['id' => $classCourse->id, 'name' => $classCourse->name, 'picture' => $classCourse->picture, 'when' => null];
+    } elseif ($classCourse !== null) {
+        $knownId = $from?->event->course->id ?? $course;
+        $classCourses[] = ['id' => (string) $knownId, 'name' => $from?->event->course->name ?? '', 'picture' => null, 'when' => null];
+    } else {
+        $pictureWhen = 'courseId:'.($from !== null ? ' ' : '').EventInput::NO_COURSE;
+        foreach ($courses instanceof \App\Support\Api\ShownRefusal ? [] : $courses as $offered) {
+            $classCourses[] = ['id' => $offered->id, 'name' => $offered->name, 'picture' => $offered->picture, 'when' => 'courseId:'.$offered->id];
+        }
+    }
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
@@ -90,9 +108,12 @@
         @if ($listingChoices !== null)
             @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->event->course === null, 'drawn' => false])
         @endif
-        <div class="mb-3" data-testid="eventPictureFields">
-            <x-photo-field id="event-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
-                           :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
-        </div>
+        @if ($classCourse === null)
+            <div class="mb-3" data-testid="eventPictureFields" data-mh-shown-when="{{ $pictureWhen }}">
+                <x-photo-field id="event-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
+                               :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
+            </div>
+        @endif
+        @include('admin.events.classPicture', ['classCourses' => $classCourses])
     </x-modal-page>
 </x-layouts.admin>

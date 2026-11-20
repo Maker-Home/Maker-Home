@@ -10,10 +10,11 @@ use App\Services\People\PersonPhotos;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reference frontend's limits for a picture are the API's own (docs/design.md MEM-13, SVC-1, EVT-42): its
+ * The reference frontend's limits for a picture are the API's own (docs/design.md MEM-13, SVC-1, EVT-38, EVT-42): its
  * picture field makes a picture smaller in the browser where it is past them, and no answer of the API
  * gives them, so the frontend keeps the numbers in one file. The two apps share no code and the
- * frontend's own checks forbid it a path into the server, so the comparison is held here.
+ * frontend's own checks forbid it a path into the server, so the comparison is held here. A course's
+ * picture is measured by an event's picture's limits, so it has no numbers of its own to compare.
  */
 final class PictureLimitsAgreeTest extends TestCase
 {
@@ -41,8 +42,8 @@ final class PictureLimitsAgreeTest extends TestCase
      */
     private static function stated(string $file, string $function): int
     {
-        if (preg_match('/function '.preg_quote($function, '/').'\(\): int\s*\{\s*return match \(\$this\) \{\s*self::PersonPhoto, self::ItemPicture, self::EventPicture => ([0-9_]+),\s*\};/', $file, $number) !== 1) {
-            self::fail("The frontend's picture field does not state one number in {$function}() for a photo, an item's picture and an event's picture.");
+        if (preg_match('/function '.preg_quote($function, '/').'\(\): int\s*\{\s*return match \(\$this\) \{\s*self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => ([0-9_]+),\s*\};/', $file, $number) !== 1) {
+            self::fail("The frontend's picture field does not state one number in {$function}() for a photo, an item's picture, an event's picture and a course's picture.");
         }
 
         return (int) str_replace('_', '', $number[1]);

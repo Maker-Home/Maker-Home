@@ -83,7 +83,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * its notice stands there, with its reason and the day it was asked, read from the class's requests
  * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
  * the two buttons are then drawn only where they read Move and Cancel class. Neither asks first whether
- * the person may ask: the server refuses where they may not, in its own words at the top.
+ * the person may ask: the server refuses where they may not, in its own words at the top. Beside them,
+ * for a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a person not on the course's
+ * list of instructors.
  *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
  * since an instructor holds that permission for their own class alone and no read of what the person
@@ -166,6 +168,7 @@ final readonly class ShowTeachingCard
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
      * @param  RosterScreens  $screens  The screen of each roster type.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
+     * @param  CourseTextEntry  $courseText  Edit the course, among the rare acts of a class.
      */
     public function __construct(
         private ApiClient $api,
@@ -184,6 +187,7 @@ final readonly class ShowTeachingCard
         private TeachingSignatureRequests $signing,
         private RosterScreens $screens,
         private CheckInTabletsCard $tablets,
+        private CourseTextEntry $courseText,
     ) {}
 
     /**
@@ -250,6 +254,7 @@ final readonly class ShowTeachingCard
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),
             'tablets' => $this->tablets->of($eventId, 'portal.teaching'),
+            'editCourse' => $this->courseText->of($event),
         ])->render());
     }
 

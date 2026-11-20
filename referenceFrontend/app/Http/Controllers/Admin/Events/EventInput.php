@@ -203,9 +203,9 @@ final readonly class EventInput
      * Whether the form is for a general event, whose own title, text, categories, who can come and waiver
      * it sends: the course chosen is none, or, left as it would be, the event it is drawn for or starts
      * from is a general event, as the page says in {@see TYPE}. A class sends none of them, since they are
-     * its course's.
+     * its course's, its description and picture among them.
      */
-    private function isGeneral(): bool
+    public function isGeneral(): bool
     {
         $course = $this->text('courseId');
 

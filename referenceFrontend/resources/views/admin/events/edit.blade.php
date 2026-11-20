@@ -16,9 +16,13 @@
     tick Remove the picture. For a canceled event the field is drawn disabled with the reason, since its
     picture can be removed and no longer set. A refusal of the picture alone is drawn beside the field and
     not above the form; $othersSaved says the other changes were saved before the picture was refused,
-    and the form is then drawn from the event as it now stands. Before it, where the event is posted
-    (admin.events.listings.choices, $listingChoices), as its listings say.
+    and the form is then drawn from the event as it now stands. The picture is a general event's alone: a
+    class's description and picture are its course's, so a class's form draws in its place the course's
+    picture and the line that says so (admin.events.classPicture), and a general event's form, where a
+    course is chosen on it, shows the field while none is and each course's line while it is. Before it,
+    where the event is posted (admin.events.listings.choices, $listingChoices), as its listings say.
 --}}
+@use('App\ApiClient\Course')
 @use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -57,6 +61,18 @@
     $refusal = $faults->refusalFor($form);
     $canceled = $managed->state === EventState::Canceled;
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
+    $pictureWhen = null;
+    $classCourses = [];
+    if ($isClass) {
+        $classCourses[] = $classCourse instanceof Course
+            ? ['id' => $classCourse->id, 'name' => $classCourse->name, 'picture' => $classCourse->picture, 'when' => null]
+            : ['id' => $event->course->id, 'name' => $event->course->name, 'picture' => null, 'when' => null];
+    } elseif (! $published) {
+        $pictureWhen = 'courseId:'.EventInput::NO_COURSE;
+        foreach ($courses instanceof \App\Support\Api\ShownRefusal ? [] : $courses as $offered) {
+            $classCourses[] = ['id' => $offered->id, 'name' => $offered->name, 'picture' => $offered->picture, 'when' => 'courseId:'.$offered->id];
+        }
+    }
 @endphp
 <x-layouts.admin title="Edit the event" width="reading">
     <x-slot:scripts>
@@ -87,23 +103,26 @@
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass,
         ])
         @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true])
-        <div class="mb-3" data-testid="eventPictureFields">
-            @if ($event->picture !== null)
-                <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureNow">
-            @endif
-            @if ($canceled)
-                <span class="form-label d-block">Picture</span>
-                <x-permitted-action :when="false" label="Choose a picture" testid="eventPictureField" :words="EventWords::CANCELED_PICTURE" />
-            @else
-                <x-photo-field id="eventFacts-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
-                               :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
-            @endif
-            @if ($event->picture !== null)
-                <label class="form-check mt-3">
-                    <input class="form-check-input" type="checkbox" name="{{ EventPictureInput::REMOVE_FIELD }}" value="1" data-testid="removePicture" @checked(old(EventPictureInput::REMOVE_FIELD) === '1')>
-                    <span class="form-check-label">{{ EventWords::REMOVE_PICTURE }}</span>
-                </label>
-            @endif
-        </div>
+        @if (! $isClass)
+            <div class="mb-3" data-testid="eventPictureFields"@if ($pictureWhen !== null) data-mh-shown-when="{{ $pictureWhen }}"@endif>
+                @if ($event->picture !== null)
+                    <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureNow">
+                @endif
+                @if ($canceled)
+                    <span class="form-label d-block">Picture</span>
+                    <x-permitted-action :when="false" label="Choose a picture" testid="eventPictureField" :words="EventWords::CANCELED_PICTURE" />
+                @else
+                    <x-photo-field id="eventFacts-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
+                                   :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
+                @endif
+                @if ($event->picture !== null)
+                    <label class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" name="{{ EventPictureInput::REMOVE_FIELD }}" value="1" data-testid="removePicture" @checked(old(EventPictureInput::REMOVE_FIELD) === '1')>
+                        <span class="form-check-label">{{ EventWords::REMOVE_PICTURE }}</span>
+                    </label>
+                @endif
+            </div>
+        @endif
+        @include('admin.events.classPicture', ['classCourses' => $classCourses])
     </x-modal-page>
 </x-layouts.admin>

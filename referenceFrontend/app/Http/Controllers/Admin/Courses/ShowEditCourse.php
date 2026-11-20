@@ -8,7 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
+use App\Http\Controllers\Admin\Events\EventPictureInput;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
@@ -19,7 +21,9 @@ use Illuminate\Http\Response;
  * `GET /admin/courses/{courseId}/edit`: the form that changes a course's name, description and defaults
  * (docs/design.md EVT-1, EVT-5), its own page, which the course's page opens in a modal. It is drawn from
  * readCourse, with each field's text kept beside it so that only what is typed otherwise is sent
- * ({@see CourseInput::toChange()}). Its prices are typed in the organization's currency.
+ * ({@see CourseInput::toChange()}). Its prices are typed in the organization's currency. After the
+ * fields stands its picture ({@see CoursePictureInput}): the one it has, the field that sets another, and
+ * the tick that removes it.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowEditCourse
@@ -32,6 +36,7 @@ final readonly class ShowEditCourse
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
+     * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -41,6 +46,7 @@ final readonly class ShowEditCourse
         private EventChoices $choices,
         private CurrentPerson $access,
         private EventAccessChoices $accessChoices,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -68,6 +74,7 @@ final readonly class ShowEditCourse
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'accessChoices' => $this->accessChoices->around($course->access),
+            'othersSaved' => EventPictureInput::othersSaved($this->feedback),
         ])->render());
     }
 }

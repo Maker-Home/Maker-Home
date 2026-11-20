@@ -30,6 +30,7 @@ final class ScheduleClassTest extends PortalTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
         $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));

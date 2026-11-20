@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * with nothing changed calls nothing. A refusal, a published event made private or a canceled one among
  * them, comes back to the form in the server's words, with what was typed, and no picture is sent.
  *
- * Its picture (EVT-42, {@see EventPictureInput}) is sent after the facts are saved: a file chosen is set,
+ * Its picture (EVT-42, {@see EventPictureInput}) is a general event's alone, since a class's is its
+ * course's, so none is sent for a class. It is sent after the facts are saved: a file chosen is set,
  * the tick removes it, and a file that did not arrive, or a file with the tick, is refused before
  * anything is sent. A picture refused once the
  * facts were saved draws the form again from the event as it now stands, with the server's words beside
@@ -62,22 +63,26 @@ final readonly class ChangeEvent
     {
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
         $form = $this->urls->route('admin.events.edit', ['eventId' => $eventId]);
+        $input = new EventInput($request, $this->time);
         $picture = EventPictureInput::of($request, true, $this->uploads);
-        $early = $picture->refusedBeforeSending();
+        $general = $input->isGeneral();
+        $early = $general ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'changeEvent', self::FORM, $form);
         }
-        $change = (new EventInput($request, $this->time))->toChange();
+        $change = $input->toChange();
         if ($change !== null) {
             $changed = $change instanceof Refusal ? $change : $this->api->changeEvent($eventId, $change);
             if ($changed instanceof Refusal) {
                 $back = $this->outcome->refused($request, $changed, 'changeEvent', self::FORM, $form);
-                $picture->chooseAgain($this->feedback, self::FORM);
+                if ($general) {
+                    $picture->chooseAgain($this->feedback, self::FORM);
+                }
 
                 return $back;
             }
         }
-        $sent = $picture->send($this->api, $this->refusals, $eventId);
+        $sent = $general ? $picture->send($this->api, $this->refusals, $eventId) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->refused($sent, self::FORM);
             if ($change !== null) {

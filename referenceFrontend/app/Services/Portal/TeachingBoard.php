@@ -269,6 +269,8 @@ final readonly class TeachingBoard
             $course->name,
             $course->yours?->instructor?->active === true,
             $this->urls->route('portal.teaching.courses.instructor', ['courseId' => $course->id]),
+            $this->urls->route('portal.teaching.courses.text', ['courseId' => $course->id]),
+            $course->yours?->instructor !== null,
         ), $courses);
     }
 }

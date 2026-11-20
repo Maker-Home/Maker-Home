@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowCourseText;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
@@ -11,9 +12,11 @@ use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -38,6 +41,7 @@ final class TeachingTest extends PortalTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
@@ -887,5 +891,26 @@ final class TeachingTest extends PortalTestCase
             $this->assertStringNotContainsString('<button', $parts[$emptied], $emptied.' offers nothing more.');
         }
         $this->assertStringContainsString('data-mh-notice data-testid="done">Attendance submitted</div>', $html);
+    }
+
+    public function test_edit_the_course_opens_its_page_for_a_listed_instructor_and_is_drawn_disabled_for_one_not_on_the_list(): void
+    {
+        $this->signInTeaching();
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0));
+        $this->scriptRoster($event, []);
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['yours' => CourseAnswers::yoursAsInstructor()]));
+
+        $listed = (string) $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk()->getContent();
+        $this->drawAfresh();
+        $this->signInTeaching();
+        $this->scriptRoster($event, []);
+        $notListed = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk();
+
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/courses/'.A::id('course').'/text?eventId='.A::id(self::CLASS_WORD).'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="editCourse">Edit the course</a>', $listed);
+        $button = HTMLDocument::createFromString((string) $notListed->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="editCourse"]');
+        $this->assertNotNull($button);
+        $this->assertSame('BUTTON', $button->tagName);
+        $this->assertTrue($button->hasAttribute('disabled'));
+        $this->assertSame(ShowCourseText::ONLY_INSTRUCTORS, $button->getAttribute('title'));
     }
 }

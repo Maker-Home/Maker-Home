@@ -6,7 +6,12 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Events\EventPictureInput;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +22,12 @@ use Illuminate\Http\Request;
  * default emptied is sent as null, which takes it away, and a form with nothing changed calls nothing
  * ({@see CourseInput::toChange()}). No class already made from the course changes: each kept what it took
  * when it was made, as the API says.
+ *
+ * Its picture ({@see CoursePictureInput}) is sent after the fields are saved: a file chosen is set, the
+ * tick removes it, and a file that did not arrive, or a file with the tick, is refused before anything is
+ * sent. A refusal of the fields sends no picture. A picture refused once the fields were saved draws the
+ * form again from the course as it now stands, with the server's words beside the field and the line that
+ * the other changes were saved.
  */
 final readonly class ChangeCourse
 {
@@ -24,11 +35,17 @@ final readonly class ChangeCourse
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  AdminFeedback  $feedback  The refusal of the picture, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
+     * @param  FileUploads  $uploads  The one reader of the picture chosen.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -40,15 +57,32 @@ final readonly class ChangeCourse
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
         $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
-        $change = (new CourseInput($request))->toChange();
-        if ($change === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+        $form = $this->urls->route('admin.courses.edit', ['courseId' => $courseId]);
+        $picture = CoursePictureInput::of($request, true, $this->uploads);
+        $early = $picture->refusedBeforeSending();
+        if ($early !== null) {
+            return $this->outcome->refused($request, $early, 'changeCourse', CreateCourse::FORM, $form);
         }
-        $changed = $change instanceof Refusal ? $change : $this->api->changeCourse($courseId, $change);
-        if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeCourse', CreateCourse::FORM, $this->urls->route('admin.courses.edit', ['courseId' => $courseId]));
+        $change = (new CourseInput($request))->toChange();
+        if ($change !== null) {
+            $changed = $change instanceof Refusal ? $change : $this->api->changeCourse($courseId, $change);
+            if ($changed instanceof Refusal) {
+                $back = $this->outcome->refused($request, $changed, 'changeCourse', CreateCourse::FORM, $form);
+                $picture->chooseAgain($this->feedback, CreateCourse::FORM);
+
+                return $back;
+            }
+        }
+        $sent = $picture->send($this->api, $this->refusals, $courseId);
+        if ($sent instanceof ShownRefusal) {
+            $this->feedback->refused($sent, CreateCourse::FORM);
+            if ($change !== null) {
+                $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
+            }
+
+            return new RedirectResponse($form, 303);
         }
 
-        return $this->outcome->done($request, $page, 'The course was changed.');
+        return $this->outcome->done($request, $page, $change !== null ? 'The course was changed.' : ($sent ?? 'Nothing was changed.'));
     }
 }

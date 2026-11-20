@@ -14,9 +14,10 @@ use Illuminate\Http\UploadedFile;
 use Tests\Support\InPlace;
 
 /**
- * An event's picture on the admin's screens (docs/design.md EVT-42): the field and the tick on the event's
- * forms, the order the save sends things in, what a refusal draws, the picture at the head of the event's
- * summary, redrawn in place, and the removal of a canceled event's picture from its page.
+ * A general event's picture on the admin's screens (docs/design.md EVT-42): the field and the tick on the
+ * event's forms, the order the save sends things in, what a refusal draws, the picture at the head of the
+ * event's summary, redrawn in place, and the removal of a canceled event's picture from its page. A
+ * class's picture is its course's ({@see ClassPictureScreensTest}).
  */
 final class EventPictureScreensTest extends EventsScreenTestCase
 {
@@ -42,6 +43,18 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     }
 
     /**
+     * A general event as readManagedEvent answers it: the default event with no course.
+     *
+     * @param  array<string, mixed>  $managed  Fields of the managed answer to put in place of the defaults.
+     * @param  array<string, mixed>  $event  Fields of its calendar part to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function general(array $managed = [], array $event = []): array
+    {
+        return self::managed($managed, ['type' => 'generalEvent', 'course' => null, ...$event]);
+    }
+
+    /**
      * A file chosen in the picture field.
      */
     private static function chosen(): UploadedFile
@@ -61,24 +74,25 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The form of the class's own facts as its page draws it, unchanged.
+     * The form of the general event's facts as its page draws it, unchanged, where people need not
+     * register, so it has no prices or seats.
      *
      * @return array<string, mixed>
      */
     private static function unchanged(): array
     {
-        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'none', 'waiverAsked' => '1', 'note' => ''];
 
-        return [...$drawn, 'type' => 'class', 'drawn' => $drawn];
+        return [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn];
     }
 
     public function test_the_edit_form_sends_a_file_and_offers_the_tick_only_where_the_event_has_a_picture(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], self::withPicture()));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general([], self::withPicture()));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general());
 
         $with = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
         $without = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
@@ -94,7 +108,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     public function test_a_save_sends_the_events_fields_first_and_then_the_picture(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::withPicture()['picture']);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])
@@ -128,7 +142,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], self::withPicture()));
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'removePicture' => '1'])->assertRedirect(self::PAGE.'/edit');
@@ -143,7 +157,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], self::withPicture()));
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general([], self::withPicture()));
 
         $answer = $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'removePicture' => '1', 'picture' => self::chosen()]);
 
@@ -157,7 +171,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general());
         $chosen = UploadedFile::fake()->createWithContent('picture.png', 'partial');
         $tooLarge = new UploadedFile($chosen->getPathname(), 'picture.png', 'image/png', UPLOAD_ERR_INI_SIZE, true);
         $words = $this->app->make(FileUploads::class)->notArrived();
@@ -186,7 +200,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
@@ -200,8 +214,8 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['note' => 'Bring gloves.']));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general([], ['note' => 'Bring gloves.']));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
@@ -214,11 +228,11 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     public function test_a_new_event_sends_its_picture_once_made_and_a_picture_refused_goes_on_to_the_event_with_a_notice_that_stays(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->answer('POST', '/api/v1/events', 201, self::general());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general());
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Safety class one', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
         $page = $this->get(self::PAGE)->assertOk();
@@ -228,8 +242,8 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     public function test_the_summary_draws_the_picture_or_says_there_is_none_and_is_redrawn_in_place(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], self::withPicture()));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general([], self::withPicture()));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general());
 
         $with = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowEvent::WHOLE))->assertOk()->getContent(), 'eventSummaryCard');
         $without = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventSummaryCard');
@@ -244,7 +258,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $canceled = ['cancellation' => ['reason' => 'The room flooded.', 'canceledAt' => self::at('-1 hour')], ...self::withPicture()];
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'canceled'], $canceled));
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general(['state' => 'canceled'], $canceled));
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 204);
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -264,7 +278,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $canceled = ['cancellation' => ['reason' => 'The room flooded.', 'canceledAt' => self::at('-1 hour')], ...self::withPicture()];
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'canceled'], $canceled));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::general(['state' => 'canceled'], $canceled));
 
         self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'removeEventPicture');
     }

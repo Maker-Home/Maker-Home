@@ -4,7 +4,9 @@
     courses ($mayManage): Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a
     box that asks first, which a retired course does not draw.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
-    Under its description, its rules, which every class of it follows from the moment they change:
+    Its picture, which every class of it shows as its own, stands at the head of its description, drawn
+    small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
+    that stays, where the course was just created and its picture refused. Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here), the waiver and its roster type
     ($roster: "Roster: Onboarding", or the sentence for a type that is not installed). Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
@@ -79,6 +81,9 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @if ($pictureNotSaved !== null)
+        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+    @endif
     <div id="courseBody" data-mh-part>
         @include('admin.shared.formRefusal', ['form' => 'retire'])
         <x-split>
@@ -99,6 +104,9 @@
                 </x-card>
             </x-slot:side>
             <x-card title="About it" id="aboutTitle" testid="description">
+                @if ($course->picture !== null)
+                    <img class="mh-event-picture mh-event-picture--small mb-3" src="{{ route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]) }}" width="{{ $course->picture->width }}" height="{{ $course->picture->height }}" alt="{{ $course->name }}" data-testid="coursePictureImage">
+                @endif
                 @if ($description === '')
                     <p class="text-secondary mb-0">No description yet.</p>
                 @else

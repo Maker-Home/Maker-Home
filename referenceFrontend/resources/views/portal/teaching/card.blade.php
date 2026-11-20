@@ -102,6 +102,7 @@
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
     $tour ??= true;
     $tablets ??= null;
+    $editCourse ??= null;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
@@ -307,7 +308,7 @@
             @endif
 
             <div id="cardFoot" data-mh-part>
-                @if ($pending !== null || $ask !== null || $refused['foot'] !== null)
+                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $editCourse !== null)
                     <div class="mh-teach__foot" data-testid="classActs">
                         @if ($refused['foot'] !== null)
                             <div data-testid="footRefused"><x-refusal :refusal="$refused['foot']" /></div>
@@ -336,6 +337,7 @@
                                 @endif
                             </div>
                         @endif
+                        @include('portal.teaching.editCourseAct')
                     </div>
                 @endif
             </div>

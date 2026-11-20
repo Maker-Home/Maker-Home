@@ -27,7 +27,8 @@ use Illuminate\Http\Request;
  * idempotency key its page drew, so a second press, or a press again after an answer whose outcome is not
  * known, makes no second event (API-4).
  *
- * A picture chosen on the form (EVT-42, {@see EventPictureInput}) is set once the event is made. Where it
+ * A picture chosen on the form (EVT-42, {@see EventPictureInput}) is set once the event is made, for a
+ * general event alone: a class's picture is its course's, so none is sent for a class. Where it
  * is refused the event stands, so the browser still goes on to its page, which says in a notice that
  * stays that its picture was not saved, in the server's words.
  */
@@ -64,21 +65,25 @@ final readonly class CreateEvent
     {
         $from = FormInput::filled($request, 'fromEventId');
         $backTo = $this->urls->route('admin.events.new', $from === null ? (FormInput::text($request, 'hold') === '1' ? ['hold' => '1'] : []) : ['from' => $from]);
+        $input = new EventInput($request, $this->time);
         $picture = EventPictureInput::of($request, false, $this->uploads);
-        $early = $picture->refusedBeforeSending();
+        $general = $input->isGeneral();
+        $early = $general ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'createEvent', self::FORM, $backTo);
         }
-        $event = (new EventInput($request, $this->time))->toCreate();
+        $event = $input->toCreate();
         $made = $event instanceof Refusal ? $event : $this->api->createEvent($event, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             $back = $this->outcome->refused($request, $made, 'createEvent', self::FORM, $backTo);
-            $picture->chooseAgain($this->feedback, self::FORM);
+            if ($general) {
+                $picture->chooseAgain($this->feedback, self::FORM);
+            }
 
             return $back;
         }
         $page = $this->urls->route('admin.events.show', ['eventId' => $made->event->id]);
-        $sent = $picture->send($this->api, $this->refusals, $made->event->id);
+        $sent = $general ? $picture->send($this->api, $this->refusals, $made->event->id) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
 

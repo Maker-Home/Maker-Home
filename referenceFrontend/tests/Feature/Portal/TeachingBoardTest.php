@@ -380,6 +380,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer0".*?action="http://localhost/portal/teaching/offers/'.A::id('courseOffer').'" data-mh-target="'.ShowTeaching::BOARD.'" >.*?name="_method" value="DELETE"#s', $content);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/courses/'.A::id('laser').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Mark not active</button>#s', $content);
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('weld').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $content);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/courses/'.A::id('laser').'/text" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="editTaughtCourse">Edit the course</a>', $content);
     }
 
     public function test_courses_you_teach_says_active_or_not_and_each_mark_calls_for_the_person_and_says_so(): void
