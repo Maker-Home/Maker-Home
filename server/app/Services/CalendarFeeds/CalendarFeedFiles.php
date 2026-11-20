@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
@@ -33,8 +34,8 @@ use App\Support\System\SystemSettings;
  * The public feed holds the published events as a visitor's calendar gives them, filtered by category
  * where asked: each meeting's title, times, status, place and the address of the event's page, and an
  * event for members its title, times and status alone. The private feed holds the events the person holds
- * a registration for that is not canceled, for members ones included, by their titles, times and status
- * alone. A draft and a private event are in neither, and a canceled event is marked so until it is over,
+ * a registration for that is not canceled or is named on as an instructor, each once, for members ones
+ * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private event are in neither, and a canceled event is marked so until it is over,
  * as the calendar lists it.
  *
  * An entry's id is the event's id and the meeting's number among the event's meetings, the first 1, so a
@@ -65,6 +66,7 @@ final readonly class CalendarFeedFiles
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryBook  $categories  A category's name.
      * @param  RegistrationFacts  $registrations  The events a person holds a registration for.
+     * @param  EventInstructors  $instructors  The events a person is named on as an instructor.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      */
     public function __construct(
@@ -74,6 +76,7 @@ final readonly class CalendarFeedFiles
         private EventDays $days,
         private EventCategoryBook $categories,
         private RegistrationFacts $registrations,
+        private EventInstructors $instructors,
         private SettingsReader $settings,
     ) {}
 
@@ -101,14 +104,15 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * A person's private feed: the events they hold a registration for, by titles, times and status alone.
+     * A person's private feed: the events they hold a registration for or teach, each once, by titles, times
+     * and status alone.
      *
      * @param  Person  $person  Whose feed it is.
      */
     public function personFeed(Person $person): CalendarFile
     {
         $name = $this->settings->text(SystemSettings::ORGANIZATION_NAME).': my events';
-        $held = $this->registrations->heldEventKeys($person);
+        $held = array_values(array_unique([...$this->registrations->heldEventKeys($person), ...$this->instructors->taughtEventKeys($person)]));
         $entries = [];
         if ($held !== []) {
             foreach ($this->events(null, true, $held) as [$event, $answer]) {
@@ -126,7 +130,7 @@ final readonly class CalendarFeedFiles
      *
      * @param  ?string  $categoryId  Only the events that name this category; null for any.
      * @param  bool  $own  Whether only the events of {@see $ownKeys} are read, events for members among them.
-     * @param  list<int>  $ownKeys  The row keys of the events a person holds a registration for.
+     * @param  list<int>  $ownKeys  The row keys of the events a person holds a registration for or teaches.
      * @return list<array{0: Event, 1: CalendarEvent}>
      *
      * @throws \LogicException When the calendar refuses a cursor it gave.

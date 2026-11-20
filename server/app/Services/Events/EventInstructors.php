@@ -253,6 +253,19 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * The events whose list of instructors names a person, whatever each event's state, in one statement:
+     * not the rule of who teaches now ({@see self::counted()}), so a class whose attendance is submitted is
+     * among them, and its reader filters the rest.
+     *
+     * @param  Person  $person  The person.
+     * @return list<int> The events' row keys, each once.
+     */
+    public function taughtEventKeys(Person $person): array
+    {
+        return array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $person->id)->distinct()->pluck('event_id')->all()));
+    }
+
+    /**
      * Which of some events a person teaches now, as {@see self::taughtOf()} answers it.
      *
      * @param  Person  $person  The person.
