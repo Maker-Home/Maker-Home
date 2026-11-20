@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * its standing from them, its plan's grace period and its holder's suspensions, when it is
  * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
  * field is that person's account; whether it is sponsored is too, and why it was sponsored and who
- * did it are the admin class (SEC-10), and so are why an admin ended it early and why its renewal is held (PAY-6). Its
+ * did it are the admin class (SEC-10), and so are why an admin ended it early, why its renewal is held (PAY-6) and an admin's extension of its grace (PAY-26). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
  */
 final readonly class Membership implements PersonRecordAnswer, ShownForRecord
@@ -45,6 +45,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  ?MembershipAssignment  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
      * @param  ?string  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
+     * @param  ?MembershipGraceExtension  $graceExtension  An admin's extension of its grace in force today, with the reason: grace runs to the later of its day and the plan's own grace. Null where none is in force (PAY-26).
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
@@ -68,6 +69,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $assignedWithoutCharge,
         #[Visibility(VisibilityClass::Admin)] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Admin)] public ?string $endReason,
+        #[Visibility(VisibilityClass::Admin)] public ?MembershipGraceExtension $graceExtension,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $inChargeElsewhere,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $lastBroughtAt,
         /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends. */
@@ -108,6 +110,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
             $membership->isSponsored(),
             $assignment,
             $membership->end_reason,
+            $view->graceExtension === null ? null : MembershipGraceExtension::of($view->graceExtension, $view->holder->publicId()),
             $membership->isInChargeElsewhere(),
             $view->lastBroughtAt,
             $view->renewalHoldReasons,

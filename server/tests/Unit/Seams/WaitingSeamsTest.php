@@ -288,6 +288,8 @@ final class WaitingSeamsTest extends TestCase
         $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinks is still answered by its default, App\Support\Seams\RefusingSinglePurposeLinks.', $waiting, 'The links part fulfils the single-purpose links.');
         $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
         $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCases is still answered by its default, App\Support\Seams\RefusingRecoveryCases.', $waiting, 'The recovery part fulfils the cases of failed payments.');
+        $this->assertNotContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Seams\NoGraceExtensions.', $waiting, 'The memberships part fulfils the extensions of grace.');
+        $this->assertContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Seams\NoGraceExtensions.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
         $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
         $this->assertNotContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
         foreach (['membershipTerm' => 'The billing part', 'itemTerm' => 'The holdings part'] as $type => $part) {

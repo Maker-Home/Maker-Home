@@ -32,6 +32,7 @@ final readonly class MembershipView
      * @param  list<PlanPersonView>  $people  Each other person on its plan now, beside its payer.
      * @param  list<InvitationView>  $invitations  Its invitations pending, declined or run out, the latest of each address.
      * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, if a key assigned it.
+     * @param  ?GraceExtensionView  $graceExtension  An admin's extension of its grace in force today; null for none.
      */
     public function __construct(
         public Membership $membership,
@@ -47,5 +48,6 @@ final readonly class MembershipView
         public array $people = [],
         public array $invitations = [],
         public ?PublicId $assignedByIntegrationKeyId = null,
+        public ?GraceExtensionView $graceExtension = null,
     ) {}
 }

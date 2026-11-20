@@ -11,11 +11,13 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryHold;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
@@ -28,8 +30,9 @@ use Carbon\CarbonImmutable;
  * its own. The members in grace whose cases the admins follow pay without a saved card, and each case is
  * opened on the morning their unpaid term began, as the renewal that found nothing to charge opens it:
  * one came to the admins today; one holds a note an admin logged that is not a contact; one was held for
- * a promise to pay whose day has passed; one is the case of a member by the year, held for a promise and
- * contacted before its day for a contact came; one is at its last step, its grace ending within days.
+ * a promise to pay whose day has passed, and whose grace an admin then extended, with a reason; one is the
+ * case of a member by the year, held for a promise and contacted before its day for a contact came; one is
+ * at its last step, its grace ending within days.
  * The members who lapsed have cases too, ended with their memberships, opened as the load ends.
  *
  * A load makes what is not there: a membership with a case open on that morning keeps it, and the notes
@@ -41,17 +44,23 @@ final readonly class RecoverySamples implements SampleChapter
     /** What the admin's contact on the case of the member by the year says. */
     private const string CONTACT = 'Called the member, who will pay on payday.';
 
+    /** Why the admin extended the grace of the member whose case was held. */
+    private const string GRACE_REASON = 'Between jobs; will pay when the first paycheck clears.';
+
+    /** How many days on from the day its case opened the extended grace runs. */
+    private const int GRACE_EXTENDED_TO_DAY = 30;
+
     /**
      * The cases the admins follow, by roster number: on which day after it opened an admin logged a note
-     * that is not a contact, logged a contact, and held it for a promise to pay a few days on; null for
-     * none. Each member pays without a saved card.
+     * that is not a contact, logged a contact, held it for a promise to pay a few days on, and extended the
+     * membership's grace; null for none. Each member pays without a saved card.
      */
     public const array CASES = [
-        39 => ['note' => null, 'contact' => null, 'hold' => null],
-        40 => ['note' => 3, 'contact' => null, 'hold' => null],
-        38 => ['note' => null, 'contact' => null, 'hold' => 2],
-        65 => ['note' => null, 'contact' => 1, 'hold' => 1],
-        70 => ['note' => null, 'contact' => null, 'hold' => null],
+        39 => ['note' => null, 'contact' => null, 'hold' => null, 'grace' => null],
+        40 => ['note' => 3, 'contact' => null, 'hold' => null, 'grace' => null],
+        38 => ['note' => null, 'contact' => null, 'hold' => 2, 'grace' => 6],
+        65 => ['note' => null, 'contact' => 1, 'hold' => 1, 'grace' => null],
+        70 => ['note' => null, 'contact' => null, 'hold' => null, 'grace' => null],
     ];
 
     /** How many days on from a hold the member promised to pay. */
@@ -64,6 +73,7 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  RecoveryHolds  $holds  Holds a case.
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
      * @param  MembershipStandings  $standings  The membership of a member found already.
+     * @param  GraceExtensionWriter  $grace  Extends a membership's grace.
      */
     public function __construct(
         private RecoveryCases $cases,
@@ -72,6 +82,7 @@ final readonly class RecoverySamples implements SampleChapter
         private RecoveryHolds $holds,
         private LedgerReader $ledger,
         private MembershipStandings $standings,
+        private GraceExtensionWriter $grace,
     ) {}
 
     /**
@@ -89,7 +100,7 @@ final readonly class RecoverySamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'recovery cases, with notes and holds';
+        return 'recovery cases, with notes, holds and an extension of grace';
     }
 
     /**
@@ -185,27 +196,37 @@ final readonly class RecoverySamples implements SampleChapter
     }
 
     /**
-     * One step an admin took on a member's open case: a note, a contact or a hold.
+     * One step an admin took on a member's open case: a note, a contact, a hold or an extension of the
+     * membership's grace.
      *
      * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The member.
-     * @param  string  $step  `note`, `contact` or `hold`.
+     * @param  string  $step  `note`, `contact`, `hold` or `grace`.
      * @param  string  $on  The day it is taken, `Y-m-d`.
      * @return int How many records it made.
      *
-     * @throws \LogicException When the hold is refused.
+     * @throws \LogicException When the hold or the extension is refused.
      */
     private function follow(SampleContext $context, SamplePerson $sample, string $step, string $on): int
     {
         $membership = $this->membershipOf($context, $sample);
         $case = $membership === null ? null : $this->reader->openCaseFor(InvoiceLineType::MembershipTerm, $membership->public_id);
-        if ($case === null) {
+        if ($membership === null || $case === null) {
             return 0;
         }
         if ($step === 'hold') {
             $hold = $this->holds->hold($case, ActedBy::person($context->admin()), SampleSetWords::REASONS['caseHold'], CarbonImmutable::parse($on)->addDays(self::PROMISED_IN_DAYS)->format('Y-m-d'));
             if (! $hold instanceof RecoveryHold) {
                 throw new \LogicException("A sample hold was refused: {$hold->devMessage}");
+            }
+
+            return 1;
+        }
+        if ($step === 'grace') {
+            $until = CarbonImmutable::parse($case->opened_on)->addDays(self::GRACE_EXTENDED_TO_DAY)->format('Y-m-d');
+            $extended = $this->grace->extend($membership, ActedBy::person($context->admin()), $until, self::GRACE_REASON);
+            if (! $extended instanceof GraceExtension) {
+                throw new \LogicException("A sample extension of grace was refused: {$extended->devMessage}");
             }
 
             return 1;

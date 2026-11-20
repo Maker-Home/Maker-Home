@@ -16,10 +16,12 @@ use App\Jobs\Billing\VoidEndedTerms;
 use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\FirstTermInvoices;
@@ -27,6 +29,7 @@ use App\Services\Billing\MembershipTermPaid;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipService;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingRun;
@@ -47,7 +50,7 @@ use Tests\Support\FakeActorContext;
  * Paid by cash an admin records, or through a checkout, it stands good from its first day, which is its
  * billing day, and renews as any membership billed here. Ended, canceled, or unpaid past the plan's grace
  * from its first day, its bill is refused `termEnded` and voided by the nightly void, and the membership
- * stays pending. Assigning refuses a person a membership already covers, and the input that does not fit
+ * stays pending; it is refused an extension of grace, and a row of one from an earlier state gives its bill nothing (PAY-26). Assigning refuses a person a membership already covers, and the input that does not fit
  * the sort, and writes nothing then. A person who has never signed in is sent the link that sets up their
  * sign-in. Two calls with one key assign once.
  */
@@ -160,6 +163,39 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assertSame([LedgerInvoiceState::Void, 0], [$reader->view($invoice)->state(), $reader->view($invoice)->owed()]);
         $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->membershipAt($membership, new \DateTimeImmutable), 'It never lapses, having never been paid.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
+    }
+
+    public function test_a_pending_one_is_refused_an_extension_and_a_row_of_an_earlier_state_leaves_its_bill_to_the_plans_grace(): void
+    {
+        $this->freezeTime();
+        $plugin = $this->fakePlugin();
+        [, $as] = $this->admin();
+        $holder = $this->people->person();
+        $this->savedFake($holder, $plugin);
+        $membership = $this->membership((string) $this->assign($holder, $this->fixture->plan(1, 7), $as)->assertStatus(201)->json('id'));
+        $invoice = $this->firstInvoice($membership);
+        $admin = $this->people->person();
+
+        $refused = $this->app->make(GraceExtensionWriter::class)->extend($membership, ActedBy::person($admin), $this->ledgerRows->day(10), 'Paying at the front desk next week.');
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame([RefusalCode::NotInGrace, 'You can extend grace only while a membership is in grace.'], [$refused->code, $refused->message]);
+        $this->assertSame(0, $this->stored(GraceExtension::class)->where('membership_id', $membership->id)->count(), 'Nothing is written.');
+        // A row from a state it was in before, as of a membership whose paid terms were all given back.
+        $this->app->make(MigrationWindow::class)->during(static function () use ($membership, $admin): void {
+            DB::table('grace_extensions')->insert(['public_id' => 'Gx'.bin2hex(random_bytes(10)), 'membership_id' => $membership->id, 'until' => CarbonImmutable::now()->addDays(10)->format('Y-m-d'), 'reason' => 'An earlier extension.', 'extended_by_person_id' => $admin->id, 'created_at' => now(), 'updated_at' => now()]);
+        });
+        $reader = $this->app->make(LedgerReader::class);
+
+        $this->travel(7)->days();
+        $this->runVoids();
+        $this->assertSame(LedgerInvoiceState::Open, $reader->view($invoice)->state(), 'On the plan\'s last day of grace it can still be paid.');
+        $this->travel(1)->days();
+        $this->runVoids();
+        $this->runVoids();
+
+        $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state(), 'The row gives the bill nothing.');
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->membershipAt($membership, CarbonImmutable::now()));
     }
 
     public function test_credit_below_the_price_is_spent_the_rest_is_owing_and_the_void_after_the_grace_gives_it_back(): void

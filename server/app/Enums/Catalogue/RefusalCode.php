@@ -898,6 +898,12 @@ enum RefusalCode: string
      */
     case AgeBandMismatch = 'ageBandMismatch';
 
+    /** The membership's grace was not extended, so there is no extension to clear (PAY-26). */
+    case NoGraceExtension = 'noGraceExtension';
+
+    /** The membership is not in grace now, in good standing or lapsed, so its grace is not extended (PAY-26). */
+    case NotInGrace = 'notInGrace';
+
     // The refund of a payment the old system took.
 
     /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
@@ -1224,6 +1230,8 @@ enum RefusalCode: string
             self::MembershipEnded,
             self::NotRenewing => RefusalType::Conflict,
             self::AgeBandMismatch => RefusalType::Rule,
+            self::NoGraceExtension,
+            self::NotInGrace => RefusalType::Conflict,
             // The refund of a payment the old system took.
             self::ChargeNotMatched => RefusalType::Rule,
             // The badges part.

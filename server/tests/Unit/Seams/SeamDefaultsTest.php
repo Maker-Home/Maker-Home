@@ -134,6 +134,7 @@ final class SeamDefaultsTest extends TestCase
         $this->assertNull($cases->openCaseOf(InvoiceLineType::Fee, 'sampleFee'));
         $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer('samplePriceOfADonationXy', new Money(500, 'USD'), null));
         $this->assertSame([], (new NoGraceExtensions)->graceEndsOn([new Membership], now()->toDateTimeImmutable()));
+        $this->assertSame([], (new NoGraceExtensions)->historiesOf([new Membership]));
     }
 
     public function test_every_default_carries_the_mark_of_one(): void

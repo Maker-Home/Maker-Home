@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\Memberships\MembershipPlanChange;
@@ -14,8 +15,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The memberships part's references to people, for a merge (docs/design.md MEM-14): who holds a
- * membership, who pays for it, who assigned it and who canceled it, who asked for a change of its plan, and who invited a person to its plan and who took that place. Each row moves to the
- * person kept through its own audit path, every column of a row in one write. Both people's memberships
+ * membership, who pays for it, who assigned it and who canceled it, who asked for a change of its plan, who invited a person to its plan and who took that place, and the admin who extended or cleared its grace. Each row moves to the
+ * person kept through its own audit path, every column of a row in one write; an extension, kept as it
+ * was written, is moved by the merge's own move, and only once its table is there. Both people's memberships
  * are kept, so both histories stay, and standing is derived afresh from them. A merge changes no date
  * of a membership, so a membership the import source is in charge of is moved like any other.
  */
@@ -23,6 +25,11 @@ final readonly class MembershipReferenceHolder implements PersonReferenceHolder
 {
     /** The columns of a membership that name a person. */
     private const array MEMBERSHIP_COLUMNS = ['person_id', 'payer_person_id', 'assigned_by_person_id', 'canceled_by_person_id'];
+
+    /**
+     * @param  GraceExtensionsTable  $extensionsTable  Whether the extensions' table is there yet.
+     */
+    public function __construct(private GraceExtensionsTable $extensionsTable) {}
 
     /**
      * Nothing here stops a merge.
@@ -68,6 +75,11 @@ final readonly class MembershipReferenceHolder implements PersonReferenceHolder
                 }
             }
             $invitation->save();
+        }
+        if ($this->extensionsTable->isThere()) {
+            foreach (GraceExtension::query()->where('extended_by_person_id', $from)->orderBy('id')->get() as $extension) {
+                $extension->movePersonReference('extended_by_person_id', $merge);
+            }
         }
     }
 }

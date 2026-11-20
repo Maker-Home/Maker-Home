@@ -232,6 +232,9 @@ final class AccessCardUseReportsTest extends AreasTestCase
             'a day' => $this->statementsOf('accessCardUse', $this->day(0), $this->day(0)),
             'a year' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0)),
         ];
+        // The first read of standing in a process asks once whether the table of grace extensions is there,
+        // so the report is read once before its statements are counted.
+        $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0));
         $without = [
             'today' => $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)),
             'a year ago' => $this->statementsOf('membersWithoutBadge', $this->day(-365), $this->day(-365)),

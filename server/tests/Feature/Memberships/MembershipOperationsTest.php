@@ -35,7 +35,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
     private const array PAYER_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
-    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
+    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_sponsored_membership_and_it_is_good_from_today(): void
     {

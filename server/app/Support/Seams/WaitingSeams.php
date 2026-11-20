@@ -59,7 +59,7 @@ use App\Support\SignIn\LinkSubjects;
 final readonly class WaitingSeams
 {
     /** Whether the tree declares its phase whole, so that no seam may wait any longer. */
-    public const bool PHASE_WHOLE = false;
+    public const bool PHASE_WHOLE = true;
 
     /**
      * The notices of the phase in hand that go by text (MSG-9, R170): each must be declared with the text

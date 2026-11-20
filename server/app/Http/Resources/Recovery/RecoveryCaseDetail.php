@@ -12,6 +12,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
+use App\Http\Resources\Memberships\MembershipGraceExtension;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
@@ -21,6 +22,7 @@ use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Includes\Included;
+use App\Support\Memberships\GraceExtensionView;
 use App\Support\PublicId;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
@@ -35,8 +37,9 @@ use App\Support\Recovery\RecoveryFollowUp;
  *
  * Its lines and its charges are given by its read alone. For the admins who follow it through it also
  * says what comes next, when its link was last opened, when the newest message about it was made, when a
- * personal contact was last logged and the hold in force: each is what admins record about the payer for
- * their own work, so the payer is not given it, nor the admin's reason for a hold or a closing.
+ * personal contact was last logged, the hold in force, and for a case of a membership's term the last day
+ * of its grace and an admin's extension of it: each is what admins record about the payer for their own
+ * work, so the payer is not given it, nor the admin's reason for a hold, an extension or a closing.
  */
 final readonly class RecoveryCaseDetail implements PersonRecordAnswer
 {
@@ -61,6 +64,8 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about it was made; null where none was.
      * @param  ?\DateTimeInterface  $lastContactAt  When a personal contact with the payer was last logged; null where none was.
      * @param  ?RecoveryCaseHold  $hold  The admin's hold in force; null where none is.
+     * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day.
+     * @param  ?MembershipGraceExtension  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<RecoveryCaseInclude>  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<RecoveryCaseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
@@ -88,6 +93,8 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastMessageAt,
         #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastContactAt,
         #[Visibility(VisibilityClass::Admin)] public ?RecoveryCaseHold $hold,
+        #[Visibility(VisibilityClass::Admin)] #[Format(StringFormat::Date)] public ?string $graceEndsOn,
+        #[Visibility(VisibilityClass::Admin)] public ?MembershipGraceExtension $graceExtension,
         /** @var array<string, object> */
         #[Visibility(VisibilityClass::Money)] #[IncludeDependent(RecoveryCaseInclude::class)] public ?array $included = null,
         /** @var list<RecoveryCaseInclude> */
@@ -105,10 +112,12 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of the admin who holds it.
      * @param  bool  $whole  Whether it is answered whole, as its read gives it.
      * @param  ?Included  $included  What the read gives beside the case for the includes named; null where the call sent no `include`.
+     * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of its grace today; null otherwise.
+     * @param  ?GraceExtensionView  $graceExtension  For a case of a membership's term, the extension of its grace in force today; null otherwise.
      *
      * @throws \LogicException For a thing whose id is not a public id, which a case never names.
      */
-    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $nameShown, bool $whole, ?Included $included = null): self
+    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $nameShown, bool $whole, ?Included $included = null, ?string $graceEndsOn = null, ?GraceExtensionView $graceExtension = null): self
     {
         $case = $view->case;
         $forId = PublicId::fromText($case->for_record);
@@ -140,6 +149,8 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
             $followUp->lastMessageAt,
             $followUp->lastContactAt,
             $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null, $followUp->heldByKeyId),
+            $graceEndsOn,
+            $graceExtension === null ? null : MembershipGraceExtension::of($graceExtension, $view->payer->publicId()),
             $included?->values,
             $includable,
             $waiting,

@@ -597,7 +597,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         foreach ($memberships as $membership) {
             $own = $facts[$membership->id];
             if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {
-                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn);
+                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn, $own->extensions);
             }
             if ($own->spans === []) {
                 continue;

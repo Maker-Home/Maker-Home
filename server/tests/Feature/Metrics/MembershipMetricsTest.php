@@ -9,10 +9,14 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Memberships\GraceExtensionsTable;
+use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipMetrics;
+use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Metrics\MetricValue;
 use App\Support\Refusal;
@@ -21,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The memberships' metrics (docs/design.md REP-1, MEM-6, P6): the people in good standing now and those
- * in their grace period, counted in one pass as the list of people kept to each standing keeps them,
+ * in their grace period, an admin's extension of it included, counted in one pass as the list of people kept to each standing keeps them,
  * within the statements the source states and up to its ceiling.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -44,6 +48,21 @@ final class MembershipMetricsTest extends MetricsTestCase
         $after = $this->counted();
         $this->assertSame($before[MembershipMetrics::GOOD] + 1, $after[MembershipMetrics::GOOD], 'The good one counts; the suspended one does not.');
         $this->assertSame($before[MembershipMetrics::GRACE] + 1, $after[MembershipMetrics::GRACE]);
+    }
+
+    #[Group('slow')]
+    public function test_a_member_an_extension_holds_in_grace_past_every_plans_grace_counts_in_grace(): void
+    {
+        $this->freezeTime();
+        $membership = $this->fixture->inGrace();
+        $extended = $this->app->make(GraceExtensionWriter::class)->extend($membership, ActedBy::person($this->people->person()), $this->fixture->day(60), 'Will pay when the paycheck clears.');
+        $this->assertInstanceOf(GraceExtension::class, $extended);
+        $this->travel(40)->days();
+        $before = $this->counted();
+
+        $this->app->make(GraceExtensionWriter::class)->clear($membership, ActedBy::person($this->people->person()));
+
+        $this->assertSame($before[MembershipMetrics::GRACE] - 1, $this->counted()[MembershipMetrics::GRACE], 'Held in grace by the extension alone, it counted until the extension was cleared.');
     }
 
     #[Group('slow')]
@@ -94,7 +113,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
-        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(MembershipDays::class), 2);
+        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(MembershipDays::class), $this->app->make(GraceExtensionsTable::class), 2);
 
         $values = $this->valuesOf($source);
 
@@ -111,7 +130,7 @@ final class MembershipMetricsTest extends MetricsTestCase
             $this->fixture->family();
         }
         $this->people->suspended();
-        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(MembershipDays::class), 4);
+        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(MembershipDays::class), $this->app->make(GraceExtensionsTable::class), 4);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {

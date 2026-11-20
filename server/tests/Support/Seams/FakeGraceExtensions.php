@@ -6,6 +6,7 @@ namespace Tests\Support\Seams;
 
 use App\Contracts\Memberships\GraceExtensions;
 use App\Models\Memberships\Membership;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Grace a test moves: each move it was told of, with the moment it was made, so that a moment before a
@@ -49,5 +50,51 @@ final class FakeGraceExtensions implements GraceExtensions
         }
 
         return $endsOn;
+    }
+
+    /**
+     * Each move it was told of, the oldest first, from the day it was made, read in UTC.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>>
+     */
+    #[\Override]
+    public function historiesOf(array $memberships): array
+    {
+        $histories = [];
+        foreach ($memberships as $membership) {
+            $key = (int) $membership->getKey();
+            foreach ($this->moves[$key] ?? [] as $index => $move) {
+                $histories[$key][] = ['key' => $index + 1, 'madeAt' => $move['madeAt'], 'from' => $move['madeAt']->format('Y-m-d'), 'until' => $move['lastDay']];
+            }
+        }
+
+        return $histories;
+    }
+
+    /**
+     * The moves are kept here and not in the database, so there is nothing to read beside the spans.
+     *
+     * @param  list<int>  $membershipKeys  The memberships' row keys.
+     */
+    #[\Override]
+    public function historyBeside(array $membershipKeys): ?Builder
+    {
+        return null;
+    }
+
+    /**
+     * A row as the real query would give it.
+     *
+     * @param  object  $row  A row with `id`, `made_at` and `until`.
+     * @return array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}
+     */
+    #[\Override]
+    public function historyFrom(object $row): array
+    {
+        $madeAt = new \DateTimeImmutable((string) ($row->made_at ?? 'now'));
+        $until = $row->until ?? null;
+
+        return ['key' => (int) ($row->id ?? 0), 'madeAt' => $madeAt, 'from' => $madeAt->format('Y-m-d'), 'until' => is_string($until) ? $until : null];
     }
 }

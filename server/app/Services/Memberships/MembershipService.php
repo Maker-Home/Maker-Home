@@ -113,6 +113,7 @@ final readonly class MembershipService implements Memberships
      * @param  KeyColumns  $keyColumns  Writes who assigned or canceled a membership.
      * @param  IntegrationKeyService  $integrationKeys  The integration key that assigned one, as the answer gives it.
      * @param  BillerReasonColumn  $billerReason  Whether a membership keeps why its biller changed yet.
+     * @param  GraceExtensionViews  $graceExtensions  The admins' extensions of grace in force, as the answer gives them.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -138,6 +139,7 @@ final readonly class MembershipService implements Memberships
         private KeyColumns $keyColumns,
         private IntegrationKeyService $integrationKeys,
         private BillerReasonColumn $billerReason,
+        private GraceExtensionViews $graceExtensions,
     ) {}
 
     /**
@@ -723,6 +725,7 @@ final readonly class MembershipService implements Memberships
             $payers[$membership->id] = $payer;
         }
         $onPlans = $this->planPeople->read($memberships, $payers, $plans);
+        $extensions = $this->graceExtensions->inForceOn($facts, $today);
 
         $views = [];
         foreach ($memberships as $membership) {
@@ -748,6 +751,7 @@ final readonly class MembershipService implements Memberships
                 $onPlans[$membership->id]['people'],
                 $onPlans[$membership->id]['invitations'],
                 $assigningKey,
+                $extensions[$membership->id] ?? null,
             );
         }
 

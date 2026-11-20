@@ -1650,6 +1650,45 @@ final readonly class ApiClient
     }
 
     /**
+     * Extend the grace of one membership to a day, with a reason.
+     *
+     * `PUT /api/v1/memberships/{membershipId}/graceExtension`, permission money.recovery.work.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  ExtendGraceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function extendGrace(string $membershipId, ExtendGraceRequest $body): Membership|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear an admin's extension of the grace of one membership.
+     *
+     * `DELETE /api/v1/memberships/{membershipId}/graceExtension`, permission money.recovery.work.
+     *
+     * @param  string  $membershipId  The membership's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearGraceExtension(string $membershipId): Membership|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a membership stands in a list of memberships.
      *
      * `GET /api/v1/memberships/{membershipId}/neighbors`, permission members.membership.list.

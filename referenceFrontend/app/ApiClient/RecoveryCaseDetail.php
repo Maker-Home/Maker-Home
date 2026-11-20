@@ -34,6 +34,8 @@ final readonly class RecoveryCaseDetail
      * @param  \DateTimeImmutable|null  $lastMessageAt  When the newest message about it was made; null where none was.
      * @param  \DateTimeImmutable|null  $lastContactAt  When a personal contact with the payer was last logged; null where none was.
      * @param  RecoveryCaseHold|null  $hold  The admin's hold in force; null where none is.
+     * @param  string|null  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day.
+     * @param  MembershipGraceExtension|null  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case.
      * @param  list<RecoveryCaseInclude|string>|null  $includable
      * @param  list<RecoveryCaseInclude|string>|null  $includeWaiting
      */
@@ -58,6 +60,8 @@ final readonly class RecoveryCaseDetail
         public ?\DateTimeImmutable $lastMessageAt,
         public ?\DateTimeImmutable $lastContactAt,
         public ?RecoveryCaseHold $hold,
+        public ?string $graceEndsOn,
+        public ?MembershipGraceExtension $graceExtension,
         public ?RecoveryCaseDetailIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -93,6 +97,8 @@ final readonly class RecoveryCaseDetail
             lastMessageAt: ($data['lastMessageAt'] ?? null) === null ? null : Decode::asMoment($data['lastMessageAt'] ?? null),
             lastContactAt: ($data['lastContactAt'] ?? null) === null ? null : Decode::asMoment($data['lastContactAt'] ?? null),
             hold: ($data['hold'] ?? null) === null ? null : RecoveryCaseHold::fromArray(Decode::asObject($data['hold'] ?? null)),
+            graceEndsOn: ($data['graceEndsOn'] ?? null) === null ? null : Decode::asString($data['graceEndsOn'] ?? null),
+            graceExtension: ($data['graceExtension'] ?? null) === null ? null : MembershipGraceExtension::fromArray(Decode::asObject($data['graceExtension'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : RecoveryCaseDetailIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): RecoveryCaseInclude|string => Decode::caseOrValue(RecoveryCaseInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): RecoveryCaseInclude|string => Decode::caseOrValue(RecoveryCaseInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -127,6 +133,8 @@ final readonly class RecoveryCaseDetail
         $fields['lastMessageAt'] = $this->lastMessageAt === null ? null : Decode::moment($this->lastMessageAt);
         $fields['lastContactAt'] = $this->lastContactAt === null ? null : Decode::moment($this->lastContactAt);
         $fields['hold'] = $this->hold === null ? null : $this->hold->toArray();
+        $fields['graceEndsOn'] = $this->graceEndsOn;
+        $fields['graceExtension'] = $this->graceExtension === null ? null : $this->graceExtension->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (RecoveryCaseInclude|string $item): string => ($item instanceof RecoveryCaseInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (RecoveryCaseInclude|string $item): string => ($item instanceof RecoveryCaseInclude ? $item->value : $item), $this->includeWaiting);

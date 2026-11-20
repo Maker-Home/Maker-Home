@@ -9,6 +9,7 @@ use App\Contracts\Metrics\MetricSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
 use App\Enums\Metrics\MetricUnit;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
@@ -29,7 +30,8 @@ use Illuminate\Database\Eloquent\Builder;
  * for nobody. Only the people a membership could make good or in grace are read: the holder of a
  * membership of one person, and each person with a place today in a household a membership covers, where
  * that membership has a span paid to no earlier than today less the longest grace period any plan has
- * had, by the span's own day or a correction of it, or a span with no end. Their standing is decided a
+ * had, by the span's own day or a correction of it, or a span with no end, or an admin's extension of its
+ * grace whose last day is today or later (PAY-26). Their standing is decided a
  * batch at a time, and the counting stops at a ceiling: past it, both values say they are more.
  */
 final readonly class MembershipMetrics implements MetricSource
@@ -46,8 +48,11 @@ final readonly class MembershipMetrics implements MetricSource
     /** How many people one batch reads. */
     private const int BATCH = 500;
 
-    /** The statements outside the batches: the longest grace periods, of the plans and their histories. */
-    private const int SETUP_STATEMENTS = 2;
+    /**
+     * The statements outside the batches: the longest grace periods, of the plans and their histories, and
+     * whether the extensions of grace are kept yet, asked once.
+     */
+    private const int SETUP_STATEMENTS = 3;
 
     /**
      * The most statements one batch runs: reading its people, and deciding where they stand, which reads
@@ -59,11 +64,13 @@ final readonly class MembershipMetrics implements MetricSource
     /**
      * @param  MembershipStandings  $standings  Where each person stands.
      * @param  MembershipDays  $days  The organization's day.
+     * @param  GraceExtensionsTable  $extensions  Whether the extensions of grace are kept yet.
      * @param  int  $ceiling  The most people one call reads.
      */
     public function __construct(
         private MembershipStandings $standings,
         private MembershipDays $days,
+        private GraceExtensionsTable $extensions,
         private int $ceiling = self::CEILING,
     ) {}
 
@@ -77,7 +84,7 @@ final readonly class MembershipMetrics implements MetricSource
     {
         return [
             new MetricDefinition(self::GOOD, 'Members in good standing', 'People whose standing is good now.', MetricUnit::Count, Permission::MembersMembershipList),
-            new MetricDefinition(self::GRACE, 'Members in their grace period', 'People whose standing is in grace now: past the last day paid for, within their plan\'s grace period.', MetricUnit::Count, Permission::MembersMembershipList),
+            new MetricDefinition(self::GRACE, 'Members in their grace period', 'People whose standing is in grace now: past the last day paid for, within their plan\'s grace period or an admin\'s extension of it.', MetricUnit::Count, Permission::MembersMembershipList),
         ];
     }
 
@@ -160,10 +167,15 @@ final readonly class MembershipMetrics implements MetricSource
         $paidLateEnough = static function (Builder $periods) use ($earliest): void {
             $periods->whereNull('paid_through')->orWhere('paid_through', '>=', $earliest);
         };
+        $extended = $this->extensions->isThere();
         $memberships = static fn (): Builder => Membership::query()
-            ->where(static function (Builder $query) use ($paidLateEnough, $earliest): void {
+            ->where(static function (Builder $query) use ($paidLateEnough, $earliest, $extended, $today): void {
                 $query->whereIn('id', MembershipPeriod::query()->select('membership_id')->where($paidLateEnough))
                     ->orWhereIn('id', MembershipPeriod::query()->select('membership_id')->whereIn('id', MembershipPeriodCorrection::query()->select('membership_period_id')->where('paid_through', '>=', $earliest)));
+                if ($extended) {
+                    // An extension may hold a membership in grace past every plan's grace.
+                    $query->orWhereIn('id', GraceExtension::query()->select('membership_id')->where('until', '>=', $today));
+                }
             });
         $holders = $memberships()->select('person_id')->whereNull('household_id');
         $households = $memberships()->select('household_id')->whereNotNull('household_id');

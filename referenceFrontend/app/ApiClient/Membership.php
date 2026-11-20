@@ -26,6 +26,7 @@ final readonly class Membership
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  MembershipAssignment|null  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
      * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
+     * @param  MembershipGraceExtension|null  $graceExtension  An admin's extension of its grace in force today, with the reason: grace runs to the later of its day and the plan's own grace. Null where none is in force (PAY-26).
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason|string>|null  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
@@ -48,6 +49,7 @@ final readonly class Membership
         public bool $assignedWithoutCharge,
         public ?MembershipAssignment $assignment,
         public ?string $endReason,
+        public ?MembershipGraceExtension $graceExtension,
         public bool $inChargeElsewhere,
         public ?\DateTimeImmutable $lastBroughtAt,
         public ?array $renewalHoldReasons,
@@ -80,6 +82,7 @@ final readonly class Membership
             assignedWithoutCharge: Decode::asBool(Decode::field($data, 'assignedWithoutCharge')),
             assignment: ($data['assignment'] ?? null) === null ? null : MembershipAssignment::fromArray(Decode::asObject($data['assignment'] ?? null)),
             endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
+            graceExtension: ($data['graceExtension'] ?? null) === null ? null : MembershipGraceExtension::fromArray(Decode::asObject($data['graceExtension'] ?? null)),
             inChargeElsewhere: Decode::asBool(Decode::field($data, 'inChargeElsewhere')),
             lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),
             renewalHoldReasons: ($data['renewalHoldReasons'] ?? null) === null ? null : array_map(static fn (mixed $item): RenewalHoldReason|string => Decode::caseOrValue(RenewalHoldReason::class, Decode::asString($item)), Decode::asList($data['renewalHoldReasons'] ?? null)),
@@ -111,6 +114,7 @@ final readonly class Membership
         $fields['assignedWithoutCharge'] = $this->assignedWithoutCharge;
         $fields['assignment'] = $this->assignment === null ? null : $this->assignment->toArray();
         $fields['endReason'] = $this->endReason;
+        $fields['graceExtension'] = $this->graceExtension === null ? null : $this->graceExtension->toArray();
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['lastBroughtAt'] = $this->lastBroughtAt === null ? null : Decode::moment($this->lastBroughtAt);
         $fields['renewalHoldReasons'] = $this->renewalHoldReasons === null ? null : array_map(static fn (RenewalHoldReason|string $item): string => ($item instanceof RenewalHoldReason ? $item->value : $item), $this->renewalHoldReasons);

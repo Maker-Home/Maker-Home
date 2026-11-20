@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
@@ -29,6 +30,9 @@ use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
+use App\Services\Memberships\GraceExtensionService;
+use App\Services\Memberships\GraceExtensionsTable;
+use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipActivitySource;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
@@ -56,6 +60,7 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
@@ -81,8 +86,9 @@ use Illuminate\Support\ServiceProvider;
  * `membershipInvitationId`, the setting of how long one waits, and the notices of an invitation, its answer
  * and a person taken off a plan.
  *
- * It binds the writer and the standing by the contracts later parts call, and the plan a term is billed at
- * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it. It resolves the
+ * It binds the writer and the standing by the contracts later parts call, the plan a term is billed at
+ * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it, and the
+ * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them. It resolves the
  * path parameters `planId`, `membershipId` and `planChangeId`, registers its holder of references to people
  * for a merge and the notices of a membership canceled and kept and of a change of plan that failed, adds
  * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
@@ -110,6 +116,10 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(MembershipPlans::class);
         $this->app->singleton(TermPlans::class, MembershipPlans::class);
         $this->app->singleton(MembershipPlanChanges::class);
+        $this->app->singleton(GraceExtensionsTable::class);
+        $this->app->singleton(GraceExtensionService::class);
+        $this->app->singleton(GraceExtensions::class, GraceExtensionService::class);
+        $this->app->singleton(GraceExtensionWriter::class);
     }
 
     /**
@@ -131,10 +141,11 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));
         $settings = $this->app->make(SettingDeclarations::class);
-        foreach (PlanPeopleSettings::declarations() as $declaration) {
+        foreach ([...PlanPeopleSettings::declarations(), ...GraceExtensionSettings::declarations()] as $declaration) {
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(PlanPeopleSettings::INVITATION_SECONDS, SettingChecks::atLeast(3_600));
+        $this->app->make(SettingChecks::class)->add(GraceExtensionSettings::MOST_DAYS, SettingChecks::atLeast(1));
 
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::PlanChangeCharge, fn (): PaidLineHandler => $this->app->make(PlanChangePaidLines::class));
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::MembershipChange, function (Charge $charge): void {

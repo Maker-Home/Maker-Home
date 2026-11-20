@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
+use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermsGivenBack;
 use App\Contracts\People\Households;
@@ -64,6 +65,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  StandingConditions  $conditions  What can hold a person at pending.
      * @param  TermsGivenBack  $givenBack  The terms whose dues were given back, so that they are not paid.
      * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
+     * @param  GraceExtensions  $extensions  The admins' extensions of each membership's grace.
      */
     public function __construct(
         private MembershipDays $days,
@@ -73,6 +75,7 @@ final readonly class StandingService implements MembershipStandings
         private StandingConditions $conditions,
         private TermsGivenBack $givenBack,
         private MembershipPlans $plans,
+        private GraceExtensions $extensions,
     ) {}
 
     /**
@@ -98,7 +101,7 @@ final readonly class StandingService implements MembershipStandings
     {
         $day = $this->days->dayOf($at);
         $memberships = $this->covering($person, $day);
-        $facts = $this->factsOf($memberships);
+        $facts = $this->factsAt($memberships, $at);
 
         return self::standingFrom($memberships, $this->personalStandingsAt([$person->id => $memberships], $at, $facts)[$person->id], $this->suspendedAt([$person->id], $at)[$person->id], $facts);
     }
@@ -131,7 +134,7 @@ final readonly class StandingService implements MembershipStandings
             return false;
         }
         // A membership a standing condition holds the person at pending for makes them no member through it.
-        foreach ($this->personalStandingsAt([$person->id => $memberships], $at, $this->factsOf($memberships))[$person->id] as $standing) {
+        foreach ($this->personalStandingsAt([$person->id => $memberships], $at, $this->factsAt($memberships, $at))[$person->id] as $standing) {
             if ($standing->isMember()) {
                 return true;
             }
@@ -213,7 +216,7 @@ final readonly class StandingService implements MembershipStandings
                 $memberships[$membership->id] = $membership;
             }
         }
-        $facts = $this->factsOf(array_values($memberships));
+        $facts = $this->factsAt(array_values($memberships), $at);
         $personal = $this->personalStandingsAt($covering, $at, $facts);
         $suspended = $this->suspendedAt($personKeys, $at);
         $standings = [];
@@ -264,7 +267,7 @@ final readonly class StandingService implements MembershipStandings
      */
     public function standingsAt(array $memberships, \DateTimeImmutable $at): array
     {
-        $facts = $this->factsOf($memberships);
+        $facts = $this->factsAt($memberships, $at);
         $answeredAs = $this->answeredAs($memberships);
         $suspended = $this->suspendedAt(array_values($answeredAs), $at);
         $day = $this->days->dayOf($at);
@@ -319,7 +322,7 @@ final readonly class StandingService implements MembershipStandings
     #[\Override]
     public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array
     {
-        $facts = $this->factsOf($memberships);
+        $facts = $this->factsAt($memberships, $at);
         $day = $this->days->dayOf($at);
         $standings = [];
         foreach ($memberships as $membership) {
@@ -351,7 +354,9 @@ final readonly class StandingService implements MembershipStandings
     /**
      * The facts of each of some memberships, by their row keys: their spans, each by its latest
      * correction, less a span of each term whose dues were given back, once for each line given back
-     * (R567, {@see TermsGivenBack}), their plan's grace days, their end and the day they were canceled.
+     * (R567, {@see TermsGivenBack}), their plan's grace days, the admins' extensions of their grace (PAY-26,
+     * {@see GraceExtensions}), their end and the day they were canceled. The extensions are read in the
+     * statement that reads the spans, so they cost no statement of their own.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
@@ -371,9 +376,24 @@ final readonly class StandingService implements MembershipStandings
             }
         }
         $grace = $this->graceOf(array_values($planIds));
-        $periods = MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get();
-        /** @var list<int> $periodIds */
-        $periodIds = $periods->modelKeys();
+        // The paid spans, and beside them in the same statement the admins' extensions of grace (PAY-26).
+        $rows = MembershipPeriod::query()->getQuery()
+            ->selectRaw("'period' as row_type, id, membership_id, starts_on, paid_through, null::date as until, null::timestamptz as made_at")
+            ->whereIn('membership_id', $ids);
+        $beside = $this->extensions->historyBeside($ids);
+        if ($beside !== null) {
+            $rows->unionAll($beside);
+        }
+        $periods = [];
+        $extensions = [];
+        foreach ($rows->orderBy('row_type')->orderBy('id')->get() as $row) {
+            if ($row->row_type === GraceExtensions::ROW_TYPE) {
+                $extensions[(int) $row->membership_id][] = $this->extensions->historyFrom($row);
+            } else {
+                $periods[] = $row;
+            }
+        }
+        $periodIds = array_map(static fn (object $period): int => (int) $period->id, $periods);
         $corrected = $this->corrections->latest($periodIds);
         $givenBack = [];
         foreach ($this->givenBack->of($memberships) as $membershipKey => $terms) {
@@ -384,14 +404,18 @@ final readonly class StandingService implements MembershipStandings
         }
         $spans = [];
         foreach ($periods as $period) {
-            $term = $period->starts_on.'/'.$period->paid_through;
-            if (($givenBack[$period->membership_id][$term] ?? 0) > 0) {
+            $membershipKey = (int) $period->membership_id;
+            $periodKey = (int) $period->id;
+            $startsOn = (string) $period->starts_on;
+            $paidThrough = $period->paid_through === null ? null : (string) $period->paid_through;
+            $term = $startsOn.'/'.$paidThrough;
+            if (($givenBack[$membershipKey][$term] ?? 0) > 0) {
                 // The span of a term given back no longer counts, the earliest first.
-                $givenBack[$period->membership_id][$term]--;
+                $givenBack[$membershipKey][$term]--;
 
                 continue;
             }
-            $spans[$period->membership_id][] = new PaidSpan($period->starts_on, array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through);
+            $spans[$membershipKey][] = new PaidSpan($startsOn, array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough);
         }
         $facts = [];
         foreach ($memberships as $membership) {
@@ -400,10 +424,24 @@ final readonly class StandingService implements MembershipStandings
                 self::graceOver($timelines[$membership->id], $grace),
                 $membership->ends_on,
                 $membership->canceled_at === null ? null : $this->days->dayOf($membership->canceled_at),
+                $extensions[$membership->id] ?? [],
             );
         }
 
         return $facts;
+    }
+
+    /**
+     * The facts of some memberships as they stood at a moment ({@see MembershipFacts::asOf()}): an
+     * extension of grace made after it, earlier the same day included, is left out.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, MembershipFacts>
+     */
+    private function factsAt(array $memberships, \DateTimeImmutable $at): array
+    {
+        return array_map(static fn (MembershipFacts $facts): MembershipFacts => $facts->asOf($at), $this->factsOf($memberships));
     }
 
     /**

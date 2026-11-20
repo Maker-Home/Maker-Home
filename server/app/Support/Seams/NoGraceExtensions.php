@@ -7,6 +7,7 @@ namespace App\Support\Seams;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Seams\SeamDefault;
 use App\Models\Memberships\Membership;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Grace until the membership changes part binds its own (docs/design.md PAY-26): no membership's grace
@@ -25,5 +26,42 @@ final readonly class NoGraceExtensions implements GraceExtensions, SeamDefault
     public function graceEndsOn(array $memberships, \DateTimeImmutable $at): array
     {
         return [];
+    }
+
+    /**
+     * None was moved, so no membership has a history.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>>
+     */
+    #[\Override]
+    public function historiesOf(array $memberships): array
+    {
+        return [];
+    }
+
+    /**
+     * Nothing to read beside the spans.
+     *
+     * @param  list<int>  $membershipKeys  The memberships' row keys.
+     */
+    #[\Override]
+    public function historyBeside(array $membershipKeys): ?Builder
+    {
+        return null;
+    }
+
+    /**
+     * No row is ever read, so none is given.
+     *
+     * @param  object  $row  A row.
+     * @return array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}
+     *
+     * @throws \LogicException Always: this default reads no rows.
+     */
+    #[\Override]
+    public function historyFrom(object $row): array
+    {
+        throw new \LogicException('No grace was moved, so no row of it is read.');
     }
 }

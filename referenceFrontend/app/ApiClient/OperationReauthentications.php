@@ -86,6 +86,8 @@ final class OperationReauthentications
         'cancelMembership' => Reauthentication::RecentForOthers,
         'reactivateMembership' => Reauthentication::RecentForOthers,
         'endMembership' => Reauthentication::Recent,
+        'extendGrace' => Reauthentication::None,
+        'clearGraceExtension' => Reauthentication::None,
         'readMembershipNeighbors' => Reauthentication::None,
         'addMembershipPerson' => Reauthentication::RecentForOthers,
         'removeMembershipPerson' => Reauthentication::RecentForOthers,

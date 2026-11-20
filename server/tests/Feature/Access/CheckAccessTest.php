@@ -34,7 +34,8 @@ final class CheckAccessTest extends AccessTestCase
      * seconds: the API layer's, whether the key was made for hardware among them, the code's one read, the badge's one read of an enrollment by a random id, the class pass's one read by its fingerprint, the access card's one read by its digest,
      * the person's read, their standing's reads (the terms given back with the paid-through day moved
      * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
-     * by the day), the key's row, the record, its audit entry and the values of it kept apart.
+     * by the day, the admins' extensions of grace read with the spans), the key's row, the record, its audit
+     * entry and the values of it kept apart.
      */
     private const int STATEMENTS_OF_ONE_CHECK = 43;
 
