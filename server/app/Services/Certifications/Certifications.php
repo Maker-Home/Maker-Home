@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Enums\Catalogue\Area as PermissionArea;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
@@ -39,7 +41,8 @@ use Illuminate\Database\Eloquent\Model;
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
  * take turns, and writes nothing where nothing changes. Whether it requires an identity check is written
  * only once the migration that adds it has run ({@see IdentityCheckColumn}); setting it takes nothing from
- * anyone who holds it already (CERT-15).
+ * anyone who holds it already (CERT-15). A certification is made carrying no permission, at no level and
+ * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}).
  */
 final readonly class Certifications
 {
@@ -48,12 +51,14 @@ final readonly class Certifications
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
      * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
+     * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private MembershipDays $days,
         private IdentityCheckColumn $identityCheckColumn,
+        private PermissionsColumns $permissionsColumns,
     ) {}
 
     /**
@@ -64,8 +69,9 @@ final readonly class Certifications
     public function create(CertificationFacts $facts): Certification
     {
         $withColumn = $this->identityCheckColumn->isThere();
+        $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->database->transaction(static function () use ($facts, $withColumn): Certification {
+        return $this->database->transaction(static function () use ($facts, $withColumn, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -84,6 +90,13 @@ final readonly class Certifications
             ]);
             if ($withColumn) {
                 $certification->requires_id_check = $facts->requiresIdCheck;
+            }
+            if ($withPermissions) {
+                // It carries nothing until a system admin gives it permissions.
+                foreach (PermissionArea::cases() as $area) {
+                    $certification->setAttribute(Certification::levelColumn($area), Level::None->value);
+                }
+                $certification->permissions_within = null;
             }
             $certification->save();
 

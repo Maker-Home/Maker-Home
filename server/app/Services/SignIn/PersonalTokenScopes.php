@@ -23,10 +23,10 @@ use Illuminate\Routing\Router;
  * they can do, or entries of the choice, each offered only where the person could use it now.
  *
  * An entry for an area is usable where some operation that falls into it ({@see TokenChoice}) asks a
- * permission the person holds apart from any one record (through a role, whole or limited, or by being in
+ * permission the person holds apart from any one record (through a role or a certification, whole or limited, or by being in
  * good standing) or one a relationship gives them to their own records or the records of the people they act
  * for (any but `scopeSubject`, which only a link's token holds, and `queueRole`, which only a role gives). The
- * entry of the admin work is usable by a person who holds a role. The operations are read once, from the
+ * entry of the admin work is usable by a person who holds a role, or a certification that gives a permission. The operations are read once, from the
  * routes, by what they declare, so an operation added later counts by its declaration alone.
  */
 final class PersonalTokenScopes
@@ -41,7 +41,7 @@ final class PersonalTokenScopes
     /**
      * @param  Router  $router  The routes, each operation's declarations read from it.
      * @param  OperationDeclarations  $operations  Reads what each operation declares.
-     * @param  RoleHoldings  $holdings  What the person's roles give.
+     * @param  RoleHoldings  $holdings  What the person's roles and certifications give.
      * @param  StandingPermissions  $standing  What the person holds by their standing.
      * @param  PersonalTokenScopesColumn  $column  Whether a token's record keeps its choice yet.
      */
@@ -70,7 +70,7 @@ final class PersonalTokenScopes
         $usable = [TokenScope::Everything->value => true];
         foreach (self::entries() as $entry) {
             $usable[$entry->value] = $entry === TokenScope::RolePowers
-                ? $holdings->roleKeys() !== []
+                ? $holdings->holdsAnySource()
                 : array_filter($this->permissionsOf($entry), $held) !== [];
         }
 

@@ -47,6 +47,7 @@ enum WorkingTable: string
     case ReauthenticationUses = 'reauthentication_uses';
     case MembershipAnnouncements = 'membership_announcements';
     case RoleGrantUses = 'role_grant_uses';
+    case CertificationHoldingUses = 'certification_holding_uses';
     case RoleEndAnnouncements = 'role_end_announcements';
     case ImportRuns = 'import_runs';
     case ImportUnplacedRecords = 'import_unplaced_records';
@@ -162,6 +163,7 @@ enum WorkingTable: string
             self::ReauthenticationUses => 'The claim that a reauthentication given for one call has been used by it (SEC-59).',
             self::MembershipAnnouncements => 'Which change of standing was announced for which membership on which day, so each is announced once (MEM-6).',
             self::RoleGrantUses => 'When each given role last allowed something, stamped at most once an hour (PRM-8).',
+            self::CertificationHoldingUses => 'When each holding of a certification last gave a permission that was used, stamped at most once an hour (PRM-8).',
             self::RoleEndAnnouncements => 'Which ended holdings of a role were announced, so each end is announced once (section 6.3).',
             self::ImportRuns => 'Each run of an import, where it stands and what it did; what it writes to records is audited apart (MIG-3, R88).',
             self::ImportUnplacedRecords => 'The records an import run could not place and why, purged with their run (MIG-3, R88).',

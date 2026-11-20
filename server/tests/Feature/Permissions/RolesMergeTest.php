@@ -7,12 +7,14 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Permissions\HoldingType;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
-use App\Services\Permissions\RoleUses;
 use App\Support\ActedBy;
+use App\Support\Permissions\HoldingRef;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -60,13 +62,13 @@ final class RolesMergeTest extends PermissionsTestCase
             $kept = $this->limitedAdmin();
             $keptHolding = $this->stored(RoleGrant::class)->where('person_id', $kept->id)->firstOrFail();
             $mergedHolding = $this->stored(RoleGrant::class)->where('person_id', $merged->id)->where('role_id', $keptHolding->role_id)->whereNull('ends_at')->firstOrFail();
-            $uses = $this->app->make(RoleUses::class);
+            $uses = $this->app->make(HoldingUses::class);
             $this->travelTo(CarbonImmutable::now()->subHours(2));
-            $uses->stamp($kept->publicId(), [$keptHolding->id]);
+            $uses->stamp($kept->publicId(), [HoldingRef::roleGrant($keptHolding->id)]);
             $this->travelBack();
             $mergedUse = CarbonImmutable::now()->startOfSecond();
             $this->travelTo($mergedUse);
-            $this->app->make(RoleUses::class)->stamp($merged->publicId(), [$mergedHolding->id]);
+            $this->app->make(HoldingUses::class)->stamp($merged->publicId(), [HoldingRef::roleGrant($mergedHolding->id)]);
 
             $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
@@ -74,7 +76,7 @@ final class RolesMergeTest extends PermissionsTestCase
             $this->assertNull($keptHolding->fresh()?->ends_at, 'The kept holding takes the later end, which is none.');
             $this->assertNull($this->stored(RoleGrant::class)->find($mergedHolding->id));
             $this->assertSame([$kept->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
-            $this->assertEquals($mergedUse, $uses->lastUsedAt([$keptHolding->id])[$keptHolding->id] ?? null, 'The later stamp of use is kept.');
+            $this->assertEquals($mergedUse, $uses->lastUsedAt(HoldingType::RoleGrant, [$keptHolding->id])[$keptHolding->id] ?? null, 'The later stamp of use is kept.');
         });
     }
 

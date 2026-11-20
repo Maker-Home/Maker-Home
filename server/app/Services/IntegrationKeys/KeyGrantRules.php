@@ -80,8 +80,8 @@ final readonly class KeyGrantRules
      */
     public function typeOf(Caller $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
-        // By the maker's roles, as the key's standing reads them at each call ({@see KeyStanding::makerGives()}),
-        // and live: never by good standing or a relationship, which give a key nothing.
+        // By the maker's roles and certifications, as the key's standing reads them at each call
+        // ({@see KeyStanding::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
         $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
 

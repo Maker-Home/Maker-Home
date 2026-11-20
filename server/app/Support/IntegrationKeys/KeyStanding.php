@@ -15,22 +15,24 @@ use App\Support\Permissions\PersonHoldings;
  * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, R71, R239): whether it is accepted,
  * what it holds, and whether it has outlived its maker, each derived when asked and none stored. This is
  * the one place those are decided, from the key's state, its type, what it was given and what its maker's
- * roles give now; the key's answer, the list's filter, the report of who may do what and the check at
+ * roles and certifications give now; the key's answer, the list's filter, the report of who may do what and the check at
  * each call read the answer {@see of()} gives.
  *
  * A key that can no longer be used, revoked or past its end, holds nothing and has outlived nobody. A
  * working key of fixed shape, the frontend's, holds its shape, the mark of a first-party frontend
  * included where it was given it, so that nobody is locked out of signing in when the admin who made it
- * leaves; a working general key holds what it was given that its maker's roles still give, and nothing
+ * leaves; a working general key holds what it was given that its maker's roles or certifications still give, and nothing
  * while its maker is gone or suspended. A working key of either type has outlived its maker where the
- * maker is gone, suspended, or no longer holds by their roles every permission the key was given, the
+ * maker is gone, suspended, or no longer holds by their roles or certifications every permission the key was given, the
  * mark among them: a first-party frontend's key that has is reported when it next calls
  * ({@see StoredKeyVerifier}). A working hardware's key holds what its hardware's type gives a key and no
  * other, of what it was given, whoever set it up, and has outlived nobody: the hardware is the
  * organization's, and is cut off on its own page (D38, R586).
  *
- * A maker gives a permission by a holding with no limit of a role that gives it, never by a limited one
- * (PRM-5). A frontend's key, whose two permissions only state callers' addresses and pass on sign-ins,
+ * A maker gives a permission by a holding with no limit of a role that gives it, or a certification that
+ * counts and gives it everywhere, never by a limited one (PRM-5, PRM-12): a key is no holder of the
+ * certification, so it holds less at its next call once the certification stops counting, and holds it
+ * again once it is renewed. A frontend's key, whose two permissions only state callers' addresses and pass on sign-ins,
  * is also given its shape by a maker who holds global admin with no limit, whatever their role's other
  * permissions: such a maker may be named as a frontend key's maker at the server's own command line,
  * where the operator is the root of trust ({@see makerGives()}).
@@ -58,7 +60,7 @@ final readonly class KeyStanding
      * @param  IntegrationKeyState  $state  Whether it is accepted now.
      * @param  IntegrationKeyType  $type  Its type, from what it was given.
      * @param  list<Permission>  $given  What it was given.
-     * @param  ?PersonHoldings  $maker  What its maker's roles give now; null where the maker is gone or
+     * @param  ?PersonHoldings  $maker  What its maker's roles and certifications give now; null where the maker is gone or
      *                                  suspended.
      * @param  ?HardwareType  $hardwareType  For a hardware's key, its hardware's type, whose permissions are
      *                                       what it gives a key; null where none is on file.
@@ -109,10 +111,11 @@ final readonly class KeyStanding
     }
 
     /**
-     * Whether what a maker's roles give now gives a key of a type a permission: by a holding with no
-     * limit of a role that gives it, or, for a frontend's key, by holding global admin with no limit.
+     * Whether what a maker's roles and certifications give now gives a key of a type a permission: by a
+     * holding with no limit of a role or a certification that gives it, or, for a frontend's key, by holding
+     * global admin with no limit.
      *
-     * @param  PersonHoldings  $maker  What the maker's roles give now.
+     * @param  PersonHoldings  $maker  What the maker's roles and certifications give now.
      * @param  IntegrationKeyType  $type  The key's type.
      * @param  Permission  $permission  One of the permissions it was given.
      */

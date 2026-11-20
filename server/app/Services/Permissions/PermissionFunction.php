@@ -56,6 +56,7 @@ use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\HoldingRef;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;
@@ -68,14 +69,17 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The one permission function (docs/design.md PRM-11, PRM-14, PRM-15, SEC-10, SEC-11, API-24): "may this
- * caller do this, to this record?", answered from the person's roles, their relationship to the record,
- * and the credential they came with. Laravel's gate hands every question to it (see the permissions
+ * caller do this, to this record?", answered from the person's roles and the certifications of theirs that
+ * count now, their relationship to the record, and the credential they came with. Laravel's gate hands every question to it (see the permissions
  * part's service provider); nothing else answers one.
  *
- * - A person's roles give what {@see RoleHoldings} says: a level in each area and the permissions apart,
- *   the most of all their roles (PRM-4). They count only for a token whose scope carries roles, a
- *   personal token among them, since it carries everything (API-18, API-24). They count only while the role's powers are live ({@see RolePowers}, SEC-21); where only a role would have
- *   given a permission and its powers are not live, the answer is `secondFactorNeeded`.
+ * - A person's roles and certifications give what {@see RoleHoldings} says: a level in each area and the
+ *   permissions apart, the most of all their sources, a role or a certification (PRM-1, PRM-4). A source is
+ *   read through one path, and every rule below holds for a certification's permissions as for a role's.
+ *   They count only for a token whose scope carries roles, a personal token among them, since it carries
+ *   everything (API-18, API-24). They count only while the role's powers are live ({@see RolePowers},
+ *   SEC-2, SEC-21); where only a role or a certification would have given a permission and its powers are
+ *   not live, the answer is `secondFactorNeeded`.
  * - A person who holds the global admin permission holds every permission a role can give, at every
  *   record, since a role that carries it gives them all ({@see LevelPermissions::givenBy()}, D295). That
  *   is the one place the rule is written: it reaches this function through {@see RoleHoldings}, as any
@@ -99,10 +103,11 @@ use Psr\Clock\ClockInterface;
  *   else is answered not found. A token whose scope reaches nobody else reaches through `own` alone: a
  *   household only as the own account of its payer or of one of its adults, and no other person's record
  *   through it. A personal token reaches as its person does (API-18).
- * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
- *   limit's type only on a record under that limit ({@see LimitedRecord}), never for every record, and
- *   only while the role's powers are live, and nothing else of its role: it never counts as the role
- *   held, so a record given to the role is not reached through it. The record is asked once with every
+ * - A holding that carries a limit (PRM-5), a role's limited holding or a certification whose permissions
+ *   reach its area or its course, gives each permission of its source that may be limited to the limit's
+ *   type only on a record under that limit ({@see LimitedRecord}), never for every record, and only while
+ *   the role's powers are live, and nothing else of its source: it never counts as the role held, so a
+ *   record given to the role is not reached through it, and a certification never does. The record is asked once with every
  *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
  *   covers is answered `permissionMissing`, naming the permission, since such a record is no person's.
  * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
@@ -159,9 +164,10 @@ use Psr\Clock\ClockInterface;
  *   courses, and an exception to one for one person (PRM-10, PRM-13), come with those records in a
  *   later phase, and are answered here then.
  *
- * Nothing is allowed by default (PRM-1): a permission no role, relationship or key gives is refused.
+ * Nothing is allowed by default (PRM-1): a permission no role, certification, relationship or key gives is
+ * refused.
  *
- * Each yes that a role gives stamps when that holding was last used ({@see RoleUses}, PRM-8), at most
+ * Each yes that a role or a certification gives stamps when that holding was last used ({@see HoldingUses}, PRM-8), at most
  * once an hour for a holding; the stamp is written beside the answer and never read by it. Asking which
  * classes of a person's fields a caller may see is not a use and stamps nothing: a role is stamped for
  * showing fields only once the answer writer says a field of another person's record left in an answer
@@ -173,11 +179,11 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
      * @param  Households  $households  A household's people.
-     * @param  RoleHoldings  $holdings  What a person's roles give now.
+     * @param  RoleHoldings  $holdings  What a person's roles and certifications give now.
      * @param  HoldingsMemo  $memo  Keeps a caller's holdings for that caller's life.
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
-     * @param  RoleUses  $uses  Stamps a holding each time its role allows something.
+     * @param  HoldingUses  $uses  Stamps a holding each time its role or its certification allows something.
      * @param  MembershipStandings  $standings  Whether a person is in good standing, for a permission held so.
      * @param  PeopleSets  $sets  Whether a person is in the set a record is for.
      * @param  ScopeSubjects  $subjects  The record a scoped token was issued for.
@@ -196,7 +202,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private HoldingsMemo $memo,
         private KeyPermissions $keys,
         private RolePowers $powers,
-        private RoleUses $uses,
+        private HoldingUses $uses,
         private MembershipStandings $standings,
         private PeopleSets $sets,
         private ScopeSubjects $subjects,
@@ -226,8 +232,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, $permission->relationships(), true) ? true : StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
-        $byRole = $held->gives($permission);
-        if ($byRole && $this->powers->areLive($caller)) {
+        $bySource = $held->gives($permission);
+        if ($bySource && $this->powers->areLive($caller)) {
             $this->uses->stamp($caller->personId, $held->holdingsGiving($permission));
 
             return true;
@@ -249,7 +255,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($managesAgreements === true) {
             return true;
         }
-        if ($byRole) {
+        if ($bySource) {
             return self::secondFactorNeeded($permission);
         }
 
@@ -432,7 +438,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
                 $needed = $without;
             }
         }
-        $this->uses->stamp($caller->personId, array_values(array_unique(array_map(static fn (LimitedGiving $giving): int => $giving->grantKey, $needed))));
+        $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
 
         return true;
     }
@@ -841,7 +847,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             array_push($holdings, ...$held->holdingsGiving($class->seenWith()));
         }
         if ($holdings !== []) {
-            $this->uses->stamp($own, array_values(array_unique($holdings)));
+            $this->uses->stamp($own, HoldingRef::distinct($holdings));
         }
     }
 
@@ -872,7 +878,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * What the caller's roles give, live or not: nothing for a token whose scope carries no roles.
+     * What the caller's roles and certifications give, live or not: nothing for a token whose scope carries
+     * no roles.
      *
      * @param  Caller  $caller  A caller with a person's token.
      */
@@ -1255,14 +1262,14 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * The answer to a caller whose roles would give the permission but whose role's powers are not live
-     * in this session (SEC-21).
+     * The answer to a caller whose roles or certifications would give the permission but whose role's
+     * powers are not live in this session (SEC-2, SEC-21).
      *
      * @param  Permission  $permission  The permission.
      */
     private static function secondFactorNeeded(Permission $permission): Refusal
     {
-        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to use this role, or set one up on the security page if you have none.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to use this role, or set one up on the security page if you have none.', "Only a role or a certification gives {$permission->value} here, and the role's powers are not live in this session.");
     }
 
     /**

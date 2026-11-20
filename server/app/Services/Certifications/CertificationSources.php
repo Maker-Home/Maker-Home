@@ -1,0 +1,368 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Contracts\Permissions\HeldCertificationSources;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\PermissionsWithin;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Certifications\CertificationPermissionApart;
+use App\Models\Courses\Course;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Permissions\CertificationSource;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\PermissionGiving;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The certifications part's answer to what its holdings give (docs/design.md PRM-3, PRM-5, CERT-2,
+ * CERT-6, CERT-9): a holding gives while it counts, current or due for renewal by the one condition the
+ * doors read ({@see CertificationStandings::countingCondition()}), of a certification not deleted, so an
+ * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
+ *
+ * What a certification gives is worked out here once ({@see givingsOf()}), from its levels and its
+ * permissions apart ({@see LevelPermissions::givenBy()}) within its limit ({@see PermissionGiving::within()}):
+ * everywhere; the area it is managed from, while that area is not retired; or each course not retired
+ * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
+ * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
+ * permission apart the catalogue no longer holds gives nothing and is logged, as for a role, and a
+ * certification never gives the global admin permission (PRM-3, PRM-7), so a stored one gives nothing
+ * and is logged.
+ *
+ * Until the migration that lets a certification carry permissions has run, nothing is given: a read that
+ * meets a missing column or table runs under a savepoint of its own inside a transaction, so the
+ * transaction stays usable, and once one is found missing this process asks no more.
+ */
+final class CertificationSources implements HeldCertificationSources
+{
+    /** PostgreSQL's code for a table that does not exist. */
+    private const string UNDEFINED_TABLE = '42P01';
+
+    /** PostgreSQL's code for a column that does not exist. */
+    private const string UNDEFINED_COLUMN = '42703';
+
+    /** The SQL condition of a certification that carries anything: a level above none in one of the eight areas, or a permission apart. */
+    private const string CARRIES = "(certifications.members_level <> 'none' OR certifications.money_level <> 'none' OR certifications.events_level <> 'none' "
+        ."OR certifications.certifications_level <> 'none' OR certifications.access_level <> 'none' OR certifications.messages_level <> 'none' "
+        ."OR certifications.reports_level <> 'none' OR certifications.system_level <> 'none' "
+        .'OR EXISTS (SELECT 1 FROM certification_permissions_apart apart WHERE apart.certification_id = certifications.id))';
+
+    /** Whether this process found the migration pending. */
+    private bool $missing = false;
+
+    /**
+     * @param  CertificationStandings  $standings  The condition of a holding that counts.
+     * @param  MembershipDays  $days  The organization's today.
+     * @param  ConnectionInterface  $database  The savepoint a read inside a transaction runs under.
+     * @param  LoggerInterface  $log  Where a limit or a permission that gives nothing is reported.
+     */
+    public function __construct(
+        private readonly CertificationStandings $standings,
+        private readonly MembershipDays $days,
+        private readonly ConnectionInterface $database,
+        private readonly LoggerInterface $log,
+    ) {}
+
+    /**
+     * The person's holdings that count now, of certifications in use that carry anything, as a query of
+     * `holding_key` and `certification_key`.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    #[\Override]
+    public function countingHoldingsOf(int $personKey): ?Builder
+    {
+        if ($this->missing) {
+            return null;
+        }
+
+        return $this->counting()
+            ->where('certification_holdings.person_id', $personKey)
+            ->select(['certification_holdings.id as holding_key', 'certification_holdings.certification_id as certification_key']);
+    }
+
+    /**
+     * Some holdings found by {@see countingHoldingsOf()}, each with what it gives.
+     *
+     * @param  int  $personKey  The holder's row key.
+     * @param  array<int, int>  $holdings  The holding's row key to its certification's.
+     * @return list<CertificationSource>
+     */
+    #[\Override]
+    public function sources(int $personKey, array $holdings): array
+    {
+        if ($holdings === [] || $this->missing) {
+            return [];
+        }
+        $certifications = $this->read(static fn (): array => Certification::query()->whereIn('id', array_values(array_unique($holdings)))->get()->keyBy('id')->all()) ?? [];
+        $givings = $this->givingsOf(array_values($certifications));
+        ksort($holdings);
+        $sources = [];
+        foreach ($holdings as $holdingKey => $certificationKey) {
+            $certification = $certifications[$certificationKey] ?? null;
+            if ($certification instanceof Certification) {
+                $sources[] = new CertificationSource($personKey, $holdingKey, $certification, $givings[$certificationKey] ?? []);
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
+     * The person's holdings that count now, of certifications in use that carry anything, each with what
+     * it gives.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<CertificationSource>
+     */
+    #[\Override]
+    public function of(int $personKey): array
+    {
+        $query = $this->countingHoldingsOf($personKey);
+        $rows = $query === null ? null : $this->read(static fn (): array => $query->get()->all());
+        $holdings = [];
+        foreach ($rows ?? [] as $row) {
+            $holdings[(int) $row->holding_key] = (int) $row->certification_key;
+        }
+
+        return $this->sources($personKey, $holdings);
+    }
+
+    /**
+     * Every holding that counts now of a certification in use that gives one permission.
+     *
+     * @param  Permission  $permission  The permission.
+     * @return list<CertificationSource>
+     */
+    #[\Override]
+    public function holdersOf(Permission $permission): array
+    {
+        if ($this->missing) {
+            return [];
+        }
+        $carrying = $this->read(fn (): array => $this->mayGive(Certification::query()->whereNull('retired_at'), $permission)->orderBy('id')->get()->all());
+        if ($carrying === null || $carrying === []) {
+            return [];
+        }
+        $givings = $this->givingsOf(array_values($carrying));
+        $giving = [];
+        foreach ($carrying as $certification) {
+            $of = array_values(array_filter($givings[$certification->id] ?? [], static fn (PermissionGiving $given): bool => $given->permission === $permission));
+            if ($of !== []) {
+                $giving[$certification->id] = [$certification, $of];
+            }
+        }
+        if ($giving === []) {
+            return [];
+        }
+        $rows = $this->read(fn (): array => $this->counting()
+            ->whereIn('certification_holdings.certification_id', array_keys($giving))
+            ->orderBy('certification_holdings.person_id')->orderBy('certification_holdings.certification_id')->orderBy('certification_holdings.id')
+            ->get(['certification_holdings.id', 'certification_holdings.person_id', 'certification_holdings.certification_id'])->all()) ?? [];
+        $sources = [];
+        foreach ($rows as $row) {
+            [$certification, $of] = $giving[(int) $row->certification_id];
+            $sources[] = new CertificationSource((int) $row->person_id, (int) $row->id, $certification, $of);
+        }
+
+        return $sources;
+    }
+
+    /**
+     * What one certification gives its holders.
+     *
+     * @param  Certification  $certification  The certification.
+     * @return list<PermissionGiving>
+     */
+    #[\Override]
+    public function givings(Certification $certification): array
+    {
+        if ($certification->retired_at !== null || $this->missing) {
+            return [];
+        }
+
+        return $this->givingsOf([$certification])[$certification->id] ?? [];
+    }
+
+    /**
+     * Whether a statement failed only because the migration is pending.
+     *
+     * @param  QueryException  $exception  What the statement threw.
+     */
+    #[\Override]
+    public function isPendingMigration(QueryException $exception): bool
+    {
+        if (! in_array($exception->getCode(), [self::UNDEFINED_TABLE, self::UNDEFINED_COLUMN], true)) {
+            return false;
+        }
+        $this->missing = true;
+
+        return true;
+    }
+
+    /**
+     * What some certifications give, each written once: the permissions their levels and their permissions
+     * apart carry, within their limits. Three statements at most, however many certifications.
+     *
+     * @param  list<Certification>  $certifications  The certifications, with their levels read.
+     * @return array<int, list<PermissionGiving>> By the certification's row key.
+     */
+    private function givingsOf(array $certifications): array
+    {
+        if ($certifications === []) {
+            return [];
+        }
+        $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
+        $apart = [];
+        foreach ($this->read(static fn (): array => CertificationPermissionApart::query()->whereIn('certification_id', $keys)->orderBy('id')->get()->all()) ?? [] as $row) {
+            $permission = $row->catalogued();
+            if ($permission === null || $permission === Permission::SystemGlobalAdmin) {
+                $this->log->warning($permission === null ? 'A certification carries a permission the catalogue no longer holds' : 'A certification carries the global admin permission, which a certification never gives', ['certificationPermissionApartId' => $row->public_id, 'permission' => $row->permission]);
+
+                continue;
+            }
+            $apart[$row->certification_id][] = $permission;
+        }
+        $limits = $this->limitsOf($certifications);
+        $givings = [];
+        foreach ($certifications as $certification) {
+            $carried = LevelPermissions::givenBy($certification->levels(), $apart[$certification->id] ?? []);
+            $givings[$certification->id] = $carried === [] ? [] : PermissionGiving::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
+        }
+
+        return $givings;
+    }
+
+    /**
+     * The limits each certification's permissions reach, worked out from the area it is managed from and
+     * the courses whose instructor certification it is: null for everywhere, none where the record is
+     * gone, which is logged. Two statements at most, read only where a certification needs them.
+     *
+     * @param  list<Certification>  $certifications  The certifications.
+     * @return array<int, ?list<HoldingLimit>> By the certification's row key.
+     */
+    private function limitsOf(array $certifications): array
+    {
+        $byArea = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Area && $certification->area_id !== null));
+        $areas = $byArea === [] ? [] : $this->read(static fn (): array => Area::query()->whereIn('id', array_map(static fn (Certification $certification): int => (int) $certification->area_id, $byArea))->whereNull('retired_at')->get(['id', 'public_id'])->keyBy('id')->all()) ?? [];
+        $byCourse = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Course));
+        $courses = [];
+        foreach ($byCourse === [] ? [] : $this->read(static fn (): array => Course::query()->whereIn('instructor_certification_id', array_map(static fn (Certification $certification): int => $certification->id, $byCourse))->whereNull('retired_at')->orderBy('id')->get(['id', 'public_id', 'instructor_certification_id'])->all()) ?? [] as $course) {
+            $courses[(int) $course->instructor_certification_id][] = new HoldingLimit(HoldingLimitType::Course, $course->public_id);
+        }
+        $limits = [];
+        foreach ($certifications as $certification) {
+            $within = $certification->permissionsWithin();
+            $area = $certification->area_id === null ? null : ($areas[$certification->area_id] ?? null);
+            $limits[$certification->id] = match (true) {
+                $within === null => null,
+                $within === PermissionsWithin::Area && $area !== null => [new HoldingLimit(HoldingLimitType::Area, $area->public_id)],
+                $within === PermissionsWithin::Course && isset($courses[$certification->id]) => $courses[$certification->id],
+                default => $this->gone($certification),
+            };
+        }
+
+        return $limits;
+    }
+
+    /**
+     * Keep a query of certifications to those that may give one permission: a level in its area that
+     * includes it ({@see LevelPermissions::includedBy()}), or the permission carried apart. Whether each
+     * gives it, and under which limits, is {@see givingsOf()}'s; this only spares reading the others.
+     *
+     * @param  EloquentBuilder<Certification>  $query  The query.
+     * @param  Permission  $permission  The permission.
+     * @return EloquentBuilder<Certification>
+     */
+    private function mayGive(EloquentBuilder $query, Permission $permission): EloquentBuilder
+    {
+        $area = $permission->area();
+        $levels = array_values(array_map(static fn (Level $level): string => $level->value, array_filter(Level::cases(), static fn (Level $level): bool => in_array($permission, LevelPermissions::includedBy($area, $level), true))));
+
+        return $query->where(static function (EloquentBuilder $either) use ($area, $levels, $permission): void {
+            if ($levels !== []) {
+                $either->whereIn(Certification::levelColumn($area), $levels);
+            }
+            $either->orWhereExists(static fn (Builder $apart): Builder => $apart->selectRaw('1')->from('certification_permissions_apart')
+                ->whereColumn('certification_permissions_apart.certification_id', 'certifications.id')->where('certification_permissions_apart.permission', $permission->value));
+        });
+    }
+
+    /**
+     * Log a certification whose limit names no record in use, or a limit the code no longer knows: it
+     * gives nothing.
+     *
+     * @param  Certification  $certification  The certification.
+     * @return list<HoldingLimit> None.
+     */
+    private function gone(Certification $certification): array
+    {
+        $this->log->warning('A certification carries permissions within a limit whose record is gone, so it gives nothing', ['certificationId' => $certification->public_id, 'permissionsWithin' => $certification->permissions_within]);
+
+        return [];
+    }
+
+    /**
+     * The holdings that count today, current or due for renewal, of certifications not deleted that carry
+     * anything, joined to their certification.
+     */
+    private function counting(): Builder
+    {
+        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
+
+        return CertificationHolding::query()->toBase()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereNull('certifications.retired_at')
+            ->whereRaw($condition, $bindings)
+            ->whereRaw($this->carries());
+    }
+
+    /**
+     * The SQL condition of a certification that carries anything, for a query that reads `certifications`:
+     * a level above none in some area ({@see Certification::levels()}), or a permission apart.
+     *
+     * @return literal-string
+     */
+    private function carries(): string
+    {
+        return self::CARRIES;
+    }
+
+    /**
+     * Run a read, or answer null where the migration is pending: inside a transaction under a savepoint of
+     * its own, so a missing column or table leaves the transaction around it usable.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $read  The read.
+     * @return ?TResult
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    private function read(\Closure $read): mixed
+    {
+        if ($this->missing) {
+            return null;
+        }
+        try {
+            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if (! $this->isPendingMigration($exception)) {
+                throw $exception;
+            }
+
+            return null;
+        }
+    }
+}

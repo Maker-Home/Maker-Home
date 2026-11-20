@@ -11,6 +11,7 @@ use App\Contracts\Certifications\HeldCertifications;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Permissions\HeldCertificationSources;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\People\PersonInclude;
@@ -21,10 +22,12 @@ use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\CertificationSources;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\HeldCertificationReader;
 use App\Services\Certifications\IdentityCheckColumn;
+use App\Services\Certifications\PermissionsColumns;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Courses\Courses;
 use App\Services\Includes\RecordIncludes;
@@ -36,6 +39,7 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -57,9 +61,10 @@ final class CertificationsServiceProvider extends ServiceProvider
 {
     /**
      * Answer another part that keeps a list of a certification's holders, such as a course's instructors,
-     * what a class's attendance asks of certifications, and what another part reads of the certifications
-     * a person holds; and keep one answer of whether a certification
-     * says it requires an identity check yet, for the process.
+     * what a class's attendance asks of certifications, what another part reads of the certifications a
+     * person holds, and what the holdings that count give as a source of permissions; and keep one answer
+     * of whether a certification says it requires an identity check yet, and of whether it keeps what it
+     * carries yet, for the process.
      */
     #[\Override]
     public function register(): void
@@ -67,7 +72,15 @@ final class CertificationsServiceProvider extends ServiceProvider
         $this->app->singleton(CertificationGrants::class, HandGrants::class);
         $this->app->singleton(ClassCertifications::class, ClassGrants::class);
         $this->app->singleton(HeldCertifications::class, HeldCertificationReader::class);
+        // Made at its first use, not when artisan lists its commands: the permissions part's holdings take it, and
+        // the organization's today it reads needs the settings, which a machine with no master key yet cannot read.
+        $this->app->singleton(CertificationSources::class, static fn (Application $app): CertificationSources => (new \ReflectionClass(CertificationSources::class))
+            ->newLazyGhost(static function (CertificationSources $sources) use ($app): void {
+                $app->call([$sources, '__construct']);
+            }));
+        $this->app->singleton(HeldCertificationSources::class, CertificationSources::class);
         $this->app->singleton(IdentityCheckColumn::class);
+        $this->app->singleton(PermissionsColumns::class);
     }
 
     /**

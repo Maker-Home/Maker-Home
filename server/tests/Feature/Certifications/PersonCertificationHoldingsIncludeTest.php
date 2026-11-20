@@ -88,6 +88,8 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
         $count();
         $few = $count();
         $this->held($person, 20);
+        // A grant forgets what the caller held, as a change of a role does, so the first read after it is warm-up too.
+        $count();
         $many = $count();
 
         $this->assertSame($few, $many, 'Two holdings and twenty cost the same.');

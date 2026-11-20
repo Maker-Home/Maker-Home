@@ -93,7 +93,8 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      * The statements that read the page, whatever the number of requests, of the admins who made them and
      * of the agreements they ask: the requests, one more than the size; for where each stands the
      * signatures, the person, the agreements, the person's standing in all of them, the newest codes, the
-     * makers' suspensions and who holds the permission by a role; and for the answers the people, the
+     * makers' suspensions and who holds the permission by a role, and which certifications may give it;
+     * and for the answers the people, the
      * agreements, their current versions, the versions signed, and who still signs each agreement, its
      * versions and the person's signatures. For a person with neither a date of birth nor a stated age, the
      * place a plan gave them is read once more each time their standing is.
@@ -101,7 +102,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
     #[\Override]
     public function statements(): int
     {
-        return 19;
+        return 20;
     }
 
     /**

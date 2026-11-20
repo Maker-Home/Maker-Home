@@ -12,6 +12,7 @@ use App\Enums\Certifications\CertificationActivity;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Certifications\CertificationPermissionApart;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationNotices;
@@ -39,15 +40,15 @@ final class CertificationRecordsTest extends CertificationsTestCase
 {
     public function test_the_models_declare_every_column_and_reference_and_their_tables_act_on_nothing(): void
     {
-        $models = [Certification::class, CertificationHolding::class, CertificationGrant::class];
+        $models = [Certification::class, CertificationHolding::class, CertificationGrant::class, CertificationPermissionApart::class];
         foreach ($models as $model) {
             $this->assertContains($model, AuditedModelCensus::applicationModels());
         }
         $this->assertSame([], AuditedModelCensus::findings($models));
-        foreach (['certifications', 'certification_holdings', 'certification_grants'] as $table) {
+        foreach (['certifications', 'certification_holdings', 'certification_grants', 'certification_permissions_apart'] as $table) {
             $this->assertContains($table, AuditedModelCensus::recordTables());
         }
-        $this->assertSame([], AuditedModelCensus::tableFindings(['certifications', 'certification_holdings', 'certification_grants']));
+        $this->assertSame([], AuditedModelCensus::tableFindings(['certifications', 'certification_holdings', 'certification_grants', 'certification_permissions_apart']));
     }
 
     public function test_the_database_holds_one_holding_not_revoked_of_a_certification_for_a_person(): void

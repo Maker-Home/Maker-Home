@@ -10,6 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\HoldingsCache;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\PathPersons;
@@ -36,6 +37,7 @@ use App\Services\PeopleSets\RoleHolders;
 use App\Services\Permissions\CourseListsMemo;
 use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\PermissionKeyPathResolver;
 use App\Services\Permissions\RoleAnnouncements;
@@ -45,7 +47,6 @@ use App\Services\Permissions\RolePathResolver;
 use App\Services\Permissions\RoleSearchSource;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
-use App\Services\Permissions\RoleUses;
 use App\Services\Permissions\ShellAccessReferenceHolder;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
@@ -103,8 +104,9 @@ final class PermissionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(HoldingsMemo::class);
+        $this->app->singleton(HoldingsCache::class, HoldingsMemo::class);
         $this->app->singleton(CourseListsMemo::class);
-        $this->app->singleton(RoleUses::class);
+        $this->app->singleton(HoldingUses::class);
         $this->app->singleton(RoleHoldings::class);
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);

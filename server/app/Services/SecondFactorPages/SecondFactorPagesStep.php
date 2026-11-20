@@ -188,15 +188,16 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * The page of a person's second factors, for one who holds a role or teaches a class and has none
-     * (SEC-2).
+     * The page of a person's second factors, for one who holds a permission through a role or a
+     * certification, or teaches a class, and has none (SEC-2). A certification that carries nothing leads
+     * nobody there.
      *
      * @param  Person  $person  The person.
      */
     #[\Override]
     public function forSetUp(Person $person): ?string
     {
-        return ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->roles !== [] || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
 
     /**

@@ -99,6 +99,22 @@ final readonly class CertificationStandings
     }
 
     /**
+     * The holdings that count on a day, current or due for renewal (CERT-6), as an SQL condition for a
+     * query that reads `certification_holdings` joined to `certifications`: the one condition the doors,
+     * the lists of holders and the permissions a certification carries all read, made of {@see condition()}.
+     *
+     * @param  string  $today  The day asked about, `Y-m-d`.
+     * @return array{0: literal-string, 1: list<string>} The condition and its bindings.
+     */
+    public function countingCondition(string $today): array
+    {
+        [$current, $currentBindings] = $this->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->condition(CertificationState::DueForRenewal, $today);
+
+        return ["({$current} OR {$due})", [...$currentBindings, ...$dueBindings]];
+    }
+
+    /**
      * A day some days after another.
      *
      * @param  string  $day  The day, `Y-m-d`.

@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Permissions;
+
+use App\Enums\Catalogue\Permission;
+use App\Models\Certifications\Certification;
+use App\Support\Permissions\CertificationSource;
+use App\Support\Permissions\PermissionGiving;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+
+/**
+ * The second source of permissions, as the certifications part answers it (docs/design.md PRM-1, PRM-3,
+ * PRM-5, CERT-2, CERT-6): the holdings that count now of certifications in use that carry anything, each
+ * with what it gives. Whether a holding counts, current or due for renewal, is the certifications part's
+ * one condition, and what a certification gives is written once ({@see givings()}), so the permissions
+ * part reads none of the certifications' tables and decides neither.
+ *
+ * Until the migration that lets a certification carry permissions has run, no certification gives
+ * anything, and a server whose database is not yet upgraded keeps working.
+ */
+interface HeldCertificationSources
+{
+    /**
+     * The person's holdings that count now, of certifications in use that carry anything, as a query of
+     * two columns, `holding_key` and `certification_key`, for a caller to read in the same statement as
+     * its own; null once the migration is known to be pending.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    public function countingHoldingsOf(int $personKey): ?Builder;
+
+    /**
+     * Some holdings found by {@see countingHoldingsOf()}, each with what it gives, in the order of their
+     * row keys, in a fixed number of statements however many there are.
+     *
+     * @param  int  $personKey  The holder's row key.
+     * @param  array<int, int>  $holdings  The holding's row key to its certification's.
+     * @return list<CertificationSource>
+     */
+    public function sources(int $personKey, array $holdings): array;
+
+    /**
+     * The person's holdings that count now, of certifications in use that carry anything, each with what
+     * it gives.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<CertificationSource>
+     */
+    public function of(int $personKey): array;
+
+    /**
+     * Every holding that counts now of a certification in use that gives one permission, everywhere or
+     * under a limit, ordered by the holder's row key and then the certification's, in a fixed number of
+     * statements however many people hold it.
+     *
+     * @param  Permission  $permission  The permission.
+     * @return list<CertificationSource>
+     */
+    public function holdersOf(Permission $permission): array;
+
+    /**
+     * What one certification gives its holders: each permission it carries, everywhere or under each of
+     * the limits its permissions reach; nothing where the record of its limit is gone or it is retired.
+     *
+     * @param  Certification  $certification  The certification.
+     * @return list<PermissionGiving>
+     */
+    public function givings(Certification $certification): array;
+
+    /**
+     * Whether a statement that read {@see countingHoldingsOf()} failed only because the migration is
+     * pending; once it has, the query is no longer offered.
+     *
+     * @param  QueryException  $exception  What the statement threw.
+     */
+    public function isPendingMigration(QueryException $exception): bool;
+}

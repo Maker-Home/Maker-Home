@@ -6,6 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Permissions\HoldingsCache;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\CertificationState;
@@ -60,6 +61,7 @@ final readonly class CertificationHoldings
      * @param  IdentityChecks  $identityChecks  Whose identity check is on record.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
+     * @param  HoldingsCache  $holdingsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -70,6 +72,7 @@ final readonly class CertificationHoldings
         private IdentityChecks $identityChecks,
         private NewlyCertified $newlyCertified,
         private KeyColumns $keyColumns,
+        private HoldingsCache $holdingsCache,
     ) {}
 
     /**
@@ -155,6 +158,7 @@ final readonly class CertificationHoldings
                 'renewal' => $renewal,
                 'periodStartsOn' => $startsOn,
             ]);
+            $this->holdingsCache->forget();
 
             return $holding;
         });
@@ -200,6 +204,7 @@ final readonly class CertificationHoldings
                 'period_starts_on' => $periodStartsOn,
             ]))->save();
             $this->newlyCertified->certified($certification->id, $person->id);
+            $this->holdingsCache->forget();
 
             return true;
         });
@@ -298,6 +303,7 @@ final readonly class CertificationHoldings
                 'certificationId' => $locked->certification->public_id,
                 'certificationHoldingId' => $locked->public_id,
             ]);
+            $this->holdingsCache->forget();
 
             return $locked;
         });
@@ -393,14 +399,12 @@ final readonly class CertificationHoldings
      */
     public function holdersNow(int $certificationKey): QueryBuilder
     {
-        $today = $this->days->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$counting, $bindings] = $this->standings->countingCondition($this->days->today());
 
         return CertificationHolding::query()->toBase()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.certification_id', $certificationKey)
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
+            ->whereRaw($counting, $bindings)
             ->select('certification_holdings.person_id');
     }
 
@@ -437,15 +441,13 @@ final readonly class CertificationHoldings
      */
     public function holdersOfEveryRequiredToEnter(): QueryBuilder
     {
-        $today = $this->days->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
         $counting = CertificationHolding::query()->toBase()->selectRaw('1')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereColumn('certification_holdings.person_id', 'holder.id')
             ->whereColumn('certification_holdings.certification_id', 'required.certification_id')
             ->whereExists(static fn (QueryBuilder $grants): QueryBuilder => $grants->selectRaw('1')->from('certification_grants')->whereColumn('certification_grants.certification_holding_id', 'certification_holdings.id'))
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+            ->whereRaw($condition, $bindings);
         $lacking = $this->database->table(Certifications::requiredToEnter()->toBase(), 'required')->selectRaw('1')->whereNotExists($counting);
 
         return $this->database->table('people', 'holder')->select('holder.id')->whereNotExists($lacking);
@@ -672,6 +674,7 @@ final readonly class CertificationHoldings
             $grant->granted_by_person_id = $to->id;
             $grant->save();
         }
+        $this->holdingsCache->forget();
     }
 
     /**

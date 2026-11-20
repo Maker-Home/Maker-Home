@@ -84,8 +84,8 @@ enum RefusalCode: string
     case SignInOnRecord = 'signInOnRecord';
 
     /**
-     * The person holds a role, so the change belongs to a system admin (MEM-21), as does a merge of a
-     * record that holds one (PRM-7).
+     * The person holds an admin permission, through a role or a certification, so the change belongs to a
+     * system admin (MEM-21), as does a merge of a record that holds one (PRM-7, MEM-14).
      */
     case RoleHolder = 'roleHolder';
 

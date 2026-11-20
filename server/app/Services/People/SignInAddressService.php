@@ -249,14 +249,14 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal
     {
-        if ($bySystemAdmin || $this->holdings->of($person->id)->roles === []) {
+        if ($bySystemAdmin || ! $this->holdings->of($person->id)->holdsAnySource()) {
             return null;
         }
 
         return new Refusal(
             RefusalCode::RoleHolder,
-            'This person has a role, so a system admin changes their sign-in address.',
-            'The person holds a role, and the change then needs system.globalAdmin as well (MEM-21).',
+            'This person has admin permissions, so a system admin changes their sign-in address.',
+            'The person holds a permission through a role or a certification, and the change then needs system.globalAdmin as well (MEM-21).',
         );
     }
 

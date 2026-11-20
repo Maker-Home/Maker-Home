@@ -7,11 +7,13 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Permissions\HoldingType;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
-use App\Services\Permissions\RoleUses;
+use App\Services\Permissions\HoldingUses;
+use App\Support\Permissions\HoldingRef;
 use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
@@ -53,14 +55,14 @@ final class RoleUsesTest extends PermissionsTestCase
         $grant = $this->give($holder, $role);
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
-        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
+        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
 
         $this->travelTo($start->copy()->addMinutes(59));
-        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
+        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
         $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant), 'A process that never stamped it still leaves a stamp under an hour old.');
 
         $this->travelTo($start->copy()->addMinutes(61));
-        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
+        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
         $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant));
     }
 
@@ -77,8 +79,8 @@ final class RoleUsesTest extends PermissionsTestCase
 
         $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $grant, $tag): AuditedThing {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
-            $uses->stamp($holder->publicId(), [$grant->id]);
-            $read = $uses->lastUsedAt([$grant->id]);
+            $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
+            $read = $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]);
             $uses->carry($grant->id, $grant->id);
             $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);
             $window->during(static fn (): bool => DB::statement('ALTER TABLE '.$aside.' RENAME TO role_grant_uses'));
@@ -88,7 +90,7 @@ final class RoleUsesTest extends PermissionsTestCase
         }));
 
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->count());
-        $this->assertSame([], $uses->lastUsedAt([$grant->id]), 'Once missing, this process asks no more.');
+        $this->assertSame([], $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]), 'Once missing, this process asks no more.');
         $this->assertNull($this->lastUsed($grant));
     }
 
@@ -129,9 +131,9 @@ final class RoleUsesTest extends PermissionsTestCase
     /**
      * A use stamp as a new process has it: nothing remembered of what this one stamped.
      */
-    private function freshUses(): RoleUses
+    private function freshUses(): HoldingUses
     {
-        return new RoleUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), DB::connection());
+        return new HoldingUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), DB::connection());
     }
 
     /**

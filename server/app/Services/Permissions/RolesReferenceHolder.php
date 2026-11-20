@@ -25,8 +25,9 @@ use App\Support\Refusal;
  * holding that counts now and moves to the person kept is announced as `role.granted`, in the merge's
  * transaction, so the person, and the board where it makes a system admin, is told (D127); a holding
  * folded into one the kept person has already gives them nothing new and announces nothing. For the
- * same reason a merge where either person holds a role that has not ended is refused with `roleHolder` to a caller who
- * does not hold the global admin permission (PRM-7); a merge nobody calls for is not refused.
+ * same reason a merge where either person holds a role that has not ended, or any admin permission through
+ * a certification (MEM-14), is refused with `roleHolder` to a caller who does not hold the global admin
+ * permission (PRM-7); a merge nobody calls for is not refused.
  */
 final readonly class RolesReferenceHolder implements PersonReferenceHolder
 {
@@ -34,7 +35,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      * @param  RoleService  $roles  The roles' lock.
      * @param  RoleHoldings  $holdings  Which holdings count now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after the move.
-     * @param  RoleUses  $uses  Carries a folded holding's stamp of use.
+     * @param  HoldingUses  $uses  Carries a folded holding's stamp of use.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
      * @param  RoleAnnouncements  $announcements  Announces each holding the kept person is given.
      */
@@ -42,28 +43,31 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         private RoleService $roles,
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
-        private RoleUses $uses,
+        private HoldingUses $uses,
         private PermissionAnswer $permissions,
         private RoleAnnouncements $announcements,
     ) {}
 
     /**
-     * Refused with `roleHolder` when either person holds a role now and the caller does not hold the
-     * global admin permission.
+     * Refused with `roleHolder` when either person holds a role now, or any admin permission through a
+     * certification, and the caller does not hold the global admin permission (MEM-14).
      *
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function refusalToMerge(PersonMerge $merge): ?Refusal
     {
-        if ($merge->by === null || ! $this->holdings->current()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()) {
+        if ($merge->by === null) {
             return null;
         }
-        if ($this->permissions->holdsForEveryRecord($merge->by, Permission::SystemGlobalAdmin) === true) {
+        $holds = $this->holdings->current()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()
+            || $this->holdings->of($merge->from->id)->holdsAnySource()
+            || $this->holdings->of($merge->to->id)->holdsAnySource();
+        if (! $holds || $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemGlobalAdmin) === true) {
             return null;
         }
 
-        return new Refusal(RefusalCode::RoleHolder, 'One of the two records has a role, so a system admin merges them.', 'A merge moves role holdings, which is giving a role, and needs system.globalAdmin (PRM-7).');
+        return new Refusal(RefusalCode::RoleHolder, 'One of the two records has admin permissions, so a system admin merges them.', 'A merge where either person holds a role or a permission through a certification needs system.globalAdmin (PRM-7, MEM-14).');
     }
 
     /**

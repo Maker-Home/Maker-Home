@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Permissions\HoldingsCache;
 use App\Support\Api\Caller;
 use App\Support\Permissions\PersonHoldings;
 use Closure;
 
 /**
- * What a caller's roles give, worked out once for each caller and kept only as long as that caller
- * lives (docs/design.md PRM-11, SEC-21): one request, or one job. So a change of role takes effect on
- * the next request, and the answers of one request agree with each other. Every change of a role or a
- * holding in this process forgets everything kept, so the next question reads the change.
+ * What a caller's roles and certifications give, worked out once for each caller and kept only as long
+ * as that caller lives (docs/design.md PRM-11, SEC-21): one request, or one job. So a change of role, and
+ * a certification that stops counting, take effect on the next request, and the answers of one request
+ * agree with each other. Every change of a role or a holding in this process, of a role or of a
+ * certification, forgets everything kept, so the next question reads the change.
  */
-final class HoldingsMemo
+final class HoldingsMemo implements HoldingsCache
 {
     /** @var \WeakMap<Caller, PersonHoldings> */
     private \WeakMap $kept;
@@ -41,6 +43,7 @@ final class HoldingsMemo
     /**
      * Forget everything kept: a role or a holding has changed.
      */
+    #[\Override]
     public function forget(): void
     {
         $this->kept = new \WeakMap;

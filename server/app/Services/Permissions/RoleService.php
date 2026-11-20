@@ -313,7 +313,7 @@ final readonly class RoleService
     public function refusalOfActing(ActedBy $by): ?Refusal
     {
         $holds = match (true) {
-            $by->person !== null => $this->holdings->of($by->person->id)->gives(Permission::SystemGlobalAdmin),
+            $by->person !== null => $this->holdings->of($by->person->id)->givesByRole(Permission::SystemGlobalAdmin),
             $by->key !== null => in_array(Permission::SystemGlobalAdmin, $this->keys->heldBy($by->key->publicId()), true),
             default => true,
         };

@@ -12,6 +12,7 @@ use App\Http\Resources\Roles\PersonPermission;
 use App\Http\Resources\Roles\PersonPermissionList;
 use App\Http\Resources\Roles\RoleSummary;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\JobQueue\SectionPager;
 use App\Support\Permissions\LimitedGiving;
@@ -75,7 +76,8 @@ final readonly class ListPersonPermissions
     }
 
     /**
-     * The roles of some limited holdings, each once, in the order first met.
+     * The roles of some limited holdings, each once, in the order first met; a certification's is not a
+     * role's.
      *
      * @param  list<LimitedGiving>  $limited  The limited holdings.
      * @return list<RoleSummary>
@@ -84,7 +86,9 @@ final readonly class ListPersonPermissions
     {
         $roles = [];
         foreach ($limited as $giving) {
-            $roles[$giving->role->id] ??= RoleSummary::of($giving->role);
+            if ($giving->source instanceof Role) {
+                $roles[$giving->source->id] ??= RoleSummary::of($giving->source);
+            }
         }
 
         return array_values($roles);

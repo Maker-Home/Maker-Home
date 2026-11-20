@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * A token is narrowed when every scope it carries is an entry of the choice ({@see TokenScope::isChoice()}).
  * What it reaches follows from what an operation declares and nothing else: the area of its permission, and
  * whether it changes (any method but GET) or only reads. A changing entry includes its area's reading. A
- * permission that only a role gives (no relationship gives it but `queueRole` or `agreementManager`, and it is not held in good
+ * permission that only a role or a certification gives (no relationship gives it but `queueRole` or `agreementManager`, and it is not held in good
  * standing) also asks for the entry of the person's admin work. Every other credential is not narrowed: a
  * token of everything is its person whole, a link's token and a hand-over's are held to the scopes an
  * operation declares, and a key alone consults no scope.
@@ -34,7 +34,7 @@ final readonly class TokenChoice
      * Whether a caller's credential reaches what a permission gives, where the scopes named include it
      * (everything, where none is named): a token that holds one of them, and a caller with no token; and a
      * narrowed token, where everything is among them and its choice includes the permission's area for
-     * reading or changing, with the admin work where only a role gives the permission.
+     * reading or changing, with the admin work where only a role or a certification gives the permission.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation, or what is offered, asks.
@@ -86,7 +86,7 @@ final readonly class TokenChoice
 
     /**
      * Whether a narrowed token is given anything of a permission's area, with the admin work where only a
-     * role gives the permission: what it lists among the permissions it holds. True for every caller that is
+     * role or a certification gives the permission: what it lists among the permissions it holds. True for every caller that is
      * not a narrowed token.
      *
      * @param  Caller  $caller  Who is calling.
@@ -155,7 +155,7 @@ final readonly class TokenChoice
 
     /**
      * The entries that include an operation: its own, and for a read the entry for changing its area too.
-     * The entry of the admin work, which a permission only a role gives asks beside them, is not one of them.
+     * The entry of the admin work, which a permission only a role or a certification gives asks beside them, is not one of them.
      *
      * @param  Permission  $permission  The permission it declares.
      * @param  bool  $changes  Whether it changes.
@@ -167,7 +167,7 @@ final readonly class TokenChoice
     }
 
     /**
-     * Whether only a person's roles give a permission: no relationship gives it but `queueRole` and
+     * Whether only a person's roles or certifications give a permission: no relationship gives it but `queueRole` and
      * `agreementManager`, which only a role held gives, and nobody holds it by being in good standing.
      *
      * @param  Permission  $permission  The permission.

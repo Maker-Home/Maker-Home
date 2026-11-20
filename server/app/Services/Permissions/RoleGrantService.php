@@ -7,6 +7,7 @@ namespace App\Services\Permissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Permissions\HoldingType;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -67,7 +68,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
-     * @param  RoleUses  $uses  When each holding was last used.
+     * @param  HoldingUses  $uses  When each holding was last used.
      * @param  StandingPeople  $standing  Holds the person given a role, who must still stand.
      * @param  RoleAnnouncements  $announcements  Announces a role given and a holding ended.
      * @param  HoldingLimitRecords  $limitRecords  Whether a limit names a record that is there.
@@ -82,7 +83,7 @@ final readonly class RoleGrantService implements SystemAdmins
         private HoldingsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
-        private RoleUses $uses,
+        private HoldingUses $uses,
         private StandingPeople $standing,
         private RoleAnnouncements $announcements,
         private HoldingLimitRecords $limitRecords,
@@ -362,7 +363,7 @@ final readonly class RoleGrantService implements SystemAdmins
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
-        $lastUsed = $this->uses->lastUsedAt(array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
+        $lastUsed = $this->uses->lastUsedAt(HoldingType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
         $keyIds = $this->keys->publicIdsOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
         $views = [];
         foreach ($grants as $grant) {
