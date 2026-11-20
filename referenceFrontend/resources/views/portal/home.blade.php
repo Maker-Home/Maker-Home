@@ -162,8 +162,8 @@
                         @endif
                         @foreach ($agreementsDue as $agreement)
                             <li class="list-group-item" data-testid="agreementDue">
-                                <p class="mb-2">You have not signed the current version of {{ $agreement->name }}.</p>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="agreementDueSign">Sign now</a>
+                                <p class="mb-2">You have not signed the current version of {{ $agreement->title }}.</p>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="agreementDueSign">Sign now</a>
                             </li>
                         @endforeach
                     </ul>

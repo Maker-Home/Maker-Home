@@ -1,8 +1,8 @@
 {{--
     One document as it stands (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-1, CNT-3, CNT-4,
     CNT-7), the Overview tab of its page (admin/documents/head.blade.php); the Versions tab lists every
-    version of it. The main column holds the card Text, its text as members see it ($blocks,
-    admin.documents.body) with the version it stands at and when that was saved in its foot, and Edit in its
+    version of it. The main column holds the card Text, its text as members see it ($text,
+    <x-version-body>) with the version it stands at and when that was saved in its foot, and Edit in its
     header, which opens the form in a modal and whose save redraws the head and the text in place
     (ShowDocument::TEXT); and the card Files ($document->files), each a link that saves it, with its type,
     its size and the mark that puts it in the text, and Remove behind a box that asks first, whose press
@@ -13,8 +13,22 @@
     the menu, with the one button that adds it or removes it in place (ShowDocument::MENU), its refusal in
     that card. Each control is drawn disabled where the document says the person may not change it
     ($document->yours->mayChange). A deleted document offers none of them, and says it is listed nowhere.
+
+    Under them, the card Signing (ShowDocument::SIGNING_CARD): for a document that need not be signed,
+    "Not signed." and Require signing; for an agreement, one that must be signed, that it must be, whether
+    it holds a membership until it is signed and from which day, and how long a signature counts
+    (AgreementWords), with Change signing, which opens the same form in a modal, and Stop requiring
+    signing, behind a box that asks first, whose refusal stands in the card. Each redraws every card
+    (ShowDocument::SIGNING), and each is drawn disabled for a person who may not manage agreements
+    ($mayManageSigning); a deleted document draws the card's state alone. An agreement's text is drawn as
+    its version is drawn ($text, <x-version-body>), its Edit reads Publish version and the number it
+    publishes, and since an agreement is read by everyone and holds no file, its Change and Add file are
+    drawn disabled with the words that say so, and its Files card says it has none.
 --}}
 @use('App\Http\Controllers\Admin\Documents\ChangeDocumentMenu')
+@use('App\Http\Controllers\Admin\Documents\ClearDocumentSigning')
+@use('App\Support\Admin\AgreementWords')
+@use('App\Support\Kit\NoPermission')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Http\Controllers\Admin\Documents\RemoveDocumentFile')
 @use('App\Http\Controllers\Admin\Documents\RetireDocument')
@@ -22,6 +36,7 @@
     $address = static fn (string $fileId): string => route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
     $mayChange = $document->yours->mayChange;
     $open = $document->retiredAt === null;
+    $agreement = $document->signing !== null;
 @endphp
 <x-layouts.admin :title="$document->title">
     <x-slot:scripts>
@@ -38,14 +53,14 @@
                         <h2 class="card-title" id="documentAudienceTitle">Who can read it</h2>
                         @if ($open)
                             <div class="card-actions">
-                                <x-permitted-action :when="$mayChange" label="Change" testid="changeAudience" small>
+                                <x-permitted-action :when="$mayChange && ! $agreement" label="Change" testid="changeAudience" small :words="$agreement ? \App\Http\Controllers\Admin\Documents\ShowDocument::READ_BY_EVERYONE : NoPermission::WORDS">
                                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.documents.audience', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::AUDIENCE }}" data-testid="changeAudience">Change</a>
                                 </x-permitted-action>
                             </div>
                         @endif
                     </div>
                     <div class="card-body">
-                        <p @class(['mb-0' => $document->audienceInUse !== false]) data-testid="audience">{{ DocumentWords::audience($document->audience, $names) }}</p>
+                        <p @class(['mb-0' => $document->audienceInUse !== false]) data-testid="audience">{{ $agreement ? 'Everyone.' : DocumentWords::audience($document->audience, $names) }}</p>
                         @if ($document->audienceInUse === false)
                             <span class="badge bg-warning-lt" data-testid="shownToNobody">Shown to nobody</span>
                             <div class="text-secondary small">The plan, role or certification it is for is gone. Change who can read it.</div>
@@ -73,20 +88,51 @@
                         @endif
                     </div>
                 </section>
+                <section id="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING_CARD }}" data-mh-part class="card mt-3" aria-labelledby="documentSigningTitle" data-testid="documentSigning">
+                    <div class="card-header">
+                        <h2 class="card-title" id="documentSigningTitle">Signing</h2>
+                    </div>
+                    <div class="card-body">
+                        @include('admin.shared.formRefusal', ['form' => ClearDocumentSigning::FORM])
+                        @if (! $agreement)
+                            <p @class(['mb-0' => ! $open]) data-testid="signing">Not signed.</p>
+                        @else
+                            <p data-testid="signing">Must be signed.</p>
+                            <p data-testid="signingHolds">{{ AgreementWords::holds($document->signing->holdsMembershipsFrom) }}</p>
+                            <p @class(['mb-0' => ! $open]) data-testid="signingLifetime">{{ AgreementWords::lifetime($document->signing->signatureLifetimeDays) }}</p>
+                        @endif
+                        @if ($open)
+                            <div class="btn-list">
+                                <x-permitted-action :when="$mayManageSigning" :label="$agreement ? 'Change signing' : 'Require signing'" testid="changeSigning" small>
+                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.documents.signing', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING }}" data-testid="changeSigning">{{ $agreement ? 'Change signing' : 'Require signing' }}</a>
+                                </x-permitted-action>
+                                @if ($agreement)
+                                    <x-permitted-action :when="$mayManageSigning" label="Stop requiring signing" testid="clearSigning" small>
+                                        <x-confirm-action id="clearSigning" testid="clearSigning" small label="Stop requiring signing" title="Stop requiring signing?" confirm="Stop requiring it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING"
+                                                          :action="route('admin.documents.signing.clear', ['documentId' => $document->id])">
+                                            <p class="mb-0">It is no longer an agreement. Nothing anyone signed is changed.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </section>
             </x-slot:side>
             <section id="documentText" data-mh-part class="card" aria-labelledby="documentTextTitle" data-testid="pageBody">
                 <div class="card-header">
                     <h2 class="card-title" id="documentTextTitle">Text</h2>
                     @if ($open)
                         <div class="card-actions">
-                            <x-permitted-action :when="$mayChange" label="Edit" testid="editPage" small>
-                                <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" data-testid="editPage">Edit</a>
+                            @php($edit = $agreement ? 'Publish version '.($document->version + 1) : 'Edit')
+                            <x-permitted-action :when="$mayChange" :label="$edit" testid="editPage" small>
+                                <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" data-testid="editPage">{{ $edit }}</a>
                             </x-permitted-action>
                         </div>
                     @endif
                 </div>
                 <div class="card-body">
-                    @include('admin.documents.body', ['blocks' => $blocks, 'files' => $files, 'address' => $address])
+                    <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
                 </div>
                 <div class="card-footer text-secondary" data-testid="version">Version {{ $document->version }}, saved <x-moment :at="$document->changedAt" /></div>
             </section>
@@ -95,7 +141,7 @@
                     <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => RemoveDocumentFile::FORM])</div>
                 @endif
                 @if (($document->files ?? []) === [])
-                    <x-empty testid="noFiles">{{ $open ? 'No file yet.' : 'A deleted document holds no files.' }}</x-empty>
+                    <x-empty testid="noFiles">{{ ! $open ? 'A deleted document holds no files.' : ($agreement ? \App\Http\Controllers\Admin\Documents\ShowDocument::NO_FILES : 'No file yet.') }}</x-empty>
                 @else
                     <x-table label="Files" :headings="['Name', 'Type', 'Size', 'Mark for the text', 'Actions']" actions>
                         @foreach ($document->files ?? [] as $file)

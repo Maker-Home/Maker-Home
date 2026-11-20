@@ -12,8 +12,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The page a code or a link to sign the waiver opens, and its press (docs/design.md AGR-2, AGR-6, AGR-8),
- * with the client's answers scripted and script off throughout: the agreement's name, whom it is for with
- * the class and its day, the whole text and the form, in an adult's words (a minor's two parts are
+ * with the client's answers scripted and script off throughout: the agreement's title, whom it is for with
+ * the class and its day, the whole text of the version the request asks, drawn as that version is drawn,
+ * as typed or with the marks, and the form, in an adult's words (a minor's two parts are
  * MinorSigningPageTest's); a request
  * signed already or ended says so with no form; nothing kept for the request leads to the page that says
  * it no longer works. The press sends the version drawn, the name and the form's key, with the code's
@@ -27,15 +28,37 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptRequest('open');
-        $this->scriptText();
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $page->assertSeeInOrder(['Sample waiver', 'For Sample Person · Sample class, '.$this->startsAt->format('D j F'), 'First paragraph of the waiver.', 'Second paragraph of the waiver.',
             ShowSignatureRequest::AGREE, ShowSignatureRequest::NAME_LABEL, '>Sign</button>'], false);
-        $page->assertSee('name="versionNumber" value="2"', false)->assertSee('name="agreementKey" value="waiver"', false)->assertSee('name="idempotencyKey"', false);
+        $page->assertSee('name="versionNumber" value="2"', false)->assertSee('name="documentId" value="waiverxxxxxxxxxxxxxxxx"', false)->assertSee('name="idempotencyKey"', false);
         $page->assertDontSee('A parent or guardian signs')->assertDontSee('data-testid="signingMinor"', false)->assertSee('name="signer" value="person"', false)->assertSee('<form method="post" action="/sign/'.$this->requestId.'/signature"', false);
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId)[0]['query']);
+    }
+
+    public function test_the_version_the_request_asks_is_drawn_as_typed_reading_no_mark_or_with_the_marks_and_nothing_else_is_read(): void
+    {
+        $this->holdCode();
+        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('waiver'), 'versionNumber' => 2, 'title' => 'Sample waiver',
+            'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain']]));
+        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('waiver'), 'versionNumber' => 2, 'title' => 'Sample waiver',
+            'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks']]));
+
+        $plain = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
+        $marks = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
+
+        foreach (['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>'] as $line) {
+            $this->assertStringContainsString($line, $plain);
+        }
+        $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
+        $this->assertStringNotContainsString('<li>', $plain);
+        $this->assertStringContainsString('<h3 class="mt-3">A heading</h3>', $marks);
+        $this->assertStringContainsString('<li>An item</li>', $marks);
+        $this->assertStringContainsString('<em>emphasis</em>', $marks);
+        $this->assertStringContainsString('name="versionNumber" value="2"', $marks, 'The form names the version drawn.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('waiver').'/versions/2'), 'The text drawn is the one the request gives.');
     }
 
     public function test_the_class_day_is_written_in_the_organizations_time_zone(): void
@@ -44,7 +67,6 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->startsAt = $this->startsAt->setTime(23, 0);
         $this->holdCode();
         $this->scriptRequest('open');
-        $this->scriptText();
 
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('Sample class, '.$this->startsAt->addDay()->format('D j F'));
     }
@@ -53,7 +75,6 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptRequest('open', fields: ['event' => null]);
-        $this->scriptText();
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $page->assertSeeInOrder(['Sample waiver', 'For Sample Person', 'First paragraph of the waiver.', '>Sign</button>'], false)->assertDontSee('Sample class')->assertDontSee('For Sample Person ·');
@@ -114,7 +135,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $body = $call['body'];
         $this->assertIsArray($body);
         ksort($body);
-        $this->assertSame(['agreementKey' => 'waiver', 'nameAsSigned' => 'Sample Person', 'secret' => self::SECRET, 'signer' => 'person', 'versionNumber' => 2], $body);
+        $this->assertSame(['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'nameAsSigned' => 'Sample Person', 'secret' => self::SECRET, 'signer' => 'person', 'versionNumber' => 2], $body);
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
         $page->assertSeeInOrder(['Sample waiver', 'For Sample Person · Sample class', SignSignatureRequest::DONE])->assertSee('alert-success', false)->assertDontSee('>Sign</button>', false);
         $this->assertSame([], session(SigningCodes::SESSION));
@@ -138,7 +159,6 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptRequest('open');
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['agreed' => '']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $unticked = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -155,14 +175,27 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
-        $this->scriptRequest('open', 'person', ['agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Sample waiver']]);
-        $this->scriptText(3, 'The newer text of the waiver.');
+        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample waiver', 'body' => 'The newer text of the waiver.', 'bodyFormat' => 'plain']]);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
         $page->assertSeeInOrder(['The newer text of the waiver.', 'A newer version of this agreement has taken effect.', '>Sign</button>'], false)->assertSee('name="versionNumber" value="3"', false);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null);
+    }
+
+    public function test_a_document_that_no_longer_asks_one_says_the_servers_words_as_a_refusal_draws_no_form_and_forgets_the_code(): void
+    {
+        $this->holdCode();
+        $this->scriptRequest('open');
+        $words = 'This is no longer asked of you. Nothing was signed.';
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+
+        $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
+        $page = $this->get('/sign/'.$this->requestId)->assertOk();
+
+        $page->assertSee('data-code="unknownReference"', false)->assertSee(e($words), false)->assertDontSee('>Sign</button>', false)->assertDontSee('data-testid="done"', false);
+        $this->assertNull(session(SigningCodes::SESSION)[$this->requestId] ?? null, 'The code is forgotten, so nothing is pressed again.');
     }
 
     public function test_a_request_that_no_longer_works_says_the_servers_words_draws_no_form_and_forgets_the_code(): void

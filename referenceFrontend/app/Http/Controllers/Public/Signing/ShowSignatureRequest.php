@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Signing;
 
 use App\ApiClient\AgreementSigner;
-use App\ApiClient\AgreementVersion;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequest;
@@ -13,11 +12,11 @@ use App\ApiClient\SignatureRequestStatus;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Links\LinkApi;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\AgreementTick;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -27,10 +26,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign/{signatureRequestId}`: the page a code or a link to sign the waiver opens on the person's own
- * phone (docs/design.md AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for it
- * alone ({@see SigningCredentials}), never with a signed-in person's token, and the agreement's text as
- * anyone may read it. Its title is the agreement's name, under it whom it is for, the class and its day;
- * then the whole text, and the form: the box that says they agree, the full legal name, and Sign. A
+ * phone (docs/design.md AGR-1, AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for
+ * it alone ({@see SigningCredentials}), never with a signed-in person's token; the request gives the
+ * version it asks, with its whole text and how that version is drawn. Its title is the agreement's title,
+ * under it whom it is for, the class and its day; then the whole text of that version, drawn as it is
+ * drawn ({@see VersionBody}), and the form, which names that same version: the box that says they agree, the full legal name, and Sign. A
  * request signed already, or one that no longer works, says so and draws no form. Straight after the
  * press that signed, the page says it is signed.
  *
@@ -77,7 +77,6 @@ final readonly class ShowSignatureRequest
 
     /**
      * @param  SigningCredentials  $credentials  What this browser keeps for the request.
-     * @param  LinkApi  $links  The API with no token, for the agreement's text.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  AdminFeedback  $feedback  What the press that signed left for the page.
@@ -88,7 +87,6 @@ final readonly class ShowSignatureRequest
      */
     public function __construct(
         private SigningCredentials $credentials,
-        private LinkApi $links,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private AdminFeedback $feedback,
@@ -131,17 +129,13 @@ final readonly class ShowSignatureRequest
         if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
             return $this->page([...$values, 'state' => self::ENDED], $faults);
         }
-        $version = $this->links->client(null)->readAgreementVersion($agreement->key, (string) $agreement->versionNumber);
-        if (! $version instanceof AgreementVersion) {
-            return $this->page([...$values, 'readRefusal' => $this->refusals->forPerson($version, 'readAgreementVersion')], $faults);
-        }
 
         return $this->page([
             ...$values,
-            'paragraphs' => array_values(array_filter(array_map(trim(...), preg_split('/\R/u', $version->text) ?: []), static fn (string $line): bool => $line !== '')),
+            'text' => VersionBody::of($agreement->body, $agreement->bodyFormat),
             'signForm' => [
                 'action' => $this->urls->route('signing.sign', ['signatureRequestId' => $signatureRequestId], false),
-                'agreementKey' => $agreement->key,
+                'documentId' => $agreement->documentId,
                 'versionNumber' => (string) $agreement->versionNumber,
             ],
             'parts' => $this->parts($request, $read, $minor),
@@ -240,7 +234,7 @@ final readonly class ShowSignatureRequest
     public static function heading(SignatureRequest $request, \DateTimeZone $zone): array
     {
         return [
-            'title' => $request->agreement->name ?? self::PLAIN_TITLE,
+            'title' => $request->agreement->title ?? self::PLAIN_TITLE,
             'forName' => $request->forName,
             'for' => $request->event === null ? 'For '.$request->forName : 'For '.$request->forName.' · '.$request->event->title.', '.$request->event->startsAt->setTimezone($zone)->format(self::DAY),
         ];
@@ -294,7 +288,7 @@ final readonly class ShowSignatureRequest
             'state' => null,
             'done' => null,
             'readRefusal' => null,
-            'paragraphs' => [],
+            'text' => null,
             'signForm' => null,
             'faults' => $faults,
             'topRefusal' => $refusal === null || self::atFieldsAlone($refusal) ? null : $refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD]),

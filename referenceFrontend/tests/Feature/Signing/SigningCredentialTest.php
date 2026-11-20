@@ -40,7 +40,7 @@ final class SigningCredentialTest extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $request = [
             'id' => $this->requestId, 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain'], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {
@@ -50,7 +50,6 @@ final class SigningCredentialTest extends TestCase
                 str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'signatureRequest', 'recordId' => $this->requestId], 201),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId) => Http::response($request),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId.'/agreementSignatures') => Http::response(['status' => 'signed'] + $request),
-                str_ends_with($path, '/agreements/waiver/versions/2') => Http::response(['agreementKey' => 'waiver', 'number' => 2, 'text' => 'The waiver.', 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true]),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
@@ -62,7 +61,7 @@ final class SigningCredentialTest extends TestCase
     {
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The waiver.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'agreementKey' => 'waiver', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $reads = $this->sentTo('GET', '/signatureRequests/'.$this->requestId);
@@ -82,7 +81,7 @@ final class SigningCredentialTest extends TestCase
     {
         $this->get('/sign/open?secret=aSigningLinkSecretOfAtLeastOneHundredTwentyEightBitsWxyz012')->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The waiver.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'agreementKey' => 'waiver', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $this->assertFalse($this->sentTo('POST', '/linkExchanges')[0]->hasHeader('Authorization'), 'The exchange carries no token.');
@@ -98,15 +97,13 @@ final class SigningCredentialTest extends TestCase
     }
 
     /**
-     * The agreement's text was read with no token, no call of these pages carried the member's, and the
-     * member stays signed in, apart.
+     * The agreement's text came with the request, so nothing else was read for it; no call of these pages
+     * carried the member's token, and the member stays signed in, apart.
      */
     private function assertTextAndNoMemberToken(): void
     {
-        $texts = $this->sentTo('GET', '/agreements/waiver/versions/2');
-        $this->assertCount(1, $texts);
-        $this->assertFalse($texts[0]->hasHeader('Authorization'), 'The text is read with no token.');
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/signatureRequests/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/agreements/'))
+        Http::assertNotSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/documents/'));
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/signatureRequests/') || str_contains($sent->url(), '/linkExchanges'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }

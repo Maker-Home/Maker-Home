@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Agreements;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignAgreementRequest;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -20,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/profile/children/{personId}/agreements/{agreementKey}/versions/{versionNumber}/signature`:
+ * `POST /portal/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}/signature`:
  * a parent or guardian signs their part of their child's agreement (docs/design.md AGR-8, W-87,
  * `signAgreement`), with the full name they typed, the version the page drew and the form's idempotency
  * key, so a second press signs once. The server reads that the guardian signs from the relationship it
@@ -28,6 +29,9 @@ use Illuminate\Http\Response;
  * sent. Signed, it goes back to the child's page, which shows it signed; refused, back to the page, with
  * the server's words and the name typed put back. A person the guardian's record does not name among
  * their children is answered as not found, and the API is not asked.
+ *
+ * Refused because the document no longer asks to be signed ({@see NoLongerAsked}), it goes on to the
+ * child's page, with the server's words drawn as a refusal.
  */
 final readonly class SignChildAgreement
 {
@@ -39,6 +43,8 @@ final readonly class SignChildAgreement
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalAnswers  $answers  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  Back to the child's page, or to the form.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  AdminFeedback  $feedback  That refusal, for the page the person goes on to.
      * @param  UrlGenerator  $urls  The page, and the child's page.
      */
     public function __construct(
@@ -46,6 +52,8 @@ final readonly class SignChildAgreement
         private PortalPerson $person,
         private PortalAnswers $answers,
         private FormOutcome $outcome,
+        private NoLongerAsked $gone,
+        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -54,24 +62,30 @@ final readonly class SignChildAgreement
      *
      * @param  Request  $request  The form: its idempotency key, the tick box and the name as signed.
      * @param  string  $personId  The child's id, from the path.
-     * @param  string  $agreementKey  The agreement's key, from the path.
+     * @param  string  $documentId  The agreement's document id, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      */
-    public function __invoke(Request $request, string $personId, string $agreementKey, string $versionNumber): RedirectResponse|Response
+    public function __invoke(Request $request, string $personId, string $documentId, string $versionNumber): RedirectResponse|Response
     {
         $child = ShowChildAgreement::child($this->person, $personId);
         if ($child === null) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'signAgreement', 'Your child');
         }
-        $page = $this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber]);
+        $page = $this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $versionNumber]);
         if (! AgreementTick::isTicked($request)) {
             return $this->outcome->refused($request, AgreementTick::refusal(), 'signAgreement', self::FORM, $page);
         }
         $signed = $this->api->signAgreement(
             $personId,
-            new SignAgreementRequest($agreementKey, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
+            new SignAgreementRequest($documentId, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
+        $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signAgreement') : null;
+        if ($gone !== null) {
+            $this->feedback->refused($gone);
+
+            return new RedirectResponse($this->urls->route('portal.profile.child', ['personId' => $personId]), 303);
+        }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);
         }

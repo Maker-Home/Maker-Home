@@ -1,6 +1,6 @@
 {{--
     Recording an agreement signed on paper (App\Http\Controllers\Admin\People\ShowRecordPaperSignature,
-    AGR-7): $person is whom it is for, $agreements the agreements the API gave, with $agreementsRefusal
+    AGR-7): $person is whom it is for, $agreements the documents that must be signed the API gave, each named by its title, with $agreementsRefusal
     where it refused, and $idempotencyKey the key the form sends, so a second press records no second
     signature. The version is typed, since the paper may carry an earlier one; the hint names each
     agreement's current version. Where the person's agreements take a parent or guardian's part ($minor,
@@ -13,11 +13,11 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = RecordPaperSignature::FORM;
-    $chosen = $faults->form === $form ? old('agreementKey') : null;
-    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->key : null);
-    $versions = implode(', ', array_map(static fn ($agreement): string => $agreement->name.' '.$agreement->currentVersion->number, $agreements));
+    $chosen = $faults->form === $form ? old('documentId') : null;
+    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->id : null);
+    $versions = implode(', ', array_map(static fn ($agreement): string => $agreement->title.' '.$agreement->version, $agreements));
     $scanFault = $faults->fieldFor($form, RecordPaperSignature::FILE_FIELD);
-    $agreementFault = $faults->fieldFor($form, 'agreementKey');
+    $agreementFault = $faults->fieldFor($form, 'documentId');
 @endphp
 <x-layouts.admin :title="ShowRecordPaperSignature::TITLE">
     <x-modal-page :title="ShowRecordPaperSignature::TITLE" id="paperSignature" testid="paperSignatureForm" save="Record it" files
@@ -30,22 +30,22 @@
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="mb-3">
-            <label class="form-label required" for="paperSignature-agreementKey">Agreement</label>
-            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="paperSignature-agreementKey" name="agreementKey" required
-                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="paperSignature-agreementKey-error" @endif>
+            <label class="form-label required" for="paperSignature-documentId">Agreement</label>
+            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="paperSignature-documentId" name="documentId" required
+                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="paperSignature-documentId-error" @endif>
                 @if (count($agreements) !== 1)
                     <option value="">Choose an agreement</option>
                 @endif
                 @foreach ($agreements as $agreement)
-                    <option value="{{ $agreement->key }}" @selected($chosen === $agreement->key)>{{ $agreement->name }}</option>
+                    <option value="{{ $agreement->id }}" @selected($chosen === $agreement->id)>{{ $agreement->title }}</option>
                 @endforeach
             </select>
             @if ($agreementFault !== null)
-                <div class="invalid-feedback" id="paperSignature-agreementKey-error">{{ $agreementFault }}</div>
+                <div class="invalid-feedback" id="paperSignature-documentId-error">{{ $agreementFault }}</div>
             @endif
         </div>
         @include('admin.shared.field', ['form' => $form, 'field' => 'versionNumber', 'name' => 'versionNumber', 'label' => 'Version', 'type' => 'number', 'required' => true, 'autocomplete' => 'off',
-            'value' => count($agreements) === 1 ? (string) $agreements[0]->currentVersion->number : '',
+            'value' => count($agreements) === 1 ? (string) $agreements[0]->version : '',
             'hint' => $versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'])
         @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Date signed', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Today or earlier.'])
         @if ($minor)

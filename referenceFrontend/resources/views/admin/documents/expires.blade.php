@@ -1,11 +1,11 @@
 {{--
-    The question every agreement form asks (App\Http\Controllers\Admin\Agreements\AgreementInput, AGR-3,
+    The question every agreement form asks (App\Http\Controllers\Admin\Documents\AgreementInput, AGR-3,
     W-18): whether signatures expire with time, and where they do, the days a signature counts, which
     formFits.js shows only while "yes" is chosen; with script off it always shows. $form is the form's
     name, as its refusal names it, and $days the days the agreement says now, null for signatures that
     never expire, so "no" is chosen to start with for a new agreement and for one that never expires.
 --}}
-@use('App\Http\Controllers\Admin\Agreements\AgreementInput')
+@use('App\Http\Controllers\Admin\Documents\AgreementInput')
 @php
     $typed = $faults->form === $form;
     $expires = (string) ($typed ? old(AgreementInput::EXPIRES, 'no') : ($days === null ? 'no' : 'yes'));

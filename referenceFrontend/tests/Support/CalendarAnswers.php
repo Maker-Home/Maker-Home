@@ -70,7 +70,7 @@ final class CalendarAnswers
      * An event's answer as the server writes it: who it is for and its age lines in who can come, where a
      * test names them apart; each field the contract leaves out where it has nothing
      * to say (a course, a place, a move, a canceling, what it is to the caller, the words that say who it
-     * is for) left out where it is null, and so with the agreement that `yours.missing` names.
+     * is for) left out where it is null.
      *
      * @param  array<string, mixed>  $event  The event, with nulls where the server leaves fields out.
      * @return array<string, mixed>
@@ -85,14 +85,6 @@ final class CalendarAnswers
         foreach (['forWhom', 'description', 'type', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
             if (array_key_exists($field, $event) && $event[$field] === null) {
                 unset($event[$field]);
-            }
-        }
-        $missing = $event['yours']['missing'] ?? null;
-        if (is_array($missing)) {
-            foreach (['agreementKey', 'agreementVersionNumber'] as $field) {
-                if (array_key_exists($field, $missing) && $missing[$field] === null) {
-                    unset($event['yours']['missing'][$field]);
-                }
             }
         }
 

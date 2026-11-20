@@ -13,6 +13,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -22,9 +23,10 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /join/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}`: one agreement a
- * joining asks, on a page of its own (docs/design.md D243, AGR-2, `readAgreementVersion`): which of the
- * agreements it is, its whole text as plain text, one paragraph a line, and at its foot the name the
+ * `GET /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}`: one agreement a
+ * joining asks, on a page of its own (docs/design.md D243, AGR-1, AGR-2, `readDocumentVersion`): which of
+ * the agreements it is, the whole text of the version it asks, drawn as that version is drawn
+ * ({@see VersionBody}), and at its foot the name the
  * person types as they sign it and one button. It is never signed by a tick. One already signed sends the
  * browser on to the next step, and a purchase no longer open to its own page, which says why. An
  * agreement the purchase does not ask, or a version the server does not have, is the not-found page.
@@ -55,12 +57,12 @@ final readonly class ShowJoiningAgreement
      *
      * @param  Request  $request  The request, for the key of a form refused.
      * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      * @param  string  $versionNumber  The version's number.
      *
      * @throws NotFoundHttpException When the purchase asks no such agreement, or the server has no such version.
      */
-    public function __invoke(Request $request, string $purchaseId, string $agreementKey, string $versionNumber): Response|RedirectResponse
+    public function __invoke(Request $request, string $purchaseId, string $documentId, string $versionNumber): Response|RedirectResponse
     {
         $kept = $this->joining->kept($purchaseId);
         $purchase = $kept === null ? null : $this->joining->read($kept);
@@ -70,25 +72,25 @@ final readonly class ShowJoiningAgreement
         if (! $purchase instanceof Purchase || $purchase->state !== PurchaseState::Open) {
             return new RedirectResponse(JoinSteps::purchasePage($this->urls, $purchaseId), 303);
         }
-        $asked = self::asked($purchase, $agreementKey, (int) $versionNumber) ?? throw new NotFoundHttpException;
+        $asked = self::asked($purchase, $documentId, (int) $versionNumber) ?? throw new NotFoundHttpException;
         if ($asked->signed) {
             return new RedirectResponse(JoinSteps::next($this->urls, $purchase), 303);
         }
-        $version = $this->api->readAgreementVersion($agreementKey, $versionNumber);
-        $refusal = $version instanceof Refusal ? $this->refusals->forPerson($version, 'readAgreementVersion') : null;
+        $version = $this->api->readDocumentVersion($documentId, $versionNumber);
+        $refusal = $version instanceof Refusal ? $this->refusals->forPerson($version, 'readDocumentVersion') : null;
         if ($refusal?->knownCode() === RefusalCode::NotFound) {
             throw new NotFoundHttpException;
         }
-        $lines = $version instanceof Refusal ? [] : (preg_split('/\R/u', $version->text) ?: []);
+
         $position = array_search($asked, $purchase->agreements, true);
 
         return new Response($this->views->make('public.join.agreement', [
-            'title' => $asked->name,
+            'title' => $asked->title,
             'step' => is_int($position) && count($purchase->agreements) > 1 ? 'Agreement '.($position + 1).' of '.count($purchase->agreements) : null,
-            'paragraphs' => array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== '')),
+            'text' => $version instanceof Refusal ? null : VersionBody::of($version->body, $version->bodyFormat),
             'textRefusal' => $refusal,
             'back' => JoinSteps::purchasePage($this->urls, $purchaseId),
-            'action' => $this->urls->route('join.signature', ['purchaseId' => $purchaseId, 'agreementKey' => $agreementKey, 'versionNumber' => $asked->versionNumber], false),
+            'action' => $this->urls->route('join.signature', ['purchaseId' => $purchaseId, 'documentId' => $documentId, 'versionNumber' => $asked->versionNumber], false),
             'faults' => FormFaults::fromSession($this->session),
             'form' => SignJoiningAgreement::FORM,
             'idempotencyKey' => $this->keys->forForm($request, SignJoiningAgreement::FORM),
@@ -96,16 +98,16 @@ final readonly class ShowJoiningAgreement
     }
 
     /**
-     * The agreement of that key and version the purchase asks of the buyer.
+     * The agreement of that document and version the purchase asks of the buyer.
      *
      * @param  Purchase  $purchase  The purchase as read.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      * @param  int  $versionNumber  The version's number.
      */
-    private static function asked(Purchase $purchase, string $agreementKey, int $versionNumber): ?PurchaseAgreement
+    private static function asked(Purchase $purchase, string $documentId, int $versionNumber): ?PurchaseAgreement
     {
         foreach ($purchase->agreements as $agreement) {
-            if ($agreement->agreementKey === $agreementKey && $agreement->versionNumber === $versionNumber && $agreement->attendee === 0) {
+            if ($agreement->documentId === $documentId && $agreement->versionNumber === $versionNumber && $agreement->attendee === 0) {
                 return $agreement;
             }
         }

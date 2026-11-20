@@ -49,7 +49,7 @@ final readonly class RecordPaperSignature
     public const string FILE_FIELD = 'scan';
 
     /** The fields typed, which come back after a refusal. */
-    private const array TYPED = ['agreementKey', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
+    private const array TYPED = ['documentId', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -90,7 +90,7 @@ final readonly class RecordPaperSignature
         $name = FormInput::filled($request, 'nameAsSigned');
         // A minor's paper has two parts, either of which may be left empty; an adult's, the one name.
         $signatures = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
-            FormInput::text($request, 'agreementKey'),
+            FormInput::text($request, 'documentId'),
             $version,
             FormInput::text($request, 'signedOn'),
             nameAsSigned: $minor && $name === null ? Omitted::Field : (string) $name,

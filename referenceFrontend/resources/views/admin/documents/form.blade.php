@@ -10,7 +10,11 @@
     version; an edit carries $fromVersion, the version it was drawn from, kept after a refusal. Where
     someone else saved a version since, the refusal is drawn with a link that opens the document's page in
     a new tab, "Open the current version", and the form keeps its version, so it is refused again until
-    Edit is opened anew. A form's own page
+    Edit is opened anew. For an agreement, a document that must be signed ($document->signing), the form
+    publishes its next version: its title and its save say so, its line says the version takes effect
+    immediately, and under Preview it asks whether everyone must sign again and by which day, no earlier
+    than $tomorrow (admin.documents.signAgain). Where the version it stands at was kept as plain text
+    ($fromPlain), the hint under the body says the new one is drawn with formatting. A form's own page
     (<x-modal-page>), which the list or the document's page opens in a modal.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
@@ -19,7 +23,10 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = DocumentForm::FORM;
-    $title = $document === null ? 'Create document' : 'Edit '.$document->title;
+    $agreement = $document?->signing !== null;
+    $title = $document === null ? 'Create document' : ($agreement ? 'Publish a new version of '.$document->title : 'Edit '.$document->title);
+    $fromPlain = $agreement && $document->bodyFormat === \App\ApiClient\DocumentBodyFormat::Plain;
+    $save = $document === null ? 'Create document' : ($agreement ? 'Publish version '.($document->version + 1) : 'Save');
     $inMenu = $faults->form === $form ? old(DocumentInput::IN_MENU, $input->inMenu ? '1' : '0') === '1' : $input->inMenu;
     $address = static fn (string $fileId): string => $document === null ? '' : route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
 @endphp
@@ -27,11 +34,11 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$document === null ? 'Create document' : 'Save'" :method="$document === null ? 'post' : 'patch'"
+    <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$save" :method="$document === null ? 'post' : 'patch'"
                   :back="$document === null ? route('admin.documents.index') : route('admin.documents.show', ['documentId' => $document->id])"
                   :action="$document === null ? route('admin.documents.store') : route('admin.documents.change', ['documentId' => $document->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $document === null ? 'It is kept as version 1. Its files are added from its page once it is created.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.' }}</x-slot:line>
+        <x-slot:line>{{ $document === null ? 'It is kept as version 1. Its files are added from its page once it is created.' : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
         @if ($document !== null && $faults->refusalFor($form)?->code === \App\ApiClient\RefusalCode::DocumentChangedSince->value)
             <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
         @endif
@@ -51,7 +58,7 @@
         @endif
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::BODY, 'name' => DocumentInput::BODY, 'label' => 'Body', 'type' => 'textarea', 'rows' => 14, 'value' => $input->body,
-            'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included. It may be empty.'])
+            'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included. It may be empty.'.($fromPlain ? ' '.DocumentForm::FROM_PLAIN : '')])
         <ul class="form-hint mb-3" aria-label="Marks the body may use" data-testid="pageMarks">
             <li><code># Heading</code>, <code>## Heading</code> or <code>### Heading</code> at the start of a line: a heading.</li>
             <li><code>- Item</code> at the start of a line: an item of a list.</li>
@@ -83,5 +90,8 @@
         <div class="mb-3">
             <button type="submit" class="btn btn-outline-secondary" name="{{ DocumentInput::PREVIEW }}" value="1" data-testid="preview">Preview</button>
         </div>
+        @if ($agreement)
+            @include('admin.documents.signAgain', ['form' => $form, 'tomorrow' => $tomorrow])
+        @endif
     </x-modal-page>
 </x-layouts.admin>

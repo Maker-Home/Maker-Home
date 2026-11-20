@@ -86,7 +86,7 @@
                             <form method="post" action="{{ $code['action'] }}" data-testid="stepAgreementsAction" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE_AND_STEPS }}">
                                 @csrf
                                 <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="code">
-                                <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $code['agreementKey'] }}">
+                                <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $code['documentId'] }}">
                                 @if ($code['key'] !== '')
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $code['key'] }}">
                                 @endif

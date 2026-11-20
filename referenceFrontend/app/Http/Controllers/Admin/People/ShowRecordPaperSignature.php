@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\AgreementList;
 use App\ApiClient\ApiClient;
+use App\ApiClient\Document;
+use App\ApiClient\DocumentList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -19,8 +20,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/people/{personId}/paperSignatures/new`: the form that records an agreement the person signed
  * on paper, with its scan (docs/design.md AGR-2, AGR-7, recordPaperSignature, setSignatureScan). It is
- * opened from the person's page, in a modal. The agreements to choose from are the API's (listAgreements),
- * read when the form opens; the person is read with their agreements, for their name, the guardians who
+ * opened from the person's page, in a modal. The agreements to choose from are the documents that must be
+ * signed, as the API lists them (listDocuments, `signing`), the deleted ones left out, read when the form
+ * opens; the person is read with their agreements, for their name, the guardians who
  * may have signed for them and the parts their agreements take (`signers`, {@see MinorSignatures::takesGuardian()}):
  * where those hold a parent or guardian's, the paper has two parts, the member's and a parent or
  * guardian's; otherwise the one name. A paper the server refuses is drawn at the form in its words. The form carries an idempotency key ({@see IdempotencyKeys}), the one it last
@@ -62,13 +64,13 @@ final readonly class ShowRecordPaperSignature
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $agreements = $this->api->listAgreements(limit: self::AGREEMENTS);
+        $agreements = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS);
 
         return new Response($this->views->make('admin.people.paperSignature', [
             'person' => $person,
             'minor' => MinorSignatures::takesGuardian($person->included?->agreements->items ?? []),
-            'agreements' => $agreements instanceof AgreementList ? $agreements->items : [],
-            'agreementsRefusal' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listAgreements') : null,
+            'agreements' => $agreements instanceof DocumentList ? array_values(array_filter($agreements->items, static fn (Document $agreement): bool => $agreement->retiredAt === null)) : [],
+            'agreementsRefusal' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listDocuments') : null,
             'idempotencyKey' => $this->keys->forForm($request, RecordPaperSignature::FORM),
         ])->render());
     }

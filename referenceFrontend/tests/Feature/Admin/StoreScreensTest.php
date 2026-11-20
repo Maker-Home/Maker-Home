@@ -123,9 +123,9 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_a_role_without_any_of_the_store_permissions_is_shown_no_entry(): void
     {
         $this->signInHolding(['members.person.list']);
-        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
 
-        $this->get('/admin/agreements')->assertDontSee('href="http://localhost/admin/store"', false);
+        $this->get('/admin/documents')->assertDontSee('href="http://localhost/admin/store"', false);
     }
 
     public function test_a_refused_list_is_shown_in_the_apis_words(): void

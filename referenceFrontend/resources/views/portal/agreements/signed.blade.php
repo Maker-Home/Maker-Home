@@ -2,7 +2,7 @@
     One agreement the person signed, to read (App\Http\Controllers\Portal\Agreements\ShowSignedAgreement),
     at the reading width: the way back to the profile, the version they signed, the day and time and the
     name they signed it with, a guardian's signature said as such, a signature that does not count said as
-    such, and the whole text of that version as plain text, one paragraph a line ($paragraphs). No form.
+    such, and the whole text of that version, drawn as that version is drawn ($text, <x-version-body>). No form.
 --}}
 <x-layouts.portal :title="$title" width="reading">
     <x-page-header :title="$title" :back="$back" back-label="Profile" title-id="signedAgreementTitle" />
@@ -19,9 +19,7 @@
     @endif
     <section class="card" aria-labelledby="signedAgreementTitle" data-testid="signedAgreementText">
         <div class="card-body">
-            @foreach ($paragraphs as $paragraph)
-                <p @class(['mb-0' => $loop->last])>{{ $paragraph }}</p>
-            @endforeach
+            <x-version-body :body="$text" />
         </div>
     </section>
 </x-layouts.portal>

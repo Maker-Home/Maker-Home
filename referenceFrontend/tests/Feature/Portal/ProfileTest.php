@@ -395,26 +395,26 @@ final class ProfileTest extends PortalTestCase
 
     public function test_each_agreement_has_one_line_signed_with_the_day_or_not_signed_with_the_page_that_signs_it(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', true), $this->agreementLine('toolRules', 'Tool rules', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true), $this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', false)]));
 
         $this->get('/portal/profile')->assertOk()
-            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
+            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRulesxxxxxxxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
     }
 
     public function test_an_agreement_to_sign_again_by_a_day_says_the_day_while_current_and_sign_again_once_not_with_the_link_to_the_new_version(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([
-            [...$this->agreementLine('liabilityWaiver', 'Liability waiver', true), 'signAgainBy' => '2030-02-01'],
-            [...$this->agreementLine('toolRules', 'Tool rules', false), 'signAgainBy' => '2030-01-10'],
-            $this->agreementLine('memberAgreement', 'Member agreement', true),
+            [...$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true), 'signAgainBy' => '2030-02-01'],
+            [...$this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', false), 'signAgainBy' => '2030-01-10'],
+            $this->agreementLine('memberAgreementxxxxxxx', 'Member agreement', true),
         ]));
 
         $page = $this->get('/portal/profile')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSeeInOrder([
-            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiver/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
-            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRules/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
+            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
+            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRulesxxxxxxxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
             'Member agreement:', 'signed on 15 Jan 2030',
         ], false);
         $this->assertStringNotContainsString('memberAgreement/versions/2"', $html, 'A person current with no day to sign again by is offered no link.');
@@ -424,8 +424,8 @@ final class ProfileTest extends PortalTestCase
     public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
     {
         $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');
-        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
-        $line = $this->agreementLine('liabilityWaiver', 'Liability waiver', true);
+        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
+        $line = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
         $this->signInReadEveryTime(self::agreementsIncluded([[...$line, 'signatures' => [...$line['signatures'], $older]]]));
 
         $this->get('/portal/profile')->assertOk()->assertSeeInOrder([
@@ -436,18 +436,18 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_waiver_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false)]));
 
         $unsigned = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>', $unsigned);
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>', $unsigned);
         $this->assertStringNotContainsString('signed on', $unsigned);
     }
 
     public function test_a_signature_a_merge_voided_is_shown_as_not_counted_beside_the_way_to_sign(): void
     {
-        $voided = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
-        $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabilityWaiver', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toolRules', 'Tool rules', true)]));
+        $voided = ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
+        $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', true)]));
 
         $page = $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Liability waiver:', 'not signed.', 'Sign it</a>', 'Not counted: signed before the email address was confirmed.', 'Tool rules:', 'signed on'], false);
 
@@ -463,7 +463,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_the_profile_reads_the_record_with_its_agreements_and_never_calls_the_list(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', true)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true)]));
 
         $this->get('/portal/profile')->assertOk()->assertSee('Liability waiver:');
 
@@ -482,8 +482,8 @@ final class ProfileTest extends PortalTestCase
      */
     private function agreementLine(string $key, string $name, bool $current): array
     {
-        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
 
-        return ['personId' => $this->personId, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
+        return ['personId' => $this->personId, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
     }
 }

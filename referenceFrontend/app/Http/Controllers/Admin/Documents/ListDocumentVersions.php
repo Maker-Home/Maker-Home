@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -24,11 +23,13 @@ use Illuminate\Http\Response;
 final readonly class ListDocumentVersions
 {
     /**
+     * @param  DocumentScreen  $screen  Whether the screen opens for the person.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private DocumentScreen $screen,
         private ApiClient $api,
         private AdminAnswers $pages,
         private Factory $views,
@@ -42,8 +43,8 @@ final readonly class ListDocumentVersions
      */
     public function __invoke(Request $request, string $documentId): Response
     {
-        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document, live now.
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'Versions');
+        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now.
+        $unopened = $this->screen->unopened('Versions');
         if ($unopened !== null) {
             return $unopened;
         }

@@ -21,6 +21,7 @@ use App\Http\Controllers\Public\Events\FinishWithEventPurchase;
 use App\Http\Controllers\Public\Events\JoinEventWaitlist;
 use App\Http\Controllers\Public\Events\LeaveEventWaitlist;
 use App\Http\Controllers\Public\Events\LetSeatsGo;
+use App\Http\Controllers\Public\Events\MovedPurchaseAgreement;
 use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
 use App\Http\Controllers\Public\Events\RemoveEventPurchaseCode;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Public\Events\ShowPurchaseAgreement;
 use App\Http\Controllers\Public\Events\SignPurchaseAgreement;
 use App\Http\Controllers\Public\Events\StartEventPurchase;
 use App\Http\Controllers\Public\Events\TakeWaitlistSeat;
+use App\Http\Controllers\Public\Join\MovedJoiningAgreement;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -40,8 +42,8 @@ Route::post('/events/{eventId}/waitlistEntries', JoinEventWaitlist::class)->wher
 
 Route::post('/events/{eventId}/purchases', StartEventPurchase::class)->where('eventId', $id)->name('events.purchase');
 Route::prefix('/events/{eventId}/purchases/{purchaseId}')->where(['eventId' => $id, 'purchaseId' => $id])->group(function (): void {
-    $agreement = '/agreements/{agreementKey}/versions/{versionNumber}/attendees/{attendee}';
-    $where = ['agreementKey' => '[a-z][A-Za-z0-9]{0,39}', 'versionNumber' => '[1-9][0-9]{0,8}', 'attendee' => '[0-9]'];
+    $agreement = '/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}';
+    $where = ['documentId' => '[A-Za-z0-9]{22,64}', 'versionNumber' => '[1-9][0-9]{0,8}', 'attendee' => '[0-9]'];
     Route::post('/completion', FinishEventPurchase::class)->name('events.purchaseCompletion');
     Route::post('/cancellation', LetSeatsGo::class)->name('events.purchaseCancellation');
     Route::post('/checkouts', PayForEventPurchase::class)->name('events.purchaseCheckout');
@@ -51,6 +53,8 @@ Route::prefix('/events/{eventId}/purchases/{purchaseId}')->where(['eventId' => $
     Route::delete('/discountCode', RemoveEventPurchaseCode::class)->name('events.purchaseDiscountCodeRemove');
     Route::get($agreement, ShowPurchaseAgreement::class)->where($where)->name('events.purchaseAgreement');
     Route::post($agreement.'/signature', SignPurchaseAgreement::class)->where($where)->name('events.purchaseSignature');
+    Route::match(['GET', 'POST'], '/agreements/{oldKey}/versions/{versionNumber}/attendees/{attendee}/{signature?}', MovedPurchaseAgreement::class)
+        ->where(['oldKey' => MovedJoiningAgreement::OLD_KEY, 'versionNumber' => '[1-9][0-9]{0,8}', 'attendee' => '[0-9]', 'signature' => 'signature'])->name('events.purchaseAgreementMoved');
 });
 
 Route::middleware(RequireSignIn::ALIAS)->group(function () use ($id): void {

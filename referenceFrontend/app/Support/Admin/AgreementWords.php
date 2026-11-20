@@ -5,44 +5,40 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * What the Agreements page says of an agreement (docs/design.md AGR-1, AGR-3): how long a signature
- * counts and whether it holds memberships, in plain words. Every word is worked out from what the API
- * answered, and decides nothing.
+ * What a document's Signing card says of an agreement (docs/design.md AGR-1, AGR-3, CNT-7): whether it
+ * holds memberships and how long a signature counts, each one sentence; and the paragraphs a version of
+ * an agreement kept as typed is drawn in. Every word is worked out from what the API answered, and
+ * decides nothing.
  */
 final readonly class AgreementWords
 {
     /**
-     * How long a signature counts, in words.
+     * How long a signature counts, as a sentence.
      *
      * @param  ?int  $days  Whole days a signature counts; null for signatures that never run out.
      */
     public static function lifetime(?int $days): string
     {
         return match (true) {
-            $days === null => 'Never expires',
-            $days === 1 => 'For 1 day',
-            default => 'For '.$days.' days',
+            $days === null => 'A signature never runs out.',
+            $days === 1 => 'A signature counts for 1 day.',
+            default => 'A signature counts for '.$days.' days.',
         };
     }
 
     /**
-     * Whether an agreement holds memberships until it is signed, in words, with the day it holds them
+     * Whether an agreement holds memberships until it is signed, as a sentence, with the day it holds them
      * from.
      *
      * @param  ?string  $from  The day it holds memberships from, as the API writes a date; null for none.
      */
     public static function holds(?string $from): string
     {
-        if ($from === null) {
-            return 'No';
-        }
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
-
-        return 'From '.($day === false ? $from : $day->format('F j, Y'));
+        return $from === null ? 'Holds no membership.' : 'Holds a membership until it is signed, from '.MembershipWords::day($from).'.';
     }
 
     /**
-     * An agreement's text cut into the paragraphs a page draws: one a line, the empty ones left out.
+     * A text kept as typed cut into the paragraphs a page draws: one a line, the empty ones left out.
      *
      * @param  string  $text  The text, exactly as the API keeps it.
      * @return list<string>

@@ -32,7 +32,7 @@
                     <div class="list-group list-group-flush">
                         @foreach ($agreements as $agreement)
                             <div class="list-group-item" data-testid="childAgreementLine">
-                                <span class="fw-bold">{{ $agreement['name'] }}:</span> {{ $agreement['stillToSign'] }}
+                                <span class="fw-bold">{{ $agreement['title'] }}:</span> {{ $agreement['stillToSign'] }}
                                 @if ($agreement['signedBy'] !== null)
                                     <div data-testid="minorSignedBy">{{ $agreement['signedBy'] }}</div>
                                 @endif

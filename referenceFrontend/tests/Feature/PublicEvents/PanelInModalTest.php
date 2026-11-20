@@ -129,18 +129,17 @@ final class PanelInModalTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(null, toSign: true);
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel($modal));
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel($modal));
     }
 
     #[DataProvider('ways')]
     public function test_the_waiver_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(bool $modal): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => 'You take part at your own risk.', 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true,
-        ]);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
 
-        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId, $modal ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), LIBXML_NOERROR);
+        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId, $modal ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), LIBXML_NOERROR);
         $body = $page->querySelector('[data-mh-modal-body]');
         $this->assertNotNull($body, 'The signing page is one part the modal takes.');
         $this->assertSame('agreementTitle', $body->getAttribute('data-mh-modal-title-id'));
@@ -149,9 +148,9 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertNotNull($body->querySelector('a[href="http://localhost/events/'.$this->eventId.'"]'), 'Its way back is the panel\'s page, which the modal reads in itself.');
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
-            'id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
-        $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiver/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
+        $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
 
         $this->scriptEvent(null);
         $panel = $this->panel($modal);
@@ -164,10 +163,10 @@ final class PanelInModalTest extends PortalTestCase
         $this->signInAsMember();
         $page = url('/events/'.$this->eventId);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
-            'id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
 
-        $this->call('POST', '/portal/agreements/liabilityWaiver/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
+        $this->call('POST', '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->scriptEvent(null);
         $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
@@ -248,7 +247,7 @@ final class PanelInModalTest extends PortalTestCase
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => [
                 'registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? ['agreementKey' => 'liabilityWaiver', 'agreementVersionNumber' => 3] : null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+                'missing' => null, 'toSign' => $toSign ? ['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3] : null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
             ],
         ]));
         if ($state === null) {

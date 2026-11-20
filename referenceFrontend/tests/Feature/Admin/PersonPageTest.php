@@ -112,8 +112,8 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
     {
-        $agreements = ['agreements' => self::page([['personId' => self::OTHER, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
-            'signatures' => [['id' => 'SignSignSignSignSign01', 'personId' => self::OTHER, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
+        $agreements = ['agreements' => self::page([['personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
+            'signatures' => [['id' => 'SignSignSignSignSign01', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
         foreach ([false, true] as $suspended) {
             $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView], function () use ($agreements, $suspended): void {
                 $this->withSession([CreatePerson::LOOKS_LIKE_KEY => [['id' => self::THIRD, 'name' => 'Looks Alike']]]);

@@ -67,7 +67,7 @@ final class JoinStartTest extends JoinTestCase
     #[DataProvider('heldFromNoneOrLater')]
     public function test_where_joining_asks_no_agreement_the_steps_and_the_plans_line_leave_out_signing(?string $from): void
     {
-        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding($from)]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding($from)]));
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
@@ -82,7 +82,7 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_where_an_agreement_holds_memberships_from_today_the_plans_line_and_the_steps_name_signing(): void
     {
-        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding('today')]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding('today')]));
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
@@ -237,7 +237,7 @@ final class JoinStartTest extends JoinTestCase
             'dateOfBirth' => self::day('-34 years'), 'phone' => '', 'postalAddress' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''],
             'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199', 'relationship' => '']]);
 
-        $sent->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3');
+        $sent->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3');
         $call = $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases');
         $this->assertCount(1, $call);
         $this->assertSame(['legalName' => 'Sample Visitor', 'displayName' => 'Sam', 'email' => 'visitor@example.org', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199'], 'dateOfBirth' => self::day('-34 years')], $call[0]['body'], 'What was left empty and is only taken is left out.');

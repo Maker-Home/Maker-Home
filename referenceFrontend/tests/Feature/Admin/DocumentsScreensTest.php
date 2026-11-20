@@ -113,7 +113,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
+        return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks',
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 
@@ -804,7 +804,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
             self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => false]]]),
-            self::version(2, ['madeByPersonId' => null]),
+            self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKeyId' => A::id('key')]),
         ], 'moreVersions'));
 
         $page = $this->get('/admin/documents/'.A::id('page').'/versions');

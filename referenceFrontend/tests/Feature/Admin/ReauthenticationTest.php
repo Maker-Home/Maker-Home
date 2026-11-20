@@ -58,7 +58,7 @@ final class ReauthenticationTest extends AdminTestCase
         $state = $this->stateDrawnIn((string) $page->getContent());
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('value="'.$state.'"', false);
         $this->api->always('GET', '/api/v1/plans', 200, ContractAnswers::list([]));
-        $this->api->always('GET', '/api/v1/agreements', 200, ContractAnswers::list([]));
+        $this->api->always('GET', '/api/v1/documents', 200, ContractAnswers::list([]));
         $this->get('/join')->assertOk()->assertDontSee('data-testid="confirmDialog"', false);
         // A reload or Back draws it again while the form waits.
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);

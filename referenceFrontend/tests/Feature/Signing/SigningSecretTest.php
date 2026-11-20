@@ -35,7 +35,6 @@ final class SigningSecretTest extends SigningTestCase
     public function test_a_code_that_is_signed_keeps_its_secret_in_the_codes_place_alone_and_then_nowhere(): void
     {
         $this->scriptRequest('open');
-        $this->scriptText();
 
         $landed = $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -52,7 +51,6 @@ final class SigningSecretTest extends SigningTestCase
     public function test_a_refused_press_and_a_code_that_does_not_work_keep_its_secret_nowhere(): void
     {
         $this->scriptRequest('open');
-        $this->scriptText();
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303);
         $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
 
@@ -70,7 +68,6 @@ final class SigningSecretTest extends SigningTestCase
     {
         $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
         $this->scriptRequest('open');
-        $this->scriptText();
 
         $landed = $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');
         $page = $this->get('/sign/'.$this->requestId)->assertOk();

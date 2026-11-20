@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Public\Join;
 
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseAgreement;
-use App\Services\Admin\Agreements;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
@@ -50,11 +49,11 @@ final class JoinSteps
      * Whether a joining started now would ask an agreement: whether any holds a membership that begins
      * today, in the organization's time zone.
      *
-     * @param  Agreements  $agreements  The agreements, as the API lists them.
+     * @param  JoiningAgreements  $agreements  The agreements, as the API lists the documents that must be signed.
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  ClockInterface  $clock  Now.
      */
-    public static function asksAgreements(Agreements $agreements, OrganizationTime $organization, ClockInterface $clock): bool
+    public static function asksAgreements(JoiningAgreements $agreements, OrganizationTime $organization, ClockInterface $clock): bool
     {
         $today = \DateTimeImmutable::createFromInterface($clock->now())->setTimezone($organization->zone())->format('Y-m-d');
 
@@ -99,7 +98,7 @@ final class JoinSteps
 
         return $agreement === null
             ? self::purchasePage($urls, $purchase->id)
-            : $urls->route('join.agreement', ['purchaseId' => $purchase->id, 'agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->versionNumber], false);
+            : $urls->route('join.agreement', ['purchaseId' => $purchase->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->versionNumber], false);
     }
 
     /**

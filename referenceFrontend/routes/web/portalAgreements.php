@@ -10,7 +10,8 @@
  * page on which a parent or guardian signs their part of a child's agreement
  * (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), with its form
  * (App\Http\Controllers\Portal\Agreements\SignChildAgreement), opened from the child's page and from the
- * notice that asks them to sign a new version.
+ * notice that asks them to sign a new version. Each names the agreement by its document's id; a link sent
+ * before named a key, and lands on the profile.
  */
 
 declare(strict_types=1);
@@ -23,12 +24,14 @@ use App\Http\Controllers\Portal\Agreements\SignChildAgreement;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-$where = ['agreementKey' => '[a-z][A-Za-z0-9]{0,39}', 'versionNumber' => '[1-9][0-9]{0,8}', 'signatureId' => '[A-Za-z0-9]{22}', 'personId' => '[A-Za-z0-9]{22,64}'];
+// A page that signs takes any id or key, so a link sent before, which names an agreement's key, lands on the profile; a signature takes an id alone.
+$where = ['documentId' => '[A-Za-z0-9]{1,64}', 'versionNumber' => '[1-9][0-9]{0,8}', 'signatureId' => '[A-Za-z0-9]{22}', 'personId' => '[A-Za-z0-9]{22,64}'];
+$signed = [...$where, 'documentId' => '[A-Za-z0-9]{22,64}'];
 
-Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function () use ($where): void {
-    Route::get('/agreements/{agreementKey}/versions/{versionNumber}', ShowSignAgreement::class)->where($where)->name('agreements.sign');
-    Route::post('/agreements/{agreementKey}/versions/{versionNumber}/signature', SignAgreement::class)->where($where)->name('agreements.signature');
+Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function () use ($where, $signed): void {
+    Route::get('/agreements/{documentId}/versions/{versionNumber}', ShowSignAgreement::class)->where($where)->name('agreements.sign');
+    Route::post('/agreements/{documentId}/versions/{versionNumber}/signature', SignAgreement::class)->where($signed)->name('agreements.signature');
     Route::get('/profile/agreements/{signatureId}', ShowSignedAgreement::class)->where($where)->name('profile.agreement');
-    Route::get('/profile/children/{personId}/agreements/{agreementKey}/versions/{versionNumber}', ShowChildAgreement::class)->where($where)->name('profile.child.agreement');
-    Route::post('/profile/children/{personId}/agreements/{agreementKey}/versions/{versionNumber}/signature', SignChildAgreement::class)->where($where)->name('profile.child.agreementSignature');
+    Route::get('/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}', ShowChildAgreement::class)->where($where)->name('profile.child.agreement');
+    Route::post('/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}/signature', SignChildAgreement::class)->where($signed)->name('profile.child.agreementSignature');
 });

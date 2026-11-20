@@ -27,20 +27,20 @@
         <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="email">
         @if (count($agreements) > 1)
             <div class="mb-3">
-                <label class="form-label required" for="{{ $form }}-agreementKey">Agreement</label>
-                <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="{{ $form }}-agreementKey" name="{{ OnboardingSignatureRequests::AGREEMENT }}" required data-testid="emailLinkAgreement"
-                        @if ($agreementFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-agreementKey-error" @endif>
+                <label class="form-label required" for="{{ $form }}-documentId">Agreement</label>
+                <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="{{ $form }}-documentId" name="{{ OnboardingSignatureRequests::AGREEMENT }}" required data-testid="emailLinkAgreement"
+                        @if ($agreementFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-documentId-error" @endif>
                     <option value="">Choose an agreement</option>
                     @foreach ($agreements as $agreement)
-                        <option value="{{ $agreement->agreementKey }}" @selected($chosen === $agreement->agreementKey)>{{ $agreement->name }}</option>
+                        <option value="{{ $agreement->documentId }}" @selected($chosen === $agreement->documentId)>{{ $agreement->title }}</option>
                     @endforeach
                 </select>
                 @if ($agreementFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-agreementKey-error">{{ $agreementFault }}</div>
+                    <div class="invalid-feedback" id="{{ $form }}-documentId-error">{{ $agreementFault }}</div>
                 @endif
             </div>
         @elseif (count($agreements) === 1)
-            <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $agreements[0]->agreementKey }}">
+            <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $agreements[0]->documentId }}">
         @endif
         @include('admin.shared.field', ['form' => $form, 'field' => TeachingSignatureRequests::EMAIL, 'name' => TeachingSignatureRequests::EMAIL, 'label' => $onRecord ? 'Or another email address' : 'Email address',
             'type' => 'email', 'required' => ! $onRecord, 'autocomplete' => 'off', 'testid' => 'emailLinkAddress'])

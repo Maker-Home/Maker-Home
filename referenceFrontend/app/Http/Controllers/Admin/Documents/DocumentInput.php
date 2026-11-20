@@ -161,19 +161,21 @@ final readonly class DocumentInput
     /**
      * The new version of a document, as publishDocumentVersion takes it: the title and the text whole, where
      * either differs from the document as it stands, and the version the form was drawn from, so that a
-     * version saved meanwhile by someone else is refused and not overwritten.
+     * version saved meanwhile by someone else is refused and not overwritten; for an agreement, the day by
+     * which everyone must sign it again, where one is given.
      *
      * @param  Document  $document  The document as it stands.
      * @param  int  $fromVersion  The version the form was drawn from.
+     * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign this one by; null for none.
      * @return ?PublishDocumentVersionRequest Null where neither differs.
      */
-    public function toVersion(Document $document, int $fromVersion): ?PublishDocumentVersionRequest
+    public function toVersion(Document $document, int $fromVersion, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
         if ($this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;
         }
 
-        return new PublishDocumentVersionRequest($this->title, $this->body, $fromVersion);
+        return new PublishDocumentVersionRequest($this->title, $this->body, $fromVersion, $signAgainBy ?? Omitted::Field);
     }
 
     /**

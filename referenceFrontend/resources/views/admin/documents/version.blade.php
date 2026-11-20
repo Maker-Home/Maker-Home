@@ -1,26 +1,31 @@
 {{--
     One version of a document, read only (App\Http\Controllers\Admin\Documents\ShowDocumentVersion, CNT-4): the title
-    it gave the document, who made it and when, its text as members
-    saw it ($blocks, admin.documents.body), and every file the document held then, by name, type and size. A file
+    it gave the document, who made it and when, where it asks everyone who signed an earlier version of an
+    agreement to sign it again the day by which they must (AGR-3), its text as members saw it, drawn as
+    that version is drawn ($text, <x-version-body>), and every file the document held then, by name, type and size. A file
     whose bytes are still kept ($files, by id) is a link that saves it, and its picture is drawn; one whose
     bytes are not kept says so. A link leads to the version before.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
+@use('App\Support\Admin\MembershipWords')
 @php
     $title = $version->title.', version '.$version->number;
     $address = static fn (string $fileId): string => route('admin.documents.file', ['documentId' => $version->documentId, 'fileId' => $fileId]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-page-header :title="$title" :back="route('admin.documents.versions', ['documentId' => $version->documentId])" back-label="Versions">
-        Saved <x-moment :at="$version->createdAt" />
-        @if ($version->madeByPersonId !== null)
+        Saved <x-moment :at="$version->createdAt" />@if ($version->madeByPersonId !== null)
             by <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">the person who made it</a>.
-        @else
+        @elseif ($version->madeByIntegrationKeyId !== null)
             by an integration key.
+        @else.
         @endif
     </x-page-header>
+    @if ($version->signAgainBy !== null)
+        <p data-testid="agreementSignAgainBy">Everyone who signed an earlier version must sign this one by {{ MembershipWords::day($version->signAgainBy) }}.</p>
+    @endif
     <x-card title="As members saw it" id="versionBodyTitle" testid="versionBody">
-        @include('admin.documents.body', ['blocks' => $blocks, 'files' => $files, 'address' => $address])
+        <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
     </x-card>
     <x-card title="Files" id="versionFilesTitle" testid="versionFiles" flush class="mt-3">
         @if ($version->files === [])

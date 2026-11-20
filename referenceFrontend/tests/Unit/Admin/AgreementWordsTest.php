@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Admin;
 
-use App\Http\Controllers\Admin\Agreements\AgreementInput;
+use App\Http\Controllers\Admin\Documents\AgreementInput;
 use App\Support\Admin\AgreementWords;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -14,13 +14,13 @@ final class AgreementWordsTest extends TestCase
 {
     public function test_an_agreements_lifetime_hold_and_paragraphs_are_said_plainly(): void
     {
-        $this->assertSame('Never expires', AgreementWords::lifetime(null));
-        $this->assertSame('For 1 day', AgreementWords::lifetime(1));
-        $this->assertSame('For 30 days', AgreementWords::lifetime(30));
-        $this->assertSame('No', AgreementWords::holds(null));
+        $this->assertSame('A signature never runs out.', AgreementWords::lifetime(null));
+        $this->assertSame('A signature counts for 1 day.', AgreementWords::lifetime(1));
+        $this->assertSame('A signature counts for 30 days.', AgreementWords::lifetime(30));
+        $this->assertSame('Holds no membership.', AgreementWords::holds(null));
         $day = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
-        $this->assertSame('From '.(new \DateTimeImmutable($day))->format('F j, Y'), AgreementWords::holds($day));
-        $this->assertSame('From not a day', AgreementWords::holds('not a day'));
+        $this->assertSame('Holds a membership until it is signed, from '.(new \DateTimeImmutable($day))->format('j M Y').'.', AgreementWords::holds($day));
+        $this->assertSame('Holds a membership until it is signed, from not a day.', AgreementWords::holds('not a day'));
         $this->assertSame(['One.', 'Two.', 'Three.'], AgreementWords::paragraphs("One.\r\n\r\n  Two.  \nThree.\n"));
     }
 

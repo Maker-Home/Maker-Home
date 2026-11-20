@@ -14,9 +14,9 @@
 @php
     $form = RecordPaperSignature::FORM;
     $refused = $faults->form === $form;
-    $chosen = $refused ? old('agreementKey') : null;
-    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->agreementKey : null);
-    $agreementFault = $faults->fieldFor($form, 'agreementKey');
+    $chosen = $refused ? old('documentId') : null;
+    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->documentId : null);
+    $agreementFault = $faults->fieldFor($form, 'documentId');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="paperSignature" testid="paperSignatureForm" save="Record it"
@@ -24,21 +24,21 @@
         <x-slot:line>For {{ $person->displayName }}. A signature is never changed or removed once it is recorded.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @foreach ($agreements as $agreement)
-            <input type="hidden" name="{{ RecordPaperSignature::VERSIONS }}[{{ $agreement->agreementKey }}]" value="{{ $agreement->currentVersionNumber }}">
+            <input type="hidden" name="{{ RecordPaperSignature::VERSIONS }}[{{ $agreement->documentId }}]" value="{{ $agreement->currentVersionNumber }}">
         @endforeach
         <div class="mb-3">
-            <label class="form-label required" for="{{ $form }}-agreementKey">Agreement</label>
-            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="{{ $form }}-agreementKey" name="agreementKey" required data-testid="agreementKey"
-                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-agreementKey-error" @endif>
+            <label class="form-label required" for="{{ $form }}-documentId">Agreement</label>
+            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="{{ $form }}-documentId" name="documentId" required data-testid="agreementChoice"
+                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-documentId-error" @endif>
                 @if (count($agreements) !== 1)
                     <option value="">Choose an agreement</option>
                 @endif
                 @foreach ($agreements as $agreement)
-                    <option value="{{ $agreement->agreementKey }}" @selected($chosen === $agreement->agreementKey)>{{ $agreement->name }}</option>
+                    <option value="{{ $agreement->documentId }}" @selected($chosen === $agreement->documentId)>{{ $agreement->title }}</option>
                 @endforeach
             </select>
             @if ($agreementFault !== null)
-                <div class="invalid-feedback" id="{{ $form }}-agreementKey-error">{{ $agreementFault }}</div>
+                <div class="invalid-feedback" id="{{ $form }}-documentId-error">{{ $agreementFault }}</div>
             @endif
         </div>
         @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Signed on', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'value' => $today, 'testid' => 'signedOn'])

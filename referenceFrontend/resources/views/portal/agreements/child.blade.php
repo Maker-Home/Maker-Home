@@ -1,8 +1,8 @@
 {{--
     The page on which a parent or guardian signs their part of their child's agreement
     (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), at the reading width: the way back to the
-    child's page, whom it is for, who has signed its two parts so far ($signedBy), the whole text as plain
-    text, one paragraph a line ($paragraphs), and at its foot the guardian's part: the required tick box,
+    child's page, whom it is for, who has signed its two parts so far ($signedBy), the whole text of the
+    version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the guardian's part: the required tick box,
     their full legal name, and Sign. Where the guardian's part is signed already ($signed), it says who
     has signed, as the agreements card does, and draws no form. A refusal of the form is drawn inside it, in the server's words, with the name typed put
     back. The page is one element marked data-mh-modal-body, so the child's page shows it in its modal,
@@ -28,9 +28,7 @@
         @endif
         <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
             <div class="card-body">
-                @foreach ($paragraphs as $paragraph)
-                    <p @class(['mb-0' => $loop->last])>{{ $paragraph }}</p>
-                @endforeach
+                <x-version-body :body="$text" />
             </div>
         </section>
         @if (! $signed)

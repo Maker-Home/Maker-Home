@@ -2,7 +2,8 @@
     The head of a document's two tabs (CNT-1, CNT-4, CNT-7): its title, that it is deleted where it is,
     and, while it is not deleted, Add file, which opens its form in a modal, and Delete, behind a box that
     asks first, each drawn disabled where the document says the person may not change it
-    ($document->yours->mayChange), as the part #documentHead; under it the strip of tabs, Overview
+    ($document->yours->mayChange), and Add file drawn disabled for an agreement, which holds no file, with
+    the words that say so, as the part #documentHead; under it the strip of tabs, Overview
     (admin/documents/show.blade.php) and Versions (admin/documents/versions.blade.php), each at its own
     address. A tab switches in place (<x-tabs>): the head stays as it stands, and each tab's page marks what
     is under the strip with <x-tab-panel> and loads the same scripts. On the Versions tab the parts Add
@@ -18,7 +19,7 @@
         @endif
         <x-slot:actions>
             @if ($document->retiredAt === null)
-                <x-permitted-action :when="$mayChange" label="Add file" testid="addFile">
+                <x-permitted-action :when="$mayChange && $document->signing === null" label="Add file" testid="addFile" :words="$document->signing !== null ? \App\Http\Controllers\Admin\Documents\ShowDocument::NO_FILES : \App\Support\Kit\NoPermission::WORDS">
                     <a class="btn btn-outline-primary" href="{{ route('admin.documents.files.create', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::FILES }}" data-testid="addFile">Add file</a>
                 </x-permitted-action>
                 <x-permitted-action :when="$mayChange" label="Delete" testid="retirePage">

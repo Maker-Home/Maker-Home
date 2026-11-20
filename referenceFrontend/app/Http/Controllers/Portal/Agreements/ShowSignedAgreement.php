@@ -16,6 +16,7 @@ use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\PortalRefusals;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -23,14 +24,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/profile/agreements/{signatureId}`: one agreement the person signed, opened from their
- * profile to read (docs/design.md POR-9, AGR-2, D297): the agreement's name, the number of the version
- * they signed, the day and time they signed it in the organization's time, the name they typed, and the
- * whole text of that version as plain text, one paragraph a line, whether or not it is still the current
- * one. A signature that does not count, typed before the email address was confirmed, says so. It
+ * profile to read (docs/design.md POR-9, AGR-1, AGR-2, D297): the title of the version they signed, its
+ * number, the day and time they signed it in the organization's time, the name they typed, and the whole
+ * text of that version, drawn as that version is drawn ({@see VersionBody}), whether or not it is still
+ * the current one. A signature that does not count, typed before the email address was confirmed, says so. It
  * draws no form: signing is the signing page's.
  *
  * Two calls: the person's agreements, which name the signature (`listPersonAgreements`), and the version
- * it signed (`readAgreementVersion`), which anyone may read, an earlier one included. A signature that is
+ * it signed (`readDocumentVersion`), which anyone may read, an earlier one included. A signature that is
  * not one of the person's own, or a version the server does not have, is the not-found page; any other
  * refusal is drawn in the server's words.
  */
@@ -75,26 +76,25 @@ final readonly class ShowSignedAgreement
             return $this->answers->refusedPage($agreements ?? PortalRefusals::unreadable(), 'listPersonAgreements', self::TITLE);
         }
         [$agreement, $signature] = self::find($agreements, $signatureId) ?? throw new NotFoundHttpException;
-        $version = $this->api->readAgreementVersion($signature->agreementKey, (string) $signature->versionNumber);
+        $version = $this->api->readDocumentVersion($signature->documentId, (string) $signature->versionNumber);
         if ($version instanceof Refusal) {
-            if ($this->refusals->forPerson($version, 'readAgreementVersion')->knownCode() === RefusalCode::NotFound) {
+            if ($this->refusals->forPerson($version, 'readDocumentVersion')->knownCode() === RefusalCode::NotFound) {
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($version, 'readAgreementVersion', $agreement->name);
+            return $this->answers->refusedPage($version, 'readDocumentVersion', $agreement->title);
         }
         $signedAt = $signature->signedAt->setTimezone($this->time->zone());
-        $lines = preg_split('/\R/u', $version->text) ?: [];
 
         return new Response($this->views->make('portal.agreements.signed', [
-            'title' => $agreement->name,
+            'title' => $version->title,
             'versionNumber' => $version->number,
             'signedOn' => MembershipWords::day($signedAt->format('Y-m-d')),
             'signedTime' => $signedAt->format(self::TIME),
             'nameAsSigned' => $signature->nameAsSigned,
             'byGuardian' => $signature->guardianPersonId !== null,
             'voided' => $signature->voided,
-            'paragraphs' => array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== '')),
+            'text' => VersionBody::of($version->body, $version->bodyFormat),
             'back' => $this->urls->route('portal.profile'),
         ])->render());
     }

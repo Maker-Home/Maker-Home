@@ -215,7 +215,7 @@ final readonly class ShowOnboardingPerson
      * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, agreementKey: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
+     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, documentId: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
      */
     private function agreements(Request $request, Person $person, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
@@ -230,7 +230,7 @@ final readonly class ShowOnboardingPerson
             foreach ($agreement->signatures as $signature) {
                 if (! $signature->voided && ($newest === null || $signature->signedAt > $newest->signedAt)) {
                     $newest = $signature;
-                    $newestOf = $agreement->name;
+                    $newestOf = $agreement->title;
                 }
             }
         }
@@ -241,7 +241,7 @@ final readonly class ShowOnboardingPerson
         $age = $done || ! $ageNeeded ? null : $this->ageQuestion($person);
         $line = $done
             ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
-            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.'
+            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->title, $pending)).'.'
                 .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($pending[0], $person->displayName) : '')
                 .($sent === null ? '' : ' '.$sent);
         $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
@@ -258,7 +258,7 @@ final readonly class ShowOnboardingPerson
             'code' => $done || $age !== null ? null : [
                 'action' => $this->urls->route('portal.onboarding.signatureRequests', $at),
                 'key' => $this->keys->forForm($request, OnboardingSignatureRequests::CODE_FORM),
-                'agreementKey' => $pending[0]->agreementKey,
+                'documentId' => $pending[0]->documentId,
             ],
             'more' => match (true) {
                 $done => [],

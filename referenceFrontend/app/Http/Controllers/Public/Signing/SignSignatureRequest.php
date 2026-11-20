@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequestStatus;
 use App\ApiClient\SignSignatureRequestAgreementRequest;
+use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -33,7 +34,9 @@ use Illuminate\Http\Request;
  * the page says it is signed. Where the first of a minor's two parts was signed, the request stays open:
  * what is kept stays, and the page says who signed and who signs now.
  * Refused, it goes back to the page in the server's words; a refusal that says the request no longer
- * works for this browser forgets the code or the link, so the page draws no form. Where the browser keeps
+ * works for this browser forgets the code or the link, so the page draws no form, and so does a refusal
+ * that says the document no longer asks to be signed ({@see NoLongerAsked}), whose words the page draws as
+ * its refusal, with nothing to press again. Where the browser keeps
  * nothing for the request, the page that says it no longer works.
  */
 final readonly class SignSignatureRequest
@@ -50,8 +53,8 @@ final readonly class SignSignatureRequest
     /** The field of the name typed, as the operation names it. */
     public const string NAME_FIELD = 'nameAsSigned';
 
-    /** The field of the agreement's key the page drew. */
-    public const string KEY_FIELD = 'agreementKey';
+    /** The field of the agreement's document id the page drew. */
+    public const string KEY_FIELD = 'documentId';
 
     /** The field of the version the page drew. */
     public const string VERSION_FIELD = 'versionNumber';
@@ -77,6 +80,7 @@ final readonly class SignSignatureRequest
     /**
      * @param  SigningCredentials  $credentials  What this browser keeps for the request.
      * @param  FormOutcome  $outcome  Back to the page, with the server's words.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
      * @param  AdminFeedback  $feedback  The words for the page after the press.
      * @param  OrganizationTime  $time  The class's day, in the organization's time zone.
      * @param  UrlGenerator  $urls  The page, and the page that says it no longer works.
@@ -84,6 +88,7 @@ final readonly class SignSignatureRequest
     public function __construct(
         private SigningCredentials $credentials,
         private FormOutcome $outcome,
+        private NoLongerAsked $gone,
         private AdminFeedback $feedback,
         private OrganizationTime $time,
         private UrlGenerator $urls,
@@ -92,7 +97,7 @@ final readonly class SignSignatureRequest
     /**
      * Sign.
      *
-     * @param  Request  $request  The form: its idempotency key, the tick box, the name typed, and the agreement's key and version the page drew.
+     * @param  Request  $request  The form: its idempotency key, the tick box, the name typed, and the agreement's document id and version the page drew.
      * @param  string  $signatureRequestId  The request, from the path.
      */
     public function __invoke(Request $request, string $signatureRequestId): RedirectResponse
@@ -121,6 +126,13 @@ final readonly class SignSignatureRequest
             new SignSignatureRequestAgreementRequest(FormInput::text($request, self::KEY_FIELD), ctype_digit($version) ? (int) $version : 0, $name, $credential->secret ?? Omitted::Field, $signer),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
+        $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signSignatureRequestAgreement') : null;
+        if ($gone !== null) {
+            $this->credentials->forget($signatureRequestId);
+            $this->feedback->refused($gone, $form);
+
+            return new RedirectResponse($page, 303);
+        }
         if ($signed instanceof Refusal) {
             if (in_array(RefusalCode::tryFrom($signed->error->code), self::FORGOTTEN_ON, true)) {
                 $this->credentials->forget($signatureRequestId);

@@ -65,7 +65,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->scriptPage([]);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost'.self::PAGE.'/signatureRequests" data-testid="stepAgreementsAction" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="agreementKey" value="waiver">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary">Show code to sign</button>#', $steps);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost'.self::PAGE.'/signatureRequests" data-testid="stepAgreementsAction" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="waiverxxxxxxxxxxxxxxxx">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary">Show code to sign</button>#', $steps);
         $this->assertSeeInOrderIn($steps, ['data-testid="stepAgreementsMore"', '<span class="visually-hidden">More</span>',
             'href="http://localhost'.self::PAGE.'/signatureRequests/email" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsMore1">Email the link</a>',
             'href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsMore2">Record paper signature</a>']);
@@ -74,11 +74,11 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $key = str_repeat('c', 32);
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('first', 'open', ['secret' => self::SECRET]));
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => $key], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'idempotencyKey' => $key], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $call = $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[0];
-        $this->assertSame(['agreementKey' => 'waiver', 'delivery' => 'code'], $call['body']);
+        $this->assertSame(['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'delivery' => 'code'], $call['body']);
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPage([$this->request('first', 'open')]);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent();
@@ -87,7 +87,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $code);
         $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $code);
         $this->assertSeeInOrderIn($code, ['<li>They scan this code with their phone.</li>', '<li>They read it and sign it there.</li>', '<li>For Sam only. The code lasts 10 minutes.</li>', 'New code', 'Close']);
-        $this->assertMatchesRegularExpression('#id="signingNewCode" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="agreementKey" value="waiver">#', $code);
+        $this->assertMatchesRegularExpression('#id="signingNewCode" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="documentId" value="waiverxxxxxxxxxxxxxxxx">#', $code);
         $this->assertMatchesRegularExpression('#id="'.ShowOnboardingPerson::STEPS.'" data-mh-part=""\s+data-mh-read-again="'.ShowOnboardingPerson::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowOnboardingPerson::CODE.'"#', $parts[ShowOnboardingPerson::STEPS]);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');
@@ -115,17 +115,17 @@ final class OnboardingSigningTest extends PortalTestCase
 
     public function test_new_code_makes_a_code_for_the_same_agreement_and_keeps_the_newer(): void
     {
-        $this->makeCode('first', self::SECRET, 'rules');
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['key' => 'rules', 'versionNumber' => 1, 'name' => 'House rules']]));
+        $this->makeCode('first', self::SECRET, 'rulesxxxxxxxxxxxxxxxxx');
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain']]));
 
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'rules', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
-        $this->assertSame(['agreementKey' => 'rules', 'delivery' => 'code'], $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[1]['body']);
+        $this->assertSame(['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'delivery' => 'code'], $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[1]['body']);
         $this->scriptPage([$this->request('second', 'open'), $this->request('first', 'ended')]);
         $code = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::CODE);
         $this->assertStringContainsString('secret='.self::OTHER_SECRET, $code);
-        $this->assertStringContainsString('<input type="hidden" name="agreementKey" value="rules">', $code);
+        $this->assertStringContainsString('<input type="hidden" name="documentId" value="rulesxxxxxxxxxxxxxxxxx">', $code);
         $this->assertStringNotContainsString(self::SECRET, serialize(session(OnboardingSignatureRequests::SESSION)));
     }
 
@@ -168,21 +168,21 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $this->api->forgetAnswers();
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([], ['email' => null], [$this->waiver(false)]));
-        $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->assertSee('<input type="hidden" name="agreementKey" value="waiver">', false)
+        $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->assertSee('<input type="hidden" name="documentId" value="waiverxxxxxxxxxxxxxxxx">', false)
             ->assertSee('Email address')->assertDontSee('Or another email address')->assertDontSee('It goes to the email address on their record.')->assertDontSee('data-testid="emailLinkAgreement"', false);
 
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org']));
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'rules', 'email' => '', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'email' => '', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $this->api->forgetAnswers();
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true]));
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'waiver', 'email' => 'other@example.org', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'email' => 'other@example.org', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent();
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/signatureRequests');
-        $this->assertSame(['agreementKey' => 'rules', 'delivery' => 'email'], $calls[0]['body'], 'The address on record is not sent.');
+        $this->assertSame(['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'delivery' => 'email'], $calls[0]['body'], 'The address on record is not sent.');
         $this->assertSame(str_repeat('d', 32), $calls[0]['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame(['agreementKey' => 'waiver', 'delivery' => 'email', 'email' => 'other@example.org'], $calls[1]['body']);
+        $this->assertSame(['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'delivery' => 'email', 'email' => 'other@example.org'], $calls[1]['body']);
         $this->scriptPage([$this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true])]);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('Link sent to another address at 12:00 by Sample Admin.', InPlace::part($html, ShowOnboardingPerson::STEPS));
@@ -194,7 +194,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
 
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'waiver', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/signatureRequests/email');
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
 
@@ -208,7 +208,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $words = 'Say whether Sam is 18 or older, or under 18, first.';
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', $words));
 
-        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE);
         $this->scriptPage([], fields: ['dateOfBirth' => null, 'statedAge' => null, 'under18' => null]);
 
@@ -237,13 +237,13 @@ final class OnboardingSigningTest extends PortalTestCase
      *
      * @param  string  $word  The request's word.
      * @param  string  $secret  Its secret.
-     * @param  string  $agreementKey  The agreement it asks.
+     * @param  string  $documentId  The agreement it asks.
      */
-    private function makeCode(string $word, string $secret, string $agreementKey = 'waiver'): void
+    private function makeCode(string $word, string $secret, string $documentId = 'waiverxxxxxxxxxxxxxxxx'): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['key' => $agreementKey, 'versionNumber' => 1, 'name' => 'Waiver']]));
-        $this->post(self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => $agreementKey, 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['documentId' => $documentId, 'versionNumber' => 1, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain']]));
+        $this->post(self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => $documentId, 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
         $this->api->forgetAnswers();
     }
 
@@ -279,7 +279,7 @@ final class OnboardingSigningTest extends PortalTestCase
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'orientationPhoto' => null,
             'standing' => 'good', 'guardians' => [],
             'included' => [
-                'agreements' => A::list($agreements ?? [$this->waiver(false), ['agreementKey' => 'rules', 'name' => 'House rules'] + $this->waiver(false)]),
+                'agreements' => A::list($agreements ?? [$this->waiver(false), ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules'] + $this->waiver(false)]),
                 'identityChecks' => A::list([]), 'certificationHoldings' => A::list([]), 'signatureRequests' => A::list($requests),
             ],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
@@ -296,10 +296,10 @@ final class OnboardingSigningTest extends PortalTestCase
      */
     private function waiver(bool $current): array
     {
-        $signatures = $current ? [['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
+        $signatures = $current ? [['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
             'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
 
-        return ['personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'name' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**
@@ -314,7 +314,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain'], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];

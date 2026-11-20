@@ -242,8 +242,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_only_an_agreement_the_person_is_not_current_in_is_left_to_finish(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            self::agreementAnswer('liabilityWaiver', 'the liability waiver', true),
-            self::agreementAnswer('codeOfConduct', 'the code of conduct', false),
+            self::agreementAnswer('liabilityWaiverxxxxxxx', 'the liability waiver', true),
+            self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
@@ -257,31 +257,31 @@ final class HomeCardsTest extends PortalTestCase
     public function test_each_agreement_left_to_sign_leads_to_its_signing_page_which_comes_back_home(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            [...self::agreementAnswer('liabilityWaiver', 'the liability waiver', false), 'currentVersionNumber' => 4],
-            self::agreementAnswer('codeOfConduct', 'the code of conduct', false),
+            [...self::agreementAnswer('liabilityWaiverxxxxxxx', 'the liability waiver', false), 'currentVersionNumber' => 4],
+            self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
 
         $response->assertOk()->assertSeeInOrder([
-            'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabilityWaiver/versions/4?from=home"', 'Sign now',
-            'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/codeOfConduct/versions/', '?from=home"', 'Sign now',
+            'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabilityWaiverxxxxxxx/versions/4?from=home"', 'Sign now',
+            'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/codeOfConductxxxxxxxxx/versions/', '?from=home"', 'Sign now',
         ], false);
     }
 
     public function test_sign_now_opens_the_signing_page_in_the_modal_and_signing_closes_it_into_to_finish_redrawn(): void
     {
-        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConduct', 'the code of conduct', false)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false)]));
         $home = (string) $this->get('/portal')->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
-        $page = '/portal/agreements/codeOfConduct/versions/1';
-        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $page = '/portal/agreements/codeOfConductxxxxxxxxx/versions/1';
+        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
-        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConduct', 'the code of conduct', true)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', true)]));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertSame('', trim(strip_tags(InPlace::part($html, ShowHome::TO_FINISH))), 'Nothing is left to finish, and the part is drawn empty.');
@@ -479,6 +479,6 @@ final class HomeCardsTest extends PortalTestCase
      */
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
+        return ['personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
     }
 }

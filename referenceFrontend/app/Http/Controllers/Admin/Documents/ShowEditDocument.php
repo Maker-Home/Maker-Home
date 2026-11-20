@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormFaults;
@@ -28,12 +27,14 @@ use Illuminate\Http\Response;
 final readonly class ShowEditDocument
 {
     /**
+     * @param  DocumentScreen  $screen  Whether the screen opens for the person.
      * @param  ApiClient  $api  The API.
      * @param  DocumentForm  $form  The form.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      */
     public function __construct(
+        private DocumentScreen $screen,
         private ApiClient $api,
         private DocumentForm $form,
         private AdminAnswers $pages,
@@ -48,8 +49,8 @@ final readonly class ShowEditDocument
      */
     public function __invoke(Request $request, string $documentId): Response
     {
-        // The reads answer anyone what they may read, so the screen opens only for a role that reads every document, live now.
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'Edit the document');
+        // The reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now.
+        $unopened = $this->screen->unopened('Edit the document');
         if ($unopened !== null) {
             return $unopened;
         }

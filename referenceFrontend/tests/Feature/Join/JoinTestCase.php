@@ -32,11 +32,11 @@ abstract class JoinTestCase extends CheckoutTestCase
         parent::setUp();
         $this->planId = A::id('plan');
         $this->purchaseId = A::id('purchase');
-        $this->api->fallback('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding('-1 year')]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding('-1 year')]));
     }
 
     /**
-     * An agreement as listAgreements answers it, holding memberships from a day some time from today, or
+     * An agreement as listDocuments answers a document that must be signed, holding memberships from a day some time from today, or
      * none.
      *
      * @param  ?string  $from  How far from today it holds them, as PHP reads a relative time; null where it holds none.
@@ -46,8 +46,8 @@ abstract class JoinTestCase extends CheckoutTestCase
     {
         $day = $from === null ? null : \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->modify($from)->format('Y-m-d');
 
-        return ['key' => 'liabilityWaiver', 'name' => 'Liability waiver', 'holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null,
-            'currentVersion' => ['number' => 1, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['id' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'version' => 1, 'changedAt' => A::MOMENT, 'audience' => null, 'inMenu' => false,
+            'signing' => ['holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'yours' => ['mayChange' => false]];
     }
 
     /**
@@ -71,9 +71,9 @@ abstract class JoinTestCase extends CheckoutTestCase
      * @param  string  $name  Its name.
      * @return array<string, mixed>
      */
-    protected static function asked(string $key = 'liabilityWaiver', bool $signed = false, string $name = 'Liability waiver'): array
+    protected static function asked(string $key = 'liabilityWaiverxxxxxxx', bool $signed = false, string $name = 'Liability waiver'): array
     {
-        return ['agreementKey' => $key, 'versionNumber' => 3, 'name' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed, 'guardianSigns' => false];
+        return ['documentId' => $key, 'versionNumber' => 3, 'title' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed, 'guardianSigns' => false];
     }
 
     /**
@@ -140,13 +140,13 @@ abstract class JoinTestCase extends CheckoutTestCase
     }
 
     /**
-     * Version 3 of the waiver, as readAgreementVersion answers it.
+     * Version 3 of the waiver, as readDocumentVersion answers it.
      *
      * @return array<string, mixed>
      */
     protected static function waiverText(): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true];
+        return A::agreementVersion('liabilityWaiver', 3, "You take part at your own <b>risk</b>.\n\nSign it at the foot.");
     }
 
     /**

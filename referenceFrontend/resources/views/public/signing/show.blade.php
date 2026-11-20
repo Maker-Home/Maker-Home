@@ -4,8 +4,8 @@
     agreement's name, and under it whom it is for with the class and its day. Under that, the part each
     Sign redraws in place (ShowSignatureRequest::PART): what the last press left ($done, with the success
     look; a refusal of a form no longer drawn, $topRefusal), for a person under 18 the line that both they
-    and a parent or guardian sign ($minor) and, on a fresh load, each part signed already ($signedParts), then the whole text once as plain text, one paragraph a line
-    ($paragraphs), and a form for each part still to sign ($parts, in order): for a person under 18 under
+    and a parent or guardian sign ($minor) and, on a fresh load, each part signed already ($signedParts), then the whole text once, drawn as the
+    version the request asks is drawn ($text, <x-version-body>), and a form for each part still to sign ($parts, in order): for a person under 18 under
     its own heading, "{name} signs" or "A parent or guardian signs". Each form has the required box, the
     full legal name, and Sign, and carries the agreement and the version drawn ($signForm), whose part it
     signs, and its own idempotency key. A refusal of a form is drawn inside it in the server's words, and
@@ -42,9 +42,7 @@
                 @endforeach
                 <section class="card mb-3" aria-label="{{ $heading['title'] }}" data-testid="signingText">
                     <div class="card-body">
-                        @foreach ($paragraphs as $paragraph)
-                            <p @class(['mb-0' => $loop->last])>{{ $paragraph }}</p>
-                        @endforeach
+                        <x-version-body :body="$text" />
                     </div>
                 </section>
                 @foreach ($parts as $part)
@@ -61,7 +59,7 @@
                             @endif
                             @csrf
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $part['key'] }}">
-                            <input type="hidden" name="{{ SignSignatureRequest::KEY_FIELD }}" value="{{ $signForm['agreementKey'] }}">
+                            <input type="hidden" name="{{ SignSignatureRequest::KEY_FIELD }}" value="{{ $signForm['documentId'] }}">
                             <input type="hidden" name="{{ SignSignatureRequest::VERSION_FIELD }}" value="{{ $signForm['versionNumber'] }}">
                             <input type="hidden" name="{{ SignSignatureRequest::SIGNER_FIELD }}" value="{{ $part['signer'] }}">
                             @if ($refusal !== null && ! ShowSignatureRequest::atFieldsAlone($refusal))

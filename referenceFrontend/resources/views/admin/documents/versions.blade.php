@@ -3,9 +3,14 @@
     Versions tab of its page, under its head (admin/documents/head.blade.php, which takes $document): $document
     as it stands heads the list, and $versions is a page of the API's list, the first first, with $cursor the
     page's cursor. Each row is a link to the version, read only, with the title it gave the document, how many
-    files the document held, who made it and when. On a phone the
+    files the document held, who made it and when, and for an agreement ($document->signing) the day by
+    which everyone who signed an earlier version must sign it, where it asks that. On a phone the
     table is a stack of blocks.
 --}}
+@use('App\Support\Admin\MembershipWords')
+@php
+    $agreement = $document->signing !== null;
+@endphp
 <x-layouts.admin :title="'Versions of '.$document->title">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
@@ -17,7 +22,7 @@
             @if ($versions->items === [])
                 <x-empty testid="noVersions">No version on this page of the list.</x-empty>
             @else
-                <x-table label="Versions" :headings="['Version', 'Title', 'Files', 'Made by', 'Saved']">
+                <x-table label="Versions" :headings="$agreement ? ['Version', 'Title', 'Files', 'Made by', 'Saved', 'Sign again by'] : ['Version', 'Title', 'Files', 'Made by', 'Saved']">
                     @foreach ($versions->items as $version)
                         <tr data-testid="versionRow">
                             <td><a href="{{ route('admin.documents.version', ['documentId' => $document->id, 'versionNumber' => $version->number]) }}">Version {{ $version->number }}</a></td>
@@ -26,11 +31,14 @@
                             <td>
                                 @if ($version->madeByPersonId !== null)
                                     <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">Who made it</a>
-                                @else
+                                @elseif ($version->madeByIntegrationKeyId !== null)
                                     An integration key
                                 @endif
                             </td>
                             <td><x-moment :at="$version->createdAt" /></td>
+                            @if ($agreement)
+                                <td data-testid="versionSignAgainBy">{{ $version->signAgainBy === null ? '' : MembershipWords::day($version->signAgainBy) }}</td>
+                            @endif
                         </tr>
                     @endforeach
                 </x-table>

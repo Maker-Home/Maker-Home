@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The base of the tests of the pages that sign the waiver on a person's own phone (docs/design.md AGR-6):
  * the frontend whole, with the API faked by answers shaped as the contract describes them, one request,
- * its agreement's text, and what a landing keeps for it.
+ * which gives the version it asks with that version's text, and what a landing keeps for it.
  */
 abstract class SigningTestCase extends PortalTestCase
 {
@@ -52,7 +52,7 @@ abstract class SigningTestCase extends PortalTestCase
     {
         return [
             'id' => $this->requestId, 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'],
+            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => "First paragraph of the waiver.\n\nSecond paragraph of the waiver.", 'bodyFormat' => 'plain'],
             'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'], 'signers' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
             'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => $this->startsAt->format('Y-m-d\TH:i:s\Z')],
             ...$fields,
@@ -69,19 +69,6 @@ abstract class SigningTestCase extends PortalTestCase
     protected function scriptRequest(string $status, string $signer = 'person', array $fields = []): void
     {
         $this->api->fallback('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request($status, $signer, $fields));
-    }
-
-    /**
-     * Script the agreement's text, as anyone reads it.
-     *
-     * @param  int  $number  The version's number.
-     * @param  string  $text  Its text.
-     */
-    protected function scriptText(int $number = 2, string $text = "First paragraph of the waiver.\n\nSecond paragraph of the waiver."): void
-    {
-        $this->api->fallback('GET', '/api/v1/agreements/waiver/versions/'.$number, 200, [
-            'agreementKey' => 'waiver', 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true,
-        ]);
     }
 
     /**
@@ -124,6 +111,6 @@ abstract class SigningTestCase extends PortalTestCase
      */
     protected static function press(array $fields = []): array
     {
-        return ['idempotencyKey' => str_repeat('c', 32), 'agreementKey' => 'waiver', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person', ...$fields];
+        return ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person', ...$fields];
     }
 }

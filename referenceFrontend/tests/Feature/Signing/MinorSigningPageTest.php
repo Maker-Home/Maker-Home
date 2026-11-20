@@ -32,7 +32,6 @@ final class MinorSigningPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptMinor(['person', 'guardian']);
-        $this->scriptText();
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
@@ -53,7 +52,6 @@ final class MinorSigningPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptMinor(['guardian']);
-        $this->scriptText();
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
@@ -66,7 +64,6 @@ final class MinorSigningPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptMinor(['person']);
-        $this->scriptText();
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
@@ -89,7 +86,6 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->holdCode();
         $this->api->answer('POST', $this->signatures, 200, $this->minor(['guardian']));
         $this->scriptMinor(['guardian']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'nameAsSigned' => 'Sample Child']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -107,7 +103,6 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->holdCode();
         $this->api->answer('POST', $this->signatures, 200, $this->minor(['person']));
         $this->scriptMinor(['person']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'nameAsSigned' => 'Jane Sample']))->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -137,7 +132,6 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->api->answer('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
         $this->api->answer('POST', $this->signatures, 422, A::refusal('signerNeeded', 'Say who is signing: Sample Child or a parent or guardian.'));
         $this->scriptMinor(['person', 'guardian']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian']))->assertStatus(303);
         $guardianRefused = $this->get('/sign/'.$this->requestId)->assertOk()->getContent() ?: '';
@@ -154,7 +148,6 @@ final class MinorSigningPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptMinor(['person', 'guardian']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'nameAsSigned' => '  ']))->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk()->getContent() ?: '';
@@ -173,7 +166,6 @@ final class MinorSigningPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->scriptMinor(['guardian']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'nameAsSigned' => '']))->assertStatus(303);
 
@@ -193,7 +185,6 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->holdCode();
         $this->api->answer('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
         $this->scriptMinor(['person']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian']))->assertStatus(303);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder(['data-testid="signingRefused"', 'A parent or guardian has signed this already.', 'Sample Child signs'], false);
@@ -204,7 +195,6 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->holdCode();
         $this->api->answer('POST', $this->signatures, 503, A::refusal('unavailable', 'The service is unavailable. Try again shortly.'));
         $this->scriptMinor(['person', 'guardian']);
-        $this->scriptText();
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'idempotencyKey' => str_repeat('d', 32)]))->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk()->getContent() ?: '';

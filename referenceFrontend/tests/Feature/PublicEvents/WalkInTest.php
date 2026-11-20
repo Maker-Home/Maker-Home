@@ -354,7 +354,7 @@ final class WalkInTest extends PortalTestCase
         $this->scriptCode('open');
         $this->assertStringNotContainsString('name="guestCount"', $this->get($this->path())->getContent() ?: '');
         $purchaseId = A::id('purchase');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, ['agreements' => [['agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'name' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, ['agreements' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'title' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org', 'guestCount' => '2'])->assertStatus(303);
 
@@ -575,7 +575,7 @@ final class WalkInTest extends PortalTestCase
         $this->scriptMembersEvent();
         $this->scriptCode('open', ['price' => C::money(3500)]);
         $purchaseId = A::id('purchase');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, ['agreements' => [['agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'name' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, ['agreements' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'title' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
         $this->travelTo($this->expiresAt->addMinute());
         $this->scriptShortMembersEvent();

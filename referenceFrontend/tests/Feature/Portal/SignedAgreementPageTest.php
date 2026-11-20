@@ -19,7 +19,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('newer', 3), self::signature('older', 1)]);
-        $this->version(1, "You take part at your own <b>risk</b>.\n\nThe first version.", false);
+        $this->version(1, "You take part at your own <b>risk</b>.\n\nThe first version.");
 
         $page = $this->get('/portal/profile/agreements/'.A::id('older'));
 
@@ -28,15 +28,36 @@ final class SignedAgreementPageTest extends PortalTestCase
         $page->assertSeeInOrder(['href="http://localhost/portal/profile"', 'Liability waiver', 'Version', '>1<', 'Signed', '15 Jan 2030 at ', 'Signed as', 'Sample Member',
             'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'The first version.</p>'], false);
         $this->assertStringNotContainsString('<form', $this->main($html), 'The page signs nothing.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/1'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/3'), 'Only the version signed is read.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3'), 'Only the version signed is read.');
+    }
+
+    public function test_a_version_signed_is_drawn_as_it_was_drawn_as_typed_or_with_the_marks(): void
+    {
+        $this->signInAsMember();
+        $this->standing([self::signature('older', 1), self::signature('newer', 3)]);
+        $this->version(1, "# not a heading\n- not a list\n*not emphasis*");
+        $this->version(3, "# A heading\n- An item\n*emphasis*", 'marks');
+
+        $plain = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());
+        $marks = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('newer'))->assertOk()->getContent());
+
+        $this->assertStringContainsString('<p class=""># not a heading</p>', $plain);
+        $this->assertStringContainsString('<p class="">- not a list</p>', $plain);
+        $this->assertStringContainsString('<p class="mb-0">*not emphasis*</p>', $plain);
+        foreach (['<h3', '<li>', '<em>'] as $mark) {
+            $this->assertStringNotContainsString($mark, $plain, 'A version kept as typed reads no mark.');
+        }
+        $this->assertStringContainsString('<h3 class="mt-3">A heading</h3>', $marks);
+        $this->assertStringContainsString('<li>An item</li>', $marks);
+        $this->assertStringContainsString('<em>emphasis</em>', $marks);
     }
 
     public function test_a_guardians_signature_and_a_voided_one_are_said_as_such(): void
     {
         $this->signInAsMember();
         $this->standing([[...self::signature('forChild', 2), 'guardianPersonId' => A::id('guardian'), 'signer' => 'guardian', 'nameAsSigned' => 'Sample Guardian', 'voided' => true, 'counts' => false]]);
-        $this->version(2, 'The text.', true);
+        $this->version(2, 'The text.');
 
         $this->get('/portal/profile/agreements/'.A::id('forChild'))->assertOk()
             ->assertSeeInOrder(['Signed for you by your guardian as', 'Sample Guardian', 'Not counted: signed before the email address was confirmed.']);
@@ -46,10 +67,10 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('mine', 2)]);
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
 
         $this->get('/portal/profile/agreements/'.A::id('someoneElses'))->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/2'), 'Nothing is read for a signature that is not theirs.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2'), 'Nothing is read for a signature that is not theirs.');
         $this->get('/portal/profile/agreements/'.A::id('mine'))->assertNotFound();
     }
 
@@ -67,7 +88,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     public function test_a_visitor_is_sent_to_sign_in(): void
     {
         $this->get('/portal/profile/agreements/'.A::id('mine'))->assertRedirect();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/2'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2'));
     }
 
     /**
@@ -78,7 +99,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     private function standing(array $signatures): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
-            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
+            'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
 
@@ -87,13 +108,11 @@ final class SignedAgreementPageTest extends PortalTestCase
      *
      * @param  int  $number  Its number.
      * @param  string  $text  Its text.
-     * @param  bool  $current  Whether it is the current one.
+     * @param  string  $format  How it is drawn: `plain`, as typed, or `marks`.
      */
-    private function version(int $number, string $text, bool $current): void
+    private function version(int $number, string $text, string $format = 'plain'): void
     {
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/'.$number, 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => $current,
-        ]);
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/'.$number, 200, A::agreementVersion('liabilityWaiver', $number, $text, $format));
     }
 
     /**
@@ -105,7 +124,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private static function signature(string $word, int $versionNumber): array
     {
-        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

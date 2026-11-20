@@ -131,7 +131,7 @@ final readonly class ShowProfile
     }
 
     /**
-     * One agreement's line: its name, the day it was signed, the day by which a newer version must be
+     * One agreement's line: its title, the day it was signed, the day by which a newer version must be
      * signed, the page that signs the current version where they have not signed it or must again, whether a
      * signature of it is not counted, since it was typed before the email address was confirmed, and each
      * signature, newest first, with its version, its day and the page that shows what it signed. For a
@@ -140,7 +140,7 @@ final readonly class ShowProfile
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
      * @param  string  $name  The person's display name.
-     * @return array{name: string, signedOn: ?string, signAgainBy: ?string, sign: ?string, voided: bool, minor: ?string, signatures: list<array{versionNumber: int, day: string, href: string}>}
+     * @return array{title: string, signedOn: ?string, signAgainBy: ?string, sign: ?string, voided: bool, minor: ?string, signatures: list<array{versionNumber: int, day: string, href: string}>}
      */
     private function agreementLine(PersonAgreement $agreement, string $name): array
     {
@@ -149,12 +149,12 @@ final readonly class ShowProfile
         $ownSigned = $minor !== null && ! $agreement->current && ! MinorSignatures::stillToSign($agreement, AgreementSigner::Person);
 
         return [
-            'name' => $agreement->name,
+            'title' => $agreement->title,
             'signedOn' => $signedOn,
             'signAgainBy' => $agreement->signAgainBy === null ? null : MembershipWords::day($agreement->signAgainBy),
             'voided' => array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->voided) !== [],
             'minor' => $minor,
-            'sign' => ($agreement->current && $agreement->signAgainBy === null) || $ownSigned ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
+            'sign' => ($agreement->current && $agreement->signAgainBy === null) || $ownSigned ? null : $this->urls->route('portal.agreements.sign', ['documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber], false),
             'signatures' => array_map(fn (AgreementSignature $signature): array => [
                 'versionNumber' => $signature->versionNumber,
                 'day' => MembershipWords::day($signature->signedAt->setTimezone($this->time->zone())->format('Y-m-d')),

@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\Agreements;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -48,7 +47,7 @@ final readonly class ShowPlan
      * @param  PortalPerson  $person  The record of the person signed in, for whether it holds a date of birth.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The organization's name, for the public layout, and its time zone.
-     * @param  Agreements  $agreements  Whether joining asks an agreement, for the steps.
+     * @param  JoiningAgreements  $agreements  Whether joining asks an agreement, for the steps.
      * @param  ClockInterface  $clock  Today.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last press left.
@@ -60,7 +59,7 @@ final readonly class ShowPlan
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
-        private Agreements $agreements,
+        private JoiningAgreements $agreements,
         private ClockInterface $clock,
         private IdempotencyKeys $keys,
         private Session $session,

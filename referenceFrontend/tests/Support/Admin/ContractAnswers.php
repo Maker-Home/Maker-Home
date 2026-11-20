@@ -178,6 +178,39 @@ final class ContractAnswers
     }
 
     /**
+     * An agreement, a document that must be signed, as readDocument answers it to a person who reads it
+     * as everyone does: for everyone, with no file, at its current version.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  int  $version  The number of its current version.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function agreement(string $word, int $version, array $fields = []): array
+    {
+        return ['id' => self::id($word), 'title' => 'Liability waiver', 'version' => $version, 'changedAt' => self::MOMENT, 'audience' => null, 'inMenu' => false,
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'yours' => ['mayChange' => false],
+            'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'files' => [], ...$fields];
+    }
+
+    /**
+     * A version of an agreement, as readDocumentVersion answers it to a person who reads it as everyone
+     * does, and so is not told who made it.
+     *
+     * @param  string  $word  The word its document's id is made from.
+     * @param  int  $number  Its number.
+     * @param  string  $body  Its text, exactly as it was typed.
+     * @param  string  $bodyFormat  How it is drawn: `plain`, as typed, or `marks`.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function agreementVersion(string $word, int $number, string $body, string $bodyFormat = 'plain', array $fields = []): array
+    {
+        return ['documentId' => self::id($word), 'number' => $number, 'title' => 'Liability waiver', 'body' => $body, 'bodyFormat' => $bodyFormat, 'files' => [],
+            'signAgainBy' => null, 'createdAt' => self::MOMENT, ...$fields];
+    }
+
+    /**
      * An integration key.
      *
      * @param  list<string>  $permissions  What it holds.

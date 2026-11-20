@@ -103,11 +103,11 @@
                 <ul class="list-group list-group-flush">
                     @foreach ($purchase->agreements as $agreement)
                         <li class="list-group-item d-flex justify-content-between align-items-center" data-testid="joinAgreement">
-                            <span>{{ $agreement->name }}</span>
+                            <span>{{ $agreement->title }}</span>
                             @if ($agreement->signed)
                                 <span class="badge bg-success-lt" data-testid="joinAgreementSigned">Signed</span>
                             @else
-                                <a class="btn btn-sm btn-primary" href="{{ route('join.agreement', ['purchaseId' => $purchase->id, 'agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->versionNumber], false) }}" data-testid="joinAgreementRead">Read and sign</a>
+                                <a class="btn btn-sm btn-primary" href="{{ route('join.agreement', ['purchaseId' => $purchase->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->versionNumber], false) }}" data-testid="joinAgreementRead">Read and sign</a>
                             @endif
                         </li>
                     @endforeach

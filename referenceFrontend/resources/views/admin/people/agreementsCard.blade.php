@@ -49,7 +49,7 @@
                 @foreach ($agreements->items as $agreement)
                     @forelse ($agreement->signatures as $signature)
                         <tr data-testid="signature">
-                            <td>{{ $loop->first ? $agreement->name : '' }}</td>
+                            <td>{{ $loop->first ? $agreement->title : '' }}</td>
                             <td>
                                 @if ($loop->first)
                                     <span @class(['badge', 'bg-success-lt' => $agreement->current, 'bg-warning-lt' => ! $agreement->current])>{{ $agreement->current ? 'Current' : 'Not current' }}</span>
@@ -76,7 +76,7 @@
                         </tr>
                     @empty
                         <tr data-testid="notSigned">
-                            <td>{{ $agreement->name }}</td>
+                            <td>{{ $agreement->title }}</td>
                             <td><span class="badge bg-warning-lt">Not signed</span></td>
                             <td>—</td>
                             <td>—</td>

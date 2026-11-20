@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Join;
 
 use App\Http\Controllers\Public\Join\JoinSteps;
+use App\Http\Controllers\Public\Join\ShowJoining;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
 use App\Services\Purchases\PurchaseSessions;
@@ -26,14 +28,14 @@ final class JoinPurchaseTest extends JoinTestCase
     /** The address of the waiver's page in the joining. */
     private function agreementPath(): string
     {
-        return $this->purchasePath().'/agreements/liabilityWaiver/versions/3';
+        return $this->purchasePath().'/agreements/liabilityWaiverxxxxxxx/versions/3';
     }
 
     public function test_an_agreements_page_draws_the_whole_text_a_required_tick_and_the_full_name_to_type(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConduct', false, 'Code of conduct')]));
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
 
         $page = $this->get($this->agreementPath());
 
@@ -48,13 +50,28 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertStringNotContainsString(self::PURCHASE_SECRET, $html, 'The browser never holds the secret.');
     }
 
+    public function test_an_agreements_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
+
+        $plain = (string) $this->get($this->agreementPath())->assertOk()->getContent();
+        $marks = (string) $this->get($this->agreementPath())->assertOk()->getContent();
+
+        $this->assertInOrder($plain, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>']);
+        $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
+        $this->assertInOrder($marks, ['<h3 class="mt-3">A heading</h3>', '<li>An item</li>', '<em>emphasis</em>']);
+    }
+
     public function test_an_agreement_signed_already_goes_on_and_one_not_asked_is_not_found(): void
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->get($this->agreementPath())->assertStatus(303)->assertRedirect($this->purchasePath());
-        $this->get($this->purchasePath().'/agreements/codeOfConduct/versions/3')->assertNotFound();
+        $this->get($this->purchasePath().'/agreements/codeOfConductxxxxxxxxx/versions/3')->assertNotFound();
     }
 
     public function test_a_visitor_signs_on_the_purchase_once_and_goes_on_to_pay(): void
@@ -67,29 +84,51 @@ final class JoinPurchaseTest extends JoinTestCase
             ->assertStatus(303)->assertRedirect($this->purchasePath())->assertSessionHas('admin.done', JoinSteps::SIGNED);
 
         $call = $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures')[0];
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Visitor'], $call['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Visitor'], $call['body']);
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
     }
 
     public function test_after_one_agreement_the_next_still_to_sign_is_opened(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('codeOfConduct', false, 'Code of conduct')]));
+        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])
-            ->assertRedirect($this->purchasePath().'/agreements/codeOfConduct/versions/3');
+            ->assertRedirect($this->purchasePath().'/agreements/codeOfConductxxxxxxxxx/versions/3');
     }
 
     public function test_a_person_signed_in_signs_on_their_own_record(): void
     {
         $this->signInAsMember();
         $this->keepPurchase(true);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());
 
-        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Member'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0]['body']);
+        $this->assertSame(['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Member'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'));
+    }
+
+    public function test_signed_in_a_document_that_no_longer_asks_one_goes_on_to_the_purchase_with_the_servers_words_as_its_refusal(): void
+    {
+        $this->signInAsMember();
+        $this->keepPurchase(true);
+        $words = 'This is no longer asked of you. Nothing was signed.';
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+
+        $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
+            ->assertRedirect($this->purchasePath())->assertSessionMissing('admin.done');
+
+        $this->assertSame(['form' => ShowJoining::FORM, 'code' => 'unknownReference', 'message' => $words, 'fields' => []], session(AdminFeedback::REFUSAL), 'The purchase\'s page draws it as its refusal.');
+    }
+
+    public function test_an_old_signing_step_address_naming_a_key_answers_a_permanent_redirect_to_the_purchase(): void
+    {
+        $old = $this->purchasePath().'/agreements/liabilityWaiver/versions/3';
+
+        $this->get($old)->assertStatus(301)->assertRedirect($this->purchasePath());
+        $this->post($old.'/signature', ['nameAsSigned' => 'Sample Visitor'])->assertStatus(301)->assertRedirect($this->purchasePath());
         $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'));
     }
 
@@ -98,7 +137,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])->assertRedirect($this->agreementPath());
 
@@ -109,7 +148,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertStatus(303)->assertRedirect($this->agreementPath());
 

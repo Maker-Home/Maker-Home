@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\Document;
 use App\ApiClient\DocumentFile;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Portal\DocumentMarks;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * The document forms (docs/design.md CNT-1, CNT-7), each a form's own page that the list or a document's
@@ -17,13 +19,18 @@ use Illuminate\Http\Response;
  * roles and certifications to choose from ({@see DocumentAudiences}), and whether it is shown in the menu,
  * and a document edited lists its files, each with the mark that puts it in the text. Drawn after Preview,
  * it holds what was typed and shows the text above the fields as members see it, drawn from the server's
- * marks into markup of the frontend's own, so nothing typed becomes markup (SEC-19). The audience form,
- * for Change, asks who can read the document and nothing else.
+ * marks into markup of the frontend's own, so nothing typed becomes markup (SEC-19). For an agreement, a
+ * document that must be signed, the text form publishes its next version (AGR-1, AGR-3): it asks as well
+ * whether everyone must sign again and by which day, tomorrow or later in the organization's time zone.
+ * The audience form, for Change, asks who can read the document and nothing else.
  */
 final readonly class DocumentForm
 {
     /** The text form's name on its page, as its refusal names it. */
     public const string FORM = 'document';
+
+    /** What the body's hint adds where an agreement's version before was kept as plain text, since its next one is drawn with the marks. */
+    public const string FROM_PLAIN = 'The earlier versions were plain text. This one is drawn with formatting, so check the preview before publishing.';
 
     /** The audience form's name on its page, as its refusal names it. */
     public const string AUDIENCE_FORM = 'documentAudience';
@@ -31,10 +38,14 @@ final readonly class DocumentForm
     /**
      * @param  Factory  $views  Blade.
      * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from.
+     * @param  ClockInterface  $clock  Now, for the first day an agreement's day to sign again by may be.
+     * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
      */
     public function __construct(
         private Factory $views,
         private DocumentAudiences $audiences,
+        private ClockInterface $clock,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -59,6 +70,7 @@ final readonly class DocumentForm
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
             'fromVersion' => $fromVersion,
+            'tomorrow' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('+1 day')->format('Y-m-d'),
         ])->render());
     }
 

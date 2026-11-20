@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
  * - **A seat held for another card:** where the last press paid with a card that is not saved
  *   ({@see HeldPurchases}), the purchase is read once: its payment still going through, the side says so
  *   and checks again; paid, it says they are registered; not given, the server's words.
- * - **The waiver:** where the server names an agreement still to sign, `yours.toSign`, by its key and the
+ * - **The waiver:** where the server names an agreement still to sign, `yours.toSign`, by its document id and the
  *   number of its current version, which is the one they sign now: the side offers to sign it now, on its
  *   own page, which comes back here, or to register and sign it later. It never holds the button back, and
  *   once they have signed the side says nothing of it. Registered, the confirmation reminds them once.
@@ -177,7 +177,7 @@ final readonly class MemberSides
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
         $sign = $walkIn !== null ? $walkIn->toSign : $yours->toSign;
-        $toSign = $sign === null ? null : $this->signing($event->id, $sign->agreementKey, $sign->agreementVersionNumber);
+        $toSign = $sign === null ? null : $this->signing($event->id, $sign->documentId, $sign->versionNumber);
         if ($yours !== null && $terms !== null && $yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -473,16 +473,16 @@ final readonly class MemberSides
     }
 
     /**
-     * The page that signs the agreement the server names as still to sign, by its key and the number of
-     * its current version, which comes back to this event's panel once it is signed.
+     * The page that signs the agreement the server names as still to sign, by its document id and the
+     * number of its current version, which comes back to this event's panel once it is signed.
      *
      * @param  string  $eventId  The event, which the page comes back to.
-     * @param  string  $key  The agreement's key, as the server names it.
+     * @param  string  $documentId  The agreement's document id, as the server names it.
      * @param  int  $version  The number of its current version, the one signed now.
      */
-    private function signing(string $eventId, string $key, int $version): string
+    private function signing(string $eventId, string $documentId, int $version): string
     {
-        return $this->urls->route('portal.agreements.sign', ['agreementKey' => $key, 'versionNumber' => $version, AgreementReturn::EVENT => $eventId], false);
+        return $this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $version, AgreementReturn::EVENT => $eventId], false);
     }
 
     /**

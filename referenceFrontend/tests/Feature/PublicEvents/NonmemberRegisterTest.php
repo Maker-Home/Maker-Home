@@ -147,7 +147,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $until = CarbonImmutable::now('UTC')->addMinutes(10)->format('g:i a');
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::HELD_TITLE.'</h2>', 'Until '.$until.'. After that it is released for someone else.', 'Free',
             NonmemberSide::TO_SIGN_WORDS, 'Liability waiver, for you',
-            'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
+            'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);
         $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', NonmemberSide::FINISH]);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick: not for the address, and an agreement is never a tick.');
@@ -486,28 +486,53 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame(['purchaseId' => $this->purchaseId, 'secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['replacementFor'] ?? null);
     }
 
+    public function test_an_old_signing_step_address_naming_a_key_answers_a_permanent_redirect_to_the_event(): void
+    {
+        $old = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/1';
+
+        $this->get($old)->assertStatus(301)->assertRedirect('/events/'.$this->eventId);
+        $this->post($old.'/signature', ['nameAsSigned' => 'Sample Parent'])->assertStatus(301)->assertRedirect('/events/'.$this->eventId);
+    }
+
+    public function test_the_waivers_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
+    {
+        $this->scriptEvent(['waiverAsked' => true]);
+        $this->hold(1);
+        $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
+        $address = $this->path().'/purchases/'.$this->purchaseId.'/agreements/'.A::id('liabilityWaiver').'/versions/3/attendees/0';
+
+        $plain = (string) $this->get($address)->assertOk()->getContent();
+        $marks = (string) $this->get($address)->assertOk()->getContent();
+
+        $this->assertInOrder($plain, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>']);
+        $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
+        $this->assertInOrder($marks, ['<h3 class="mt-3">A heading</h3>', '<li>An item</li>', '<em>emphasis</em>']);
+    }
+
     public function test_the_waiver_signed_now_is_signed_on_its_own_page_and_the_panel_then_says_signed(): void
     {
         $this->scriptEvent(['waiverAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::version());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
 
-        $page = $this->get($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/1');
+        $page = $this->get($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1');
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $html = (string) $page->getContent();
         $this->assertInOrder($html, ['data-mh-modal-body', 'href="/events/'.$this->eventId.'"', 'Back to the event', 'Liability waiver', 'You sign this for your child, as their parent or guardian.',
-            'I take part at my own risk.</p>', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/1/signature"',
+            'I take part at my own risk.</p>', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1/signature"',
             'name="nameAsSigned"', '>Sign</button>']);
         $this->assertStringNotContainsString(self::SECRET, $html);
 
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 200, $this->purchase(['agreements' => [self::agreement(0), self::agreement(1, true)]]));
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/1/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Parent'])
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Parent'])
             ->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures')[0];
-        $this->assertSame(['secret' => self::SECRET, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Parent', 'attendee' => 1], $call['body']);
+        $this->assertSame(['secret' => self::SECRET, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Parent', 'attendee' => 1], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1, true)], 'price' => self::price(0)]);
         $this->assertInOrder($this->side(), [SignPurchaseAgreement::DONE, 'Liability waiver, for you', 'Sign it now', 'Liability waiver, for your child', 'data-testid="eventPurchaseAgreementSigned">Signed']);
@@ -518,11 +543,11 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['waiverAsked' => true]);
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
-        $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0';
+        $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0';
 
         $this->post($path.'/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Visitor'])->assertRedirect('http://localhost'.$path);
         $this->scriptPurchase(['agreements' => [self::agreement(0)]]);
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::version());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
 
         $this->get($path)->assertOk()->assertSeeInOrder(['You sign this for you.', 'A newer version of this agreement is out. Sign that one.', 'value="Sample Visitor"'], false);
     }
@@ -530,14 +555,14 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_an_agreement_the_purchase_does_not_ask_is_not_found_and_with_no_seats_held_the_page_goes_back_to_the_event(): void
     {
         $this->scriptEvent();
-        $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/2';
+        $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/2';
 
         $this->get($path)->assertRedirect('/events/'.$this->eventId);
 
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0)]]);
         $this->get($path)->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/3'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3'));
     }
 
     public function test_signing_later_finishes_a_free_class_with_nothing_signed(): void
@@ -782,7 +807,7 @@ final class NonmemberRegisterTest extends PortalTestCase
      */
     private static function agreement(int $attendee, bool $signed = false, bool $guardianSigns = false): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'name' => 'Liability waiver', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => $guardianSigns];
+        return ['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => $guardianSigns];
     }
 
     /**
@@ -792,7 +817,7 @@ final class NonmemberRegisterTest extends PortalTestCase
      */
     private static function version(): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "I take part at my own risk.\n\nI follow the rules of the shop.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true];
+        return A::agreementVersion('liabilityWaiver', 3, "I take part at my own risk.\n\nI follow the rules of the shop.");
     }
 
     /**

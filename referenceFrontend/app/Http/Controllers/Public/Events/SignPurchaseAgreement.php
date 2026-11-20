@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /events/{eventId}/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/attendees/{attendee}/signature`:
+ * `POST /events/{eventId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}/signature`:
  * a person who registers without signing in signs an agreement their held purchase asks, on its own page
  * (docs/design.md D243, AGR-2, AGR-8, `signPurchaseAgreement`), with the name they typed, the version the
  * page drew, for whom, and the form's idempotency key, so a second press signs once. The signature is
@@ -50,21 +50,21 @@ final readonly class SignPurchaseAgreement
      * @param  Request  $request  The form: its idempotency key and the name as signed.
      * @param  string  $eventId  The event, from the path.
      * @param  string  $purchaseId  The purchase, from the path.
-     * @param  string  $agreementKey  The agreement's key, from the path.
+     * @param  string  $documentId  The agreement's document id, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      * @param  string  $attendee  Who signs it, from the path.
      */
-    public function __invoke(Request $request, string $eventId, string $purchaseId, string $agreementKey, string $versionNumber, string $attendee): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $purchaseId, string $documentId, string $versionNumber, string $attendee): RedirectResponse
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $page = $this->urls->route('events.purchaseAgreement', ['eventId' => $eventId, 'purchaseId' => $purchaseId, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber, 'attendee' => $attendee]);
+        $page = $this->urls->route('events.purchaseAgreement', ['eventId' => $eventId, 'purchaseId' => $purchaseId, 'documentId' => $documentId, 'versionNumber' => $versionNumber, 'attendee' => $attendee]);
         $signed = $this->api->signPurchaseAgreement(
             $purchaseId,
-            new SignPurchaseAgreementRequest($secret, $agreementKey, (int) $versionNumber, FormInput::text($request, 'nameAsSigned'), (int) $attendee),
+            new SignPurchaseAgreementRequest($secret, $documentId, (int) $versionNumber, FormInput::text($request, 'nameAsSigned'), (int) $attendee),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($signed instanceof Refusal) {

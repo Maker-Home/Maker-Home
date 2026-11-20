@@ -102,21 +102,21 @@ final readonly class ShowChild
     }
 
     /**
-     * One agreement of the child's: its name, who has signed its two parts, what is still to sign, and the
+     * One agreement of the child's: its title, who has signed its two parts, what is still to sign, and the
      * page that signs the guardian's part where it is still to sign or a newer version asks it again.
      *
      * @param  PersonAgreement  $agreement  Where the child stands in it.
      * @param  Person  $child  The child.
-     * @return array{name: string, signedBy: ?string, stillToSign: string, sign: ?string}
+     * @return array{title: string, signedBy: ?string, stillToSign: string, sign: ?string}
      */
     private function agreementLine(PersonAgreement $agreement, Person $child): array
     {
         return [
-            'name' => $agreement->name,
+            'title' => $agreement->title,
             'signedBy' => MinorSignatures::sentence($agreement, $child->displayName),
             'stillToSign' => MinorSignatures::stillToSignLine($agreement, $child->displayName),
             'sign' => MinorSignatures::guardianToSign($agreement)
-                ? $this->urls->route('portal.profile.child.agreement', ['personId' => $child->id, 'agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false)
+                ? $this->urls->route('portal.profile.child.agreement', ['personId' => $child->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber], false)
                 : null,
         ];
     }

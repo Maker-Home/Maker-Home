@@ -15,6 +15,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -24,10 +25,10 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /events/{eventId}/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/attendees/{attendee}`:
+ * `GET /events/{eventId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}`:
  * the page of its own that signs an agreement a held purchase asks, the liability waiver among them, for
  * a person who registers without signing in (docs/design.md D243, AGR-2, AGR-8, `readPurchase`,
- * `readAgreementVersion`). The whole text, as plain text, one paragraph a line, and at its foot the name
+ * `readDocumentVersion`). The whole text of the version it asks, drawn as that version is drawn, and at its foot the name
  * typed as it is signed and one button. The buyer signs for themselves, and for each child as their
  * parent or guardian, so the page says for whom. Where it is signed already it says so and draws no form.
  * It comes back to the event's panel, in the panel's own window over the calendar.
@@ -71,13 +72,13 @@ final readonly class ShowPurchaseAgreement
      * @param  Request  $request  The page's request.
      * @param  string  $eventId  The event, from the path.
      * @param  string  $purchaseId  The purchase, from the path.
-     * @param  string  $agreementKey  The agreement's key, from the path.
+     * @param  string  $documentId  The agreement's document id, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      * @param  string  $attendee  Who signs it: 0 the buyer, 1 on each child in the order sent.
      *
      * @throws NotFoundHttpException When the purchase does not ask it, or the server has no such version.
      */
-    public function __invoke(Request $request, string $eventId, string $purchaseId, string $agreementKey, string $versionNumber, string $attendee): Response|RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $purchaseId, string $documentId, string $versionNumber, string $attendee): Response|RedirectResponse
     {
         $back = $this->urls->route('events.event', ['eventId' => $eventId], false);
         $kept = $this->held->find($eventId);
@@ -89,38 +90,36 @@ final readonly class ShowPurchaseAgreement
         if ($purchase instanceof Refusal || $purchase->state !== PurchaseState::Open) {
             return new RedirectResponse($back, 303);
         }
-        $asked = self::asked($purchase, $agreementKey, (int) $versionNumber, (int) $attendee);
+        $asked = self::asked($purchase, $documentId, (int) $versionNumber, (int) $attendee);
         if ($asked === null) {
             throw new NotFoundHttpException;
         }
-        $version = $this->api->readAgreementVersion($agreementKey, $versionNumber);
+        $version = $this->api->readDocumentVersion($documentId, $versionNumber);
         if ($version instanceof Refusal) {
-            $shown = $this->refusals->forPerson($version, 'readAgreementVersion');
+            $shown = $this->refusals->forPerson($version, 'readDocumentVersion');
             if ($shown->knownCode() === RefusalCode::NotFound) {
                 throw new NotFoundHttpException;
             }
 
-            return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], [], $back, $shown);
+            return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], null, $back, $shown);
         }
-        $lines = preg_split('/\R/u', $version->text) ?: [];
-        $paragraphs = array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== ''));
 
-        return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], $paragraphs, $back, null);
+        return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], VersionBody::of($version->body, $version->bodyFormat), $back, null);
     }
 
     /**
-     * The agreement the purchase asks, by its key, version and attendee.
+     * The agreement the purchase asks, by its document id, version and attendee.
      *
      * @param  Purchase  $purchase  The purchase.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      * @param  int  $versionNumber  The version's number.
      * @param  int  $attendee  Who signs it.
      * @return ?PurchaseAgreement Null where it asks no such agreement.
      */
-    private static function asked(Purchase $purchase, string $agreementKey, int $versionNumber, int $attendee): ?PurchaseAgreement
+    private static function asked(Purchase $purchase, string $documentId, int $versionNumber, int $attendee): ?PurchaseAgreement
     {
         foreach ($purchase->agreements as $agreement) {
-            if ($agreement->agreementKey === $agreementKey && $agreement->versionNumber === $versionNumber && $agreement->attendee === $attendee) {
+            if ($agreement->documentId === $documentId && $agreement->versionNumber === $versionNumber && $agreement->attendee === $attendee) {
                 return $agreement;
             }
         }
@@ -136,24 +135,24 @@ final readonly class ShowPurchaseAgreement
      * @param  string  $purchaseId  The purchase.
      * @param  PurchaseAgreement  $asked  The agreement asked.
      * @param  int  $children  How many children the purchase registers.
-     * @param  list<string>  $paragraphs  The text, one paragraph a line; empty where it could not be read.
+     * @param  ?VersionBody  $text  The version's text, drawn as that version is drawn; null where it could not be read.
      * @param  string  $back  The event's page.
      * @param  ?ShownRefusal  $readRefusal  Why the text could not be read; null where it was.
      */
-    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, int $children, array $paragraphs, string $back, ?ShownRefusal $readRefusal): Response
+    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, int $children, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal): Response
     {
         return new Response($this->views->make('public.events.purchaseAgreement', [
-            'title' => $asked->name !== '' ? $asked->name : self::PLAIN_TITLE,
+            'title' => $asked->title !== '' ? $asked->title : self::PLAIN_TITLE,
             'forWhom' => NonmemberSides::forWhom($asked->attendee, $children),
             'forChild' => $asked->attendee > 0,
             'signed' => $asked->signed,
-            'paragraphs' => $paragraphs,
+            'text' => $text,
             'readRefusal' => $readRefusal,
             'back' => $back,
             'backLabel' => self::BACK_LABEL,
             'organizationName' => $this->organization->name(),
             'action' => $this->urls->route('events.purchaseSignature', [
-                'eventId' => $eventId, 'purchaseId' => $purchaseId, 'agreementKey' => $asked->agreementKey,
+                'eventId' => $eventId, 'purchaseId' => $purchaseId, 'documentId' => $asked->documentId,
                 'versionNumber' => $asked->versionNumber, 'attendee' => $asked->attendee,
             ]),
             'key' => $this->keys->forForm($request, SignPurchaseAgreement::FORM),

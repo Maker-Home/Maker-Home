@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Join;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
-use App\Services\Admin\Agreements;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
@@ -38,7 +37,7 @@ final readonly class ShowPlans
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The organization's name, for the public layout, and its time zone.
-     * @param  Agreements  $agreements  Whether joining asks an agreement.
+     * @param  JoiningAgreements  $agreements  Whether joining asks an agreement.
      * @param  ClockInterface  $clock  Today.
      * @param  Factory  $views  Blade.
      */
@@ -46,7 +45,7 @@ final readonly class ShowPlans
         private ApiClient $api,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
-        private Agreements $agreements,
+        private JoiningAgreements $agreements,
         private ClockInterface $clock,
         private Factory $views,
     ) {}

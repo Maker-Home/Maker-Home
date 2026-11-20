@@ -16,6 +16,7 @@ use App\Http\Controllers\Public\Join\CancelJoining;
 use App\Http\Controllers\Public\Join\ChangeJoiningAddress;
 use App\Http\Controllers\Public\Join\CompleteJoining;
 use App\Http\Controllers\Public\Join\FinishWithJoining;
+use App\Http\Controllers\Public\Join\MovedJoiningAgreement;
 use App\Http\Controllers\Public\Join\PayForJoining;
 use App\Http\Controllers\Public\Join\RemoveJoiningCode;
 use App\Http\Controllers\Public\Join\ShowJoining;
@@ -28,15 +29,17 @@ use Illuminate\Support\Facades\Route;
 
 $plan = ['planId' => '[A-Za-z0-9]{22}'];
 $purchase = ['purchaseId' => '[A-Za-z0-9]{22}'];
-$agreement = [...$purchase, 'agreementKey' => '[a-z][A-Za-z0-9]{0,39}', 'versionNumber' => '[1-9][0-9]{0,8}'];
+$agreement = [...$purchase, 'documentId' => '[A-Za-z0-9]{22,64}', 'versionNumber' => '[1-9][0-9]{0,8}'];
 
 Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $agreement): void {
     Route::get('/', ShowPlans::class);
     Route::get('/plans/{planId}', ShowPlan::class)->where($plan)->name('.plan');
     Route::post('/plans/{planId}/purchases', StartJoining::class)->where($plan)->name('.start');
     Route::get('/purchases/{purchaseId}', ShowJoining::class)->where($purchase)->name('.purchase');
-    Route::get('/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}', ShowJoiningAgreement::class)->where($agreement)->name('.agreement');
-    Route::post('/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/signature', SignJoiningAgreement::class)->where($agreement)->name('.signature');
+    Route::get('/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}', ShowJoiningAgreement::class)->where($agreement)->name('.agreement');
+    Route::post('/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/signature', SignJoiningAgreement::class)->where($agreement)->name('.signature');
+    Route::match(['GET', 'POST'], '/purchases/{purchaseId}/agreements/{oldKey}/versions/{versionNumber}/{signature?}', MovedJoiningAgreement::class)
+        ->where([...$purchase, 'oldKey' => MovedJoiningAgreement::OLD_KEY, 'versionNumber' => '[1-9][0-9]{0,8}', 'signature' => 'signature'])->name('.agreementMoved');
     Route::post('/purchases/{purchaseId}/checkouts', PayForJoining::class)->where($purchase)->name('.checkouts');
     Route::post('/purchases/{purchaseId}/completion', CompleteJoining::class)->where($purchase)->name('.completion');
     Route::post('/purchases/{purchaseId}/cancellation', CancelJoining::class)->where($purchase)->name('.cancellation');

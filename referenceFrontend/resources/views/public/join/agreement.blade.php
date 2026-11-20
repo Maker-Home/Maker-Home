@@ -1,7 +1,7 @@
 {{--
     One agreement of a joining on a page of its own (App\Http\Controllers\Public\Join\ShowJoiningAgreement),
     at the reading width: the way back to the joining, the steps, which agreement of how many ($step), the
-    whole text as plain text, one paragraph a line, and at its foot the form: the required tick box "I have
+    whole text of the version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the form: the required tick box "I have
     read this and I agree.", the full name typed as it is signed, and one button (docs/design.md D282). A refusal of the form is drawn above the name, in
     the server's words, with the name typed put back. It is a plain form and works with script off.
 --}}
@@ -18,9 +18,7 @@
             <p data-testid="agreementOnce">Read it through, then sign it at the foot. You sign it once, and it is kept on your profile.</p>
             <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
                 <div class="card-body">
-                    @foreach ($paragraphs as $paragraph)
-                        <p @class(['mb-0' => $loop->last])>{{ $paragraph }}</p>
-                    @endforeach
+                    <x-version-body :body="$text" />
                 </div>
             </section>
             <form method="post" action="{{ $action }}" class="card" data-testid="agreementSignForm" data-mh-page>

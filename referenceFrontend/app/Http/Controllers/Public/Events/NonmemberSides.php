@@ -217,9 +217,9 @@ final readonly class NonmemberSides
             seats: $purchase->quantity,
             heldUntil: 'Until '.$until.'. After that it is released for someone else.',
             agreements: array_map(fn (PurchaseAgreement $agreement): array => [
-                'label' => $agreement->name.', '.self::forWhom($agreement->attendee, $children),
+                'label' => $agreement->title.', '.self::forWhom($agreement->attendee, $children),
                 'href' => $this->urls->route('events.purchaseAgreement', [
-                    'eventId' => $event->id, 'purchaseId' => $purchase->id, 'agreementKey' => $agreement->agreementKey,
+                    'eventId' => $event->id, 'purchaseId' => $purchase->id, 'documentId' => $agreement->documentId,
                     'versionNumber' => $agreement->versionNumber, 'attendee' => $agreement->attendee,
                 ], false),
                 'signed' => $agreement->signed,

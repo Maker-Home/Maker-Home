@@ -56,7 +56,7 @@ final class MemberRegisterTest extends PortalTestCase
             'action="http://localhost/events/'.$this->eventId.'/registrations"', 'name="idempotencyKey" value="', '>Register</button>', 'Cancel up to a day before for a full refund.']);
         $this->assertStringNotContainsString('Card ending', $side);
         $this->assertStringNotContainsString('type="checkbox"', $side);
-        $this->assertStringNotContainsString('waiver', $side, 'An event that asks no waiver says nothing of it.');
+        $this->assertStringNotContainsString('waiverxxxxxxxxxxxxxxxx', $side, 'An event that asks no waiver says nothing of it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
     }
@@ -96,11 +96,11 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_names_the_waiver_to_sign_the_panel_offers_it_now_or_later_and_the_button_registers_all_the_same(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiver', 3])]);
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiverxxxxxxx', 3])]);
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
+        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick anywhere.');
         $this->assertStringNotContainsString('name="waiver', $side, 'The form sends nothing of the waiver.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
@@ -113,7 +113,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertStringNotContainsString('waiver', $side);
+        $this->assertStringNotContainsString('waiverxxxxxxxxxxxxxxxx', $side);
         $this->assertStringContainsString('>Register</button>', $side);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which waiver, where none is to sign.');
     }
@@ -457,14 +457,14 @@ final class MemberRegisterTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
         $this->eventId = A::id('event');
 
-        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'waiver' => '1', 'waiverVersion' => '3'])
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'waiverxxxxxxxxxxxxxxxx' => '1', 'waiverVersion' => '3'])
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0];
         $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiver', 3])]);
-        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiverxxxxxxx', 3])]);
+        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
         $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 
@@ -625,7 +625,7 @@ final class MemberRegisterTest extends PortalTestCase
             'registrationState' => $registered,
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
-            'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
+            'toSign' => $toSign === null ? null : ['documentId' => $toSign[0], 'versionNumber' => $toSign[1]],
             'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }

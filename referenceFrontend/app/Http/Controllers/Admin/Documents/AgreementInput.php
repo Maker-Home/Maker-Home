@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Agreements;
+namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\RefusalCode;
 use App\Support\Admin\FormInput;

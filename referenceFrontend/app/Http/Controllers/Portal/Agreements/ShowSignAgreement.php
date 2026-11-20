@@ -10,6 +10,7 @@ use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -19,6 +20,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\MinorSignatures;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -28,26 +30,36 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/agreements/{agreementKey}/versions/{versionNumber}`: the page of its own that signs an
- * agreement, the liability waiver among them (docs/design.md AGR-2, AGR-5, `readAgreementVersion`,
- * `listPersonAgreements`): the whole text, as long as it is, drawn as plain text, one paragraph a line,
- * and at its foot the name the person types as they sign it and one button. It says that it is signed once
- * and kept on their profile. Where the person is current in it already it says so, with the day, and
- * draws no form; where a newer version has taken effect it opens that one. A person current by an earlier
- * version, whom the current one asks to sign again by a day (AGR-3), is drawn the current version's text
- * and form, with the day they signed and the day they must sign by, so that they can sign ahead of it. It comes back to where it was
- * opened from ({@see AgreementReturn}). A person under 18 signs their own part here, and the page says a
- * parent or guardian signs it too (AGR-8, {@see MinorSignatures}); where their own part is signed and only
- * the parent or guardian's is left, it says so and draws no form.
+ * `GET /portal/agreements/{documentId}/versions/{versionNumber}`: the page of its own that signs an
+ * agreement, a document that must be signed, the liability waiver among them (docs/design.md AGR-1, AGR-2,
+ * AGR-5, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`): its title, the whole text of
+ * the version the address names, as long as it is, drawn as that version is drawn ({@see VersionBody}),
+ * and at its foot the name the person types as they sign it and one button; the signature names that same
+ * version. It says that it is signed once and kept on their profile. Where the person is current in it
+ * already it says so, with the day, and draws no form; where the document stands at a newer version than
+ * the address names, it opens that one. A person current by an earlier version, whom the current one asks
+ * to sign again by a day (AGR-3), is drawn the current version's text and form, with the day they signed
+ * and the day they must sign by, so that they can sign ahead of it. It comes back to where it was opened
+ * from ({@see AgreementReturn}). A person under 18 signs their own part here, and the page says a parent or
+ * guardian signs it too (AGR-8, {@see MinorSignatures}); where their own part is signed and only the parent
+ * or guardian's is left, it says so and draws no form.
  *
- * A version or an agreement that is not there is the not-found page; any other refusal of the text is
- * drawn in the server's words. Where the person's agreements cannot be read, the page still draws the
- * text and the form, under a plain title.
+ * A link sent before agreements were documents names a key in place of the document's id, and a key is no
+ * id the server knows: an address that names no document the server gives, or one that need not be signed,
+ * goes to the profile, which lists the person's agreements with anything to sign, with the notice
+ * {@see self::MOVED}. A version that is not there is the not-found page; any other refusal is drawn in the
+ * server's words.
  */
 final readonly class ShowSignAgreement
 {
-    /** The title where the person's agreements could not be read for the agreement's name. */
+    /** The title of the page where the API refuses it. */
     public const string PLAIN_TITLE = 'Agreement to sign';
+
+    /** What the profile says where a link names no agreement the server gives. */
+    public const string MOVED = 'This link no longer works. Your agreements are below, with anything to sign.';
+
+    /** What a document's id looks like; a link sent before names a key, which never does. */
+    public const string DOCUMENT_ID = '/^[A-Za-z0-9]{22,64}$/';
 
     /** What the page of a person under 18 adds. */
     public const string GUARDIAN_TOO = 'A parent or guardian signs this too.';
@@ -56,13 +68,14 @@ final readonly class ShowSignAgreement
     public const string OWN_SIGNED = 'You have signed your part. A parent or guardian has not signed yet.';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  PortalPerson  $person  The person's agreements, for the name and whether they have signed.
+     * @param  ApiClient  $api  The API: the document, and the version the address names.
+     * @param  PortalPerson  $person  The person's agreements, for whether they have signed.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
      * @param  Session  $session  What the last press left.
+     * @param  AdminFeedback  $feedback  The profile's notice, where the link names no agreement.
      * @param  UrlGenerator  $urls  The way back, and the form's address.
      * @param  Factory  $views  Blade.
      */
@@ -74,6 +87,7 @@ final readonly class ShowSignAgreement
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Session $session,
+        private AdminFeedback $feedback,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -82,35 +96,48 @@ final readonly class ShowSignAgreement
      * The page.
      *
      * @param  Request  $request  The page's request, which may name the event to come back to.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id; a key, in a link sent before.
      * @param  string  $versionNumber  The version's number.
      *
      * @throws NotFoundHttpException When the server has no such version to give.
      */
-    public function __invoke(Request $request, string $agreementKey, string $versionNumber): Response|RedirectResponse
+    public function __invoke(Request $request, string $documentId, string $versionNumber): Response|RedirectResponse
     {
         $back = AgreementReturn::of($request);
-        $version = $this->api->readAgreementVersion($agreementKey, $versionNumber);
+        if (preg_match(self::DOCUMENT_ID, $documentId) !== 1) {
+            return $this->moved();
+        }
+        $document = $this->api->readDocument($documentId);
+        if ($document instanceof Refusal) {
+            if ($this->refusals->forPerson($document, 'readDocument')->knownCode() === RefusalCode::NotFound) {
+                return $this->moved();
+            }
+
+            return $this->answers->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
+        }
+        if ($document->signing === null) {
+            return $this->moved();
+        }
+        if ((int) $versionNumber < $document->version) {
+            return new RedirectResponse($this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $document->version, ...$back->carried()]), 303);
+        }
+        $version = $this->api->readDocumentVersion($documentId, $versionNumber);
         if ($version instanceof Refusal) {
-            if ($this->refusals->forPerson($version, 'readAgreementVersion')->knownCode() === RefusalCode::NotFound) {
+            if ($this->refusals->forPerson($version, 'readDocumentVersion')->knownCode() === RefusalCode::NotFound) {
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($version, 'readAgreementVersion', self::PLAIN_TITLE);
+            return $this->answers->refusedPage($version, 'readDocumentVersion', $document->title);
         }
-        $standing = $this->standing($agreementKey);
-        if (! $version->current && $standing !== null && $standing->currentVersionNumber !== $version->number) {
-            return new RedirectResponse($this->urls->route('portal.agreements.sign', ['agreementKey' => $agreementKey, 'versionNumber' => $standing->currentVersionNumber, ...$back->carried()]), 303);
-        }
-        $lines = preg_split('/\R/u', $version->text) ?: [];
+        $standing = $this->standing($documentId);
         $current = $standing !== null && $standing->current;
-        $ahead = $current && $version->current && $standing->signAgainBy !== null;
+        $ahead = $current && $standing->signAgainBy !== null;
         $signedOn = $current ? AgreementDays::signedOn($standing, $this->time->zone()) : null;
         $minor = $standing !== null && MinorSignatures::isMinors($standing);
 
         return new Response($this->views->make('portal.agreements.sign', [
-            'title' => $standing->name ?? self::PLAIN_TITLE,
-            'paragraphs' => array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== '')),
+            'title' => $version->title,
+            'text' => VersionBody::of($version->body, $version->bodyFormat),
             'signedOn' => $ahead ? null : $signedOn,
             'signAhead' => $ahead ? ['signedOn' => $signedOn, 'by' => MembershipWords::day($standing->signAgainBy)] : null,
             'minor' => $minor,
@@ -118,26 +145,37 @@ final readonly class ShowSignAgreement
             'back' => $back->address($this->urls),
             'backLabel' => $back->label(),
             'carried' => $back->carried(),
-            'action' => $this->urls->route('portal.agreements.signature', ['agreementKey' => $agreementKey, 'versionNumber' => $version->number]),
+            'action' => $this->urls->route('portal.agreements.signature', ['documentId' => $documentId, 'versionNumber' => $version->number]),
             'key' => $this->keys->forForm($request, SignAgreement::FORM),
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }
 
     /**
+     * The profile, with the notice that the link no longer works, for an address that names no agreement
+     * the server gives.
+     */
+    private function moved(): RedirectResponse
+    {
+        $this->feedback->done(self::MOVED);
+
+        return new RedirectResponse($this->urls->route('portal.profile'), 303);
+    }
+
+    /**
      * Where the person stands in the agreement, as their list of agreements says; null where it cannot
      * be read or does not name it.
      *
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      */
-    private function standing(string $agreementKey): ?PersonAgreement
+    private function standing(string $documentId): ?PersonAgreement
     {
         $agreements = $this->person->agreements();
         if (! $agreements instanceof PersonAgreementList) {
             return null;
         }
         foreach ($agreements->items as $agreement) {
-            if ($agreement->agreementKey === $agreementKey) {
+            if ($agreement->documentId === $documentId) {
                 return $agreement;
             }
         }

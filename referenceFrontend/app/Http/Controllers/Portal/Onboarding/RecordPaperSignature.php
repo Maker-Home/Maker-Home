@@ -38,7 +38,7 @@ final readonly class RecordPaperSignature
     public const string VERSIONS = 'versions';
 
     /** The fields typed, which come back after a refusal. */
-    private const array TYPED = ['agreementKey', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
+    private const array TYPED = ['documentId', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -62,10 +62,10 @@ final readonly class RecordPaperSignature
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $backTo = $this->urls->route('portal.onboarding.paperSignatures.create', ['personId' => $personId]);
-        $agreementKey = FormInput::text($request, 'agreementKey');
-        $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$agreementKey] ?? '');
-        if ($agreementKey === '' || $version === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['agreementKey' => 'Choose the agreement.']), self::FORM);
+        $documentId = FormInput::text($request, 'documentId');
+        $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$documentId] ?? '');
+        if ($documentId === '' || $version === null) {
+            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentId' => 'Choose the agreement.']), self::FORM);
             $request->flashOnly(self::TYPED);
 
             return new RedirectResponse($backTo, 303);
@@ -75,7 +75,7 @@ final readonly class RecordPaperSignature
         $name = FormInput::filled($request, 'nameAsSigned');
         // A minor's paper has two parts, either of which may be left empty; an adult's, the one name.
         $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
-            $agreementKey,
+            $documentId,
             $version,
             FormInput::text($request, 'signedOn'),
             nameAsSigned: $minor && $name === null ? Omitted::Field : (string) $name,

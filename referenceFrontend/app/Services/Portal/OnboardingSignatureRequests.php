@@ -48,7 +48,7 @@ final readonly class OnboardingSignatureRequests
     public const string EMAIL_FORM = 'onboardingSigningEmail';
 
     /** The form field of the agreement asked. */
-    public const string AGREEMENT = 'agreementKey';
+    public const string AGREEMENT = 'documentId';
 
     /** The sentence once a link is sent. */
     public const string SENT = 'Link sent.';
@@ -91,7 +91,7 @@ final readonly class OnboardingSignatureRequests
      * What the panel says of a code signed through.
      *
      * @param  string  $name  The name it was for.
-     * @param  ?string  $agreement  The agreement's name; null where the request names none.
+     * @param  ?string  $agreement  The agreement's title; null where the request names none.
      */
     public static function usedWords(string $name, ?string $agreement): string
     {
@@ -120,11 +120,11 @@ final readonly class OnboardingSignatureRequests
     public function make(Request $request, string $personId): RedirectResponse
     {
         $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId]);
-        $agreementKey = FormInput::text($request, self::AGREEMENT);
+        $documentId = FormInput::text($request, self::AGREEMENT);
         $email = FormInput::sent($request, TeachingSignatureRequests::DELIVERY) === SignatureRequestDelivery::Email->value;
         $body = $email
-            ? new CreatePersonSignatureRequestRequest($agreementKey, SignatureRequestDelivery::Email, FormInput::filled($request, TeachingSignatureRequests::EMAIL) ?? Omitted::Field)
-            : new CreatePersonSignatureRequestRequest($agreementKey, SignatureRequestDelivery::Code);
+            ? new CreatePersonSignatureRequestRequest($documentId, SignatureRequestDelivery::Email, FormInput::filled($request, TeachingSignatureRequests::EMAIL) ?? Omitted::Field)
+            : new CreatePersonSignatureRequestRequest($documentId, SignatureRequestDelivery::Code);
         $made = $this->api->createPersonSignatureRequest($personId, $body, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $email
@@ -135,7 +135,7 @@ final readonly class OnboardingSignatureRequests
             return $this->outcome->done($request, $page, self::SENT);
         }
         if ($made->secret !== null && $made->secret !== '') {
-            $this->codes->keep(self::SESSION, $personId, ['id' => $made->id, 'about' => $made->agreement !== null ? $made->agreement->key : $agreementKey, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
+            $this->codes->keep(self::SESSION, $personId, ['id' => $made->id, 'about' => $made->agreement !== null ? $made->agreement->documentId : $documentId, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
         }
 
         return new RedirectResponse($page, 303);
@@ -249,7 +249,7 @@ final readonly class OnboardingSignatureRequests
         $minutes = $found->createdAt === null
             ? self::MINUTES
             : max(1, (int) ceil(($found->expiresAt->getTimestamp() - $found->createdAt->getTimestamp()) / 60));
-        $words = ['steps' => self::steps($name, $minutes), 'used' => self::usedWords($name, $found->agreement?->name), 'ended' => self::endedWords($name)];
+        $words = ['steps' => self::steps($name, $minutes), 'used' => self::usedWords($name, $found->agreement?->title), 'ended' => self::endedWords($name)];
         if ($found->status === SignatureRequestStatus::Open) {
             return [[
                 'state' => CodePanelState::Open, 'name' => $name, 'minutes' => $minutes,

@@ -12,6 +12,8 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SignAgreementRequest;
 use App\ApiClient\SignPurchaseAgreementRequest;
+use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -23,15 +25,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/signature`: the
+ * `POST /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/signature`: the
  * person signs one agreement of a joining with the full name they typed (docs/design.md D243, D282, AGR-2),
  * sent once under the form's idempotency key. The box that says they agree must be ticked: without it
  * nothing is sent, and the page says so ({@see AgreementTick}). A visitor signs on the purchase (`signPurchaseAgreement`), and the
  * signature becomes theirs when the payment makes them. A person who was signed in when they started
  * signs on their own record (`signAgreement`), which the purchase then reads. Signed, the browser goes on
  * to the next agreement, or to the purchase's own page to pay; refused, back to the agreement's page in
- * the server's words, with the name typed put back. A purchase this session did not start is the page that
- * says so.
+ * the server's words, with the name typed put back. Signed on the person's record and refused because the
+ * document no longer asks to be signed ({@see NoLongerAsked}), the browser goes on to the purchase's own
+ * page, with the server's words drawn there as its refusal. A purchase this session did not start is the
+ * page that says so.
  */
 final readonly class SignJoiningAgreement
 {
@@ -43,6 +47,8 @@ final readonly class SignJoiningAgreement
      * @param  JoiningPurchase  $joining  The purchase, read with its secret.
      * @param  PortalPerson  $person  Who signs, for a person signed in.
      * @param  FormOutcome  $outcome  On to the next step, or back to the page with a refusal.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  AdminFeedback  $feedback  That refusal, for the purchase's page.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -50,6 +56,8 @@ final readonly class SignJoiningAgreement
         private JoiningPurchase $joining,
         private PortalPerson $person,
         private FormOutcome $outcome,
+        private NoLongerAsked $gone,
+        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -58,24 +66,30 @@ final readonly class SignJoiningAgreement
      *
      * @param  Request  $request  The form: its idempotency key, the tick box and the name as signed.
      * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      * @param  string  $versionNumber  The version's number.
      */
-    public function __invoke(Request $request, string $purchaseId, string $agreementKey, string $versionNumber): RedirectResponse|Response
+    public function __invoke(Request $request, string $purchaseId, string $documentId, string $versionNumber): RedirectResponse|Response
     {
         $kept = $this->joining->kept($purchaseId);
         if ($kept === null) {
             return $this->joining->notHere();
         }
-        $page = $this->urls->route('join.agreement', ['purchaseId' => $purchaseId, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber], false);
+        $page = $this->urls->route('join.agreement', ['purchaseId' => $purchaseId, 'documentId' => $documentId, 'versionNumber' => $versionNumber], false);
         if (! AgreementTick::isTicked($request)) {
             return $this->outcome->refused($request, AgreementTick::refusal(), $kept->onRecord ? 'signAgreement' : 'signPurchaseAgreement', self::FORM, $page);
         }
-        $signed = $kept->onRecord ? $this->signOnRecord($request, $agreementKey, (int) $versionNumber) : $this->api->signPurchaseAgreement(
+        $signed = $kept->onRecord ? $this->signOnRecord($request, $documentId, (int) $versionNumber) : $this->api->signPurchaseAgreement(
             $purchaseId,
-            new SignPurchaseAgreementRequest($kept->secret, $agreementKey, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
+            new SignPurchaseAgreementRequest($kept->secret, $documentId, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
+        $gone = $signed instanceof Refusal && $kept->onRecord ? $this->gone->refusal($signed, 'signAgreement') : null;
+        if ($gone !== null) {
+            $this->feedback->refused($gone, ShowJoining::FORM);
+
+            return new RedirectResponse(JoinSteps::purchasePage($this->urls, $purchaseId), 303);
+        }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, $kept->onRecord ? 'signAgreement' : 'signPurchaseAgreement', self::FORM, $page);
         }
@@ -88,11 +102,11 @@ final readonly class SignJoiningAgreement
      * Sign on the record of the person signed in.
      *
      * @param  Request  $request  The form.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The agreement's document id.
      * @param  int  $versionNumber  The version's number.
      * @return true|Refusal True once signed; the refusal of the read of who is signed in, or of the signature.
      */
-    private function signOnRecord(Request $request, string $agreementKey, int $versionNumber): true|Refusal
+    private function signOnRecord(Request $request, string $documentId, int $versionNumber): true|Refusal
     {
         $token = $this->person->token();
         if ($token === null) {
@@ -114,7 +128,7 @@ final readonly class SignJoiningAgreement
         if (! $token instanceof CurrentToken) {
             return $token;
         }
-        $signed = $this->api->signAgreement($token->personId, new SignAgreementRequest($agreementKey, $versionNumber, FormInput::text($request, 'nameAsSigned')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $signed = $this->api->signAgreement($token->personId, new SignAgreementRequest($documentId, $versionNumber, FormInput::text($request, 'nameAsSigned')), FormInput::text($request, IdempotencyKeys::FIELD));
 
         return $signed instanceof Refusal ? $signed : true;
     }
