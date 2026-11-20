@@ -253,9 +253,10 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
-        $first = $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202);
+        $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
+        $first = $this->callOperation('POST', $path, $body, $headers)->assertStatus(202);
 
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)
+        $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)
             ->assertJsonPath('recurringItem.id', $first->json('recurringItem.id'))->assertJsonPath('charge.id', $first->json('charge.id'));
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
@@ -300,6 +301,6 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
      */
     private function take(Person $member, ItemPrice $term, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $as);
+        return $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as);
     }
 }

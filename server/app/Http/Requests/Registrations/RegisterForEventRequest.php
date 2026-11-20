@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Registrations;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Ledger\LedgerFields;
+use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -28,16 +28,16 @@ use App\Support\Registrations\WalkInCodeSent;
 #[Describes('The code\'s id.', field: 'walkInCode.id')]
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 #[Describes(RegisterForEventRequest::EXPECTED_TOTAL_WORDS, field: RegisterForEventRequest::EXPECTED_TOTAL)]
-#[NamedInput(RegisterForEventRequest::EXPECTED_TOTAL, 'moneyInput')]
-#[Describes('A count of minor units.', field: 'expectedTotal.amount')]
-#[Describes('An ISO 4217 currency code.', field: 'expectedTotal.currency')]
+#[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
+#[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
+#[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 final class RegisterForEventRequest extends ApiRequest
 {
     /** The most children registered along in one call. */
     public const int MOST_CHILDREN = 8;
 
     /** The field of the amount the person was shown, sent with an event walk-in code. */
-    public const string EXPECTED_TOTAL = 'expectedTotal';
+    public const string EXPECTED_TOTAL = ExpectedTotalField::FIELD;
 
     /** What the contract says of it. */
     public const string EXPECTED_TOTAL_WORDS = 'The amount the person was shown for the seat, tax included, as the code\'s read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.';
@@ -56,9 +56,7 @@ final class RegisterForEventRequest extends ApiRequest
             'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             ...WalkInCodeFields::rules(),
-            self::EXPECTED_TOTAL => ['sometimes', 'array', 'min:1'],
-            self::EXPECTED_TOTAL.'.amount' => ['required_with:'.self::EXPECTED_TOTAL, 'integer:strict'],
-            self::EXPECTED_TOTAL.'.currency' => ['required_with:'.self::EXPECTED_TOTAL, 'string', PlanFields::CURRENCY_PATTERN],
+            ...ExpectedTotalField::rules(false),
         ];
     }
 
@@ -97,9 +95,7 @@ final class RegisterForEventRequest extends ApiRequest
      */
     public function expectedTotal(): ?Money
     {
-        $sent = $this->validated(self::EXPECTED_TOTAL);
-
-        return is_array($sent) ? LedgerFields::money($sent) : null;
+        return ExpectedTotalField::of($this);
     }
 
     /**

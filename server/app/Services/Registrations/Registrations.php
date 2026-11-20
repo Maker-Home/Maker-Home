@@ -39,10 +39,10 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
-use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
@@ -588,11 +588,10 @@ final readonly class Registrations
         if ($ask->walkInCode === null || $shown === null) {
             return;
         }
-        if ($shown->amount === $total && ($total === 0 || $shown->currency === $currency)) {
-            return;
+        $refusal = ShownTotal::refusal($shown, $total, $currency);
+        if ($refusal !== null) {
+            throw new RegistrationRefused($refusal);
         }
-        $charged = new Money($total, $currency);
-        throw new RegistrationRefused(new Refusal(RefusalCode::PriceChanged, 'This costs '.LedgerAmounts::words($charged).'. Check the amount and try again.', "What the call would charge, {$total} {$currency}, is not expectedTotal.", total: $charged));
     }
 
     /**

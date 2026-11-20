@@ -2,11 +2,11 @@
     Buying an item, or giving to a donation (App\Http\Controllers\Portal\Store\ShowBuyItem): $item at $price,
     which $priceWords says, with $chosen, the amount the giver chose where the price has none; $preview, what
     buying it now charges, the tax where it is more than nothing and, for a recurring price, for which days, or null with $previewRefused
-    where the API refused it; and $method, the member's saved card, or null, with $methodsRefused where the
+    where the API refused it, with $shown, its total as the form carries it back; and $method, the member's saved card, or null, with $methodsRefused where the
     list was refused. With no unit free, or a refusal, the page says so in the server's words and offers no
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
-    no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen. The refusal of a
+    no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
     press is drawn at the top. Works with script off. Each form is a payment, or leads to one, so each is a
     page of its own (data-mh-page) and never acts in place.
 --}}
@@ -55,6 +55,7 @@
                 <form method="post" action="{{ route('portal.store.buyIt', $pathOnly) }}" data-mh-page data-testid="buyForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $buyKey }}">
+                    <input type="hidden" name="{{ ShowBuyItem::SHOWN }}" value="{{ $shown }}">
                     @if ($chosen !== null)
                         <input type="hidden" name="{{ ShowBuyItem::AMOUNT }}" value="{{ $chosen }}">
                     @endif

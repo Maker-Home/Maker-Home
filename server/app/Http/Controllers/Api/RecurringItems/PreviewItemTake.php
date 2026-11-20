@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Requests\RecurringItems\TakeItemRequest;
+use App\Http\Requests\RecurringItems\PreviewItemTakeRequest;
 use App\Http\Resources\RecurringItems\RecurringItemPreview;
 use App\Models\People\Person;
 use App\Services\Items\Items;
@@ -32,7 +32,7 @@ final readonly class PreviewItemTake
     /**
      * The price.
      *
-     * @param  TakeItemRequest  $request  The term.
+     * @param  PreviewItemTakeRequest  $request  The term.
      * @param  Person  $personId  The person who would hold it.
      * @return RecurringItemPreview|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price
      *                                      or an item not offered, or one only admins give; `malformed`
@@ -40,7 +40,7 @@ final readonly class PreviewItemTake
      *                                      `notInGoodStanding` for a person not in good standing; what the
      *                                      price quote refuses.
      */
-    public function __invoke(TakeItemRequest $request, Person $personId): RecurringItemPreview|Refusal
+    public function __invoke(PreviewItemTakeRequest $request, Person $personId): RecurringItemPreview|Refusal
     {
         $found = $this->items->findTerm($request->itemPriceId());
         if ($found === null) {

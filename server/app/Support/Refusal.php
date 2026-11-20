@@ -29,8 +29,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
  * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
- * taken says why (POR-12). One that what registering with an event walk-in code would charge is not the
- * amount the person was shown carries that total (EVT-40). One that a person is blocked from registering
+ * taken says why (POR-12). One that what a call would charge is not the amount its caller was shown
+ * carries that total (EVT-40, PAY-16). One that a person is blocked from registering
  * carries when the block ends (EVT-21).
  */
 final readonly class Refusal

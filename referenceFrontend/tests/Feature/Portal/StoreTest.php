@@ -412,6 +412,7 @@ final class StoreTest extends CheckoutTestCase
         $page->assertSeeInOrder(['Buy', 'Storage tote', '$5.00 a month', 'For', MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+16 days')),
             'Price', '$2.50', 'Charged now', '$2.50', 'After that', '$5.00 a month', 'Buy and pay $2.50', 'Charged to your Visa ending in 4242.']);
         $page->assertDontSee('data-testid="buyTax"', false)->assertDontSee('>Tax<', false)->assertDontSee('$0.00');
+        $page->assertSeeInOrder(['data-testid="buyForm"', 'name="shownTotal" value="250 USD"', 'Buy and pay $2.50'], false);
         $this->assertSame(['itemPriceId' => A::id('toteM')], $this->api->callsTo('POST', $this->person().'/itemTakePreviews')[0]['body']);
         foreach (['GET /api/v1/items/'.A::id('tote'), 'POST '.$this->person().'/itemTakePreviews', 'GET '.$this->person().'/paymentMethods'] as $call) {
             [$method, $path] = explode(' ', $call);
@@ -435,9 +436,9 @@ final class StoreTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => S::charge('ordered', 'signedIn')]);
         $chargeId = A::id('charge');
 
-        $this->post(self::totePage().'/purchases', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('/portal/store/charges/'.$chargeId);
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => $key, 'shownTotal' => '250 USD'])->assertStatus(303)->assertRedirect('/portal/store/charges/'.$chargeId);
         $sent = $this->api->callsTo('POST', $this->person().'/itemTakes')[0];
-        $this->assertSame(['itemPriceId' => A::id('toteM')], $sent['body']);
+        $this->assertSame(['itemPriceId' => A::id('toteM'), 'expectedTotal' => S::money(250)], $sent['body']);
         $this->assertSame($key, $sent['headers']['Idempotency-Key']);
 
         $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('pending', 'signedIn'));
@@ -460,8 +461,8 @@ final class StoreTest extends CheckoutTestCase
             ->assertDontSee('data-testid="buyDays"', false)->assertDontSee('data-testid="buyTax"', false)->assertDontSee('After that')->assertDontSee('Buy and pay');
 
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => null, 'charge' => S::charge('ordered', 'signedIn')]);
-        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/store/charges/'.A::id('charge'));
-        $this->assertSame(['itemPriceId' => A::id('classOnce')], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
+        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '2500 USD'])->assertRedirect('/portal/store/charges/'.A::id('charge'));
+        $this->assertSame(['itemPriceId' => A::id('classOnce'), 'expectedTotal' => S::money(2500)], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, S::charge('succeeded', 'signedIn'));
         $this->get('/portal/store/charges/'.A::id('charge'))->assertRedirect('/portal/store');
 
@@ -481,8 +482,8 @@ final class StoreTest extends CheckoutTestCase
             ->assertDontSee('Buy and pay');
 
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => $this->monthlyGift(), 'charge' => S::charge('ordered', 'signedIn')]);
-        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/store/charges/'.A::id('charge'));
-        $this->assertSame(['itemPriceId' => A::id('fundMonthly')], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
+        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '500 USD'])->assertRedirect('/portal/store/charges/'.A::id('charge'));
+        $this->assertSame(['itemPriceId' => A::id('fundMonthly'), 'expectedTotal' => S::money(500)], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
     }
 
     public function test_a_donation_of_an_amount_the_giver_chooses_carries_the_amount_to_each_call(): void
@@ -500,8 +501,8 @@ final class StoreTest extends CheckoutTestCase
         $this->assertSame(['itemPriceId' => A::id('fundAnyMonthly'), 'amount' => 1250], $this->api->callsTo('POST', $this->person().'/itemTakePreviews')[0]['body']);
 
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => $this->monthlyGift(), 'charge' => S::charge('ordered', 'signedIn')]);
-        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250'])->assertRedirect('/portal/store/charges/'.A::id('charge'));
-        $this->assertSame(['itemPriceId' => A::id('fundAnyMonthly'), 'amount' => 1250], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
+        $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250', 'shownTotal' => '1250 USD'])->assertRedirect('/portal/store/charges/'.A::id('charge'));
+        $this->assertSame(['itemPriceId' => A::id('fundAnyMonthly'), 'expectedTotal' => S::money(1250), 'amount' => 1250], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body']);
     }
 
     public function test_a_gift_given_one_time_takes_the_price_paid_once(): void
@@ -601,10 +602,30 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
 
-        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect(self::totePage());
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '250 USD'])->assertRedirect(self::totePage());
         $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250, 0));
 
         $this->get(self::totePage())->assertSee('data-testid="refusal" data-code="noUnitFree"', false);
+    }
+
+    public function test_the_press_sends_the_total_the_page_drew_and_a_changed_price_draws_the_page_again_from_a_fresh_preview(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('priceChanged', 'This costs $3.00. Check the amount and try again.'));
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '250 USD'])->assertStatus(303)->assertRedirect(self::totePage());
+        $this->assertSame(['itemPriceId' => A::id('toteM'), 'expectedTotal' => S::money(250)], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body'], 'The total the page drew is sent.');
+        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(300));
+
+        $this->get(self::totePage())->assertOk()->assertSeeInOrder(['data-testid="refusal" data-code="priceChanged"', 'This costs $3.00. Check the amount and try again.', 'data-testid="buyItem"', 'Charged now', '$3.00', 'data-testid="buyForm"', 'name="shownTotal" value="300 USD"', 'Buy and pay $3.00'], false);
+    }
+
+    public function test_a_press_whose_form_carries_no_total_is_drawn_again_and_nothing_is_bought(): void
+    {
+        $this->signInAsMember();
+
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '2.50'])->assertStatus(303)->assertRedirect(self::totePage());
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect(self::totePage());
+        $this->assertSame([], $this->api->callsTo('POST', $this->person().'/itemTakes'));
     }
 
     public function test_one_that_charges_nothing_needs_no_card_and_goes_back_to_the_store_with_the_unit(): void
@@ -614,7 +635,7 @@ final class StoreTest extends CheckoutTestCase
 
         $this->get(self::totePage())->assertSee('Buy</button>', false)->assertDontSee('Save a card')->assertDontSee('Charged to your');
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
-        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/store');
+        $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertRedirect('/portal/store');
         $this->assertSame('You now have Storage tote. Yours is 14, Rack B.', session('admin.done'));
     }
 

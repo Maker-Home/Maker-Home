@@ -48,7 +48,9 @@ use App\Support\Refusal;
  * whose offer ran out is answered so, and keeps their place (SVC-10). While the charge an earlier take or
  * assignment of the same item for the same person ordered is not settled, a take that would charge is
  * refused as `paymentUnderWay`, and nothing is charged (PAY-16). An item only admins give is not taken this way. It is refused without an
- * `Idempotency-Key` (API-4).
+ * `Idempotency-Key` (API-4). A take sends the total its preview gave, `expectedTotal`, and where what it
+ * would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is
+ * written, held or charged.
  */
 final readonly class TakeItem
 {
@@ -82,7 +84,8 @@ final readonly class TakeItem
      *                           caller who does not pay for the holder and may not charge every
      *                           record, or the permission of an item's matter, naming it;
      *                           `paymentUnderWay` while an earlier take's charge for the same item and
-     *                           person is not settled; what the
+     *                           person is not settled; `priceChanged`, with the total, where what it
+     *                           would charge is not `expectedTotal`; what the
      *                           price quote, the ledger and the charger refuse, `noSavedMethod` among them.
      */
     public function __invoke(TakeItemRequest $request, Person $personId): ItemTaken|Refusal
@@ -100,12 +103,16 @@ final readonly class TakeItem
         if ($price instanceof Refusal) {
             return $price;
         }
+        // Asked where it charges now, or where the caller was shown a charge, which the take under its lock
+        // charges only where it then charges that amount: a take this read prices at nothing is never
+        // charged without these checks.
+        $charges = $price->charges() || $request->expectedTotal()->amount > 0;
         // A personal token its person narrowed pays only where it was given money's changing (API-18).
-        $unpaid = $price->charges() ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
+        $unpaid = $charges ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
         if ($unpaid !== null) {
             return $unpaid;
         }
-        if ($price->charges() && $price->payer->id !== $by->id) {
+        if ($charges && $price->payer->id !== $by->id) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord;
@@ -117,7 +124,7 @@ final readonly class TakeItem
             }
         }
         $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
-        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey));
+        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey, expectedTotal: $request->expectedTotal()));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }

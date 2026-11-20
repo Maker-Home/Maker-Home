@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Requests\RecurringItems\RenewRecurringItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -14,14 +14,10 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItems;
-use App\Services\Payments\ChargeMatters;
-use App\Support\ActedBy;
+use App\Services\Items\RenewalCharges;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
-use App\Support\Api\TokenChoice;
-use App\Support\Items\RecurringItemView;
 use App\Support\Refusal;
-use Illuminate\Http\Request;
 
 /**
  * Renew a holding of an extra item that is in grace or has expired (docs/design.md SVC-4, SVC-11,
@@ -39,7 +35,9 @@ use Illuminate\Http\Request;
  * who does not pay for it renews nothing that costs money by themselves. A holding that is active, or
  * whose last line is still open, is `recurringItemStillRuns`; one undone, asked to end or whose unit was
  * found empty is `recurringItemEnded`; a donation is not renewed, `recurringItemNotRenewable`. While a charge for the same item and holder is not settled, it is
- * `paymentUnderWay` (PAY-16). It is refused without an `Idempotency-Key` (API-4).
+ * `paymentUnderWay` (PAY-16). It is refused without an `Idempotency-Key` (API-4). A renewal sends the total
+ * its read gave the caller, `expectedTotal`, 0 where it is free, and where what it would charge now is not
+ * that amount it is refused `priceChanged` with the new total, and nothing is written or charged.
  */
 final readonly class RenewRecurringItem
 {
@@ -47,8 +45,8 @@ final readonly class RenewRecurringItem
      * @param  RecurringItems  $holdings  Renews it.
      * @param  RecurringItemReader  $reader  The holding read whole.
      * @param  RecurringItemAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether a caller who does not pay may charge every record, and may see who pays.
-     * @param  ChargeMatters  $matters  Whether that caller may charge for the holding's line.
+     * @param  PermissionAnswer  $permissions  Whether the caller may see who pays.
+     * @param  RenewalCharges  $charges  Whether the caller may order its charge.
      * @param  ActedByCaller  $actors  Who renews it.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
      */
@@ -57,7 +55,7 @@ final readonly class RenewRecurringItem
         private RecurringItemReader $reader,
         private RecurringItemAnswers $answers,
         private PermissionAnswer $permissions,
-        private ChargeMatters $matters,
+        private RenewalCharges $charges,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -65,7 +63,7 @@ final readonly class RenewRecurringItem
     /**
      * Renew it.
      *
-     * @param  Request  $request  The call, which takes no input.
+     * @param  RenewRecurringItemRequest  $request  The amount the caller was shown.
      * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
      * @return ItemTaken|Refusal A refusal: `noCredential` for a caller who is neither a person nor a key;
      *                           `unavailable` for a key while the update that keeps it has not run;
@@ -74,10 +72,11 @@ final readonly class RenewRecurringItem
      *                           `notInGoodStanding` for the holder's or the payer's own call where the
      *                           holder is not in good standing; `permissionMissing` for a caller who does
      *                           not pay and may not charge every record, or the matter of its line, where
-     *                           it would charge; what the price quote, the ledger and the charger refuse,
-     *                           `noSavedMethod` among them.
+     *                           it would charge; `priceChanged`, with the total, where what it would
+     *                           charge is not `expectedTotal`; what the price quote, the ledger and the
+     *                           charger refuse, `noSavedMethod` among them.
      */
-    public function __invoke(Request $request, RecurringItemRecord $recurringItemId): ItemTaken|Refusal
+    public function __invoke(RenewRecurringItemRequest $request, RecurringItemRecord $recurringItemId): ItemTaken|Refusal
     {
         $caller = Caller::of($request);
         $actor = $this->actors->of($caller);
@@ -90,32 +89,8 @@ final readonly class RenewRecurringItem
         }
         $view = $this->reader->view($recurringItemId);
         $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $view->payer->publicId()), true) ? $view->payer->id : null;
-        $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, $this->notToCharge($caller, $actor, $view));
+        $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, $this->charges->refusal($caller, $view), $request->expectedTotal());
 
         return $renewed instanceof Refusal ? $renewed : $this->answers->taken($renewed, $caller);
-    }
-
-    /**
-     * Why the caller may not order the renewal's charge on the payer's saved method, which refuses it only
-     * where it would charge: a personal token its person narrowed reaches no payment (API-18), and anyone
-     * but the payer needs the permission to charge every record and that of the line's matter (PAY-19).
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  ActedBy  $actor  Who acts.
-     * @param  RecurringItemView  $view  The holding.
-     */
-    private function notToCharge(Caller $caller, ActedBy $actor, RecurringItemView $view): ?Refusal
-    {
-        $narrowed = TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true);
-        if ($narrowed !== null || $actor->isPerson($view->payer)) {
-            return $narrowed;
-        }
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
-        if ($everyRecord !== true) {
-            return $everyRecord;
-        }
-        $matters = $this->matters->allows($caller, [$view->lineType()]);
-
-        return $matters === true ? null : $matters;
     }
 }

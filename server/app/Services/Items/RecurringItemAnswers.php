@@ -54,6 +54,7 @@ final readonly class RecurringItemAnswers
      * @param  PermissionAnswer  $permissions  Whether the caller may end each holding.
      * @param  IncludedUnits  $included  What each holding is included with.
      * @param  RecurringItems  $holdings  What renewing a holding would charge.
+     * @param  RenewalCharges  $charges  Whether the caller may order a renewal's charge.
      */
     public function __construct(
         private RecurringItemReader $reader,
@@ -63,6 +64,7 @@ final readonly class RecurringItemAnswers
         private PermissionAnswer $permissions,
         private IncludedUnits $included,
         private RecurringItems $holdings,
+        private RenewalCharges $charges,
     ) {}
 
     /**
@@ -126,7 +128,9 @@ final readonly class RecurringItemAnswers
      * What a holding is to the caller: whether ending it would take them, and what renewing it would
      * charge them, each by the permission function for this holding and by the scopes the operation
      * declares. Where it stands is not asked of ending: ending one that is ended already answers it as it
-     * is. A renewal is given only where the holding is renewable and the price quote prices it.
+     * is. A renewal is given only where the holding is renewable and the price quote prices it, and, where
+     * it would charge, only to a caller who may order that charge, as the press asks it
+     * ({@see RenewalCharges}): a free renewal is offered to a holder who does not pay.
      *
      * @param  RecurringItemView  $view  The holding.
      * @param  Caller  $caller  Who is calling.
@@ -137,7 +141,7 @@ final readonly class RecurringItemAnswers
         $renewal = null;
         if ($mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::RENEWING_SCOPES)) {
             $price = $this->holdings->renewalPrice($view);
-            $renewal = $price instanceof ItemTakePrice ? RecurringItemRenewal::of($price) : null;
+            $renewal = $price instanceof ItemTakePrice && (! $price->charges() || $this->charges->refusal($caller, $view) === null) ? RecurringItemRenewal::of($price) : null;
         }
 
         return new RecurringItemYours(

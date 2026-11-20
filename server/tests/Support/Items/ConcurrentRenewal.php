@@ -16,6 +16,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Items\ItemTake;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -31,7 +32,8 @@ use Tests\Support\StaticSettings;
  * moment as others, for the tests of things sent together: each boots the application afresh against the
  * run's database and reads the test's own plugin folders. Started as `php -r` with the run's environment;
  * once booted it says `ready` on a line of its own and waits at the gate, a session lock the test holds,
- * then does its act and prints `renewed`, `billed` or `taken`, or the refusal's code. An exception is left to end
+ * then does its act and prints `renewed`, `billed` or `taken`, or the refusal's code. A renewal, and a take
+ * given one, carry the amount their caller was shown. An exception is left to end
  * the process with its message, which the test reads as a failure.
  */
 final class ConcurrentRenewal
@@ -53,12 +55,14 @@ final class ConcurrentRenewal
      * @param  string  $currency  The organization's currency, as the test sets it.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
-     * @param  string  $termId  For {@see TAKE}, the public id of the other item's term; empty otherwise.
+     * @param  string  $termId  For {@see TAKE}, the public id of the item's term; empty otherwise.
+     * @param  string  $shown  The amount shown, in minor units of the currency, for {@see RENEW}, and for
+     *                         {@see TAKE} where its take carries one; empty for a take that carries none.
      */
-    public static function command(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = ''): string
+    public static function command(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = '', string $shown = ''): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$act, $holdingId, $currency, $folders, $gate, $termId])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$act, $holdingId, $currency, $folders, $gate, $termId, $shown])).');';
     }
 
     /**
@@ -69,11 +73,12 @@ final class ConcurrentRenewal
      * @param  string  $currency  The organization's currency.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
-     * @param  string  $termId  For {@see TAKE}, the public id of the other item's term; empty otherwise.
+     * @param  string  $termId  For {@see TAKE}, the public id of the item's term; empty otherwise.
+     * @param  string  $shown  The amount shown, in minor units; empty for a take that carries none.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = ''): void
+    public static function run(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = '', string $shown = ''): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -98,7 +103,7 @@ final class ConcurrentRenewal
         $locks->releaseSession($gate);
         if ($act === self::TAKE) {
             $term = $app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.');
-            $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer));
+            $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer, expectedTotal: $shown === '' ? null : new Money((int) $shown, $currency)));
             fwrite(STDOUT, $taken instanceof Refusal ? $taken->code->value : 'taken');
 
             return;
@@ -109,7 +114,7 @@ final class ConcurrentRenewal
 
             return;
         }
-        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, null);
+        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, null, new Money((int) $shown, $currency));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
     }
 }

@@ -169,7 +169,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
         $price = $this->items->term($donation, ItemPriceTerm::Monthly)->public_id;
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $price, 'amount' => 1800], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $price, 'amount' => 1800], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
 
         $receipts = $this->runReceipts();

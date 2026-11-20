@@ -10,6 +10,7 @@ use App\ApiClient\MoneyInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WalkInCodeInput;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
@@ -148,7 +149,7 @@ final readonly class WalkInCodes
      */
     public static function expected(Money $amount): ?MoneyInput
     {
-        return $amount->currency === '' ? null : new MoneyInput($amount->amount, $amount->currency);
+        return AmountShown::expected($amount);
     }
 
     /**
@@ -158,7 +159,7 @@ final readonly class WalkInCodes
      */
     public static function shownAs(Money $amount): string
     {
-        return trim($amount->amount.' '.$amount->currency);
+        return AmountShown::field($amount);
     }
 
     /**

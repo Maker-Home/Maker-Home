@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
+use App\Services\Items\RecurringItemReader;
+use App\Support\Items\ItemTakePrice;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentRenewal;
@@ -16,14 +19,15 @@ use Tests\Support\Items\ConcurrentRenewal;
  * Renewals sent together (docs/design.md SVC-4, PAY-16, PAY-33): each runs in a process of its own,
  * released together from a gate, so they truly meet. A renewal and the billing schedule's run for the same
  * paid holding in grace take the schedule's lock of the payer, so one line is raised for those days and
- * never two; a renewal and a take of another item for the same payer both finish; and of two renewals of
+ * never two; a renewal and a take of another item for the same payer both finish; of two renewals of
  * one holding at once, one orders a charge and the other is refused while it is
- * under way.
+ * under way; and a renewal and a take each shown free, under the last room on a row of the included
+ * units, are each covered or refused `priceChanged`, so nothing is charged that was not shown.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
-final class RenewalRacesTest extends RecurringItemsTestCase
+final class RenewalRacesTest extends IncludedUnitsTestCase
 {
     public function test_a_renewal_and_the_schedule_s_run_at_once_raise_one_line_for_the_holding(): void
     {
@@ -31,7 +35,7 @@ final class RenewalRacesTest extends RecurringItemsTestCase
         $gate = 'test.gate:renewBill-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
             ConcurrentRenewal::command(ConcurrentRenewal::BILL, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
@@ -47,7 +51,7 @@ final class RenewalRacesTest extends RecurringItemsTestCase
         $gate = 'test.gate:renewTake-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
             ConcurrentRenewal::command(ConcurrentRenewal::TAKE, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, $other->public_id),
         ]);
 
@@ -65,14 +69,37 @@ final class RenewalRacesTest extends RecurringItemsTestCase
         $gate = 'test.gate:renewTwice-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
-            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
         ]);
 
         sort($answers);
         $this->assertSame(['paymentUnderWay', 'renewed'], $answers);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $holding->payer_person_id)->count());
         $this->forget($holding);
+    }
+
+    public function test_a_renewal_and_a_take_each_shown_free_under_the_last_room_at_once_charge_nothing_and_one_is_refused(): void
+    {
+        $plan = $this->fixture->plan();
+        $item = $this->including($plan, 1);
+        [$member] = $this->onPlan($plan);
+        $unit = $this->stored(ItemUnit::class)->where('item_id', $item->id)->orderBy('id')->firstOrFail();
+        $holding = $this->writer()->switchToHere($this->holdings->brought($member, $this->yearly($item), $unit, -1));
+        $this->assertSame('0', $this->shown($holding), 'The renewal is shown free, with room on the row.');
+        $gate = 'test.gate:shownFree-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: '0'),
+            ConcurrentRenewal::command(ConcurrentRenewal::TAKE, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, $this->yearly($item)->public_id, '0'),
+        ]);
+
+        $this->assertContains($answers, [['renewed', 'priceChanged'], ['priceChanged', 'taken']], 'Whichever goes first takes the room, and the other would charge, so it is refused.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
+        $this->assertSame(0, $this->stored(InvoiceLine::class)->where('type', InvoiceLineType::ItemTerm->value)->whereIn('for_record', $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->pluck('public_id')->all())->count(), 'Nothing is raised.');
+        foreach ($this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->get()->all() as $held) {
+            $this->forget($held);
+        }
     }
 
     /**
@@ -85,6 +112,19 @@ final class RenewalRacesTest extends RecurringItemsTestCase
         $holding = $this->holdings->brought($member, $this->yearly($this->items->item(numbered: false)), null, -1);
 
         return $this->writer()->switchToHere($holding);
+    }
+
+    /**
+     * What renewing a holding today would charge, as its read gives it, in minor units: 0 where it is free.
+     *
+     * @param  RecurringItem  $holding  The holding, renewable today.
+     */
+    private function shown(RecurringItem $holding): string
+    {
+        $price = $this->writer()->renewalPrice($this->app->make(RecurringItemReader::class)->view($holding));
+        $this->assertInstanceOf(ItemTakePrice::class, $price);
+
+        return (string) ($price->charges() ? $price->line->total()->amount : 0);
     }
 
     /**

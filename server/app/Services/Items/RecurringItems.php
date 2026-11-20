@@ -60,6 +60,7 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
@@ -185,19 +186,9 @@ final readonly class RecurringItems
         if ($refusal !== null) {
             return $refusal;
         }
-        $payer = $this->payerOf($holder);
-        $billingDay = $this->billingDayOf($holder, $item);
-        [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
-        $cover = $days === null ? null : $this->included->roomFor($item, $holder, $this->days->today());
-        if ($cover !== null) {
-            $days = new LineTerm($days->startsOn, $cover->endsOn($days->endsOn));
-        }
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $term->public_id, ItemLineWords::of($item, $term->term, null), $cost, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days === null ? $this->days->today() : $days->startsOn, $payer);
-        if ($line instanceof Refusal) {
-            return $line;
-        }
+        $quote = $this->quoted($item, $term, $holder, $this->payerOf($holder), $this->billingDayOf($holder, $item), $amount, $item->numbered ? $this->waitlists->freeTo($item, $holder) : null);
 
-        return new ItemTakePrice($days, $line, $payer, $billingDay, $item->numbered ? $this->waitlists->freeTo($item, $holder) : null, $cover?->with);
+        return $quote instanceof Refusal ? $quote : $quote[0];
     }
 
     /**
@@ -214,7 +205,9 @@ final readonly class RecurringItems
      *                           the last offer the holder's entry was given ran out; what the
      *                           price quote, the ledger or the charger refuses (`noSavedMethod` among
      *                           them); `permissionMissing` where nobody but a key acts and a charge
-     *                           would be ordered. Nothing is written where it refuses.
+     *                           would be ordered; `priceChanged`, with what it would charge, where the
+     *                           take carries the amount its caller was shown and that is not it. Nothing
+     *                           is written where it refuses.
      */
     public function take(ItemTake $take): ItemTaken|Refusal
     {
@@ -265,19 +258,23 @@ final readonly class RecurringItems
      *                               see their name, so a refusal may name them; null otherwise.
      * @param  ?Refusal  $notToCharge  Why who acts may not order a charge on the payer's saved method, which
      *                                 refuses the renewal only where it would charge; null where they may.
+     * @param  Money  $shown  The amount who acts was shown for it, `yours.renewal.total` of its read, 0 where
+     *                        nothing would be charged: held to what it would charge under its locks, after
+     *                        every other refusal, before anything is written ({@see ShownTotal}).
      * @return ItemTaken|Refusal A refusal: `recurringItemNotRenewable` for a donation; `recurringItemEnded` for one undone, asked to end, or whose unit
      *                           was found empty; `recurringItemStillRuns` for one active or with a line
      *                           still open; `paymentUnderWay` while an earlier charge for the item and the
      *                           holder is not settled; `notInGoodStanding` for the holder's or the payer's
      *                           own call where the item is taken by members in good standing and the
-     *                           holder is not; the one given where it would charge; what the price
+     *                           holder is not; the one given where it would charge; `priceChanged`, with
+     *                           what it would charge, where that is not the amount shown; what the price
      *                           quote, the ledger or the charger refuses (`noSavedMethod` among them).
      *                           Nothing is written where it refuses.
      */
-    public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge): ItemTaken|Refusal
+    public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge, Money $shown): ItemTaken|Refusal
     {
         try {
-            return $this->database->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge));
+            return $this->database->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge, $shown));
         } catch (TakeRefused $refused) {
             return $refused->refusal;
         }
@@ -604,10 +601,15 @@ final readonly class RecurringItems
         $unit = $item->numbered ? $this->freeUnit($item) : null;
         $payer = $this->payerOf($take->holder);
         $billingDay = $this->billingDayOf($take->holder, $item);
-        [$days, $amount] = $this->firstPart($billingDay, $item, $term, $take->amount);
-        if ($days === null) {
-            throw new \LogicException('A recurring price pays for days.');
+        // Priced by the preview's own path, under the item's lock, once the unit is chosen: of two takes of
+        // the last included unit, the second sees the first one's span and is charged.
+        $quote = $this->quoted($item, $term, $take->holder, $payer, $billingDay, $take->amount, null);
+        if ($quote instanceof Refusal) {
+            throw new TakeRefused($quote);
         }
+        [$price, $cover] = $quote;
+        $days = $price->days ?? throw new \LogicException('A recurring price pays for days.');
+        $this->heldToShown($take, $price);
         $holding = new RecurringItem([
             'item_id' => $item->id,
             'item_price_id' => $term->id,
@@ -626,31 +628,19 @@ final readonly class RecurringItems
         if ($entry !== null) {
             $this->waitlists->accepted($entry, $take->actor(), $holding->id);
         }
-        // Asked under the item's lock, after the unit is chosen: of two takes of the last included unit, the
-        // second sees the first one's span and is charged.
-        $cover = $item->numbered ? $this->included->roomFor($item, $take->holder, $this->days->today()) : null;
         if ($cover !== null) {
-            $this->addPeriod($holding, new LineTerm($days->startsOn, $cover->endsOn($days->endsOn)), null, $cover);
+            $this->addPeriod($holding, $days, null, $cover);
 
             return new ItemTaken($holding, null);
         }
-        if ($take->withoutCharge) {
+        if ($take->withoutCharge || ! $price->charges()) {
             $this->addPeriod($holding, $days, null);
 
             return new ItemTaken($holding, null);
         }
         $words = ItemLineWords::of($item, $term->term, $unit?->number);
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $holding->public_id, $words, $amount, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days->startsOn, $payer);
-        if ($line instanceof Refusal) {
-            throw new TakeRefused($line);
-        }
-        if ($line->total()->amount <= 0) {
-            $this->addPeriod($holding, $days, null);
 
-            return new ItemTaken($holding, null);
-        }
-
-        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer)));
+        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, self::naming($price->line, $holding->public_id, $words), $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer)));
     }
 
     /**
@@ -660,10 +650,11 @@ final readonly class RecurringItems
      * @param  ActedBy  $by  Who renews it.
      * @param  ?int  $shownPayerKey  The payer's row key where who acts may see their name; null otherwise.
      * @param  ?Refusal  $notToCharge  Why who acts may not order the charge; null where they may.
+     * @param  Money  $shown  The amount who acts was shown for it.
      *
      * @throws TakeRefused Where anything refuses, so every write of the renewal is undone.
      */
-    private function renewing(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge): ItemTaken
+    private function renewing(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge, Money $shown): ItemTaken
     {
         $item = Item::query()->whereKey($holding->item_id)->lockForUpdate()->firstOrFail();
         $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
@@ -694,23 +685,24 @@ final readonly class RecurringItems
             && $this->standings->personNow($view->holder)->standing !== Standing::Good) {
             throw new TakeRefused(new Refusal(RefusalCode::NotInGoodStanding, 'You can\'t renew this until your membership is in good standing.', 'The holder\'s standing is not good (SVC-1).'));
         }
+        // Priced by the read's own path, under the locks: what it would charge now is held to what was shown.
         [$days, $cost, , $cover] = $this->renewalPart($view);
-        if ($cover !== null) {
-            $this->addPeriod($stored, $days, null, $cover);
-
-            return new ItemTaken($stored, null);
-        }
         $line = $this->priced($this->renewalLine($view, $cost, $days), $days->startsOn, $view->payer);
         if ($line instanceof Refusal) {
             throw new TakeRefused($line);
         }
-        if ($line->total()->amount <= 0) {
-            $this->addPeriod($stored, $days, null);
+        $charges = $cover === null && $line->total()->amount > 0;
+        if ($charges && $notToCharge !== null) {
+            throw new TakeRefused($notToCharge);
+        }
+        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount : 0, $line->total()->currency);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
+        if (! $charges) {
+            $this->addPeriod($stored, $days, null, $cover);
 
             return new ItemTaken($stored, null);
-        }
-        if ($notToCharge !== null) {
-            throw new TakeRefused($notToCharge);
         }
 
         return new ItemTaken($stored, $this->charged($by, $view->holder, $item, $view->payer, $line, $view->words(), self::RENEWAL_ORIGIN_KEY_PREFIX.$this->randomId(), $days->startsOn, $waitWords));
@@ -820,16 +812,17 @@ final readonly class RecurringItems
     {
         $payer = $this->payerOf($take->holder);
         $today = $this->days->today();
-        $words = ItemLineWords::of($item, $term->term, null);
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $item->public_id, $words, $this->amountOf($term, $take->amount), null, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $today, $payer);
-        if ($line instanceof Refusal) {
-            throw new TakeRefused($line);
+        $quote = $this->quoted($item, $term, $take->holder, $payer, $this->billingDayOf($take->holder, $item), $take->amount, null);
+        if ($quote instanceof Refusal) {
+            throw new TakeRefused($quote);
         }
-        if ($line->total()->amount <= 0) {
+        $price = $quote[0];
+        $this->heldToShown($take, $price);
+        if (! $price->charges()) {
             return new ItemTaken(null, null);
         }
 
-        return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer)));
+        return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $price->line, $price->line->item->words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer)));
     }
 
     /**
@@ -997,6 +990,79 @@ final readonly class RecurringItems
         $whole = new Term($billingDay, $length, $billingDay->onOrBefore($today));
 
         return [new LineTerm($today, $whole->lastDay), $item->donation ? $cost : Proration::partTerm($whole, $today, $cost)->amount];
+    }
+
+    /**
+     * A take's first part, or a price paid once, priced: the one path the preview and the take share, so a
+     * take charges what its preview answered for the same price and chosen amount at that moment. Its days
+     * from today to the day before the next billing day, or a donation's whole first term, or none for a
+     * price paid once; where its holder has room on a row of the included units today, ending with the
+     * included term, without charge (SVC-11). The take asks it under the item's lock, once the unit is
+     * chosen. A price paid once is priced as billed, for its item under its words; a recurring price for
+     * the price, under its words, and a take bills it for its holding under its own ({@see naming()}).
+     *
+     * @param  Item  $item  The price's item.
+     * @param  ItemPrice  $term  The price.
+     * @param  Person  $holder  Who would hold it, or give it.
+     * @param  Person  $payer  Who would pay.
+     * @param  BillingDay  $billingDay  The day its terms are counted from.
+     * @param  ?int  $amount  The amount the giver chose; null for the price's own.
+     * @param  ?int  $freeUnits  How many units are free to the holder, for the preview; null otherwise.
+     * @return array{0: ItemTakePrice, 1: ?IncludedCover}|Refusal What the price quote refuses.
+     */
+    private function quoted(Item $item, ItemPrice $term, Person $holder, Person $payer, BillingDay $billingDay, ?int $amount, ?int $freeUnits): array|Refusal
+    {
+        [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
+        $cover = $days === null ? null : $this->included->roomFor($item, $holder, $this->days->today());
+        if ($days !== null && $cover !== null) {
+            $days = new LineTerm($days->startsOn, $cover->endsOn($days->endsOn));
+        }
+        // A price paid once is billed for its item, so a rule asks of the same record in the preview and the
+        // take; a recurring price for a holding that does not exist before the take, so for its price.
+        $forId = $term->term === ItemPriceTerm::Once ? $item->public_id : $term->public_id;
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $forId, ItemLineWords::of($item, $term->term, null), $cost, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days === null ? $this->days->today() : $days->startsOn, $payer);
+        if ($line instanceof Refusal) {
+            return $line;
+        }
+
+        return [new ItemTakePrice($days, $line, $payer, $billingDay, $freeUnits, $cover?->with), $cover];
+    }
+
+    /**
+     * A line as it was priced, billed for another record under other words: what it costs, its adjustments
+     * and its taxes are the same, so what is charged is what was worked out and compared.
+     *
+     * @param  PricedLine  $line  The line as priced.
+     * @param  string  $forId  The public id of what it is billed for: the holding.
+     * @param  string  $words  What it says, for the payer.
+     */
+    private static function naming(PricedLine $line, string $forId, string $words): PricedLine
+    {
+        $item = $line->item;
+
+        return new PricedLine(new DueItem($item->type, $forId, $words, $item->amount, $item->term, $item->taxClassKey, $item->givesBackTaxes, $item->givesBackClassKey, $item->givesBackLineId, $item->classOfType), $line->adjustments, $line->taxes, $line->taxClassKey);
+    }
+
+    /**
+     * Hold a take that carries the amount its caller was shown to what it would charge, worked out under
+     * the item's lock before anything is written: nothing where it is given without charge, included, or
+     * priced at nothing ({@see ShownTotal}). An assignment carries none, and is not held.
+     *
+     * @param  ItemTake  $take  The take.
+     * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
+     *
+     * @throws TakeRefused With `priceChanged` where the amount shown is not what it would charge.
+     */
+    private function heldToShown(ItemTake $take, ItemTakePrice $price): void
+    {
+        if ($take->expectedTotal === null) {
+            return;
+        }
+        $total = $price->line->total();
+        $refusal = ShownTotal::refusal($take->expectedTotal, $take->withoutCharge || ! $price->charges() ? 0 : $total->amount, $total->currency);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
     }
 
     /**

@@ -58,8 +58,9 @@ final class TakeItemTest extends RecurringItemsTestCase
         $term = $this->yearly($item);
         $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
 
-        $response = $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store');
+        $response = $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store');
 
         $this->assertSame(['recurringItem', 'charge'], array_keys((array) $response->json()));
         $response->assertJsonPath('recurringItem.holder.id', $member->public_id)->assertJsonPath('recurringItem.payer.id', $member->public_id)
@@ -67,7 +68,7 @@ final class TakeItemTest extends RecurringItemsTestCase
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.payer.id', $member->public_id);
         $this->assertGreaterThan(0, $response->json('charge.amount.amount'));
         $this->assertLessThanOrEqual(3650, $response->json('charge.amount.amount'));
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
+        $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
         $this->assertSame(1, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertTrue($this->stored(Charge::class)->where('person_id', $member->id)->sole()->payer_present);
@@ -94,9 +95,10 @@ final class TakeItemTest extends RecurringItemsTestCase
         $term = $this->yearly($item);
         $headers = [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
 
-        $response = $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $response = $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
@@ -113,10 +115,11 @@ final class TakeItemTest extends RecurringItemsTestCase
         $members = $this->callers->withPersonalToken($member, [TokenScope::MembersChange])['headers'];
         $paying = $this->callers->withPersonalToken($member, [TokenScope::MembersChange, TokenScope::MoneyChange])['headers'];
 
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], [...$members, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(403)
+        $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $paying);
+        $this->callOperation('POST', $path, $body, [...$members, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(403)
             ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], [...$paying, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', $path, $body, [...$paying, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
     }
 
     public function test_a_charge_that_fails_undoes_the_take_frees_the_unit_and_voids_its_line(): void
@@ -155,7 +158,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $hooks = DB::table('hook_outbox')->count();
         $jobs = DB::table('jobs')->count();
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $this->yearly($item)->public_id], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $as), $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
 
         $this->assertSame($holdings, $this->stored(RecurringItem::class)->count());
@@ -196,15 +199,15 @@ final class TakeItemTest extends RecurringItemsTestCase
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $onlyAdmins = $this->yearly($this->items->item(takenBy: ItemTakenBy::AdminsAssign, numbered: false));
 
-        $this->callOperation('POST', '/api/v1/people/'.$lapsedPerson->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asLapsed)
+        $this->callOperation('POST', '/api/v1/people/'.$lapsedPerson->public_id.'/itemTakes', $this->shownTake($lapsedPerson->public_id, ['itemPriceId' => $term->public_id], $asLapsed), $asLapsed)
             ->assertStatus(422)->assertJsonPath('error.code', 'notInGoodStanding');
-        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asAdult)
+        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', $this->shownTake($family['adult']->public_id, ['itemPriceId' => $term->public_id], $asAdult), $asAdult)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
-        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $onlyAdmins->public_id], $asPayer)
+        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', $this->shownTake($family['adult']->public_id, ['itemPriceId' => $onlyAdmins->public_id], $asPayer), $asPayer)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
         $this->assertSame(0, $this->stored(RecurringItem::class)->whereIn('holder_person_id', [$lapsedPerson->id, $family['adult']->id])->count());
 
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asPayer)->assertStatus(202)
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', $this->shownTake($family['adult']->public_id, ['itemPriceId' => $term->public_id], $asPayer), $asPayer)->assertStatus(202)
             ->assertJsonPath('recurringItem.holder.id', $family['adult']->public_id)->assertJsonPath('recurringItem.payer.id', $family['payer']->public_id);
         $charge = $this->stored(Charge::class)->where('public_id', $taken->json('charge.id'))->sole();
         $this->assertSame($family['payer']->id, $charge->person_id);
@@ -222,12 +225,12 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->savedFake($membership['payer'], $this->plugin);
         $asMembership = $this->holdingStartingRole($membership['adult'], StartingRoles::MEMBERSHIP);
 
-        $this->callOperation('POST', '/api/v1/people/'.$events['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asEvents)
+        $this->callOperation('POST', '/api/v1/people/'.$events['adult']->public_id.'/itemTakes', $this->shownTake($events['adult']->public_id, ['itemPriceId' => $term->public_id], $asEvents), $asEvents)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.assign');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $events['payer']->id)->count(), "Nothing is charged to the payer's method.");
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $events['adult']->id)->count());
 
-        $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asMembership)
+        $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/itemTakes', $this->shownTake($membership['adult']->public_id, ['itemPriceId' => $term->public_id], $asMembership), $asMembership)
             ->assertStatus(202)->assertJsonPath('recurringItem.payer.id', $membership['payer']->public_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $membership['payer']->id)->count());
     }
@@ -239,7 +242,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->savedFake($family['payer'], $this->plugin);
         $asMembership = $this->holdingStartingRole($family['adult'], StartingRoles::MEMBERSHIP);
 
-        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $once->public_id], $asMembership)
+        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', $this->shownTake($family['adult']->public_id, ['itemPriceId' => $once->public_id], $asMembership), $asMembership)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $family['payer']->id)->count(), "Nothing is charged to the payer's method.");
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $family['payer']->id)->count());
@@ -279,7 +282,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $item = $this->items->item(numbered: false);
         [, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersRecurringItemAssign]);
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $this->yearly($item)->public_id], $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $as), $as)->assertStatus(404);
 
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }
@@ -292,13 +295,13 @@ final class TakeItemTest extends RecurringItemsTestCase
         [, $other] = $this->signedIn();
         [, $own] = $this->signedIn(person: $member);
 
-        $notFound = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/itemTakes', ['itemPriceId' => $term->public_id], $other)->assertStatus(404)->getContent());
+        $notFound = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(404);
+        $this->assertSame($notFound->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/itemTakes', $this->shownTake($this->unknownId()->value, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(404)->getContent());
         $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakePreviews', ['itemPriceId' => $term->public_id], $other)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $term->public_id, 'unitId' => 'x'], $own)
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id, 'unitId' => 'x'], $own), $own)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unitId']]]);
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $own)
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $own), $own)
             ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }

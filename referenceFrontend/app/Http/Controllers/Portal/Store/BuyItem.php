@@ -15,6 +15,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,9 @@ use Illuminate\Http\Request;
  * carried out by a worker, so the browser goes on to the charge's page, which waits for it; one that
  * charges nothing goes back to the Store, which says so. The form's key is sent once, so a second press
  * buys it once. A refusal, such as no unit free or no saved card, goes back to the page the press was
- * made on, in the API's words.
+ * made on, in the API's words. The press sends the total the page drew from the preview as `expectedTotal`
+ * ({@see AmountShown}), and works nothing out: where the server refuses it as `priceChanged`, the page
+ * is drawn again from a fresh preview, with the server's words at the top.
  */
 final readonly class BuyItem
 {
@@ -62,7 +65,13 @@ final readonly class BuyItem
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowBuyItem::FORM, $backTo);
         }
-        $bought = $this->api->takeItem($token->personId, new TakeItemRequest($itemPriceId, $chosen ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
+        // The total the page drew from the preview, sent as it is: the server charges it or refuses. A form
+        // that carries none is drawn again from a fresh preview, and nothing is called.
+        $shown = AmountShown::sent(FormInput::filled($request, ShowBuyItem::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($backTo, 303);
+        }
+        $bought = $this->api->takeItem($token->personId, new TakeItemRequest($itemPriceId, $shown, $chosen ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
         if ($bought instanceof Refusal) {
             return $this->outcome->refused($request, $bought, 'takeItem', ShowBuyItem::FORM, $backTo, ['personId' => $token->personId]);
         }

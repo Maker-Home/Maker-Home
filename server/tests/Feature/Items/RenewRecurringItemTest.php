@@ -157,8 +157,9 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         $headers = [...$asPayer, 'Idempotency-Key' => 'renew-'.$this->unknownId()->value];
         $this->freshKeyForEachWrite = false;
-        $paid = $this->renew($byPayer, $headers)->assertStatus(202);
-        $this->renew($byPayer, $headers)->assertStatus(202)->assertJsonPath('charge.id', $paid->json('charge.id'));
+        $shown = $this->shownRenewal($byPayer->public_id, $headers);
+        $paid = $this->renew($byPayer, $headers, $shown)->assertStatus(202);
+        $this->renew($byPayer, $headers, $shown)->assertStatus(202)->assertJsonPath('charge.id', $paid->json('charge.id'));
         $charge = $this->stored(Charge::class)->where('public_id', $paid->json('charge.id'))->sole();
         $this->assertSame([$payer->id, null, true], [$charge->person_id, $charge->ordered_by_person_id, $charge->payer_present], 'The payer pays their own, once.');
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
@@ -478,15 +479,16 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
     }
 
     /**
-     * Renew a holding through the operation.
+     * Renew a holding through the operation, sending the total given, or the one its read gives the caller now.
      *
      * @param  RecurringItem  $holding  The holding.
      * @param  array<string, string>  $headers  The caller's headers.
+     * @param  ?array<string, mixed>  $body  The body to send; null for the one the read gives.
      * @return TestResponse<Response>
      */
-    private function renew(RecurringItem $holding, array $headers): TestResponse
+    private function renew(RecurringItem $holding, array $headers, ?array $body = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', null, $headers);
+        return $this->callOperation('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body ?? $this->shownRenewal($holding->public_id, $headers), $headers);
     }
 
     /**

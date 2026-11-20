@@ -659,7 +659,7 @@ TEXT;
                             'type' => 'object',
                             'additionalProperties' => false,
                             'required' => ['amount', 'currency'],
-                            'description' => 'For the code priceChanged alone: what the call would charge, tax included (EVT-40), so a screen can show the amount and the person can register with it.',
+                            'description' => 'For the code priceChanged alone: what the call would charge, tax included (EVT-40, PAY-16), so a screen can show the amount and the person can go on with it.',
                             'properties' => [
                                 'amount' => ['type' => 'integer', 'description' => 'A count of minor units.'],
                                 'currency' => ['type' => 'string', 'description' => 'An ISO 4217 currency code.'],

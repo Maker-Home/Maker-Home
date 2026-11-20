@@ -53,7 +53,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->savedFake($donor, $this->plugin);
         [, $as] = $this->signedIn(person: $donor);
         $monthly = $this->items->term($donation, ItemPriceTerm::Monthly);
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$donor->public_id.'/itemTakes', ['itemPriceId' => $monthly->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$donor->public_id.'/itemTakes', $this->shownTake($donor->public_id, ['itemPriceId' => $monthly->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
         $holdingId = (string) $taken->json('recurringItem.id');
         $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]);

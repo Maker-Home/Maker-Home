@@ -410,7 +410,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->get($buying)->assertOk()->assertSee('data-testid="buyNoneFree"', false)->assertDontSee('data-testid="buyForm"', false);
 
         $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('offerRanOut', 'The unit held for you was offered to the next person. You are still on the waitlist.'));
-        $this->post($buying.'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect($buying);
+        $this->post($buying.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertStatus(303)->assertRedirect($buying);
         $this->scriptBuyPallet(0);
 
         $this->get($buying)->assertOk()->assertSee('data-testid="refusal" data-code="offerRanOut"', false)

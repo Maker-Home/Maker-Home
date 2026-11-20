@@ -17,6 +17,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Session\Session;
@@ -47,6 +48,9 @@ final readonly class ShowBuyItem
 
     /** The query's field, and the form's, that carries an amount the giver chose, in minor units. */
     public const string AMOUNT = 'amount';
+
+    /** The form's field that carries back the total the page drew from the preview ({@see AmountShown}). */
+    public const string SHOWN = 'shownTotal';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -103,6 +107,7 @@ final readonly class ShowBuyItem
             'route' => ['itemId' => $item->id, 'itemPriceId' => $price->id] + ($chosen === null ? [] : [self::AMOUNT => $chosen]),
             'chosen' => $chosen,
             'preview' => $preview instanceof Refusal ? null : $preview,
+            'shown' => $preview instanceof Refusal ? null : AmountShown::field($preview->total),
             'previewRefused' => $preview instanceof Refusal ? $this->refusals->forPerson($preview, 'previewItemTake') : null,
             'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,

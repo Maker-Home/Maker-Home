@@ -7413,15 +7413,16 @@ final readonly class ApiClient
      * `POST /api/v1/recurringItems/{recurringItemId}/renewals`, permission members.recurringItem.take.
      *
      * @param  string  $recurringItemId  The recurring item's id.
+     * @param  RenewRecurringItemRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function renewRecurringItem(string $recurringItemId, string $idempotencyKey): ItemTaken|Refusal
+    public function renewRecurringItem(string $recurringItemId, RenewRecurringItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renewals', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renewals', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

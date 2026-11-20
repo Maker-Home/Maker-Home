@@ -11,6 +11,8 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\RecurringItems\AssignItemRequest;
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
+use App\Http\Requests\RecurringItems\PreviewItemTakeRequest;
+use App\Http\Requests\RecurringItems\RenewRecurringItemRequest;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
@@ -27,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
+use Tests\Support\Items\ShownTotals;
 
 /**
  * The base of the holdings part's integration and operation tests: the payments part's base, with its
@@ -35,8 +38,10 @@ use Tests\Feature\Payments\PaymentsTestCase;
  */
 abstract class RecurringItemsTestCase extends PaymentsTestCase
 {
+    use ShownTotals;
+
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, ListRecurringItemsRequest::class, TakeItemRequest::class, AssignItemRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, ListRecurringItemsRequest::class, PreviewItemTakeRequest::class, TakeItemRequest::class, RenewRecurringItemRequest::class, AssignItemRequest::class];
 
     protected ItemFixture $items;
 

@@ -8,6 +8,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Items\ItemPrice;
 use App\Models\People\Person;
 use App\Support\ActedBy;
+use App\Support\Memberships\Money;
 
 /**
  * A take of an item to make (docs/design.md SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
@@ -32,6 +33,10 @@ final readonly class ItemTake
      *                               still pay; null where who acts may not see the payer's name.
      * @param  ?IntegrationKey  $byKey  The integration key that assigns it, calling alone, which the holding
      *                                  and its charge record as who did it (API-22); null for a person's take.
+     * @param  ?Money  $expectedTotal  The amount its caller was shown, `total` of the preview of the same
+     *                                 take, 0 where nothing would be charged, which it charges or is refused
+     *                                 (`takeItem`); null for an assignment, which no read prices for its
+     *                                 caller first, and is not held.
      *
      * @throws \InvalidArgumentException When a take that is not assigned is given without charge, or a reason
      *                                   is given or missing against whether it is without charge, or a key
@@ -47,6 +52,7 @@ final readonly class ItemTake
         public ?int $amount = null,
         public ?int $shownPayerKey = null,
         public ?IntegrationKey $byKey = null,
+        public ?Money $expectedTotal = null,
     ) {
         if ($withoutCharge && ! $assigned) {
             throw new \InvalidArgumentException('Only an admin\'s assignment gives a service without charge.');

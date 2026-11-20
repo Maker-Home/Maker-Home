@@ -13,10 +13,12 @@ final readonly class TakeItemRequest
      * The fields, as the contract names them.
      *
      * @param  string  $itemPriceId  The price of the item to take, as the item lists it, which names the item and whether it is paid once or how often it recurs.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included, as previewItemTake of the same price and amount gave it as total, with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge, and nothing is charged or written.
      * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the take is refused with malformed.
      */
     public function __construct(
         public string $itemPriceId,
+        public MoneyInput $expectedTotal,
         public int|Omitted $amount = Omitted::Field,
     ) {}
 
@@ -31,6 +33,7 @@ final readonly class TakeItemRequest
     {
         return new self(
             itemPriceId: Decode::asString(Decode::field($data, 'itemPriceId')),
+            expectedTotal: MoneyInput::fromArray(Decode::asObject(Decode::field($data, 'expectedTotal'))),
             amount: array_key_exists('amount', $data) ? (Decode::asInt($data['amount'])) : Omitted::Field,
         );
     }
@@ -44,6 +47,7 @@ final readonly class TakeItemRequest
     {
         $fields = [];
         $fields['itemPriceId'] = $this->itemPriceId;
+        $fields['expectedTotal'] = $this->expectedTotal->toArray();
         if ($this->amount !== Omitted::Field) {
             $fields['amount'] = $this->amount;
         }

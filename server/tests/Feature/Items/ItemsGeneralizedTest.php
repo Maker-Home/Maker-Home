@@ -101,7 +101,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $this->callOperation('POST', $path.'/itemTakePreviews', ['itemPriceId' => $snacks->public_id], $as)->assertStatus(200)
             ->assertJsonPath('startsOn', null)->assertJsonPath('endsOn', null)->assertJsonPath('total.amount', 500)->assertJsonPath('charges', true);
-        $response = $this->callOperation('POST', $path.'/itemTakes', ['itemPriceId' => $snacks->public_id], [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', $path.'/itemTakes', $this->shownTake($giver->public_id, ['itemPriceId' => $snacks->public_id], $as), [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('recurringItem', null)->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 500);
 
         $this->work();
@@ -125,12 +125,12 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $path = '/api/v1/people/'.$giver->public_id.'/itemTakes';
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'give-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', $path, ['itemPriceId' => $any->public_id], $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
-        $this->callOperation('POST', $path, ['itemPriceId' => $set->public_id, 'amount' => 900], $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
-        $this->callOperation('POST', $path, ['itemPriceId' => $any->public_id, 'amount' => 0], $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['amount']]]);
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $set->public_id, 'amount' => 900], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id, 'amount' => 0], $as), $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['amount']]]);
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $giver->id)->count(), 'Nothing refused is raised.');
 
-        $this->callOperation('POST', $path, ['itemPriceId' => $any->public_id, 'amount' => 1234], $key())->assertStatus(202)
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id, 'amount' => 1234], $as), $key())->assertStatus(202)
             ->assertJsonPath('recurringItem', null)->assertJsonPath('charge.amount.amount', 1234);
 
         $line = $this->linesOf($this->stored(Invoice::class)->where('payer_person_id', $giver->id)->sole())[0];
@@ -145,7 +145,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $today = $this->fixture->day(0);
         $whole = new Term(new BillingDay($today), PlanTerm::Monthly, $today);
 
-        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/itemTakes', ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/itemTakes', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge.amount.amount', 700)->assertJsonPath('recurringItem.amount', ['amount' => 700, 'currency' => self::CURRENCY])
             ->assertJsonPath('recurringItem.item.donation', true)->assertJsonPath('recurringItem.term', 'monthly');
         $this->work();

@@ -27,6 +27,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Items\ShownTotals;
 
 /**
  * The base of the tests of an item bought with a card entered (docs/design.md POR-20, PAY-18), on the
@@ -36,6 +37,8 @@ use Tests\Support\FakeActorContext;
  */
 abstract class ItemPurchasesTestCase extends CheckoutsTestCase
 {
+    use ShownTotals;
+
     /** The frontend's address the links open. */
     protected const string FRONTEND = 'https://front.example.org';
 

@@ -77,7 +77,7 @@ Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::c
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(...RecurringItemAnswers::RENEWING_SCOPES),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::RecurringItemStillRuns, RefusalCode::RecurringItemEnded, RefusalCode::RecurringItemNotRenewable, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::RecurringItemStillRuns, RefusalCode::RecurringItemEnded, RefusalCode::RecurringItemNotRenewable, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PriceChanged),
     KeepIdempotency::class,
     // A repeat sent without a key would renew it, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -104,7 +104,7 @@ Route::post('/people/{personId}/itemTakes', [TakeItem::class, '__invoke'])->midd
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::PriceChanged),
     KeepIdempotency::class,
     // A repeat sent without a key would take the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
