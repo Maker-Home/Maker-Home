@@ -15,6 +15,7 @@ use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Services\Metrics\MetricSources;
 use App\Services\Reports\Lists\AuditTrailReport;
+use App\Services\Reports\Lists\CertificationHoldingListReport;
 use App\Services\Reports\Lists\IntegrationKeyListReport;
 use App\Services\Reports\Lists\InvoiceListReport;
 use App\Services\Reports\Lists\MembershipListReport;
@@ -57,7 +58,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds the catalogue, to which every part adds its definitions from its own service provider
  * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
  * the same way ({@see MetricSources::add()}), and adds the lists of people, memberships, invoices,
- * payments, the audit trail, the tools, the integration keys and the recurring items, so each can be saved as a view and exported (REP-3). It declares its settings with their checks, its two notices, the purpose its
+ * payments, the audit trail, the tools, the integration keys, the recurring items and the holdings of certifications, so each can be saved as a view and exported (REP-3). It declares its settings with their checks, its two notices, the purpose its
  * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
  * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
  * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
@@ -111,6 +112,7 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(IntegrationKeyListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(RecurringItemListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldingListReport::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('reportKey', fn (): PathRecordResolver => $this->app->make(ReportKeyPathResolver::class));

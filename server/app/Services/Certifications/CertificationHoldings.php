@@ -593,6 +593,28 @@ final readonly class CertificationHoldings
      */
     public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, \Closure $shown, ?string $carries = null): Page|Refusal
     {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $shown, $carries);
+
+        /** @var Page<CertificationHolding>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The query the list of holdings pages, unpaged: the holdings a caller reaches, revoked ones
+     * included, by the holder's name and then as made, each read with its holder's name. The list and the
+     * report of it both read through it.
+     *
+     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
+     * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
+     * @param  string  $day  The day a state is asked about, `Y-m-d`.
+     * @param  ?\Closure(list<Person>): list<Person>  $shown  Of every holder found, those that may be kept; null for every holder.
+     * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
+     * @return Builder<CertificationHolding>
+     */
+    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?\Closure $shown, ?string $carries = null): Builder
+    {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->join('people', 'people.id', '=', 'certification_holdings.person_id')
@@ -604,19 +626,18 @@ final readonly class CertificationHoldings
             $query->where('certification_holdings.certification_id', $certification->id);
         }
         if ($state !== null) {
-            [$condition, $bindings] = $this->standings->condition($state, $this->days->today());
+            [$condition, $bindings] = $this->standings->condition($state, $day);
             $query->whereRaw($condition, $bindings);
         }
         if ($carries !== null) {
             $query->whereRaw($carries);
         }
-        $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
-        $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('people.display_name')->orderBy('certification_holdings.id');
+        if ($shown !== null) {
+            $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
+            $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));
+        }
 
-        /** @var Page<CertificationHolding>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderBy('people.display_name')->orderBy('certification_holdings.id');
     }
 
     /**
