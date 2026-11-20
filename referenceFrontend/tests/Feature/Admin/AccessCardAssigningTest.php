@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\People\ShowBindAccessCard;
+use App\Http\Controllers\Admin\People\ShowAssignAccessCard;
 use App\Http\Controllers\Admin\People\ShowPersonAccess;
 use App\Http\Middleware\AnswerModal;
 use Dom\HTMLDocument;
@@ -15,15 +15,15 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * Binding a card to a person and replacing one of theirs, from the Access cards card of their Access tab
- * (docs/design.md ACC-6, ACC-18), with the client faked. Bind a card in the card's header and Replace on
+ * Assigning a card to a person and replacing one of theirs, from the Access cards card of their Access tab
+ * (docs/design.md ACC-6, ACC-18), with the client faked. Assign card in the card's header and Replace on
  * each current card's row open the one form in a modal, and each is drawn disabled, with words that say
- * why, for an admin who may not bind cards. The form sends the number exactly as it was typed, the name
+ * why, for an admin who may not assign cards. The form sends the number exactly as it was typed, the name
  * where one was typed, and the card it replaces; its save redraws the card in place. Each refusal is drawn
  * in the form in the server's words, beside the field it names. The number is never drawn again, and is
  * in no session, no log and no flashed field, after a refusal and after a success.
  */
-final class AccessCardBindingTest extends AdminTestCase
+final class AccessCardAssigningTest extends AdminTestCase
 {
     private const string PERSON = '/api/v1/people/'.self::OTHER;
 
@@ -51,7 +51,7 @@ final class AccessCardBindingTest extends AdminTestCase
         $this->app->instance(LoggerInterface::class, $this->log);
     }
 
-    public function test_bind_a_card_and_replace_open_the_form_in_a_modal_that_redraws_the_card(): void
+    public function test_assign_card_and_replace_open_the_form_in_a_modal_that_redraws_the_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardAssign);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -59,12 +59,12 @@ final class AccessCardBindingTest extends AdminTestCase
 
         $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), ShowPersonAccess::CARDS);
 
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/new" data-mh-modal="" data-mh-target="'.ShowPersonAccess::CARDS.'" data-testid="bindAccessCard">Bind a card</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/new" data-mh-modal="" data-mh-target="'.ShowPersonAccess::CARDS.'" data-testid="assignAccessCard">Assign card</a>', $card);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/'.self::CARD.'/replacement" data-mh-modal="" data-mh-target="'.ShowPersonAccess::CARDS.'" data-testid="replaceAccessCard">Replace</a>', $card);
-        $this->assertSame(1, substr_count($card, 'data-testid="replaceAccessCard"'), 'A card unbound already is offered no Replace.');
+        $this->assertSame(1, substr_count($card, 'data-testid="replaceAccessCard"'), 'A card unassigned already is offered no Replace.');
     }
 
-    public function test_bind_a_card_and_replace_are_drawn_disabled_with_words_for_an_admin_who_may_not_bind_cards(): void
+    public function test_assign_card_and_replace_are_drawn_disabled_with_words_for_an_admin_who_may_not_assign_cards(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -73,14 +73,14 @@ final class AccessCardBindingTest extends AdminTestCase
         $page = (string) $this->get(self::ACCESS)->assertOk()->getContent();
 
         $document = HTMLDocument::createFromString($page, LIBXML_NOERROR);
-        foreach (['bindAccessCard', 'replaceAccessCard'] as $testid) {
+        foreach (['assignAccessCard', 'replaceAccessCard'] as $testid) {
             $control = $document->querySelector('[data-testid="'.$testid.'"]');
             $this->assertNotNull($control, $testid.' is drawn.');
             $this->assertSame('BUTTON', $control->tagName);
             $this->assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
-            $this->assertSame(ShowBindAccessCard::NO_PERMISSION, $control->getAttribute('title'));
+            $this->assertSame(ShowAssignAccessCard::NO_PERMISSION, $control->getAttribute('title'));
         }
-        $this->assertSame("Your role doesn't bind cards.", ShowBindAccessCard::NO_PERMISSION);
+        $this->assertSame("Your role doesn't assign cards.", ShowAssignAccessCard::NO_PERMISSION);
         $this->assertStringNotContainsString('/accessCards/new"', $page);
         $this->assertStringNotContainsString('/replacement"', $page);
     }
@@ -91,7 +91,7 @@ final class AccessCardBindingTest extends AdminTestCase
 
         $form = $this->get(self::PAGE.'/accessCards/new')->assertOk();
 
-        $form->assertSee('Bind a card')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/accessCards"', false);
+        $form->assertSee('Assign card')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/accessCards"', false);
         $html = (string) $form->getContent();
         $number = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="cardNumber"]');
         $this->assertNotNull($number);
@@ -100,11 +100,11 @@ final class AccessCardBindingTest extends AdminTestCase
         $this->assertSame('off', $number->getAttribute('autocomplete'));
         $this->assertTrue($number->hasAttribute('autofocus'));
         $this->assertFalse($number->hasAttribute('value'), 'The number\'s field is drawn with no value.');
-        $form->assertSeeInOrder(['Card number', 'Scan the card, or type its number.', 'Name', 'Left empty, it is called Card.', '>Bind</button>'], false);
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/accessCards'), 'Bind reads nothing.');
+        $form->assertSeeInOrder(['Card number', 'Scan the card, or type its number.', 'Name', 'Left empty, it is called Card.', '>Assign</button>'], false);
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/accessCards'), 'Assign reads nothing.');
     }
 
-    public function test_bind_sends_the_number_as_typed_and_redraws_the_card_in_place(): void
+    public function test_assign_sends_the_number_as_typed_and_redraws_the_card_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardAssign);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -121,7 +121,7 @@ final class AccessCardBindingTest extends AdminTestCase
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
         $this->assertStringContainsString('Blue fob', InPlace::part($after, ShowPersonAccess::CARDS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was bound.</div>', $after);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was assigned.</div>', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);
         $this->assertNumberKeptNowhere('ab12CD');
     }
@@ -143,7 +143,7 @@ final class AccessCardBindingTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS);
 
         $this->assertTrue($this->api->callsTo('POST', self::PERSON.'/accessCards')[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob', 'replacementFor' => self::CARD], 'The card it replaces is sent with the number.');
-        $this->assertSame('Green fob was bound, and the card it replaces stopped working.', $this->doneSentence());
+        $this->assertSame('Green fob was assigned, and the card it replaces stopped working.', $this->doneSentence());
     }
 
     public function test_replace_for_a_card_that_is_not_a_current_one_says_so_and_offers_no_form(): void
@@ -153,7 +153,7 @@ final class AccessCardBindingTest extends AdminTestCase
 
         $page = $this->get(self::PAGE.'/accessCards/'.self::CARD.'/replacement')->assertNotFound();
 
-        $page->assertSee('There is no such card among their current cards.')->assertDontSee('data-testid="bindAccessCardForm"', false);
+        $page->assertSee('There is no such card among their current cards.')->assertDontSee('data-testid="assignAccessCardForm"', false);
     }
 
     /**
@@ -162,7 +162,7 @@ final class AccessCardBindingTest extends AdminTestCase
     public static function refusals(): array
     {
         return [
-            'a card bound already' => [409, 'accessCardTaken', 'This card is assigned already. Unassign it first, or use another card.', ['number' => 'This card is assigned already.'], false],
+            'a card assigned already' => [409, 'accessCardTaken', 'This card is assigned already. Unassign it first, or use another card.', ['number' => 'This card is assigned already.'], false],
             'a child who never signed in' => [422, 'signInNotSetUp', 'This person has not set up their own way to sign in yet, so they are given no card.', [], false],
             'a number of the wrong shape' => [400, 'malformed', 'Some of what you entered is not right.', ['number' => 'Use letters and digits alone.'], false],
             'a card to replace that is none of theirs' => [422, 'unknownReference', 'That card to replace was not found.', ['replacementFor' => 'No card of this person has this id.'], true],
@@ -191,7 +191,7 @@ final class AccessCardBindingTest extends AdminTestCase
         $drawn->assertSee('data-mh-modal-refusal', false)->assertSee($message);
         $html = (string) $drawn->getContent();
         if (isset($fields['number'])) {
-            $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="bindAccessCard-number".*id="bindAccessCard-number-error">'.preg_quote($fields['number'], '#').'</div>#s', $html, 'The words for the number are drawn beside its field.');
+            $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="assignAccessCard-number".*id="assignAccessCard-number-error">'.preg_quote($fields['number'], '#').'</div>#s', $html, 'The words for the number are drawn beside its field.');
         }
         $this->assertStringContainsString('value="Blue fob"', $html, 'The name comes back.');
         $this->assertNumberKeptNowhere(self::NUMBER, $html);
@@ -224,7 +224,7 @@ final class AccessCardBindingTest extends AdminTestCase
     }
 
     /**
-     * An access card as the API answers it, bound a month ago by nobody named and current.
+     * An access card as the API answers it, assigned a month ago by nobody named and current.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.

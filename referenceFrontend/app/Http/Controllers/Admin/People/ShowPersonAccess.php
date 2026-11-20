@@ -20,14 +20,14 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/people/{personId}/access`: the Access tab of one person's page (docs/design.md ADM-2,
  * ACC-4, ACC-6, ACC-13, CERT-6, CERT-9): what lets the person in and onto machines. The certifications
- * they hold, revoked ones among them (listPersonCertificationHoldings), their access cards, unbound ones
+ * they hold, revoked ones among them (listPersonCertificationHoldings), their access cards, unassigned ones
  * among them (listAccessCards), and the phones enrolled for their badge, revoked ones among them
  * (listBadgeEnrollments), each read only where the caller may see it (R582); a card the caller may not
  * see is left out whole, and a refused read draws its refusal in its card. The cards and the badge are
  * read ten at a time, each by a cursor of its own in the query. Under them, the way to the person's scans
  * at doors and machines, the access record filtered to the person, which the page reads nothing of. A
  * person the caller may not see is the API's refusal, as on the Overview. No number of a card is shown.
- * A card is bound, and a current one replaced, in a modal ({@see ShowBindAccessCard}).
+ * A card is assigned, and a current one replaced, in a modal ({@see ShowAssignAccessCard}).
  */
 final readonly class ShowPersonAccess
 {
@@ -37,7 +37,7 @@ final readonly class ShowPersonAccess
     /** The query's name of the badge's phones' cursor. */
     public const string PHONES_CURSOR = 'phonesCursor';
 
-    /** The part Bind a card, Replace and Unbind redraw in place (public/assets/parts.js): the Access cards card. */
+    /** The part Assign card, Replace and Unassign redraw in place (public/assets/parts.js): the Access cards card. */
     public const string CARDS = 'personAccessCards';
 
     /** The part Revoke redraws in place: the Badge card. */
@@ -90,8 +90,8 @@ final readonly class ShowPersonAccess
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
-            'mayBind' => $this->access->holds(PermissionKey::AccessAccessCardAssign),
-            'mayUnbind' => $this->access->holds(PermissionKey::AccessAccessCardUnassign),
+            'mayAssign' => $this->access->holds(PermissionKey::AccessAccessCardAssign),
+            'mayUnassign' => $this->access->holds(PermissionKey::AccessAccessCardUnassign),
             'mayRevokeBadge' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentRevoke),
             'mayViewScans' => $this->access->holds(PermissionKey::AccessRecordView),
             'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)

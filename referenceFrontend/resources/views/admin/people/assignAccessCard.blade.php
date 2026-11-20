@@ -1,5 +1,5 @@
 {{--
-    Bind a card, and Replace (App\Http\Controllers\Admin\People\ShowBindAccessCard, ACC-6, ACC-18): the
+    Assign card, and Replace (App\Http\Controllers\Admin\People\ShowAssignAccessCard, ACC-6, ACC-18): the
     card's number, scanned or typed, and a name, for the person $personId. Where $replaced is one of their
     current cards, the form is titled for it and sends that the new card replaces it. The number's field
     is never given a value, not even after a refusal, and the browser is asked to keep nothing of it; the
@@ -7,16 +7,16 @@
     it in a modal, and it is a page of its own with script off. A refusal comes back here in the server's
     words, beside the field it names.
 --}}
-@use('App\Http\Controllers\Admin\People\ShowBindAccessCard')
+@use('App\Http\Controllers\Admin\People\ShowAssignAccessCard')
 @php
-    $form = ShowBindAccessCard::FORM;
-    $title = $replaced === null ? ShowBindAccessCard::TITLE : 'Replace '.$replaced->name;
+    $form = ShowAssignAccessCard::FORM;
+    $title = $replaced === null ? ShowAssignAccessCard::TITLE : 'Replace '.$replaced->name;
     $action = $replaced === null
-        ? route('admin.people.accessCards.bind', ['personId' => $personId])
+        ? route('admin.people.accessCards.assign', ['personId' => $personId])
         : route('admin.people.accessCards.replace', ['personId' => $personId, 'accessCardId' => $replaced->id]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="bindAccessCard" testid="bindAccessCardForm" save="Bind"
+    <x-modal-page :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
                   :back="route('admin.people.access', ['personId' => $personId])"
                   :action="$action"
                   :refusal="$faults->refusalFor($form)">

@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
  * ACC-18, CERT-6, CERT-9, R582), and the strip of tabs over every tab: each tab drawn for every admin,
  * disabled with the kit's words where the caller may not open it. The tab holds the Certifications card,
  * the Access cards card and the Badge card, each read only where the caller may see it, and the way to
- * the person's scans. Unbind and Revoke act in place on their row.
+ * the person's scans. Unassign and Revoke act in place on their row.
  */
 final class PersonAccessTabTest extends AdminTestCase
 {
@@ -86,17 +86,17 @@ final class PersonAccessTabTest extends AdminTestCase
         $this->assertSame(['limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
         $this->assertSame(['limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
         $page->assertSeeInOrder(['data-testid="certifications"', 'Laser cutter', 'data-testid="accessCards"', 'Access cards', 'Name', 'Assigned', 'Assigned by', 'Status',
-            'Blue fob', 'Door Admin', 'Current', 'Unbind', 'Old card', 'Unbound', 'data-testid="badge"', 'Badge', 'Phone', 'Enrolled', 'Last used', 'Status',
+            'Blue fob', 'Door Admin', 'Current', 'Unassign', 'Old card', 'Unassigned', 'data-testid="badge"', 'Badge', 'Phone', 'Enrolled', 'Last used', 'Status',
             'Pixel', 'Working', 'Revoke', 'Old phone', 'Never', 'Revoked', 'data-testid="scans"', 'Scans at doors and machines'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::THIRD.'">Door Admin</a>', false);
-        $page->assertSee('Unbind Blue fob?')->assertSee('It stops opening doors and machines now.');
+        $page->assertSee('Unassign Blue fob?')->assertSee('It stops opening doors and machines now.');
         $page->assertSee('action="http://localhost'.self::PAGE.'/accessCards/'.self::CARD.'/removal"', false);
         $page->assertSee('Revoke the badge on Pixel?')->assertSee('The badge stops working on that phone now.');
         $page->assertSee('action="http://localhost'.self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation"', false);
         $page->assertSee('href="http://localhost/admin/accessRecords?personId='.self::OTHER.'" data-testid="scansLink"', false);
-        $this->assertSame(1, substr_count($html, 'data-testid="unbindAccessCard"'), 'A card unbound already is offered no Unbind.');
+        $this->assertSame(1, substr_count($html, 'data-testid="unassignAccessCard"'), 'A card unassigned already is offered no Unassign.');
         $this->assertSame(1, substr_count($html, 'data-testid="revokeBadge"'), 'A phone revoked already is offered no Revoke.');
-        $this->assertStringNotContainsString('Unbind Old card?', $html);
+        $this->assertStringNotContainsString('Unassign Old card?', $html);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
@@ -182,13 +182,13 @@ final class PersonAccessTabTest extends AdminTestCase
 
         $page = $this->get(self::ACCESS)->assertOk();
 
-        foreach (['grantCertification', 'revokeCertification', 'unbindAccessCard', 'revokeBadge', 'scansLink'] as $control) {
+        foreach (['grantCertification', 'revokeCertification', 'unassignAccessCard', 'revokeBadge', 'scansLink'] as $control) {
             self::assertControlDisabled($page, $control);
         }
         $page->assertDontSee('/removal"', false)->assertDontSee('/revocation"', false)->assertDontSee('/revoke"', false);
     }
 
-    public function test_unbind_is_sent_and_redraws_the_access_cards_in_place_and_a_refusal_is_drawn_on_the_row(): void
+    public function test_unassign_is_sent_and_redraws_the_access_cards_in_place_and_a_refusal_is_drawn_on_the_row(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardUnassign);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -199,16 +199,16 @@ final class PersonAccessTabTest extends AdminTestCase
 
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(ShowPersonAccess::CARDS, 'http://localhost'.self::ACCESS))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::ACCESS);
-        $unbound = (string) $this->get(self::ACCESS, InPlace::read(ShowPersonAccess::CARDS))->assertOk()->getContent();
+        $unassigned = (string) $this->get(self::ACCESS, InPlace::read(ShowPersonAccess::CARDS))->assertOk()->getContent();
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(ShowPersonAccess::CARDS, 'http://localhost'.self::ACCESS))
             ->assertRedirect('http://localhost'.self::ACCESS);
         $refused = InPlace::part((string) $this->get(self::ACCESS, InPlace::read(ShowPersonAccess::CARDS))->assertOk()->getContent(), ShowPersonAccess::CARDS);
 
-        $card = InPlace::part($unbound, ShowPersonAccess::CARDS);
-        $this->assertStringContainsString('Unbound', $card);
-        $this->assertStringNotContainsString('data-testid="unbindAccessCard"', $card, 'An unbound card is offered no Unbind.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was unbound.</div>', $unbound);
-        $this->assertMatchesRegularExpression('#data-testid="accessCard".*data-testid="unbindAccessCard".*That was not found\.#s', $refused, 'The refusal is drawn on the card\'s row.');
+        $card = InPlace::part($unassigned, ShowPersonAccess::CARDS);
+        $this->assertStringContainsString('Unassigned', $card);
+        $this->assertStringNotContainsString('data-testid="unassignAccessCard"', $card, 'An unassigned card is offered no Unassign.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was unassigned.</div>', $unassigned);
+        $this->assertMatchesRegularExpression('#data-testid="accessCard".*data-testid="unassignAccessCard".*That was not found\.#s', $refused, 'The refusal is drawn on the card\'s row.');
         $this->assertCount(2, $this->api->callsTo('DELETE', self::PERSON.'/accessCards/'.self::CARD));
     }
 
@@ -314,7 +314,7 @@ final class PersonAccessTabTest extends AdminTestCase
     }
 
     /**
-     * An access card as the API answers it, bound a month ago by nobody named and current.
+     * An access card as the API answers it, assigned a month ago by nobody named and current.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.

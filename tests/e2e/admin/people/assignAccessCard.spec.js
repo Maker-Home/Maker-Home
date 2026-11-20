@@ -1,9 +1,9 @@
-// Binding and replacing an access card, and what a reader reads, on a phone (docs/design.md ACC-6, ACC-18,
-// ACC-24). An admin opens a sample member's Access tab, binds a new card in the modal, which closes into the
-// redrawn Access cards card, then replaces it with another, and the first is unbound. The number is typed as a
+// Assigning and replacing an access card, and what a reader reads, on a phone (docs/design.md ACC-6, ACC-18,
+// ACC-24). An admin opens a sample member's Access tab, assigns a new card in the modal, which closes into the
+// redrawn Access cards card, then replaces it with another, and the first is unassigned. The number is typed as a
 // desk's card reader types it and is never drawn on the page again. Then the admin sets the sample reader to
 // read access cards in the Reads modal of the Hardware page, and the list says so in place. Each card is
-// numbered with a word of the spec's own, and the spec unbinds the card it left bound and puts the reader's
+// numbered with a word of the spec's own, and the spec unassigns the card it left assigned and puts the reader's
 // list back as it found it. Where the server asks the admin to confirm it is them, the dialog is answered.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -65,7 +65,7 @@ async function expectNoSavedNumber(field) {
     expect(await field.evaluate((element) => element.matches(':autofill') || element.matches(':-webkit-autofill'))).toBe(false);
 }
 
-test('an admin binds a card to a sample member and replaces it, each in a modal that redraws the card in place', async ({ page, request }) => {
+test('an admin assigns a card to a sample member and replaces it, each in a modal that redraws the card in place', async ({ page, request }) => {
     await runFixture(request, 'accessBench', 'bench');
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     const modal = page.getByTestId('modalDialog');
@@ -81,33 +81,33 @@ test('an admin binds a card to a sample member and replaces it, each in a modal 
     const address = page.url();
     const cards = page.getByTestId('accessCards');
 
-    await cards.getByTestId('bindAccessCard').click();
-    await expect(modal.getByRole('heading', { name: 'Bind a card' })).toBeVisible();
+    await cards.getByTestId('assignAccessCard').click();
+    await expect(modal.getByRole('heading', { name: 'Assign card' })).toBeVisible();
     await expect(modal.getByLabel('Card number')).toBeFocused();
     await checkAccessibility(page);
     await modal.getByLabel('Card number').fill(first);
     await modal.getByLabel('Name').fill(firstName);
-    await saveAndConfirm(page, modal, 'Bind', admin);
-    const bound = cards.getByTestId('accessCard').filter({ hasText: firstName });
-    await expect(bound).toContainText('Current');
+    await saveAndConfirm(page, modal, 'Assign', admin);
+    const assigned = cards.getByTestId('accessCard').filter({ hasText: firstName });
+    await expect(assigned).toContainText('Current');
     await expect(page).toHaveURL(address);
 
-    await bound.getByTestId('replaceAccessCard').click();
+    await assigned.getByTestId('replaceAccessCard').click();
     await expect(modal.getByRole('heading', { name: `Replace ${firstName}` })).toBeVisible();
     await expect(modal).toContainText('The card it replaces stops working now.');
     await expectNoSavedNumber(modal.getByLabel('Card number'));
     await modal.getByLabel('Card number').fill(second);
     await modal.getByLabel('Name').fill(secondName);
-    await saveAndConfirm(page, modal, 'Bind', admin);
+    await saveAndConfirm(page, modal, 'Assign', admin);
     const replacement = cards.getByTestId('accessCard').filter({ hasText: secondName });
     await expect(replacement).toContainText('Current');
-    await expect(cards.getByTestId('accessCard').filter({ hasText: firstName })).toContainText('Unbound');
+    await expect(cards.getByTestId('accessCard').filter({ hasText: firstName })).toContainText('Unassigned');
     expect(await page.content()).not.toContain(first);
     expect(await page.content()).not.toContain(second);
 
-    await replacement.getByTestId('unbindAccessCard').locator('summary').click();
-    await page.getByTestId('modalDialog').getByRole('button', { name: 'Unbind' }).click();
-    await expect(cards.getByTestId('accessCard').filter({ hasText: secondName })).toContainText('Unbound');
+    await replacement.getByTestId('unassignAccessCard').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Unassign' }).click();
+    await expect(cards.getByTestId('accessCard').filter({ hasText: secondName })).toContainText('Unassigned');
 });
 
 test('an admin sets the sample reader to read access cards, and the list says so in place', async ({ page, request }) => {

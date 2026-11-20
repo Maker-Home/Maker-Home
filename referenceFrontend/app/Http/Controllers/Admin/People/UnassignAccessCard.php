@@ -11,11 +11,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/accessCards/{accessCardId}/removal`: unbind one of a person's access
+ * `POST /admin/people/{personId}/accessCards/{accessCardId}/removal`: unassign one of a person's access
  * cards (docs/design.md ACC-18, unassignAccessCard), behind an "are you sure" on its row of the person's
  * Access tab, which the browser goes back to. The card stops opening doors and machines at once. The
  * operation asks a recent reauthentication where the card is another person's, so the first answer may
- * draw the dialog that confirms it is you, whose one answer sends the form again. Unbinding is the same
+ * draw the dialog that confirms it is you, whose one answer sends the form again. Unassigning is the same
  * whether it is sent once or twice, so the operation takes no idempotency key. A refusal is drawn beside
  * the card's row in the API's words.
  */
@@ -42,11 +42,11 @@ final readonly class UnassignAccessCard
     public function __invoke(Request $request, string $personId, string $accessCardId): RedirectResponse
     {
         $backTo = $this->pages->access($personId);
-        $unbound = $this->api->unassignAccessCard($personId, $accessCardId);
-        if ($unbound instanceof Refusal) {
-            return $this->outcome->refused($request, $unbound, 'unassignAccessCard', ShowPersonAccess::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
+        $unassigned = $this->api->unassignAccessCard($personId, $accessCardId);
+        if ($unassigned instanceof Refusal) {
+            return $this->outcome->refused($request, $unassigned, 'unassignAccessCard', ShowPersonAccess::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
         }
 
-        return $this->outcome->done($request, $backTo, $unbound->name.' was unbound.');
+        return $this->outcome->done($request, $backTo, $unassigned->name.' was unassigned.');
     }
 }

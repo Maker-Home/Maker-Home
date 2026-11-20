@@ -81,7 +81,7 @@ test('a sample card assigned from onboarding turns the step done, and its line n
 
     await openPage(page, `/admin/people/${address.split('/').pop()}/access`);
     const card = page.getByTestId('accessCards').getByTestId('accessCard').filter({ hasText: name });
-    await card.getByTestId('unbindAccessCard').locator('summary').click();
-    await page.getByTestId('modalDialog').getByRole('button', { name: 'Unbind' }).click();
-    await expect(page.getByTestId('accessCards').getByTestId('accessCard').filter({ hasText: name })).toContainText('Unbound');
+    await card.getByTestId('unassignAccessCard').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Unassign' }).click();
+    await expect(page.getByTestId('accessCards').getByTestId('accessCard').filter({ hasText: name })).toContainText('Unassigned');
 });

@@ -15,24 +15,24 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/accessCards/new` and `GET /admin/people/{personId}/accessCards/{accessCardId}/replacement`:
- * the form that binds a card to a person (docs/design.md ACC-18), or binds one in place of one of their
+ * the form that assigns a card to a person (docs/design.md ACC-18), or assigns one in place of one of their
  * current cards (ACC-6), opened in a modal from the Access cards card of the person's Access tab, and a
- * page of its own with script off ({@see BindAccessCard}). It takes the card's number, scanned or typed,
- * and a name. The number is never drawn into the form, not even after a refusal. Bind reads nothing of
+ * page of its own with script off ({@see AssignAccessCard}). It takes the card's number, scanned or typed,
+ * and a name. The number is never drawn into the form, not even after a refusal. Assign reads nothing of
  * the person, since it draws nothing of them. Replace reads the person's cards (listAccessCards, to the
  * end of its pages) for the name of the one it replaces, and a card that is not among their current ones
  * is drawn as not found.
  */
-final readonly class ShowBindAccessCard
+final readonly class ShowAssignAccessCard
 {
     /** The form's name, for its refusal. */
-    public const string FORM = 'bindAccessCard';
+    public const string FORM = 'assignAccessCard';
 
-    /** The page's title for a card bound with none replaced. */
-    public const string TITLE = 'Bind a card';
+    /** The page's title for a card assigned with none replaced. */
+    public const string TITLE = 'Assign card';
 
-    /** What Bind a card and Replace say where the person may not bind cards. */
-    public const string NO_PERMISSION = 'Your role doesn\'t bind cards.';
+    /** What Assign card and Replace say where the person may not assign cards. */
+    public const string NO_PERMISSION = 'Your role doesn\'t assign cards.';
 
     /** How many cards one call of the list reads: the largest page the API gives. */
     private const int CARDS = 200;
@@ -64,7 +64,7 @@ final readonly class ShowBindAccessCard
             }
         }
 
-        return new Response($this->views->make('admin.people.bindAccessCard', [
+        return new Response($this->views->make('admin.people.assignAccessCard', [
             'personId' => $personId,
             'replaced' => $replaced,
         ])->render());

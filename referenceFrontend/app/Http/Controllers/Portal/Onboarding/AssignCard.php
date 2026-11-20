@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\AssignAccessCardRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\People\BindAccessCard;
+use App\Http\Controllers\Admin\People\AssignAccessCard;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\OnboardingWords;
@@ -57,7 +57,7 @@ final readonly class AssignCard
         // No idempotency key: assignAccessCard takes none, since a repeat for the same person answers the
         // card as it stands and assigns nothing twice.
         $assigned = $this->api->assignAccessCard($personId, new AssignAccessCardRequest(
-            FormInput::text($request, BindAccessCard::NUMBER),
+            FormInput::text($request, AssignAccessCard::NUMBER),
             FormInput::filled($request, 'name') ?? Omitted::Field,
             Omitted::Field,
         ));
