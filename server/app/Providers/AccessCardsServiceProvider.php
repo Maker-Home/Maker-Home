@@ -9,6 +9,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChildrenAwaitingSignIn;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\People\PersonInclude;
 use App\Services\Access\CredentialResolvers;
@@ -20,7 +21,10 @@ use App\Services\AccessCards\AccessCardResolver;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\AccessCards\AssignedByColumn;
 use App\Services\AccessCards\NoChildAwaitsSignIn;
+use App\Services\AccessCards\Reports\AccessCardUseReport;
+use App\Services\AccessCards\Reports\MembersWithoutBadgeReport;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Reports\ReportDefinitions;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Settings\ReencryptableStores;
@@ -36,7 +40,8 @@ use Illuminate\Support\ServiceProvider;
  * part's to answer: until a binding of its own is made, nobody does. It adds the card's resolver to the
  * types of credential a reader is asked about, under {@see AccessCredentialType::AccessCard}, as the badge
  * and the class pass are added: a card is then read only at a reader whose record says it reads cards
- * (ACC-24), and its person is decided on by the one decider as for any credential.
+ * (ACC-24), and its person is decided on by the one decider as for any credential. It adds the two reports
+ * of how much the card is still used to the catalogue (ACC-22).
  */
 final class AccessCardsServiceProvider extends ServiceProvider
 {
@@ -53,7 +58,8 @@ final class AccessCardsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the card's resolver, the path parameter, the include, the store of numbers and the holder.
+     * Add the card's resolver, the path parameter, the include, the store of numbers, the holder and the
+     * reports.
      */
     public function boot(): void
     {
@@ -67,5 +73,7 @@ final class AccessCardsServiceProvider extends ServiceProvider
             $this->app->make(ReencryptableStores::class)->add('accessCardDigestKey', fn (): AccessCardDigestKey => $this->app->make(AccessCardDigestKey::class));
         });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessCardReferenceHolder::class));
+        $this->app->make(ReportDefinitions::class)->add(fn (): ReportDefinition => $this->app->make(AccessCardUseReport::class));
+        $this->app->make(ReportDefinitions::class)->add(fn (): ReportDefinition => $this->app->make(MembersWithoutBadgeReport::class));
     }
 }
