@@ -104,6 +104,7 @@ abstract class JoinTestCase extends CheckoutTestCase
             'checkoutId' => null,
             'made' => $state === 'completed' ? [['type' => 'membership', 'id' => A::id('membership')]] : [],
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The plan was withdrawn while the payment went through.' : null,
+            'refund' => null,
             'createdAt' => A::MOMENT,
             'completedAt' => $state === 'completed' ? A::MOMENT : null,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null,

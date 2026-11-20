@@ -198,6 +198,41 @@ final class PurchaseGroundTest extends PurchasesTestCase
         $this->assertSame(PurchaseState::Expired, $this->app->make(Purchases::class)->stateOf($this->stand($left)), 'The purchase itself stays, expired.');
     }
 
+    public function test_a_cancel_leaves_what_was_typed_and_the_purge_removes_it_its_time_after(): void
+    {
+        $canceled = $this->purchases->made([500]);
+        $this->callOperation('POST', '/api/v1/purchases/'.$canceled->view->purchase->public_id.'/cancellation', ['secret' => $canceled->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $store = $this->app->make(PurchaseDetailsStore::class);
+        $this->assertNotNull($store->of($this->stand($canceled)), 'A cancel deletes nothing typed.');
+
+        $this->travel($this->settings->integer(PurchasesSettings::DETAILS_KEPT_SECONDS) - 60)->seconds();
+        $this->app->call([new PurgePurchaseDetails, 'handle']);
+        $this->assertNotNull($store->of($this->stand($canceled)), 'Kept for the setting\'s time after the cancel.');
+
+        $this->travel(120)->seconds();
+        $this->app->call([new PurgePurchaseDetails, 'handle']);
+        $this->assertNull($store->of($this->stand($canceled)), 'Purged the setting\'s time after the cancel.');
+    }
+
+    public function test_the_purge_passes_over_a_purchase_whose_checkout_can_still_be_paid_and_takes_it_afterwards(): void
+    {
+        $started = $this->purchases->made([500]);
+        $this->startCheckout($started)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $store = $this->app->make(PurchaseDetailsStore::class);
+        $kept = $this->settings->integer(PurchasesSettings::DETAILS_KEPT_SECONDS);
+
+        // Past the setting's time after the cancel, and short of it after the checkout's end, which its
+        // plugin did not say, so it runs out with the purchase.
+        $this->travel($kept + 60)->seconds();
+        $this->app->call([new PurgePurchaseDetails, 'handle']);
+        $this->assertNotNull($store->of($this->stand($started)), 'Its checkout could still be paid within the setting\'s time.');
+
+        $this->travel(PurchaseFixture::SECONDS)->seconds();
+        $this->app->call([new PurgePurchaseDetails, 'handle']);
+        $this->assertNull($store->of($this->stand($started)), 'Purged once the setting\'s time has passed after the checkout\'s end too.');
+    }
+
     public function test_nothing_typed_is_kept_in_the_open_and_the_secret_nowhere(): void
     {
         $email = 'typed-'.bin2hex(random_bytes(6)).'@example.org';

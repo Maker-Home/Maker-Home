@@ -331,7 +331,7 @@ final class WaitlistTest extends PortalTestCase
             'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
             'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
         ];
     }

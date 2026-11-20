@@ -21,8 +21,10 @@ use Illuminate\Database\Query\Builder;
  * What was typed for each purchase not yet completed (docs/design.md PAY-2, SEC-64, LOG-3): one row for an
  * open purchase in the working table `purchase_details`, holding under the keyring the name and email a
  * buyer not on record typed, the type's own typed details, the code as typed and each signature with its
- * moment. It is written only here, is deleted when the purchase is completed or canceled, and is purged a
- * set time after the purchase stops being payable, unless a charge for it is still not settled. It is a
+ * moment. It is written only here, is deleted when the purchase is completed or ends unfulfilled, and is
+ * purged a set time after the purchase ended, by running out or being canceled, and after any checkout of
+ * it could last be paid, unless a charge for it is still not settled: so a payment that arrives late for a
+ * purchase that ended finds the buyer's name and address to tell them it is refunded (PAY-24). It is a
  * re-encryptable store, so a retired master key can leave the environment.
  */
 final readonly class PurchaseDetailsStore implements ReencryptableStore
@@ -94,8 +96,9 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
     }
 
     /**
-     * Purge what was typed for each purchase that stopped being payable before a moment and has no charge
-     * still not settled.
+     * Purge what was typed for each purchase that ended before a moment, by running out or being canceled,
+     * whose every checkout not completed could last be paid before it too, and that has no charge still not
+     * settled. A checkout whose plugin did not say when it runs out is taken to run out with its purchase.
      *
      * @param  \DateTimeInterface  $before  The moment.
      * @return int How many were purged.
@@ -107,10 +110,14 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
 
         return (int) $this->working->write(WorkingTable::PurchaseDetails, static fn (Builder $table): int => $table
             ->whereIn('purchase_id', static function (Builder $ended) use ($moment, $unsettled): void {
-                $ended->from('purchases')->select('purchases.id')->where('purchases.expires_at', '<', $moment)
+                $ended->from('purchases')->select('purchases.id')->whereRaw('coalesce(purchases.canceled_at, purchases.expires_at) < ?', [$moment])
                     ->whereNotExists(static function (Builder $open) use ($unsettled): void {
                         $open->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
                             ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereIn('charges.state', $unsettled);
+                    })
+                    ->whereNotExists(static function (Builder $payable) use ($moment): void {
+                        $payable->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id')->whereNull('checkouts.completed_at')
+                            ->whereRaw('coalesce(checkouts.expires_at, purchases.expires_at) >= ?', [$moment]);
                     });
             })->delete());
     }

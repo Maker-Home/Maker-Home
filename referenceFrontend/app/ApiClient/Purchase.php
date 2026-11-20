@@ -31,6 +31,7 @@ final readonly class Purchase
      * @param  \DateTimeImmutable|null  $completedAt  When it was completed; null until then.
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled; null unless it was.
      * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
+     * @param  PurchaseRefund|null  $refund  Where the money of one that could not be given is: being refunded, refunded, held as credit until an admin decides, or released as credit to spend; null unless it is unfulfilled.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class Purchase
         public ?\DateTimeImmutable $completedAt,
         public ?\DateTimeImmutable $canceledAt,
         public bool $paymentUnderWay,
+        public ?PurchaseRefund $refund,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class Purchase
             completedAt: (Decode::field($data, 'completedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'completedAt')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
             paymentUnderWay: Decode::asBool(Decode::field($data, 'paymentUnderWay')),
+            refund: (Decode::field($data, 'refund')) === null ? null : PurchaseRefund::fromArray(Decode::asObject(Decode::field($data, 'refund'))),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class Purchase
         $fields['completedAt'] = $this->completedAt === null ? null : Decode::moment($this->completedAt);
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
         $fields['paymentUnderWay'] = $this->paymentUnderWay;
+        $fields['refund'] = $this->refund === null ? null : $this->refund->toArray();
 
         return $fields;
     }

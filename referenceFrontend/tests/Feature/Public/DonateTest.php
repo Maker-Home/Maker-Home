@@ -89,6 +89,7 @@ final class DonateTest extends CheckoutTestCase
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => true, 'agreements' => [], 'checkoutId' => null,
             'made' => $state === 'completed' ? [['type' => 'recurringItem', 'id' => A::id('recurring')]] : [],
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The donation was withdrawn while the payment went through.' : null,
+            'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => $state === 'completed' ? A::MOMENT : null, 'canceledAt' => null, ...$fields,
         ];
     }

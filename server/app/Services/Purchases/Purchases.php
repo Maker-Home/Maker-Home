@@ -18,7 +18,6 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Models\Checkouts\Checkout;
-use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -101,6 +100,7 @@ final readonly class Purchases
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
      * @param  DiscountRedemptions  $redemptions  Whether the discount code kept with a purchase still holds.
+     * @param  PurchaseRefunds  $refunds  Where the money of one unfulfilled is.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -117,6 +117,7 @@ final readonly class Purchases
         private MembershipDays $days,
         private LoggerInterface $log,
         private DiscountRedemptions $redemptions,
+        private PurchaseRefunds $refunds,
     ) {}
 
     /**
@@ -274,20 +275,6 @@ final readonly class Purchases
     }
 
     /**
-     * Whether a purchase owes nothing on the invoice placing it raised: true for one with no invoice. A
-     * purchase placed whose payment a handler of a paid line could not apply owes it all, and its payment
-     * waits for the treasurer's decision.
-     *
-     * @param  Purchase  $purchase  The purchase.
-     */
-    public function invoicePaidInFull(Purchase $purchase): bool
-    {
-        $invoice = $purchase->invoice_id === null ? null : Invoice::query()->whereKey($purchase->invoice_id)->first();
-
-        return $invoice === null || $this->ledger->view($invoice)->owed() === 0;
-    }
-
-    /**
      * The purchase a payment paid for, with where it stands now: the one whose checkout's charge the
      * payment records; null for a payment of no purchase.
      *
@@ -367,6 +354,7 @@ final readonly class Purchases
             $facts->made,
             $this->chargeUnderWay($purchase),
             $codeApplied,
+            $this->refunds->of($purchase, $state),
         );
     }
 
@@ -567,7 +555,8 @@ final readonly class Purchases
     }
 
     /**
-     * End a purchase as canceled and delete what was typed.
+     * End a purchase as canceled. What was typed is kept for the purge, which deletes it a set time after,
+     * so a payment that still arrives late for it can be refunded and its buyer told (PAY-24).
      *
      * @param  Purchase  $purchase  The purchase, locked.
      */
@@ -575,7 +564,6 @@ final readonly class Purchases
     {
         $purchase->canceled_at = CarbonImmutable::instance($this->days->now());
         $purchase->save();
-        $this->details->delete($purchase);
         $this->log->info('Purchase canceled', ['purchaseId' => $purchase->public_id]);
     }
 

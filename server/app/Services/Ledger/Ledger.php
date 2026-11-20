@@ -205,7 +205,8 @@ final readonly class Ledger
      * to the least of its part and what it owes, and keeps the rest as a credit awaiting a decision, whose
      * reason names the first line that took less than its part. Each line it pays in full runs its handler;
      * where one throws, the payment is recorded whole as a credit awaiting a decision, whose reason names
-     * the line that could not be completed.
+     * the line that could not be completed, or, for a payment that asks it, nothing is written and the
+     * failure is thrown on.
      *
      * @param  NewPayment  $payment  The payment.
      * @return Payment|Refusal A refusal with code `currencyRefused` for an amount in another currency than
@@ -216,6 +217,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, a reference is used again for another payment,
      *                         or a line is not one the payer owes on.
+     * @throws PaidLineHandlerFailed When a handler throws and the payment asks it thrown on: nothing is written.
      */
     public function recordPayment(NewPayment $payment): Payment|Refusal
     {
@@ -1241,12 +1243,13 @@ final readonly class Ledger
 
     /**
      * Record a payment, quietly for an import, falling back to {@see awaitingDecision()} where a handler
-     * throws.
+     * throws, or throwing on where the payment asks it.
      *
      * @param  NewPayment  $payment  The payment.
      * @param  bool  $silent  Whether it is the import's.
      *
      * @throws \LogicException When a line is not one the payment may pay.
+     * @throws PaidLineHandlerFailed When a handler throws and the payment asks it thrown on: nothing is written.
      */
     private function paying(NewPayment $payment, bool $silent): Payment|Refusal
     {
@@ -1267,6 +1270,10 @@ final readonly class Ledger
                 try {
                     return $this->database->transaction(fn (): Payment => $this->pay($payment, $silent));
                 } catch (PaidLineHandlerFailed $failed) {
+                    if ($payment->handlerFaultThrows) {
+                        // The caller rolls its whole transaction back and tries again (PAY-24).
+                        throw $failed;
+                    }
                     $this->log->error('A handler of a paid line threw; the payment is kept as credit awaiting a decision', ['payerPersonId' => $payment->payer->public_id, 'reference' => $payment->reference, 'failure' => $failed->getMessage()]);
 
                     return $this->awaitingDecision($payment, "{$failed->invoiceLine->words} could not be completed.", $payment->restAwaitsDecision);

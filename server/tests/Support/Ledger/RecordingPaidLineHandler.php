@@ -19,6 +19,9 @@ final class RecordingPaidLineHandler implements PaidLineHandler
     /** Whether it throws. */
     public bool $throws = false;
 
+    /** How many more times it throws before it keeps lines, where it does not always throw. */
+    public int $throwsTimes = 0;
+
     /**
      * Each line handed to it so far, in order.
      *
@@ -34,11 +37,16 @@ final class RecordingPaidLineHandler implements PaidLineHandler
      *
      * @param  PaidLine  $paid  The line paid in full.
      *
-     * @throws \RuntimeException When the test says it throws.
+     * @throws \RuntimeException When the test says it throws, always or for some more times.
      */
     #[\Override]
     public function paid(PaidLine $paid): void
     {
+        if ($this->throwsTimes > 0) {
+            $this->throwsTimes--;
+
+            throw new \RuntimeException('The handler met something it did not expect.');
+        }
         if ($this->throws) {
             throw new \RuntimeException('The handler met something it did not expect.');
         }

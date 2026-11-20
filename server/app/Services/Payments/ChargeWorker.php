@@ -43,6 +43,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
+use App\Support\Ledger\PaidLineHandlerFailed;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
@@ -87,7 +88,10 @@ use Psr\Log\LoggerInterface;
  * the day the payment company took it, so the same charge recorded twice is one payment. Each line is paid
  * up to its part of the charge, and what a line no longer owes of its part is kept as a credit awaiting the
  * treasurer's decision, with its reason (PAY-24); a charge whose purchase could not be placed is kept whole
- * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). What a payment could
+ * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). A purchase placed in the
+ * transaction whose paid line's handler throws is a placing that failed: the transaction is rolled back and
+ * tried again, and after the last try it is recorded once more with nothing placed, so what was bought is
+ * never both given and refunded. What a payment could
  * not apply is then refunded at once to the method that paid, in the same transaction
  * ({@see AutomaticRefunds}). Where its payer was merged into another person, it is recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
  * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
@@ -280,8 +284,8 @@ final readonly class ChargeWorker
             return $notStuck;
         }
         if ($companyReference !== null && $takenOn !== null) {
-            // One try, the last: a purchase that cannot be placed now ends unfulfilled, its money kept.
-            $this->succeeded($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL), PurchasePlacing::TRIES, true);
+            // One try, the last: a purchase that cannot be placed now ends unfulfilled, its money refunded.
+            $this->succeededByHand($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
         } else {
             $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
         }
@@ -302,9 +306,8 @@ final readonly class ChargeWorker
     {
         $taken = $companyReference !== null && $takenOn !== null;
         if ($taken && $charge->state !== PaymentsChargeState::Succeeded) {
-            $this->succeeded($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL), PurchasePlacing::TRIES, true);
+            $this->succeededByHand($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
             $charge = $this->fresh($charge);
-            $charge->failure_reason = null;
         } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
             $payment = $this->reader->paymentByReference($charge->public_id);
             if ($payment !== null) {
@@ -319,6 +322,38 @@ final readonly class ChargeWorker
         $this->log->info('A contradicted charge was settled by hand', ['chargeId' => $charge->public_id, 'taken' => $taken]);
 
         return $this->fresh($charge);
+    }
+
+    /**
+     * Record by hand a charge taken, in the operation's transaction, as one try, the last: under a savepoint,
+     * so that where the purchase it pays is placed and a handler of its paid line throws, the savepoint is
+     * rolled back and the charge is recorded again with nothing placed.
+     *
+     * @param  Charge  $charge  The charge, locked and read afresh.
+     * @param  PaymentCharge  $answer  The charge as the admin states it was taken.
+     */
+    private function succeededByHand(Charge $charge, PaymentCharge $answer): void
+    {
+        try {
+            $this->database->transaction(function () use ($charge, $answer): void {
+                $this->succeeded($charge, $answer, PurchasePlacing::TRIES, true);
+            });
+        } catch (PaidLineHandlerFailed $failed) {
+            $this->handlerFailed($charge, $failed, PurchasePlacing::TRIES);
+            $this->succeeded($this->fresh($charge), $answer, PurchasePlacing::TRIES, true, placeNothing: true);
+        }
+    }
+
+    /**
+     * Say at error that a handler of a purchase's paid line threw, so its recording is rolled back.
+     *
+     * @param  Charge  $charge  The charge.
+     * @param  PaidLineHandlerFailed  $failed  What the ledger threw.
+     * @param  int  $try  Which try it was, from 1.
+     */
+    private function handlerFailed(Charge $charge, PaidLineHandlerFailed $failed, int $try): void
+    {
+        $this->log->error('A handler of a purchase\'s paid line threw, and the charge is recorded again', ['chargeId' => $charge->public_id, 'try' => $try, 'lineType' => $failed->invoiceLine->type->value, 'thrown' => ($failed->getPrevious() ?? $failed)::class]);
     }
 
     /**
@@ -562,9 +597,11 @@ final readonly class ChargeWorker
 
     /**
      * Record what the plugin answered. Where the purchase a charge that succeeded pays could not be placed
-     * on a try that was not the last, the whole transaction is rolled back and the same answer recorded
-     * again, {@see PurchasePlacing::TRIES} times in all; a process that dies between leaves the charge as
-     * it was, for the settling job to read and record again from the start.
+     * on a try that was not the last, or was placed and a handler of its paid line threw, the whole
+     * transaction is rolled back and the same answer recorded again, {@see PurchasePlacing::TRIES} times in
+     * all; where the handler threw on the last, it is recorded once more with nothing placed, so the purchase
+     * ends unfulfilled and its payment is refunded. A process that dies between leaves the charge as it was,
+     * for the settling job to read and record again from the start.
      *
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
@@ -586,8 +623,14 @@ final readonly class ChargeWorker
             } catch (PlacingFailed) {
                 // The whole transaction was rolled back: the same answer is recorded again, from the start.
                 continue;
+            } catch (PaidLineHandlerFailed $failed) {
+                $this->handlerFailed($charge, $failed, $try);
+
+                continue;
             }
         }
+        // Every try placed the purchase and its paid line's handler threw: nothing of it is placed now.
+        $this->recordOnce($charge, $answer, $putBacks, $saved, PurchasePlacing::TRIES, true);
     }
 
     /**
@@ -598,12 +641,14 @@ final readonly class ChargeWorker
      * @param  int  $putBacks  How many times in a row it was put back before this call.
      * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      * @param  int  $try  Which try this is, from 1.
+     * @param  bool  $placeNothing  Whether the purchase it pays is ended unfulfilled with nothing placed.
      *
      * @throws PlacingFailed When placing the purchase it pays failed on a try that is not the last, after the transaction is rolled back.
+     * @throws PaidLineHandlerFailed When the purchase it pays was placed and a handler of its paid line threw, after the transaction is rolled back.
      */
-    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved, int $try): void
+    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved, int $try, bool $placeNothing = false): void
     {
-        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved, $try): void {
+        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved, $try, $placeNothing): void {
             if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
@@ -621,7 +666,7 @@ final readonly class ChargeWorker
                 return;
             }
             match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $try, $try >= PurchasePlacing::TRIES, $saved),
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $try, $try >= PurchasePlacing::TRIES, $saved, $placeNothing),
                 PaymentOutcome::Pending => $this->pending($fresh, $answer),
                 PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, $answer->detail),
             };
@@ -670,22 +715,26 @@ final readonly class ChargeWorker
      * paid up to its part and the rest kept as a credit awaiting a decision, or kept whole that way with the
      * purchase's reason where its purchase could not be placed (PAY-24); for the person kept where its payer
      * was merged; what it could not apply ordered at once to be refunded to the method that paid
-     * ({@see AutomaticRefunds::ofUnapplied()}), unless it is a placed purchase's whose payment fell back
-     * whole; and its follow-up told under a savepoint.
+     * ({@see AutomaticRefunds::ofUnapplied()}); and its follow-up told under a savepoint. Where its purchase
+     * was placed in this transaction, a handler of its paid line that throws is thrown on, so nothing of the
+     * purchase is left both given and unpaid.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
      * @param  int  $try  Which try of recording it this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a purchase that cannot be placed ends unfulfilled.
      * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved; null for none.
+     * @param  bool  $placeNothing  Whether the purchase it pays is ended unfulfilled with nothing placed.
      *
      * @throws \LogicException When the ledger refuses the payment, which it does only for another currency, or
      *                         a purchase that could not be placed keeps no reason.
      * @throws PlacingFailed When the purchase it pays could not be placed on a try that is not the last.
+     * @throws PaidLineHandlerFailed When the purchase it pays was placed now and a handler of its paid line threw.
      */
-    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
+    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null, bool $placeNothing = false): void
     {
-        $placed = $this->placing->placeForCharge($charge, $try, $last);
+        $placedBefore = $this->placing->purchaseOfCharge($charge)?->completed_at !== null;
+        $placed = $this->placing->placeForCharge($charge, $try, $last, $placeNothing);
         $notPlaced = $placed === false ? ($this->placing->purchaseOfCharge($charge)->unfulfilled_reason ?? throw new \LogicException('A purchase that could not be placed keeps why.')) : null;
         $ordered = [];
         $parts = [];
@@ -696,7 +745,7 @@ final readonly class ChargeWorker
         $plugin = $this->methods->pluginIdOf($charge->plugin_id);
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
         do {
-            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true);
+            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true, handlerFaultThrows: $placed === true && ! $placedBefore);
             $recorded = $this->lockLedgerOf($payer, $ordered) ? ($notPlaced === null ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment, $notPlaced)) : StandardRefusals::notFound();
             $kept = $recorded instanceof Refusal && $recorded->code === RefusalCode::NotFound ? $this->keptOf($payer) : null;
             if ($kept !== null) {
@@ -707,13 +756,11 @@ final readonly class ChargeWorker
         if ($recorded instanceof Refusal) {
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
-        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
+        // A charge that failed and is settled by hand as taken keeps no reason it failed.
+        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
         $charge->save();
-        // What the payment could not apply goes back at once to the method that paid (PAY-24), but for a
-        // purchase that was placed and whose payment fell back whole, which waits for the treasurer.
-        if ($placed !== true || $this->reader->paymentView($recorded)->paid !== []) {
-            $this->refunds->ofUnapplied($recorded);
-        }
+        // What the payment could not apply goes back at once to the method that paid (PAY-24).
+        $this->refunds->ofUnapplied($recorded);
         $this->entries->clearForCharge($charge);
         if ($saved !== null) {
             $this->saveEntered($charge, $payer, $saved);

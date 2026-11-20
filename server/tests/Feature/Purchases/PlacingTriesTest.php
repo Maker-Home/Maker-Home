@@ -15,6 +15,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\ContactPoint;
 use App\Models\Purchases\PurchaseMade;
 use App\Services\Ledger\LedgerNotices;
+use App\Services\Purchases\PurchasePlacing;
 use App\Services\Purchases\Purchases;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Purchases\StartedPurchase;
@@ -154,7 +155,7 @@ final class PlacingTriesTest extends PurchasesTestCase
         $this->assertFalse(TableText::anyHolds(['jobs'], $purchase->public_id), 'No notice of the purchase\'s own is pushed.');
         $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->where('awaiting_decision', true)->sole();
         $this->assertSame(1800, $credit->amount, 'The payment waits for a decision.');
-        $this->assertStringEndsWith(' could not be completed.', $credit->reason);
+        $this->assertSame(PurchasePlacing::NOT_CREATED, $credit->reason, 'Tried as a placing that failed, it is not given.');
     }
 
     /**

@@ -122,13 +122,13 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->count(), 'No checkout was begun.');
     }
 
-    public function test_a_purchase_canceled_lets_its_details_go_and_is_never_paid(): void
+    public function test_a_purchase_canceled_keeps_its_details_for_the_purge_and_is_never_paid(): void
     {
         $started = $this->purchases->made([500]);
 
         $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
 
-        $this->assertNull($this->app->make(PurchaseDetailsStore::class)->of($this->stand($started)));
+        $this->assertNotNull($this->app->make(PurchaseDetailsStore::class)->of($this->stand($started)), 'Kept, so a late payment can still be told.');
         $this->startCheckout($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
     }

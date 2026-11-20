@@ -37,6 +37,7 @@ final readonly class Purchase
      * @param  ?\DateTimeInterface  $completedAt  When it was completed; null until then.
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled; null unless it was.
      * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
+     * @param  ?PurchaseRefund  $refund  Where the money of one that could not be given is: being refunded, refunded, held as credit until an admin decides, or released as credit to spend; null unless it is unfulfilled.
      */
     public function __construct(
         public PublicId $id,
@@ -56,6 +57,7 @@ final readonly class Purchase
         public ?\DateTimeInterface $completedAt,
         public ?\DateTimeInterface $canceledAt,
         public bool $paymentUnderWay,
+        public ?PurchaseRefund $refund,
     ) {}
 
     /**
@@ -86,6 +88,7 @@ final readonly class Purchase
             $purchase->completed_at,
             $purchase->canceled_at,
             $view->paymentUnderWay,
+            $view->refund === null ? null : PurchaseRefund::of($view->refund),
         );
     }
 }

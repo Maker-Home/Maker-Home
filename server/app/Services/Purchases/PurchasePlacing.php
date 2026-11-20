@@ -8,7 +8,9 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseMadeType;
+use App\Enums\Purchases\PurchaseState;
 use App\Models\Checkouts\Checkout;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
@@ -54,7 +56,11 @@ use Psr\Log\LoggerInterface;
  * savepoint is rolled back, the buyer is put on record (from what was typed, with no sign-in, where none
  * is), the payment is recorded to them whole as a credit awaiting a decision, and the purchase reads
  * unfulfilled with the reason, which the ledger's one message to the payer tells them (PAY-24). A payment
- * received is never rolled back. Each
+ * received is never rolled back. A purchase canceled or run out before its payment arrived, as a charge
+ * settled as not taken and later settled by hand as taken, is never placed: it ends unfulfilled the same
+ * way, since its seat or its unit may be another's by then. A charge whose placing succeeded and whose
+ * payment a handler of a paid line could not apply is recorded once more, by the worker, with nothing
+ * placed, so a purchase is never both given and refunded. Each
  * failure is said at error with where it was thrown, and never with the words of a database's failure,
  * which can carry what was typed.
  *
@@ -65,6 +71,12 @@ final readonly class PurchasePlacing
 {
     /** How many times in a row the recording of a purchase's charge that succeeded is tried, the last included. */
     public const int TRIES = 3;
+
+    /** Why a purchase canceled or run out before its payment arrived is not placed. */
+    public const string TIME_RAN_OUT = 'The time to pay ran out before the payment arrived.';
+
+    /** Why a purchase whose placing threw on its last try, or whose payment no try could apply, is not given. */
+    public const string NOT_CREATED = 'What was bought could not be created.';
 
     /**
      * @param  ConnectionInterface  $database  The transaction and its savepoints.
@@ -129,11 +141,16 @@ final readonly class PurchasePlacing
 
     /**
      * Place the purchase a charge that succeeded pays, inside the transaction that records it, before the
-     * payment is recorded: the charge is given its payer and, where it was placed, its lines.
+     * payment is recorded: the charge is given its payer and, where it was placed, its lines. A purchase
+     * not completed that stands canceled or expired, as read before this charge's outcome is written, is not
+     * placed and ends unfulfilled: its time to pay ran out. One still open while its charge is out is placed.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  int  $try  Which try this is, from 1, for the log.
      * @param  bool  $last  Whether it is the last try, on which a throw ends the purchase unfulfilled.
+     * @param  bool  $placeNothing  Whether nothing is placed and the purchase ends unfulfilled, as what was
+     *                              bought could not be created: for the recording after every try placed it
+     *                              and a handler of its paid line threw on each.
      * @return ?bool Null for a charge of no purchase; true where what it bought is made, so the payment pays
      *               the charge's lines; false where it is unfulfilled, so the payment is kept as a credit
      *               awaiting a decision.
@@ -141,7 +158,7 @@ final readonly class PurchasePlacing
      * @throws \LogicException Outside a transaction.
      * @throws PlacingFailed When placing throws on a try that is not the last, so the transaction is rolled back and tried again.
      */
-    public function placeForCharge(Charge $charge, int $try, bool $last): ?bool
+    public function placeForCharge(Charge $charge, int $try, bool $last, bool $placeNothing = false): ?bool
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A purchase is placed inside the transaction that records its charge.');
@@ -151,14 +168,22 @@ final readonly class PurchasePlacing
             return null;
         }
         $purchase = $this->purchases->locked($found);
-        if ($purchase->unfulfilled_reason !== null) {
-            return false;
-        }
-        if ($purchase->completed_at !== null) {
-            return true;
+        if ($purchase->unfulfilled_reason !== null || $purchase->completed_at !== null) {
+            // Another charge of it settled it first: this one's payment goes to the same payer.
+            $payer = $purchase->unfulfilled_reason === null && $purchase->invoice_id !== null ? Invoice::query()->whereKey($purchase->invoice_id)->value('payer_person_id') : $purchase->buyer_person_id;
+            if ($charge->person_id === null && is_int($payer)) {
+                $charge->person_id = $payer;
+                $charge->save();
+            }
+
+            return $purchase->unfulfilled_reason === null;
         }
         $facts = $this->purchases->facts($purchase);
-        $placed = $this->tryPlacing($facts, $charge, $try, $last);
+        $placed = match (true) {
+            $placeNothing => new PurchaseNotGiven(null, self::NOT_CREATED),
+            in_array($this->purchases->stateOf($purchase), [PurchaseState::Canceled, PurchaseState::Expired], true) => new PurchaseNotGiven(null, self::TIME_RAN_OUT),
+            default => $this->tryPlacing($facts, $charge, $try, $last),
+        };
         if ($placed instanceof Person) {
             $charge->person_id = $placed->id;
             $charge->save();
@@ -243,10 +268,8 @@ final readonly class PurchasePlacing
 
     /**
      * What follows a purchase's charge that was paid, once the payment is recorded, in that transaction:
-     * the type is told it was placed only where the payment paid its invoice in full, and what was typed is
-     * deleted. A purchase placed whose payment did not pay its invoice, because a handler of a paid line
-     * threw, keeps that payment awaiting the treasurer's decision: its type is not told, so nothing is sent
-     * as though it were given. The ledger tells the buyer why, in its one message of a payment not applied.
+     * the type is told it was placed where it was, and what was typed is deleted. A purchase whose payment a
+     * handler of a paid line could not apply was never left placed, so one placed was paid.
      *
      * @param  Checkout  $checkout  The checkout of the purchase, paid.
      */
@@ -256,10 +279,8 @@ final readonly class PurchasePlacing
         if ($purchase === null) {
             return;
         }
-        if ($purchase->completed_at !== null && $this->purchases->invoicePaidInFull($purchase)) {
+        if ($purchase->completed_at !== null) {
             $this->afterPlaced($purchase);
-        } elseif ($purchase->completed_at !== null) {
-            $this->log->error('A purchase was placed and its payment did not pay its invoice; the payment waits for a decision and the type is not told', ['purchaseId' => $purchase->public_id]);
         }
         $this->details->delete($purchase);
     }
@@ -308,7 +329,7 @@ final readonly class PurchasePlacing
                 throw new PlacingFailed('Placing a purchase threw, and it is tried again.', null, $thrown);
             }
 
-            return new PurchaseNotGiven(null, 'What was bought could not be created.');
+            return new PurchaseNotGiven(null, self::NOT_CREATED);
         }
     }
 

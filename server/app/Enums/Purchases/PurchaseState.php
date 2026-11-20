@@ -21,6 +21,6 @@ enum PurchaseState: string
     /** The buyer canceled it before it was paid. */
     case Canceled = 'canceled';
 
-    /** It was paid, and what it bought could not be given: the payment is kept as a credit awaiting an admin's decision. */
+    /** It was paid, and what it bought could not be given: the payment is refunded, or held as credit where it cannot be. */
     case Unfulfilled = 'unfulfilled';
 }

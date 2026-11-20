@@ -46,6 +46,12 @@ final readonly class NewPayment
      *                                    charge a plugin took, whose lines are each paid up to their part of
      *                                    it, and where it pays nothing of any line no receipt is sent; false
      *                                    for every payment recorded by hand and every import.
+     * @param  bool  $handlerFaultThrows  Whether a handler of a paid line that throws is thrown on as
+     *                                    {@see PaidLineHandlerFailed}, so the caller's whole transaction is
+     *                                    rolled back, in place of the payment being kept whole as a credit
+     *                                    awaiting a decision: true for the charge of a purchase placed in the
+     *                                    same transaction, which is then tried again as a placing that failed
+     *                                    and is never both given and refunded (PAY-24); false otherwise.
      *
      * @throws \InvalidArgumentException When both a person and a key are named as who records it, or when the amount is not above nothing, the reference is empty, the
      *                                   day is not `Y-m-d`, a line is named twice, or the most it pays of
@@ -65,6 +71,7 @@ final readonly class NewPayment
         public bool $receipt = true,
         public ?IntegrationKey $recordedByKey = null,
         public bool $restAwaitsDecision = false,
+        public bool $handlerFaultThrows = false,
     ) {
         if ($recordedBy !== null && $recordedByKey !== null) {
             throw new \InvalidArgumentException('A person or an integration key records it by hand, not both.');

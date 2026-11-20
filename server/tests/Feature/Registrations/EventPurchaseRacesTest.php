@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentReportType;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
@@ -16,12 +25,17 @@ use App\Models\Pricing\DiscountCode;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
+use App\Services\PaymentReports\AutomaticRefunds;
+use App\Services\PaymentReports\RefundWorker;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\Purchases\PurchasePlacing;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Payments\ConcurrentPaymentsWork;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\Registrations\ConcurrentAddressConfirmation;
 use Tests\Support\Registrations\ConcurrentCheckoutCompletion;
@@ -35,7 +49,8 @@ use Tests\Support\TestClock;
  * Seats bought together (docs/design.md EVT-6, SEC-13): each purchase is opened in a process of its own,
  * released together from a gate, so they truly meet. Of two nonmembers wanting the last seat, the lock on
  * the event's row lets one hold it and the other is refused that the event is full before anything of
- * theirs is made.
+ * theirs is made. A late payment settled by hand while another takes the last seat places nothing, so one
+ * seat is held, and the late payment is refunded at once.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -187,6 +202,45 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         }
 
         return [$code, $held, $shown];
+    }
+
+    public function test_a_late_payment_settled_by_hand_while_another_takes_the_last_seat_leaves_one_seat_and_is_refunded(): void
+    {
+        $event = $this->openClass(seats: 1);
+        $late = $this->buy($event, $this->nonmember())->assertStatus(201);
+        $lateId = (string) $late->json('purchase.id');
+        [$checkoutId] = $this->pay($lateId, (string) $late->json('secret'), 'neverWorks');
+        $charge = $this->stored(Charge::class)->where('public_id', $this->stored(Checkout::class)->where('public_id', $checkoutId)->sole()->charge_reference)->sole();
+        $this->assertSame(PaymentsChargeState::Failed, $charge->state);
+        $this->travelTo($this->purchase($lateId)->expires_at->addSecond());
+        // The company took it after all, and says so; the seat it held is free again.
+        $held = $this->company->charges[$charge->public_id];
+        $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+        DB::transaction(function () use ($charge): void {
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
+        });
+        $gate = 'test.gate:latePaymentAndLastSeat-'.bin2hex(random_bytes(4));
+        $tail = bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentPaymentsWork::command('settleByHand', [$charge->public_id, 'fake-ch-'.$charge->public_id, now()->format('Y-m-d')], self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentEventPurchase::command($event->public_id, "last-seat-{$tail}@example.org", '192.0.2.12', self::CURRENCY, $gate),
+        ]);
+
+        $this->assertSame(['succeeded', 'held'], $answers);
+        $latePurchase = $this->purchase($lateId);
+        $this->assertSame(PurchasePlacing::TIME_RAN_OUT, $latePurchase->unfulfilled_reason, 'The late payment places nothing.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'No seat is given past the limit.');
+        $holding = $this->stored(EventPurchase::class)->where('event_id', $event->id)->get()->filter(fn (EventPurchase $row): bool => $row->purchase_id !== $latePurchase->id);
+        $this->assertCount(1, $holding, 'The other purchase holds the one seat.');
+        $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
+        $ordered = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->sole();
+        // Its job went on the other process's queue: the worker carries it out here, as that job would.
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:payments'), function () use ($ordered): void {
+            $this->app->make(RefundWorker::class)->carryOut($ordered->public_id);
+        });
+        $order = $this->stored(RefundOrder::class)->whereKey($ordered->id)->sole();
+        $this->assertSame([PaymentReportsRefundState::Succeeded, 1, 4000], [$order->state, (int) AutomaticRefunds::isAtOnce($order), $order->amount], 'The late payment is refunded at once.');
     }
 
     /**
