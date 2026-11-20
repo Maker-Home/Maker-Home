@@ -535,6 +535,27 @@ final readonly class IntegrationKeyService
      */
     public function page(PageRequest $page, ?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Page|Refusal
     {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $this->listQuery($quiet, $revoked, $readsPersonalData, $outlivesMaker);
+
+        /** @var Page<IntegrationKey>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The query of every key the list's filters keep, the newest first. The list pages it, and the keys'
+     * report reads its rows through it (docs/design.md REP-3), so a view of the list keeps to what the
+     * list does.
+     *
+     * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
+     * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
+     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
+     *                                    read personal data; null for both.
+     * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
+     * @return Builder<IntegrationKey>
+     */
+    public function listQuery(?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Builder
+    {
         $query = IntegrationKey::query();
         if ($revoked !== null) {
             $revoked ? $query->whereNotNull('revoked_at') : $query->whereNull('revoked_at');
@@ -563,11 +584,8 @@ final readonly class IntegrationKeyService
             }
             $outlivesMaker ? $query->whereIn('id', $outliving) : $query->whereNotIn('id', $outliving);
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderByDesc('id');
 
-        /** @var Page<IntegrationKey>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderByDesc('id');
     }
 
     /**
