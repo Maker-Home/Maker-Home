@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\RecurringItems;
 
 use App\Enums\Items\RecurringItemState;
+use App\Enums\Memberships\MembershipBiller;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\PagedRequest;
@@ -15,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The input of listing holdings of extra items (docs/design.md SVC-7, SVC-11, API-5): the item, the state
- * today, a last paid day and whether it is included to keep to, each optional, and the page. Whether the item exists is the
+ * today, a last paid day, whether it is included and who bills it to keep to, each optional, and the page. Whether the item exists is the
  * operation's to answer, with `unknownReference`.
  */
 #[Describes('Only holdings of this service.', field: 'itemId')]
@@ -26,6 +27,8 @@ use Illuminate\Validation\Rule;
 #[Describes('`true` for only the holdings whose latest term was given under an item\'s included units, `false` for only those whose latest term was not. Left out for both.', field: 'included')]
 #[Filter('expiringBefore', reads: 'paidThrough')]
 #[Filter('included', reads: 'includedWith')]
+#[Describes('Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).', field: 'billedBy')]
+#[Filter('billedBy')]
 final class ListRecurringItemsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -43,6 +46,7 @@ final class ListRecurringItemsRequest extends ApiRequest
             'state' => ['sometimes', Rule::enum(RecurringItemState::class)],
             'expiringBefore' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'included' => ['sometimes', new QueryBoolean],
+            'billedBy' => ['sometimes', Rule::enum(MembershipBiller::class)],
             ...$this->pageRules(),
         ];
     }
@@ -75,6 +79,16 @@ final class ListRecurringItemsRequest extends ApiRequest
         $day = $this->validated('expiringBefore');
 
         return is_string($day) ? $day : null;
+    }
+
+    /**
+     * Who bills the holdings to keep to; null for both.
+     */
+    public function billedBy(): ?MembershipBiller
+    {
+        $billedBy = $this->validated('billedBy');
+
+        return is_string($billedBy) ? MembershipBiller::from($billedBy) : null;
     }
 
     /**

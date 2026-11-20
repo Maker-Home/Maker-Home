@@ -867,9 +867,9 @@ enum Permission: string
     case MoneySwitchView = 'money.switch.view';
 
     /**
-     * Switch a membership's biller, or hand it back.
+     * Switch a membership's biller, or hand it back, and switch storage the store billed to this system.
      *
-     * @see docs/design.md MIG-14, MIG-16
+     * @see docs/design.md MIG-14, MIG-16, MIG-28
      */
     case MoneySwitchManage = 'money.switch.manage';
 

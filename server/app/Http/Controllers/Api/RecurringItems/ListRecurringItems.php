@@ -21,7 +21,7 @@ use App\Support\Refusal;
 
 /**
  * List the holdings of extra items (docs/design.md SVC-7, SVC-12): every holding, the oldest first, by
- * the state it stands at today, by item, by a last paid day before a day and by whether it is included,
+ * the state it stands at today, by item, by a last paid day before a day, by whether it is included and by who bills it,
  * each with its holder and its unit. A holding whose holder the caller may not be given is left out (SEC-10). Every field of a
  * holding is its holder's account, so a filter is taken only from a caller who sees that class of
  * everyone, as the list of people refuses a filter on a field the caller may not see; the rows of a
@@ -60,7 +60,7 @@ final readonly class ListRecurringItems
     public function __invoke(ListRecurringItemsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        if ($request->itemId() !== null || $request->state() !== null || $request->expiringBefore() !== null || $request->included() !== null) {
+        if ($request->itemId() !== null || $request->state() !== null || $request->expiringBefore() !== null || $request->included() !== null || $request->billedBy() !== null) {
             $everyone = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
@@ -78,7 +78,7 @@ final readonly class ListRecurringItems
             }
             $itemKey = $item->id;
         }
-        $page = $this->reader->page(new RecurringItemFilter(itemKey: $itemKey, state: $request->state(), expiringBefore: $request->expiringBefore(), included: $request->included()), $request->page());
+        $page = $this->reader->page(new RecurringItemFilter(itemKey: $itemKey, state: $request->state(), expiringBefore: $request->expiringBefore(), included: $request->included(), billedBy: $request->billedBy()), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

@@ -523,15 +523,35 @@ final readonly class RecurringItems
 
     /**
      * Switch a holding the store billed to this system's billing (MIG-28), in the step that stops the
-     * charge there: from its next due day it is billed here. One billed here already is answered as it is.
+     * charge there: from the day after the last day the store is paid through it is billed here, its terms
+     * counted from that day. The days the store was paid for since the count are recorded as one span with
+     * no invoice line, so the ledger gains nothing and this system never bills a day the store took. One
+     * billed here already is answered as it is. It takes no billing lock of the payer: it only ever hands a
+     * holding to this system, and the billing schedule reads who bills a holding under its own lock, so a
+     * run under way either leaves it to the store or bills it from the day after, never both.
      *
      * @param  RecurringItem  $holding  The holding; it is given the stored values after the change.
+     * @param  ?string  $paidThrough  The last day the store is paid through now, `Y-m-d`, on or after the
+     *                                day recorded; null keeps the day recorded.
+     *
+     * @throws \LogicException For a day before the day recorded.
      */
-    public function switchToHere(RecurringItem $holding): RecurringItem
+    public function switchToHere(RecurringItem $holding, ?string $paidThrough = null): RecurringItem
     {
-        return $this->database->transaction(function () use ($holding): RecurringItem {
+        return $this->database->transaction(function () use ($holding, $paidThrough): RecurringItem {
             $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
             if ($stored->billed_by !== MembershipBiller::Here) {
+                $recorded = $this->reader->paidThroughOf([$stored->id])[$stored->id] ?? null;
+                $paidThrough ??= $recorded;
+                if ($recorded !== null && $paidThrough !== null && $paidThrough < $recorded) {
+                    throw new \LogicException('A holding is switched paid through a day on or after the day recorded.');
+                }
+                if ($paidThrough !== null && $recorded !== null && $paidThrough > $recorded) {
+                    (new RecurringItemPeriod(['recurring_item_id' => $stored->id, 'starts_on' => MembershipFacts::addDays($recorded, 1), 'ends_on' => $paidThrough, 'invoice_line_id' => null]))->save();
+                }
+                if ($paidThrough !== null) {
+                    $stored->counted_from = MembershipFacts::addDays($paidThrough, 1);
+                }
                 $stored->billed_by = MembershipBiller::Here;
                 $stored->save();
             }

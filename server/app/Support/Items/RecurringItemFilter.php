@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Support\Items;
 
 use App\Enums\Items\RecurringItemState;
+use App\Enums\Memberships\MembershipBiller;
 
 /**
  * What a list of holdings of extra items keeps to (docs/design.md SVC-7, API-5): one item, one
  * holder, one person who holds or pays, a state today, a last paid day before a day, and whether its
- * latest term was given under an item's included units (SVC-11), each optional.
+ * latest term was given under an item's included units (SVC-11), and who bills it (MIG-28), each optional.
  */
 final readonly class RecurringItemFilter
 {
@@ -22,6 +23,7 @@ final readonly class RecurringItemFilter
      *                                   this day, `Y-m-d`.
      * @param  ?bool  $included  Only holdings that are included where true, only those that are not where
      *                           false; null for both.
+     * @param  ?MembershipBiller  $billedBy  Only holdings this system bills, or only those the store bills; null for both.
      */
     public function __construct(
         public ?int $itemKey = null,
@@ -30,6 +32,7 @@ final readonly class RecurringItemFilter
         public ?string $expiringBefore = null,
         public ?int $holderOrPayerKey = null,
         public ?bool $included = null,
+        public ?MembershipBiller $billedBy = null,
     ) {}
 
     /**

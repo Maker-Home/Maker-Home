@@ -2,8 +2,9 @@
 
 /*
  * The operations of the billing switch tag (docs/design.md MIG-14, MIG-16, MIG-17): the list of the move
- * off the import source, and the one step that moves who bills a membership between the two systems.
- * Loaded under /api/v1 in the api group.
+ * off the import source, the one step that moves who bills a membership between the two systems, and the
+ * one that switches a storage holding the store billed to this system (MIG-28). Loaded under /api/v1 in
+ * the api group.
  */
 
 declare(strict_types=1);
@@ -16,6 +17,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Api\BillingSwitch\SetMembershipBiller;
+use App\Http\Controllers\Api\BillingSwitch\SetRecurringItemBiller;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -38,5 +40,13 @@ Route::put('/memberships/{membershipId}/biller', [SetMembershipBiller::class, '_
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SourceRecordStale, RefusalCode::RunInProgress, RefusalCode::SourceStillRenews, RefusalCode::NoSavedMethod),
+    KeepIdempotency::class,
+]);
+// A holding is its holder's account: one the caller may not see is answered not found, as an id that names nothing (R129).
+Route::put('/recurringItems/{recurringItemId}/biller', [SetRecurringItemBiller::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneySwitchManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
 ]);

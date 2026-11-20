@@ -396,6 +396,7 @@ final class OperationReauthentications
         'listShadowCharges' => Reauthentication::None,
         'listBillerSwitches' => Reauthentication::None,
         'setMembershipBiller' => Reauthentication::Recent,
+        'setRecurringItemBiller' => Reauthentication::Recent,
         'checkAccess' => Reauthentication::None,
         'listAccessRecords' => Reauthentication::Recent,
         'listEventAccessRecords' => Reauthentication::Recent,

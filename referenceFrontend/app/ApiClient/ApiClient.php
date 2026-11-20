@@ -7425,12 +7425,13 @@ final readonly class ApiClient
      * @param  RecurringItemState|null  $state  Only holdings that stand so today.
      * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
      * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
+     * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecurringItems(?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
+    public function listRecurringItems(?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
     {
         $query = [];
         if ($itemId !== null) {
@@ -7444,6 +7445,9 @@ final readonly class ApiClient
         }
         if ($included !== null) {
             $query['included'] = $included ? 'true' : 'false';
+        }
+        if ($billedBy !== null) {
+            $query['billedBy'] = $billedBy->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -8949,6 +8953,31 @@ final readonly class ApiClient
         }
 
         return BillerSwitch::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Switch a storage holding the store billed to this system's billing.
+     *
+     * `PUT /api/v1/recurringItems/{recurringItemId}/biller`, permission money.switch.manage.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  SetRecurringItemBillerRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setRecurringItemBiller(string $recurringItemId, SetRecurringItemBillerRequest $body, ?string $idempotencyKey = null): RecurringItem|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/biller', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecurringItem::fromArray(Decode::asObject($response->object()));
     }
 
     /**

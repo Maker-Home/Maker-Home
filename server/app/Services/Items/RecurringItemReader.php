@@ -296,6 +296,9 @@ final readonly class RecurringItemReader
         if ($filter->holderKey !== null) {
             $query->where('holder_person_id', $filter->holderKey);
         }
+        if ($filter->billedBy !== null) {
+            $query->where('billed_by', $filter->billedBy->value);
+        }
         if ($filter->holderOrPayerKey !== null) {
             $key = $filter->holderOrPayerKey;
             $query->where(static fn (Builder $either): Builder => $either->where('holder_person_id', $key)->orWhere('payer_person_id', $key));
