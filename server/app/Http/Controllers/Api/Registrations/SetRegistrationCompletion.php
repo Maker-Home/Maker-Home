@@ -79,6 +79,6 @@ final readonly class SetRegistrationCompletion
         }
         $marked = $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $this->reach->manages($caller, $event));
 
-        return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller))[0];
+        return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller), $caller)[0];
     }
 }

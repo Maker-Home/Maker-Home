@@ -58,8 +58,9 @@ final readonly class TokenChoice
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation asks.
      * @param  bool  $changes  Whether it changes, and does not only read.
+     * @param  bool  $hasStudents  Whether the token's person has students now: a permission the relationship `student` gives as well as a role is then reached without the admin work, through that relationship alone.
      */
-    public static function refusal(Caller $caller, Permission $permission, bool $changes): ?Refusal
+    public static function refusal(Caller $caller, Permission $permission, bool $changes, bool $hasStudents = false): ?Refusal
     {
         if (! self::isNarrowed($caller)) {
             return null;
@@ -73,7 +74,7 @@ final readonly class TokenChoice
                 "The token's scopes do not include {$entry->value}, which this operation needs (API-24).",
             );
         }
-        if (self::needsRolePowers($permission) && ! in_array(TokenScope::RolePowers, $caller->scopes, true)) {
+        if (self::needsRolePowers($permission) && ! in_array(TokenScope::RolePowers, $caller->scopes, true) && ! ($hasStudents && self::givenToStudents($permission))) {
             return new Refusal(
                 RefusalCode::ScopeExcludes,
                 'This token was not given '.self::name(TokenScope::RolePowers).'. Make a new token that includes it.',
@@ -167,15 +168,27 @@ final readonly class TokenChoice
     }
 
     /**
-     * Whether only a person's roles or certifications give a permission: no relationship gives it but `queueRole` and
-     * `agreementManager`, which only a role held gives, and nobody holds it by being in good standing.
+     * Whether only a person's roles or certifications give a permission to a person who has no students: no
+     * relationship gives it but `queueRole` and `agreementManager`, which only a role held gives, and `student`,
+     * which only an instructor holds, and nobody holds it by being in good standing.
      *
      * @param  Permission  $permission  The permission.
      */
     public static function needsRolePowers(Permission $permission): bool
     {
         return ! $permission->heldInGoodStanding()
-            && array_filter($permission->relationships(), static fn (Relationship $relationship): bool => $relationship !== Relationship::QueueRole && $relationship !== Relationship::AgreementManager) === [];
+            && array_filter($permission->relationships(), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::QueueRole, Relationship::AgreementManager, Relationship::Student], true)) === [];
+    }
+
+    /**
+     * Whether the relationship `student` gives a permission, so that a person with students reaches them by it
+     * without the admin work.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    public static function givenToStudents(Permission $permission): bool
+    {
+        return in_array(Relationship::Student, $permission->relationships(), true);
     }
 
     /**

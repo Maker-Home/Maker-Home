@@ -297,6 +297,20 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * The classes a person teaches now, as {@see self::counted()} states them, of one course or of any.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  ?int  $courseKey  Only the classes of this course; null for the classes of any course.
+     */
+    #[\Override]
+    public function classesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder
+    {
+        $query = $this->counted($personKey)->select('events.id');
+
+        return $courseKey === null ? $query->whereNotNull('events.course_id') : $query->where('events.course_id', $courseKey);
+    }
+
+    /**
      * Whether a person teaches one event now, as {@see self::taughtOf()} answers it.
      *
      * @param  int  $personKey  The person's row key.

@@ -8,6 +8,7 @@ use App\Contracts\BilledRecordAnswer;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordSight;
 use App\Contracts\ReachedPersonAnswer;
 use App\Contracts\RowAnswer;
 use App\Contracts\TextAnswer;
@@ -44,7 +45,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  *
  * A resource that is one person's record ({@see PersonRecordAnswer}) carries a {@see Visibility} on every
  * field, and a field leaves only when the permission function says the caller may see its class for that
- * person; a nested record is judged for its own person. A record billed to the caller
+ * person; a nested record is judged for its own person. A record read for its caller with a page of people
+ * ({@see PersonRecordSight}) carries the classes the permission function gave it, and a field marked
+ * {@see SeenBeyondClass} leaves too where that record says the caller is given it. A record billed to the caller
  * ({@see BilledRecordAnswer}) is judged as the caller's own, and so is each record it holds of its own
  * person, whether or not the caller is related to that person now. A record is given whole or not at all, by
  * construction: a person's record whose field marked {@see AlwaysPresent} the caller may not see, or
@@ -246,6 +249,8 @@ final readonly class AnswerWriter
                 $owner === null => $this->seenOfEveryone($caller),
                 // The caller is billed for the record that holds this one: its person is seen as the caller.
                 $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->visibleClasses($caller, $caller->personId),
+                // Read for its caller with its page, in one pass for the page.
+                $resource instanceof PersonRecordSight && $resource->classesSeen() !== null => $resource->classesSeen(),
                 default => $this->visibleClasses($caller, $owner),
             };
             // A personal token its person narrowed sees a person's fields of another area than members, their
@@ -275,7 +280,9 @@ final readonly class AnswerWriter
             }
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
             $required = FieldPresence::withholdsItsRecord($property, $isPerson);
-            if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
+            $beyond = $declared !== null && ! in_array($declared, $visible ?? [], true) && $property->getAttributes(SeenBeyondClass::class) !== []
+                && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->seenBeyondClass(), true);
+            if ($declared !== null && ! in_array($declared, $visible ?? [], true) && ! $beyond) {
                 if ($required) {
                     return null;
                 }
@@ -313,7 +320,7 @@ final readonly class AnswerWriter
             if ($property->getAttributes(Derived::class) === [] && ! $includeDependent) {
                 $prints[$property->getName()] = $writtenPrint;
             }
-            if ($declared !== null) {
+            if ($declared !== null && ! $beyond) {
                 $shownClasses[$declared->value] = $declared;
             }
         }

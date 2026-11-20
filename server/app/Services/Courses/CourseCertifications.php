@@ -7,6 +7,7 @@ namespace App\Services\Courses;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Courses\RosterScope;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseRequiredCertification;
@@ -83,7 +84,7 @@ final readonly class CourseCertifications
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, or what {@see Courses::create()} refuses.
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, or what {@see Courses::create()} refuses.
      */
     public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
     {
@@ -91,6 +92,10 @@ final readonly class CourseCertifications
             $choice = $this->choose($caller, null, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
+            }
+            $scope = $this->scopeRefusal($caller, null, $course->rosterScope, $choice);
+            if ($scope !== null) {
+                return $scope;
             }
             $made = $this->courses->create($course, $access);
             if ($made instanceof Refusal) {
@@ -111,7 +116,7 @@ final readonly class CourseCertifications
      * @param  ?EventAccess  $access  What a class's registrations open from now, its places found; null where not sent.
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, or what {@see Courses::change()} refuses; nothing
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, or what {@see Courses::change()} refuses; nothing
      *                        of the change is made where either refuses.
      */
     public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
@@ -120,6 +125,10 @@ final readonly class CourseCertifications
             $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
+            }
+            $scope = $this->scopeRefusal($caller, $course, $change->rosterScope, $choice);
+            if ($scope !== null) {
+                return $scope;
             }
             $changed = $this->courses->change($course, $change, $access);
             if ($changed instanceof Refusal) {
@@ -219,6 +228,47 @@ final readonly class CourseCertifications
         }
 
         return new CourseCertificationChoice($granted, $newlyNamed, $cleared, $required);
+    }
+
+    /**
+     * Why a course may not take the roster scope sent (EVT-1): `notCompleted` gives its instructors the
+     * names of members the caller must see too, so it asks the list of every person (PRM-7), and it asks
+     * a course that grants a certification once the change is made, since completing is holding what it
+     * grants. `registered`, and a scope not sent, ask nothing.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  ?Course  $course  The course as it stands; null for one being made.
+     * @param  ?RosterScope  $scope  The roster scope sent; null where none was.
+     * @param  CourseCertificationChoice  $choice  What it will grant, where that was sent.
+     * @return ?Refusal A refusal with code `permissionMissing` naming `rosterScope` and the permission, or
+     *                  `courseGrantsNothing`; null where the scope may be taken.
+     */
+    private function scopeRefusal(Caller $caller, ?Course $course, ?RosterScope $scope, CourseCertificationChoice $choice): ?Refusal
+    {
+        if ($scope !== RosterScope::NotCompleted) {
+            return null;
+        }
+        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList);
+        if ($everyone !== true) {
+            return $everyone->code === RefusalCode::PermissionMissing ? new Refusal(
+                RefusalCode::PermissionMissing,
+                'You do not have permission to show a course\'s instructors the members who have not completed it.',
+                'Sending rosterScope notCompleted requires the permission '.Permission::MembersPersonList->value.' for every person, which the caller does not hold.',
+                ['rosterScope' => 'Needs the permission to list every person.'],
+                permission: Permission::MembersPersonList,
+            ) : $everyone;
+        }
+        $grants = $choice->granted ?? ($course === null ? [] : $this->grantedKeys($course));
+        if ($grants === [] || ! Certification::query()->whereIn('id', $grants)->whereNull('retired_at')->exists()) {
+            return new Refusal(
+                RefusalCode::CourseGrantsNothing,
+                'A course that grants no certification can\'t show its instructors members who have not completed it.',
+                'rosterScope notCompleted asks a course that grants a certification not deleted, once the change is made.',
+                ['rosterScope' => 'The course grants no certification.'],
+            );
+        }
+
+        return null;
     }
 
     /**

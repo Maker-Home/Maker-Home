@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
+use App\Enums\Courses\RosterScope;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
@@ -11,12 +12,13 @@ use App\Http\Requests\OneLine;
 use App\Services\Courses\CourseCertifications;
 use App\Support\Events\RosterType;
 use App\Support\Memberships\Money;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
  * name, its description, its categories, who can come, whether the waiver is asked, its three prices, its
- * length and seats, what a class's registrations open and its roster type, with the checks the rules
+ * length and seats, what a class's registrations open, its roster type and its roster scope, with the checks the rules
  * cannot state. A
  * price, the length or the seats sent as null is none, and zero is free. The certifications it grants and
  * those it requires before registering are two lists, each sent whole (CERT-1, CERT-5).
@@ -59,6 +61,9 @@ final class CourseFields
     /** What the roster type sent says: in the contract. */
     public const string ROSTER_TYPE_WORDS = 'The key of the roster type its classes\' instructors use: which page they use for each class\'s people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.';
 
+    /** What the roster scope sent says: in the contract. */
+    public const string ROSTER_SCOPE_WORDS = 'Whom its classes\' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.person.list for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`.';
+
     /** The three price fields. */
     public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
 
@@ -88,6 +93,7 @@ final class CourseFields
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'waiverAsked' => ['sometimes', 'boolean:strict'],
             'rosterType' => ['sometimes', 'string', 'regex:'.RosterType::KEY_PATTERN],
+            'rosterScope' => ['sometimes', 'string', Rule::enum(RosterScope::class)],
             'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
             'grantedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'requiredCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_REQUIRED],
@@ -130,6 +136,18 @@ final class CourseFields
         $ids = $request->validated('categoryIds');
 
         return is_array($ids) ? array_values(array_map('strval', $ids)) : null;
+    }
+
+    /**
+     * The roster scope as validated; null where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function rosterScope(ApiRequest $request): ?RosterScope
+    {
+        $scope = $request->validated('rosterScope');
+
+        return is_string($scope) ? RosterScope::from($scope) : null;
     }
 
     /**

@@ -139,6 +139,7 @@ final readonly class CourseAnswers
                 $course->waiver_asked,
                 $rosterType,
                 $this->rosterTypes->isDeclared($rosterType),
+                $course->rosterScope(),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['granted'] : $toAnyone[0][$course->id] ?? []),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),

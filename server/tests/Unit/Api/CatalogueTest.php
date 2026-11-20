@@ -52,6 +52,7 @@ final class CatalogueTest extends TestCase
         'agreementManager' => ['onlyUnder18' => false],
         'instructor' => ['onlyUnder18' => false],
         'courseInstructor' => ['onlyUnder18' => false],
+        'student' => ['onlyUnder18' => false],
     ];
 
     /** The types of reauthentication, in the catalogue's order. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Courses;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Courses\RosterScope;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\ClassRequests\ClassSummary;
@@ -35,7 +36,8 @@ use App\Support\PublicId;
  * the demand for every course and to a person who teaches it (EVT-20, REP-10). How the instructors of its
  * classes are paid is given to a caller who sees money (INS-3). Its roster type, the page its classes'
  * instructors use for each class's people, is given to every reader, with whether any part still declares
- * it: a key that is not declared is kept as stored, and its classes use the standard roster. The permission of a field
+ * it: a key that is not declared is kept as stored, and its classes use the standard roster. Its roster
+ * scope, whom those instructors see, is given to every reader too. The permission of a field
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
  * course, the demand for every course or the pay of instructors, or who is on its list of instructors,
  * so for anyone else such a field is left out without asking.
@@ -62,6 +64,7 @@ final readonly class Course implements ShownForRecord
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
+     * @param  RosterScope  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
@@ -92,6 +95,7 @@ final readonly class Course implements ShownForRecord
         public bool $waiverAsked,
         public string $rosterType,
         public bool $rosterTypeDeclared,
+        public RosterScope $rosterScope,
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStandings;
@@ -33,6 +34,7 @@ use App\Contracts\Permissions\ScopedRecord;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\SharedRecord;
 use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\TellsOfPerson;
 use App\Contracts\Permissions\VisibleClassesOfMany;
@@ -44,6 +46,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
@@ -53,6 +56,7 @@ use App\Models\Permissions\Role;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Courses\StudentSet;
 use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -131,6 +135,13 @@ use Psr\Clock\ClockInterface;
  *   reaches it no more at once. It holds as `instructor` holds: only while the roles' powers are live and
  *   with a token that carries the person's roles; while they are not live the answer is
  *   `secondFactorNeeded`.
+ * - `student` reaches a person who is a student of the caller's person through a course, as the courses
+ *   part answers it ({@see CourseStudents}) and nothing else does: registered for a class of it the caller
+ *   teaches now, or a member in good standing who has not completed a course whose roster scope says so and
+ *   on whose list of instructors the caller is (EVT-1). It shows their name and nothing else of their
+ *   classes, and reaches only the list of people and the read of a person. It holds as `instructor`
+ *   holds: only while the roles' powers are live and with a token that reaches other people, a personal
+ *   token's among them; while they are not live the answer is `secondFactorNeeded`.
  * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
  *   an agreement, for a caller who holds the permission to manage agreements for every record, a key's grant
  *   among them, and for nobody else: the permission given through it, held by a role or a key, gives nothing
@@ -174,8 +185,15 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, TaughtRecords, VisibleClassesOfMany
+final readonly class PermissionFunction implements FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
 {
+    /**
+     * The permissions about one person that may be limited to a course, whose course limit reaches the
+     * holder's students through it (PRM-5, EVT-1). What a course grants or refreshes is reached by its own
+     * limit ({@see LimitedRecord}), never by a person.
+     */
+    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardAssign];
+
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
@@ -195,6 +213,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  CourseInstructorList  $courseInstructors  Whether the caller is on the list of instructors of the course a record is.
      * @param  CourseListsMemo  $courseLists  Keeps the courses on whose list a caller's person is for that caller's life.
      * @param  HeldCertificationSources  $certifications  The certification a refusal for a missing permission names, where one would give it.
+     * @param  CourseStudents  $students  Who is a student of the caller's person, for `student` and for a person under a course limit.
+     * @param  StudentsMemo  $studentsKept  Keeps who is a student of the caller's person for that caller's life.
      */
     public function __construct(
         private PersonRecords $people,
@@ -215,6 +235,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private CourseInstructorList $courseInstructors,
         private CourseListsMemo $courseLists,
         private HeldCertificationSources $certifications,
+        private CourseStudents $students,
+        private StudentsMemo $studentsKept,
     ) {}
 
     /**
@@ -245,11 +267,15 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return true;
         }
         $relationships = $permission->relationships();
-        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value]) !== []) {
+        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::Student->value]) !== []) {
             return true;
         }
         if (in_array(Relationship::QueueRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
+        }
+        // Only an instructor has students: anyone else is answered as for a permission no relationship gives.
+        if (in_array(Relationship::Student, $relationships, true) && $this->instructorReachingStudents($caller) !== null) {
+            return $this->powers->areLive($caller) ? true : self::secondFactorNeededForStudents($permission);
         }
         if ($held->givesWithin($permission) !== []) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
@@ -367,6 +393,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (in_array(Relationship::CourseInstructor, $through, true) && ! $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
             return self::secondFactorNeededToSchedule($permission);
         }
+        if (in_array(Relationship::Student, $through, true) && ! $this->powers->areLive($caller) && $record instanceof Person && $this->isStudent($caller, $record)) {
+            return self::secondFactorNeededForStudents($permission);
+        }
         $audience = $record instanceof AudienceRecord ? $record->audience() : null;
         if ($audience !== null && in_array(Relationship::Audience, $through, true)) {
             return $this->audienceExcludes($audience);
@@ -453,6 +482,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     private function limitedReach(Caller $caller, Permission $permission, object $record): true|Refusal|null
     {
         $givings = $this->held($caller)->givesWithin($permission);
+        if ($caller->personId !== null && $givings !== [] && ! $record instanceof LimitedRecord && ($record instanceof Person || $record instanceof RecordOfPerson)) {
+            return $this->limitedToStudents($caller, $permission, $record, $givings);
+        }
         if (! $record instanceof LimitedRecord || $caller->personId === null || $givings === []) {
             return null;
         }
@@ -472,6 +504,52 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             }
         }
         $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
+
+        return true;
+    }
+
+    /**
+     * Whether the caller's limited holdings reach a person, or a record of one person, by a permission about
+     * a person that may be limited to a course (PRM-5, EVT-1): only where the person is the holder's student
+     * through a course of one of their limits, as the courses part answers it, and only while the holder
+     * is on that course's list of instructors, counting now, so a holder who is no instructor of the course,
+     * or is still named on a class of it but off its list, reaches nobody by it. A person under none is answered not found, as a person
+     * the caller may not see; null where no limit of the holder can reach a person, so the record is
+     * reached otherwise or not at all. A yes stamps the holdings of the courses that covered them.
+     *
+     * @param  Caller  $caller  A caller with a token and a person.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  Person|RecordOfPerson  $record  The person or the record of one person.
+     * @param  non-empty-list<LimitedGiving>  $givings  What the caller's limited holdings give of the permission.
+     */
+    private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings): true|Refusal|null
+    {
+        $byCourse = array_values(array_filter($givings, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        if ($byCourse === [] || ! in_array($permission, self::ABOUT_A_PERSON, true) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
+            return null;
+        }
+        $holder = $this->people->find($caller->personId->value);
+        $personKey = $record instanceof Person ? $record->id : $record->personKey();
+        if ($holder === null) {
+            return StandardRefusals::notFound();
+        }
+        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGiving $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
+        $needed = [];
+        $listedOn = $this->listedOn($caller);
+        foreach ($byCourse as $giving) {
+            $courseKey = $courses[$giving->limit->recordId] ?? null;
+            // Only an instructor on the course's list, counting now, reaches its students by its limit: being named on a class is not enough.
+            if ($courseKey !== null && in_array((int) $courseKey, $listedOn, true) && $this->students->studentsAmong($holder->id, [$personKey], (int) $courseKey) !== []) {
+                $needed[] = $giving->ref;
+            }
+        }
+        if ($needed === []) {
+            return StandardRefusals::notFound();
+        }
+        if (! $this->powers->areLive($caller)) {
+            return self::secondFactorNeeded($permission);
+        }
+        $this->uses->stamp($caller->personId, HoldingRef::distinct($needed));
 
         return true;
     }
@@ -674,7 +752,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             }
             if ($toPerson === null) {
                 $subject = $this->people->find($personId->value);
-                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, $this->relationships->between($caller->personId, $subject)));
+                $student = $subject !== null && ($asIfLive || $this->powers->areLive($caller)) && $this->isStudent($caller, $subject) ? [Relationship::Student] : [];
+                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, [...$this->relationships->between($caller->personId, $subject), ...$student]));
             }
             if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
                 $visible[] = $class;
@@ -702,10 +781,12 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         foreach (VisibilityClass::cases() as $class) {
             $everyone[$class->value] = $this->holdsUnstamped($caller, $class->seenWith()) === true;
         }
-        $through = $caller->personId === null || ! in_array(false, $everyone, true) ? [] : $this->relationships->betweenMany($caller->personId, $people);
+        $asked = $caller->personId !== null && in_array(false, $everyone, true);
+        $through = $asked ? $this->relationships->betweenMany($caller->personId, $people) : [];
+        $students = $asked ? array_flip($this->studentsAmong($caller, $people)) : [];
         $answers = [];
         foreach ($people as $person) {
-            $toPerson = self::values(self::withinScope($caller, $through[$person->id] ?? []));
+            $toPerson = self::values(self::withinScope($caller, [...$through[$person->id] ?? [], ...(isset($students[$person->id]) ? [Relationship::Student] : [])]));
             $visible = [];
             foreach (VisibilityClass::cases() as $class) {
                 if ($everyone[$class->value] || array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
@@ -1030,6 +1111,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (in_array(Relationship::CourseInstructor, $through, true) && $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
             $found[] = Relationship::CourseInstructor;
         }
+        if (in_array(Relationship::Student, $through, true) && $record instanceof Person && $this->powers->areLive($caller) && $this->isStudent($caller, $record)) {
+            $found[] = Relationship::Student;
+        }
         if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MembersAgreementManage) === true) {
             $found[] = Relationship::AgreementManager;
         }
@@ -1256,6 +1340,149 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
+     * The caller's students, for a list of people to keep to, by the rule {@see isStudent()} asks of one:
+     * null for a caller who reaches nobody through `student`, a person who teaches no class now and is on
+     * no course's list of instructors among them.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  ?int  $courseKey  The course; null for every course.
+     */
+    #[\Override]
+    public function studentsOf(Caller $caller, ?int $courseKey = null): StudentSet|Refusal|null
+    {
+        $person = $this->instructorReachingStudents($caller);
+        if ($person === null) {
+            return null;
+        }
+        if (! $this->powers->areLive($caller)) {
+            return self::secondFactorNeededForStudents(Permission::MembersPersonList);
+        }
+
+        $set = $this->students->studentsOf($person->id, $courseKey);
+        // A caller is never their own student: they reach their own record as their own.
+        $set->candidates->where('student.id', '<>', $person->id);
+
+        return $set;
+    }
+
+    /**
+     * Which of some people the caller reaches through `student` now: none for a credential that reaches
+     * nobody through it, or while the roles' powers are not live.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Person>  $people  The people.
+     * @return list<int>
+     */
+    #[\Override]
+    public function studentsAmong(Caller $caller, array $people): array
+    {
+        // The caller is never their own student: their own record asks nothing of whom they teach.
+        $people = array_values(array_filter($people, static fn (Person $one): bool => $caller->personId === null || $one->public_id !== $caller->personId->value));
+        $person = $people === [] ? null : $this->instructorReachingStudents($caller);
+        if ($person === null || ! $this->powers->areLive($caller)) {
+            return [];
+        }
+
+        return $this->studentsOfPerson($caller, $person, array_map(static fn (Person $student): int => $student->id, $people));
+    }
+
+    /**
+     * The courses through which a person is the caller's student now, by their public ids.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     * @return list<string>
+     */
+    #[\Override]
+    public function coursesThrough(Caller $caller, Person $person): array
+    {
+        $instructor = $this->instructorReachingStudents($caller);
+        if ($instructor === null || $instructor->id === $person->id) {
+            return [];
+        }
+        $keys = $this->students->coursesThrough($instructor->id, $person->id);
+
+        return $keys === [] ? [] : array_values(array_map(strval(...), Course::query()->whereIn('id', $keys)->orderBy('id')->pluck('public_id')->all()));
+    }
+
+    /**
+     * The caller's person where they may have students through `student`: their credential lets it count,
+     * and they teach a class now or are on a course's list of instructors. Null for anyone else, a person
+     * who teaches nothing among them, who has no students, and for a caller who holds the read of every
+     * person already, whom `student` gives nothing more. Asked once for the caller's life ({@see StudentsMemo}),
+     * and only where nothing else allows what is asked, so no other read makes a statement for it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function instructorReachingStudents(Caller $caller): ?Person
+    {
+        return $this->studentsKept->instructor($caller, function () use ($caller): ?Person {
+            // The relationship is a fallback: a caller whose roles already let them read every person is answered by those, and asks nothing of whom they teach.
+            if ($this->holdsUnstamped($caller, Permission::MembersPersonView) === true) {
+                return null;
+            }
+            $person = $this->studentsReachedBy($caller);
+            if ($person === null || (! $this->teaching->teaches($person) && $this->listedOn($caller) === [])) {
+                return null;
+            }
+
+            return $person;
+        });
+    }
+
+    /**
+     * Whether a person is a student of the caller's person, their powers live or not, with a credential
+     * through which `student` can hold: the courses part's answer ({@see CourseStudents}), and nobody else's.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     */
+    private function isStudent(Caller $caller, Person $person): bool
+    {
+        if ($caller->personId !== null && $person->public_id === $caller->personId->value) {
+            return false;
+        }
+        $instructor = $this->instructorReachingStudents($caller);
+
+        return $instructor !== null && $this->studentsOfPerson($caller, $instructor, [$person->id]) !== [];
+    }
+
+    /**
+     * Which of some people are students of the caller's person, asked of the courses part once for each
+     * person in the caller's life ({@see StudentsMemo}); never the caller's person themselves.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $instructor  The caller's person.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int>
+     */
+    private function studentsOfPerson(Caller $caller, Person $instructor, array $personKeys): array
+    {
+        $asked = array_values(array_diff($personKeys, [$instructor->id]));
+        $unknown = $this->studentsKept->unknown($caller, $asked);
+        if ($unknown !== []) {
+            $this->studentsKept->keep($caller, $unknown, $this->students->studentsAmong($instructor->id, $unknown));
+        }
+
+        return $this->studentsKept->students($caller, $asked);
+    }
+
+    /**
+     * The caller's person, where their credential lets `student` count: a token that names a person and
+     * reaches other people's records, never a key alone or a token issued for one record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function studentsReachedBy(Caller $caller): ?Person
+    {
+        if (! self::cameWithToken($caller) || $caller->personId === null || self::reachesItsSubjectAlone($caller) || ! self::reachesOthers($caller)) {
+            return null;
+        }
+
+        return $this->people->find($caller->personId->value);
+    }
+
+    /**
      * Whether the caller's person is on the list of instructors of the course a record is, with a token not
      * issued for one record, whether or not the powers are live: the relationship `courseInstructor` holds
      * where they are. The courses on whose list they are are read once for the caller ({@see CourseListsMemo}).
@@ -1268,14 +1495,29 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (! $record instanceof InstructedCourseRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
+
+        return in_array($record->instructedCourseKey(), $this->listedOn($caller), true);
+    }
+
+    /**
+     * The courses on whose list of instructors the caller's person is now, read once for the caller
+     * ({@see CourseListsMemo}); none for a caller with no person.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return list<int>
+     */
+    private function listedOn(Caller $caller): array
+    {
         $personId = $caller->personId;
-        $listedOn = $this->courseLists->remember($caller, function () use ($personId): array {
+        if ($personId === null) {
+            return [];
+        }
+
+        return $this->courseLists->remember($caller, function () use ($personId): array {
             $person = $this->people->find($personId->value);
 
             return $person === null ? [] : $this->courseInstructors->listedOn($person->id);
         });
-
-        return in_array($record->instructedCourseKey(), $listedOn, true);
     }
 
     /**
@@ -1337,6 +1579,17 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         };
 
         return new Refusal(RefusalCode::SecondFactorNeeded, "Verify with your second factor to {$what}, or set one up on the security page if you have none.", "The relationship courseInstructor gives {$permission->value} here only while the second factor is live in this session.");
+    }
+
+    /**
+     * The answer to a caller who reaches a person only as their student's instructor, and has no second
+     * factor live in this session (SEC-2): it names no role.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    private static function secondFactorNeededForStudents(Permission $permission): Refusal
+    {
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.', "The relationship student gives {$permission->value} here only while the second factor is live in this session.");
     }
 
     /**

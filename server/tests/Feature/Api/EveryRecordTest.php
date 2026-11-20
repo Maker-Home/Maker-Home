@@ -115,6 +115,10 @@ final class EveryRecordTest extends ApiTestCase
                 continue;
             }
             $declared = $operations->read($route);
+            if ($declared->operationId === 'listPeople') {
+                // A caller who reaches nobody through the relationship student is refused the list of people, as before; whom an instructor is given is held by the courses part's own tests.
+                continue;
+            }
             if (! in_array(TokenScope::Everything, $declared->scopes, true)) {
                 // A list only a link's token calls, such as an address's subscriptions, is held to its one subject by its own part's tests.
                 continue;

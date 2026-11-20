@@ -46,7 +46,7 @@ final class ClassPricesAndSeatsOnCourseMigrationTest extends TestCase
                 $course = static function (?int $member, ?int $nonmember, ?int $length, ?int $seats, string $audience = 'everyone') use ($ids, $now, $access, $usd): int {
                     return (int) DB::table('courses')->insertGetId(['public_id' => $ids->next()->value, 'name' => 'Course '.$ids->next()->value, 'description' => 'Text.', 'audience' => $audience, 'waiver_asked' => true,
                         'member_price_amount' => $member, 'member_price_currency' => $usd($member), 'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $usd($nonmember),
-                        'length_seconds' => $length, 'seats' => $seats, ...$access, 'roster_type' => 'standard', 'created_at' => $now, 'updated_at' => $now]);
+                        'length_seconds' => $length, 'seats' => $seats, ...$access, 'roster_type' => 'standard', 'roster_scope' => 'registered', 'created_at' => $now, 'updated_at' => $now]);
                 };
                 $event = static function (?int $course, array $values, int $minutesAgo, string $registration = 'here', bool $canceled = false) use ($ids, $now, $access, $usd): int {
                     $at = $now->subMinutes($minutesAgo);

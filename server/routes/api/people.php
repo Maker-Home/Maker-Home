@@ -58,7 +58,14 @@ $member = static fn (Permission $permission): array => [
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
+// A caller who lists every person reads the roll; an instructor, through the relationship student, their students alone.
+Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
+    CheckPermission::ownRecords(Permission::MembersPersonList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
 Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201)]);
 // Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and a code
@@ -84,6 +91,7 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
@@ -96,7 +104,7 @@ Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invok
     CheckPermission::namingPerson(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::using(TokenScope::Everything),    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMerge),

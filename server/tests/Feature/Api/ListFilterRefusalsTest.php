@@ -7,7 +7,10 @@ namespace Tests\Feature\Api;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
+use App\Services\Certifications\Certifications;
+use App\Support\Certifications\CertificationFacts;
 use App\Support\Events\EventPlaceInput;
+use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\ItemFixture;
@@ -40,6 +43,9 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         'listLegacySubscriptions' => 'It fills each page with the subscriptions the caller may be given, reading on past those whose person they may not see, so neither a page nor its cursor tells how many a filter keeps beside them.',
         'listRegistrationBlocks' => 'It leaves out every block whose person the caller may not name before the page is cut, so neither a page nor its cursor tells how many a filter keeps beside them.',
     ];
+
+    /** The filters asked only beside another, by the field each is asked with. */
+    private const array ASKED_WITH = ['courseCompleted' => 'course'];
 
     #[Group('slow')]
     public function test_each_filter_and_order_that_asks_a_permission_is_refused_to_a_key_without_it_naming_it(): void
@@ -76,7 +82,12 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                 }
                 $held = array_values(array_diff([(string) $operation['x-permission'], ...$everyOther], $one['permissions']));
                 $key = $this->key(array_map(static fn (string $permission): Permission => Permission::from($permission), $held));
-                $response = $this->callOperation('GET', $uri.'?'.http_build_query([$one['query'] => $one['value']]), null, $key);
+                $query = [$one['query'] => $one['value']];
+                if (isset(self::ASKED_WITH[$one['query']])) {
+                    // Asked of a course that grants a certification, whose holdings the permission shows.
+                    $query[self::ASKED_WITH[$one['query']]] = $this->grantingCourse();
+                }
+                $response = $this->callOperation('GET', $uri.'?'.http_build_query($query), null, $key);
                 if ($uri !== $path && $response->getStatusCode() === 404) {
                     $this->callOperation('GET', $uri, null, $key)->assertStatus(404);
                     $unreached[] = $name;
@@ -172,5 +183,16 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             'eventId' => $this->app->make(EventFixture::class)->event('An event a test gives', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,
             default => self::fail("No record is made for the path's {$match[1]}: name how one is made."),
         }, $path);
+    }
+
+    /**
+     * The id of a course that grants a certification of its own.
+     */
+    private function grantingCourse(): string
+    {
+        $course = $this->app->make(CourseFixture::class)->forMembers();
+        $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true));
+
+        return $course->public_id;
     }
 }

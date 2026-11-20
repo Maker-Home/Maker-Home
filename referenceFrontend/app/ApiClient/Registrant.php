@@ -36,7 +36,7 @@ final readonly class Registrant
      * @param  string|null  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign the waiver goes (AGR-6); null where the waiver is current or the event asks none, or no address is on record.
      * @param  bool|null  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign the waiver goes to as well (AGR-8).
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
-     * @param  RegistrantCertifications|null  $certifications  Whether the person holds every certification required to enter (MEM-22), left out for a caller who may not see holdings at the event, and given within it only to one who may see everyone's.
+     * @param  bool|null  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      */
     public function __construct(
         public string $id,
@@ -61,7 +61,7 @@ final readonly class Registrant
         public ?string $waiverAddressHint,
         public ?bool $waiverGuardianOnRecord,
         public ?RegistrantMoney $money,
-        public ?RegistrantCertifications $certifications,
+        public ?bool $courseCompleted,
     ) {}
 
     /**
@@ -96,7 +96,7 @@ final readonly class Registrant
             waiverAddressHint: ($data['waiverAddressHint'] ?? null) === null ? null : Decode::asString($data['waiverAddressHint'] ?? null),
             waiverGuardianOnRecord: ($data['waiverGuardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['waiverGuardianOnRecord'] ?? null),
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
-            certifications: ($data['certifications'] ?? null) === null ? null : RegistrantCertifications::fromArray(Decode::asObject($data['certifications'] ?? null)),
+            courseCompleted: ($data['courseCompleted'] ?? null) === null ? null : Decode::asBool($data['courseCompleted'] ?? null),
         );
     }
 
@@ -130,7 +130,7 @@ final readonly class Registrant
         $fields['waiverAddressHint'] = $this->waiverAddressHint;
         $fields['waiverGuardianOnRecord'] = $this->waiverGuardianOnRecord;
         $fields['money'] = $this->money === null ? null : $this->money->toArray();
-        $fields['certifications'] = $this->certifications === null ? null : $this->certifications->toArray();
+        $fields['courseCompleted'] = $this->courseCompleted;
 
         return $fields;
     }

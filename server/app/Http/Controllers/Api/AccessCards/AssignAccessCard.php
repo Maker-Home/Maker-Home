@@ -17,7 +17,7 @@ use App\Support\Refusal;
 /**
  * Assign an access card to a person, or replace one of theirs with it (docs/design.md ACC-6, ACC-18,
  * D195, D273, NTF-9). An admin's page of a person calls it, once a reader at the desk has typed the
- * number of a blank card held to it, and so does an orientation's instructor at the end of the class. A
+ * number of a blank card held to it, and so does whoever onboards the person, in onboarding. A
  * person may hold several cards, and a new one unassigns no other unless it names the one it replaces,
  * which is unassigned in the same step. A card assigned to someone else is refused in words that do not
  * say to whom, and a child on a plan who has never signed in is given none. The person is told on every

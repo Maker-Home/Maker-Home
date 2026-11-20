@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Certifications\NewlyCertified;
+use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\PathRecordResolver;
@@ -18,6 +19,8 @@ use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
+use App\Services\Courses\CourseStudentSets;
+use App\Services\Courses\RosterScopeColumn;
 use App\Services\Courses\RosterTypeColumn;
 use App\Support\Api\PathRecords;
 use App\Support\Courses\CourseSettings;
@@ -32,7 +35,7 @@ use Illuminate\Support\ServiceProvider;
  * their defaults and their lines for the age bands.
  *
  * It answers the courses to the other parts through {@see CourseBook}, and who may teach each through
- * {@see CourseInstructorList}, makes a person newly certified to teach a course active for it
+ * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly certified to teach a course active for it
  * ({@see NewlyCertified}), and resolves the path parameter `courseId`, which names its record. A merge of
  * two people moves who is active for each course. It declares how few active instructors a course may have
  * before it needs more (EVT-41), a whole number never under zero.
@@ -50,6 +53,8 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(CourseActiveInstructorsTable::class);
         $this->app->singleton(NewlyCertified::class, CourseActiveInstructors::class);
         $this->app->singleton(RosterTypeColumn::class);
+        $this->app->singleton(RosterScopeColumn::class);
+        $this->app->singleton(CourseStudents::class, CourseStudentSets::class);
     }
 
     /**

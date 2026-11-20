@@ -50,6 +50,6 @@ final readonly class ListEventRegistrations
             return $page;
         }
 
-        return new RegistrantList($this->answers->registrants($eventId, $page->items, $this->reach->whole($caller)), $page->nextCursor);
+        return new RegistrantList($this->answers->registrants($eventId, $page->items, $this->reach->whole($caller), $caller), $page->nextCursor);
     }
 }

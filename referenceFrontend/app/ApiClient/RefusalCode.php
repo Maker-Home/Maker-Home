@@ -222,6 +222,7 @@ enum RefusalCode: string
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
     case NotGrantedByHand = 'notGrantedByHand';
     case CertificationInUse = 'certificationInUse';
+    case CourseGrantsNothing = 'courseGrantsNothing';
     case CertificationRequired = 'certificationRequired';
     case IdentityCheckNeeded = 'identityCheckNeeded';
     case AccessCardTaken = 'accessCardTaken';

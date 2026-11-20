@@ -198,8 +198,8 @@ final readonly class PersonPhotos
     }
 
     /**
-     * A person's photo as the directory gives it, by the person's own choice, which the directory has
-     * decided: an attachment that must not be stored, naming no person, so no class of theirs is asked.
+     * A person's photo as the directory gives it, by the person's own choice, or as it is given to their
+     * instructor, which the operation has decided: an attachment that must not be stored, naming no person, so no class of theirs is asked.
      *
      * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal As {@see download()}.

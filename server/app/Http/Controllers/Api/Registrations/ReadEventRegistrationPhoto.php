@@ -25,7 +25,8 @@ use Illuminate\Http\Request;
  * who holds that over the event or an instructor of the event, and only for a registration that is
  * confirmed: one awaiting payment or canceled is not found. An instructor is given every person on the
  * roster; anyone else only a person whose name they may see, as the roster gives them
- * ({@see RosterReach::shown()}). It is the one way an instructor is given a person's photo. A person with
+ * ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
+ * (EVT-1). A person with
  * no photo is not found too, the same in every case. Where it gives the orientation photo, the reading is
  * recorded as the orientation photo's own read records it (AUD-2).
  */

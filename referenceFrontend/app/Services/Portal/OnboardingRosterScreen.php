@@ -20,7 +20,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * (`class` and `meeting` in its address, so it leads back), or the quiet Open in its place once they are
  * onboarded. Onboard asks what the tool's menu entry asks, to record an ID check, read from who is calling,
  * and is drawn disabled for anyone else. Whether a person is onboarded is the roster's own answer
- * (`certifications.holdsCertificationsToEnter`); where the server does not show it, no row says it and no
+ * (`courseCompleted`); where the server does not show it, no row says it and no
  * button changes. Submit's box reads "{n} here, {n} did not come, {n} onboarded.", the last only where
  * the server shows it. The card's guided tour is not offered.
  */

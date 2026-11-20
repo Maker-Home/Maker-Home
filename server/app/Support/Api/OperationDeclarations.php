@@ -658,7 +658,7 @@ final readonly class OperationDeclarations
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
         if ($ownRecords && $permission !== null && array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
-            $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives";
+            $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience, scopeSubject and student gives";
         }
 
         return [$permission !== null, $permission, $ownRecords, $namesPerson, $eachRecord, $classes];

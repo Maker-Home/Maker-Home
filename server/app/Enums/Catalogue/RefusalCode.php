@@ -938,6 +938,9 @@ enum RefusalCode: string
     /** A tool or an area still requires this certification, or an item still includes units with it, so it is not deleted. Remove it from what they require, or take it off the item's included units, first (CERT-2, SVC-11). */
     case CertificationInUse = 'certificationInUse';
 
+    /** The course grants no certification, so its instructors can't be shown the members who have not completed it: a course whose roster scope is `notCompleted` grants one at least. Choose what it grants first (EVT-1). */
+    case CourseGrantsNothing = 'courseGrantsNothing';
+
     /** The class requires a certification the person does not hold, current or due for renewal, so no seat is given. The refusal names each one lacking; completing the course that grants it gets it (CERT-5). */
     case CertificationRequired = 'certificationRequired';
 
@@ -1250,6 +1253,7 @@ enum RefusalCode: string
             self::RenewalMethodNotAllowed,
             self::NotGrantedByHand,
             self::CertificationInUse,
+            self::CourseGrantsNothing,
             self::CertificationRequired,
             self::IdentityCheckNeeded => RefusalType::Rule,
             // The access cards part.

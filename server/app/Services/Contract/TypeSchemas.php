@@ -15,6 +15,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\SeenBeyondClass;
 use App\Support\Api\ServedDocument;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -47,7 +48,7 @@ use Symfony\Component\HttpFoundation\Response;
  * `array<string, mixed>` for an object whose values the contract leaves open). A union of plain types
  * (`string|float|bool|null`), as a property's type or a doc comment's, is a value of any of them. A nullable type may also be null, or, where the
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
- * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
+ * {@see Format}; a field of a person carries its {@see Visibility}, and its {@see SeenBeyondClass} where it has one, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. A field that a row of a list leaves out says
  * {@see ReadAlone}, and the contract marks it `x-readAlone`. A field that only a caller who holds a
  * permission is given says {@see ShownWith}, is never required, and the contract names the permission as
@@ -442,6 +443,10 @@ final readonly class TypeSchemas
             }
             if ($visibility !== []) {
                 $schema['x-visibility'] = $visibility[0]->newInstance()->class->value;
+            }
+            $beyond = $property->getAttributes(SeenBeyondClass::class);
+            if ($beyond !== []) {
+                $schema['x-seenBeyondClass'] = $beyond[0]->newInstance()->words;
             }
             if ($readAlone) {
                 $schema['x-readAlone'] = true;

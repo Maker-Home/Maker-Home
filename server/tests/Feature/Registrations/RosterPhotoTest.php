@@ -107,7 +107,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
             $this->assertSame($unknown->getContent(), $this->photoOf($registration, $as)->assertStatus(404)->getContent(), "A registration {$which} is answered as one that is not there.");
         }
         foreach (['orientationPhoto', 'photo'] as $tail) {
-            $this->callOperation('GET', '/api/v1/people/'.$confirmed->public_id.'/'.$tail, headers: $as)->assertStatus(404);
+            // The person's own reads give it to the instructor of a class the person is registered for, their student.
+            $this->callOperation('GET', '/api/v1/people/'.$confirmed->public_id.'/'.$tail, headers: $as)->assertStatus($tail === 'orientationPhoto' ? 200 : 404);
         }
     }
 

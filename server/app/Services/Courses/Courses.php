@@ -8,6 +8,7 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Courses\Course;
@@ -63,7 +64,8 @@ use Psr\Clock\ClockInterface;
  * replaces it whole, and a later change of it changes no class.
  * Its places come here found and reached by the caller; this decides nothing of who may enter.
  * Its roster type is a key some part declares ({@see RosterTypes}); a key that is not declared is refused,
- * and one kept that is no longer declared stays as it is until a change sends another.
+ * and one kept that is no longer declared stays as it is until a change sends another. Its roster scope
+ * says whom its instructors see ({@see RosterScope}); who may set which is {@see CourseCertifications}'s.
  */
 final readonly class Courses implements CourseBook
 {
@@ -84,6 +86,7 @@ final readonly class Courses implements CourseBook
      * @param  CourseInstructorCheck  $instructors  The courses a person is on the list of instructors of, which a list is filtered by.
      * @param  RosterTypes  $rosterTypes  The roster types declared, which a course's is one of.
      * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
+     * @param  RosterScopeColumn  $rosterScopeColumn  Whether a course keeps its roster scope yet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -99,6 +102,7 @@ final readonly class Courses implements CourseBook
         private CourseInstructorCheck $instructors,
         private RosterTypes $rosterTypes,
         private RosterTypeColumn $rosterTypeColumn,
+        private RosterScopeColumn $rosterScopeColumn,
     ) {}
 
     /**
@@ -145,6 +149,7 @@ final readonly class Courses implements CourseBook
                 'waiver_asked' => $course->waiverAsked,
                 ...self::accessColumns($access),
                 ...($this->rosterTypeColumn->isThere() ? ['roster_type' => $course->rosterType] : []),
+                ...($this->rosterScopeColumn->isThere() ? ['roster_scope' => $course->rosterScope] : []),
             ]);
             $record->save();
             $this->setLines($record, $lines);
@@ -224,6 +229,9 @@ final readonly class Courses implements CourseBook
             }
             if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {
                 $columns['roster_type'] = $change->rosterType;
+            }
+            if ($change->rosterScope !== null && $this->rosterScopeColumn->isThere()) {
+                $columns['roster_scope'] = $change->rosterScope;
             }
             if ($access !== null) {
                 $columns = [...$columns, ...self::accessColumns($access)];

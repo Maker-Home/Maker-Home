@@ -62,6 +62,6 @@ final readonly class MarkRegistrationNoShow
             return $found === null ? $done : new Refusal($done->code, $done->message, $done->devMessage, checkIn: $this->writer->fields($this->answers->checkIns($event, [$found])[0], $caller));
         }
 
-        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller))[0];
+        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller), $caller)[0];
     }
 }

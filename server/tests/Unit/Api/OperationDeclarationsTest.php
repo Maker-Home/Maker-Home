@@ -101,7 +101,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([Permission::MembersSignInOwn, true, false], [$own->permission, $own->ownRecordsOnly, $own->asksForEveryRecord()]);
         $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it, so the step for the operation has asked already.');
         $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
-        $this->assertContains('declares system.job.view for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
+        $this->assertContains('declares system.job.view for own records alone, which none of the relationships own, queueRole, audience, scopeSubject and student gives', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
         $this->assertContains('declares permission with 2 values, where it takes one', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Courses;
 
+use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Support\Memberships\Money;
@@ -34,6 +35,7 @@ final readonly class CourseChange
      * @param  ?bool  $waiverAsked  Whether every class of it asks the waiver; null where it was not sent.
      * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
+     * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
      */
     public function __construct(
         public ?string $name,
@@ -53,5 +55,6 @@ final readonly class CourseChange
         public ?bool $waiverAsked = null,
         public ?array $categoryIds = null,
         public ?string $rosterType = null,
+        public ?RosterScope $rosterScope = null,
     ) {}
 }

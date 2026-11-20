@@ -14,6 +14,8 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
+use App\Enums\Catalogue\Area as PermissionArea;
+use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
@@ -43,6 +45,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\AreaSamples;
+use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
@@ -70,7 +73,9 @@ use Tests\ApiTestCase;
  * server does not declare is never written. A visitor's calendar holds the nights and public events to simply come to, the
  * classes with two prices, and nothing for members, no private booking and no draft; the sample member
  * sees the members' classes at the member's price; a role and a certification include units of the storage
- * items; an admin's list holds past, moved, canceled, draft and
+ * items; the orientation course shows its instructors the members who have not completed it, grants the
+ * orientation, and its instructor certification carries the steps of onboarding within it, held by a member
+ * who holds no role; an admin's list holds past, moved, canceled, draft and
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
@@ -210,6 +215,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertTrue(DB::table('role_grants')->where('role_id', $steward->id)->whereNotNull('limit_type')->exists(), 'A sample member holds it for one area.');
         $this->assertNotNull($instructor, 'A course\'s instructor certification includes a locker.');
         $this->assertSame(1, $instructor->units);
+    }
+
+    public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_and_a_member_with_no_role_guides_it(): void
+    {
+        $course = DB::table('courses')->where('name', SampleSetWords::COURSES[CertificationSamples::ORIENTATION_COURSE][0])->sole();
+        $certification = DB::table('certifications')->where('id', $course->instructor_certification_id)->sole();
+        $guide = $this->person(SampleRoster::people()[CertificationSamples::GUIDE]->firstName);
+        $levels = [];
+        foreach (PermissionArea::cases() as $area) {
+            $levels[$area->value] = $certification->{$area->value.'_level'};
+        }
+
+        $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
+        $this->assertSame(['Orientation'], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
+        $this->assertSame(['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'edit', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], $levels);
+        $this->assertEqualsCanonicalizing([Permission::MembersIdentityCheckRecord->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertSame('course', $certification->permissions_within);
+        $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');
+        $this->assertSame(0, DB::table('role_grants')->where('person_id', $guide->id)->count(), 'The guide holds no role.');
     }
 
     #[Group('slow')]

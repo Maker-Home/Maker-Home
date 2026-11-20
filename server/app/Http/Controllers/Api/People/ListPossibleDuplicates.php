@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
@@ -19,7 +21,8 @@ use App\Support\Refusal;
  * name and date of birth, an email address, a phone number or a postal address, for an admin to review
  * and merge. It decides nothing. A person the caller may not name is in no page and no count, and a
  * caller who may not name the person the path names is answered not found, as for an id that names
- * nobody (R129). An admin asks for it when adding a person or merging two records, and not each time a
+ * nobody (R129). It is read only by a caller who lists every person: an instructor, who reaches their
+ * students through the relationship `student`, is refused it as the list of every person refuses them. An admin asks for it when adding a person or merging two records, and not each time a
  * person's page opens.
  */
 final readonly class ListPossibleDuplicates
@@ -27,10 +30,12 @@ final readonly class ListPossibleDuplicates
     /**
      * @param  PersonListing  $listing  Pages the candidates.
      * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PermissionAnswer  $permissions  Whether the caller lists every person.
      */
     public function __construct(
         private PersonListing $listing,
         private PersonViews $views,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -38,11 +43,17 @@ final readonly class ListPossibleDuplicates
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<PersonSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give,
+     *                                     or `permissionMissing` or `secondFactorNeeded` for a caller who
+     *                                     does not list every person.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
+        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList);
+        if ($everyone !== true) {
+            return $everyone;
+        }
         $candidates = $this->listing->duplicates($personId, $request->page(), fn (array $people): array => $this->views->nameable($people, $caller));
         if ($candidates instanceof Refusal) {
             return $candidates;

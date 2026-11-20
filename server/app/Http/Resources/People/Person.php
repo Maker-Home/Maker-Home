@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordSight;
 use App\Contracts\RowAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -19,6 +19,7 @@ use App\Http\Resources\Memberships\PlanSummary;
 use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Services\People\PersonViews;
+use App\Support\Api\SeenBeyondClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
@@ -43,9 +44,11 @@ use App\Support\PublicId;
  * organization's fields, their household, their memberships not ended, their warning for a missed class,
  * their roles and their balance. A
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
- * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`.
+ * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`. An
+ * instructor whose student the person is sees their name, whether they gave a photo and, read alone, their
+ * orientation photo's record, and nothing else by that (EVT-1).
  */
-final readonly class Person implements PersonRecordAnswer, RowAnswer
+final readonly class Person implements PersonRecordSight, RowAnswer
 {
     /** @var PublicId The person's one stable id (SSO-12). */
     #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
@@ -56,7 +59,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     public string $displayName;
 
     /** @var string The name as the person's government ID shows it, used on agreements, invoices and receipts. */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to a caller who may record their ID check (members.identityCheck.record), as the check accepts the legal name.')]
     public string $legalName;
 
     /** @var bool Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13). */
@@ -106,7 +109,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     // Of the class the photo's purpose declares (PersonPhotos::purpose()), so it is given to exactly those
     // whom readPersonPhoto gives the picture, and its value is the directory's rule of who has one.
     /** @var bool Whether the person has given a photo, the one readPersonPhoto gives. */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
     public bool $hasPhoto;
 
     /** @var ?string The day of birth. */
@@ -132,7 +135,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
     // is given to exactly those whom readPersonOrientationPhoto gives the picture.
     /** @var ?OrientationPhoto The orientation photo on record: when it was taken and by whom; null where there is none. */
-    #[Visibility(VisibilityClass::SignIn)]
+    #[Visibility(VisibilityClass::SignIn)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it.')]
     public ?OrientationPhoto $orientationPhoto;
 
     /** @var ?PublicId The household the person is in. */
@@ -226,6 +229,12 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     /** Whether this answer was made as a row of the list of people, written without its fields read alone. */
     private bool $row;
 
+    /** @var ?list<VisibilityClass> The classes the caller sees of the person, read with a page of people; null where the writer asks. */
+    private ?array $classesSeen;
+
+    /** @var list<string> The fields given beyond their class to this caller. */
+    private array $seenBeyondClass;
+
     /**
      * The answer for a person as read: whole where the view was read whole, and as a row of a list
      * otherwise, the fields read alone then null.
@@ -237,6 +246,8 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     public function __construct(PersonView $view, ?Included $included = null, bool $row = false)
     {
         $this->row = $row;
+        $this->classesSeen = $view->classesSeen;
+        $this->seenBeyondClass = $view->seenBeyondClass;
         $person = $view->person;
         $this->id = $person->publicId();
         $this->displayName = $person->display_name;
@@ -329,6 +340,28 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     public function isRow(): bool
     {
         return $this->row;
+    }
+
+    /**
+     * The classes the caller sees of the person, where they were read with a page of people.
+     *
+     * @return ?list<VisibilityClass>
+     */
+    #[\Override]
+    public function classesSeen(): ?array
+    {
+        return $this->classesSeen;
+    }
+
+    /**
+     * The fields given to the caller beyond their class.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function seenBeyondClass(): array
+    {
+        return $this->seenBeyondClass;
     }
 
     /**

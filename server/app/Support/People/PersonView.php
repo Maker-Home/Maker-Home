@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -47,6 +48,8 @@ final readonly class PersonView
      * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record, when and by whom it was taken; null where there is none.
      * @param  ?PublicId  $suspendedByIntegrationKeyId  The integration key that made the suspension; null where a person did, or none holds.
      * @param  bool  $hasPhoto  Whether they have given a photo, as the directory decides who has one.
+     * @param  ?list<VisibilityClass>  $classesSeen  The classes of their fields the caller sees, read with a page of people; null where they were not.
+     * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class, by the answer's property name (EVT-1).
      */
     public function __construct(
         public Person $person,
@@ -75,5 +78,7 @@ final readonly class PersonView
         public ?OrientationPhotoView $orientationPhoto = null,
         public ?PublicId $suspendedByIntegrationKeyId = null,
         public bool $hasPhoto = false,
+        public ?array $classesSeen = null,
+        public array $seenBeyondClass = [],
     ) {}
 }

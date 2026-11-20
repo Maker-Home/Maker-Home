@@ -63,7 +63,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ]],
             'waiverAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true,
+            'rosterTypeDeclared' => true, 'rosterScope' => 'registered',
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],

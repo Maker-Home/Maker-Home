@@ -24,6 +24,7 @@ final readonly class ChangeCourseRequest
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $waiverAsked  Whether every class of the course asks the liability waiver.
      * @param  string|Omitted  $rosterType  The key of the roster type its classes' instructors use: which page they use for each class's people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.
+     * @param  RosterScope|Omitted  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.person.list for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`.
      * @param  list<string>|Omitted  $grantedCertificationIds  The certifications completing a class of it grants, whole: each one named becomes this course's and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.manage too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is. Left out, it is unchanged.
      * @param  list<string>|Omitted  $requiredCertificationIds  The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with malformed. A certification not on record, deleted, or not the caller's to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is. Left out, it is unchanged.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
@@ -40,6 +41,7 @@ final readonly class ChangeCourseRequest
         public array|Omitted $categoryIds = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public string|Omitted $rosterType = Omitted::Field,
+        public RosterScope|Omitted $rosterScope = Omitted::Field,
         public array|Omitted $grantedCertificationIds = Omitted::Field,
         public array|Omitted $requiredCertificationIds = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
@@ -66,6 +68,7 @@ final readonly class ChangeCourseRequest
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             rosterType: array_key_exists('rosterType', $data) ? (Decode::asString($data['rosterType'])) : Omitted::Field,
+            rosterScope: array_key_exists('rosterScope', $data) ? (Decode::case(RosterScope::class, Decode::asString($data['rosterScope']))) : Omitted::Field,
             grantedCertificationIds: array_key_exists('grantedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['grantedCertificationIds']))) : Omitted::Field,
             requiredCertificationIds: array_key_exists('requiredCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['requiredCertificationIds']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
@@ -110,6 +113,9 @@ final readonly class ChangeCourseRequest
         }
         if ($this->rosterType !== Omitted::Field) {
             $fields['rosterType'] = $this->rosterType;
+        }
+        if ($this->rosterScope !== Omitted::Field) {
+            $fields['rosterScope'] = $this->rosterScope->value;
         }
         if ($this->grantedCertificationIds !== Omitted::Field) {
             $fields['grantedCertificationIds'] = $this->grantedCertificationIds;

@@ -78,7 +78,8 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->courseTaughtBy($certification);
         [$holder] = $this->signedIn();
         $this->grantTo($holder, $certification);
-        $seen = LevelPermissions::includedBy(PermissionArea::Members, Level::View)[0];
+        // One no relationship gives, so only what the certification carries gives it.
+        $seen = array_values(array_filter(LevelPermissions::includedBy(PermissionArea::Members, Level::View), static fn (Permission $permission): bool => $permission->relationships() === []))[0];
 
         $answer = $this->set($certification, ['members' => 'view'], [Permission::MembersSignInAddressChangeForAnother], 'everywhere', $as)->assertStatus(200);
         $this->assertSame(['view', [Permission::MembersSignInAddressChangeForAnother->value], 'everywhere'], [$answer->json('levels.members'), $answer->json('permissionsApart'), $answer->json('permissionsWithin')]);

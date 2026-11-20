@@ -65,14 +65,19 @@ final readonly class SensitiveReads
      * @param  Person  $person  Whose fields.
      * @param  list<VisibilityClass>  $shown  The classes shown.
      * @param  list<string>  $included  The names of the includes given beside the record (R579), which the entry names as one fact, `included`; none for a read that gave none.
+     * @param  list<string>  $throughCourses  The public ids of the courses through which an instructor reached the person as their student, which the entry names as one fact, `throughCourses`; none for any other reading.
      * @return bool Whether it was recorded.
      */
-    public function record(Caller $caller, Person $person, array $shown, array $included = []): bool
+    public function record(Caller $caller, Person $person, array $shown, array $included = [], array $throughCourses = []): bool
     {
         if (! $this->isRecorded($caller, $person, $shown)) {
             return false;
         }
-        $this->audit->recordSensitiveRead($person, $included === [] ? [] : ['included' => implode(',', $included)]);
+        $facts = $included === [] ? [] : ['included' => implode(',', $included)];
+        if ($throughCourses !== []) {
+            $facts['throughCourses'] = implode(',', $throughCourses);
+        }
+        $this->audit->recordSensitiveRead($person, $facts);
 
         return true;
     }

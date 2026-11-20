@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Events;
 
 use App\Models\People\Person;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Whether a person teaches (docs/design.md POR-12, EVT-11, PRM-15), as the events part answers it: for the
@@ -41,4 +42,14 @@ interface Teaching
      * @return list<int> The row keys of those they teach.
      */
     public function taughtOf(int $personKey, array $eventKeys): array;
+
+    /**
+     * The query of the classes a person teaches now, by the rule {@see self::teachesEvent()} asks of one,
+     * as their row keys (`events.id`), for a query to keep to: the courses part reads the people registered
+     * for them as the person's students (EVT-1). Only those of a course, or of one course, where asked.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  ?int  $courseKey  Only the classes of this course; null for the classes of any course.
+     */
+    public function classesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder;
 }

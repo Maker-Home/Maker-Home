@@ -2283,7 +2283,9 @@ enum Permission: string
             self::SystemRoleView => [Relationship::Own],
             self::MembersPersonUpdate => [Relationship::Own, Relationship::Guardian],
             self::MembersMembershipView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
-            self::MembersPersonView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian],
+            self::MembersPersonView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian, Relationship::Student],
+            // An instructor lists their students, and nobody else, by the relationship alone (EVT-1).
+            self::MembersPersonList => [Relationship::Student],
             self::SystemQueueWork => [Relationship::QueueRole],
             // The agreements part.
             self::MembersAgreementView => [Relationship::Own, Relationship::Guardian],
@@ -2617,10 +2619,14 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
             self::AccessBadgeEnrollmentRevoke => [],
-            // The access cards part.
+            // The access cards part: a course's instructor certification may carry seeing and assigning a
+            // person's cards within its course, which reaches the holder's students through it (PRM-5).
             self::AccessAccessCardView,
-            self::AccessAccessCardAssign,
+            self::AccessAccessCardAssign => [HoldingLimitType::Course],
             self::AccessAccessCardUnassign => [],
+            // The identity checks part: the same, for recording and reading a person's checks (MEM-18).
+            self::MembersIdentityCheckRecord,
+            self::MembersIdentityCheckView => [HoldingLimitType::Course],
             // The hardware part: an area's steward keeps the hardware of their area (D126, D284).
             self::AccessHardwareView,
             self::AccessHardwareManage => [HoldingLimitType::Area],

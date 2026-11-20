@@ -36,6 +36,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
+#[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
 #[Describes(CourseFields::GRANTED_WORDS.' Left out, it is unchanged.', field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS.' Left out, it is unchanged.', field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -115,6 +116,7 @@ final class ChangeCourseRequest extends ApiRequest
             waiverAsked: is_bool($this->validated('waiverAsked')) ? (bool) $this->validated('waiverAsked') : null,
             categoryIds: CourseFields::categoryIds($this),
             rosterType: is_string($this->validated('rosterType')) ? (string) $this->validated('rosterType') : null,
+            rosterScope: CourseFields::rosterScope($this),
         );
     }
 

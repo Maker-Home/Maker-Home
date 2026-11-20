@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Enums\Catalogue\Area as PermissionArea;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Permissions\GivenWithin;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -15,14 +19,18 @@ use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationPermissionSet;
+use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
 use Database\Fixtures\AccessBenchFixture;
 
@@ -37,6 +45,15 @@ use Database\Fixtures\AccessBenchFixture;
  *
  * The sample areas are the access bench's, made here where they are not there yet. The certifications are
  * known by their names: once the first, the orientation, is there, a load makes none and grants nothing.
+ * The orientation is granted by the sample orientation course, whose instructors see every member who has
+ * not completed it (EVT-1).
+ *
+ * At the end of each load, one adult member who holds no role ({@see GUIDE}) is on the orientation course's
+ * instructors, added as the samples add one, and its instructor certification carries, within the course,
+ * what a guide does for the members they see (PRM-5, CERT-11), set as a system admin sets it: certifications
+ * at edit, for the grant, and recording and reading a person's ID checks. Nothing of members by level,
+ * agreements, documents or cards, and nothing everywhere. A second load finds both as they are and
+ * changes nothing.
  */
 final readonly class CertificationSamples implements SampleChapter
 {
@@ -50,7 +67,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool, 11: bool}>
      */
     public const array CERTIFICATIONS = [
-        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], null, null, true, false, true],
+        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false, true],
         'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false, false],
         'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false, false],
         'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false, false],
@@ -137,6 +154,23 @@ final readonly class CertificationSamples implements SampleChapter
         'jointerPlanerBandsaw' => ['woodSafety'],
     ];
 
+    /** The sample course whose instructors onboard new members, by its key in {@see SampleSetWords::COURSES}. */
+    public const string ORIENTATION_COURSE = 'newMemberOrientation';
+
+    /** The roster number of the sample guide: an adult member in good standing who signs in and holds no role. */
+    public const int GUIDE = 72;
+
+    /**
+     * The levels the orientation course's instructor certification carries within the course, by the
+     * area's key; none in every other: certifications at edit, which grants what the course grants.
+     *
+     * @var array<string, Level>
+     */
+    public const array GUIDE_LEVELS = ['certifications' => Level::Edit];
+
+    /** The permissions apart it carries within the course: recording and reading a person's ID checks. */
+    public const array GUIDE_APART = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView];
+
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';
 
@@ -154,6 +188,8 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  CourseCertifications  $courseCertifications  Puts what a sample course requires on it.
      * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before a grant that requires one.
      * @param  PlaceAgeLines  $ageLines  Puts the age lines on the sample tools.
+     * @param  CourseInstructors  $courseInstructors  Puts the sample guide on the orientation course's instructors.
+     * @param  CertificationPermissions  $permissions  Sets what that course's instructor certification carries.
      */
     public function __construct(
         private AccessBenchFixture $bench,
@@ -166,6 +202,8 @@ final readonly class CertificationSamples implements SampleChapter
         private CourseCertifications $courseCertifications,
         private SampleIdentityChecks $identityChecks,
         private PlaceAgeLines $ageLines,
+        private CourseInstructors $courseInstructors,
+        private CertificationPermissions $permissions,
     ) {}
 
     /**
@@ -339,14 +377,41 @@ final readonly class CertificationSamples implements SampleChapter
     }
 
     /**
-     * Nothing here follows the clock: where each holding stands is worked out when asked.
+     * Put the sample guide on the orientation course's instructors and set what its instructor
+     * certification carries, where either is not so yet. Nothing else here follows the clock: where each
+     * holding stands is worked out when asked.
      *
      * @param  SampleContext  $context  The load.
+     *
+     * @throws \LogicException When the addition or the set is refused, which the samples never ask.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return 0;
+        $course = $this->course($context, self::ORIENTATION_COURSE);
+        $guide = $context->people[self::GUIDE] ?? null;
+        if ($course === null || ! $guide instanceof Person) {
+            return 0;
+        }
+        $added = $this->courseInstructors->add(null, $course, $guide);
+        if ($added instanceof Refusal) {
+            throw new \LogicException("The sample orientation course refused its guide: {$added->devMessage}");
+        }
+        $course->refresh();
+        $certification = $course->instructor_certification_id === null ? null : ($this->certifications->byKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
+        if ($certification === null || $certification->retired_at !== null || $this->permissions->carries($certification)) {
+            return 0;
+        }
+        $levels = [];
+        foreach (PermissionArea::cases() as $area) {
+            $levels[$area->value] = self::GUIDE_LEVELS[$area->value] ?? Level::None;
+        }
+        $set = $this->permissions->set($certification, new CertificationPermissionSet(new AreaLevels($levels), self::GUIDE_APART, GivenWithin::Course), ActedBy::person($context->admin()));
+        if ($set instanceof Refusal) {
+            throw new \LogicException("The sample guide's certification refused what it carries: {$set->devMessage}");
+        }
+
+        return 1;
     }
 
     /**

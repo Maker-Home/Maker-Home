@@ -54,6 +54,6 @@ final readonly class ClearRegistrationNoShow
             return $done;
         }
 
-        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller))[0];
+        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller), $caller)[0];
     }
 }

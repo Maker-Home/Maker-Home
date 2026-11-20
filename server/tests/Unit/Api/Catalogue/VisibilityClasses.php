@@ -13,7 +13,7 @@ final class VisibilityClasses
 {
     /** @var array<string, array{relationships: list<string>, permission: string}> */
     public const array ROWS = [
-        'name' => ['relationships' => ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child'], 'permission' => 'members.person.view'],
+        'name' => ['relationships' => ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'student'], 'permission' => 'members.person.view'],
         'profile' => ['relationships' => ['own', 'guardian', 'child'], 'permission' => 'members.person.view'],
         'age' => ['relationships' => ['own'], 'permission' => 'members.person.viewAge'],
         'account' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'members.membership.view'],

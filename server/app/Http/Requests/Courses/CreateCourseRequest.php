@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
+use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventAccessFields;
@@ -41,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
+#[Describes(CourseFields::ROSTER_SCOPE_WORDS.' Left out, it starts `registered`.', field: 'rosterScope')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -102,6 +104,7 @@ final class CreateCourseRequest extends ApiRequest
             waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
             categoryIds: CourseFields::categoryIds($this) ?? [],
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
+            rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,
         );
     }
 

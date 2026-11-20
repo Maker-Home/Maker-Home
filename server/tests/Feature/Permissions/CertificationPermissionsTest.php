@@ -84,7 +84,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
     public function test_a_certification_within_its_course_reaches_what_its_course_grants_or_refreshes(): void
     {
-        $teachers = $this->carrying([Permission::CertificationsHoldingGrant, Permission::MembersPersonList], PermissionsWithin::Course);
+        $teachers = $this->carrying([Permission::CertificationsHoldingGrant, Permission::MembersPersonViewAge], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($teachers);
         $granted = $this->carrying([], course: $course);
         $refreshed = $this->carrying([], refresher: $course);
@@ -97,7 +97,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsHoldingGrant, $granted), 'What its course grants.');
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsHoldingGrant, $refreshed), 'What its course refreshes.');
         $this->assertRefusedWith('notFound', $answers->forRecord($caller, Permission::CertificationsHoldingGrant, $elsewhere), 'What another course grants is not there to it.');
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersPersonList), 'A permission that may not be limited to a course gives nothing within one.');
+        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersPersonViewAge), 'A permission that may not be limited to a course gives nothing within one.');
         $this->assertSame([$course->public_id], $answers->limitedTo($caller, Permission::CertificationsHoldingGrant, HoldingLimitType::Course));
     }
 

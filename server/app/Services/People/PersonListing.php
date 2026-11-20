@@ -36,8 +36,9 @@ use Psr\Clock\ClockInterface;
  * who stand, filtered and ordered as asked, paged by a sealed cursor. A person merged into another is on
  * no list.
  *
- * Every filter but standing is a condition of the query. Standing is derived when asked (MEM-6), so a
- * list kept to one standing reads people in chunks and keeps those who stand so, until it has a page or
+ * Every filter but standing, and the set of a course's people, is a condition of the query. Standing is
+ * derived when asked (MEM-6), and so is who is in such a set, which reads standing, so a
+ * list kept to one standing or one such set reads people in chunks and keeps those who stand so, until it has a page or
  * has read {@see SCAN_LIMIT} people; it then gives the page it has, perhaps short, with a cursor to read
  * on from. The possible duplicates of a person are at most {@see MOST_DUPLICATES}, paged in memory.
  */
@@ -84,7 +85,7 @@ final readonly class PersonListing
     public function page(PersonFilter $filter, PageRequest $page): Page|Refusal
     {
         $query = $this->query($filter);
-        if ($filter->standing === null) {
+        if ($filter->standing === null && $filter->among?->keep === null) {
             /** @var Builder<Model> $any The pager takes any model's query. */
             $any = $query;
 
@@ -92,7 +93,7 @@ final readonly class PersonListing
             return $this->pager->page($any, $page);
         }
 
-        return $this->pageByStanding($query, $filter, $page);
+        return $this->pageKept($query, $filter, $page);
     }
 
     /**
@@ -109,18 +110,20 @@ final readonly class PersonListing
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = $this->query($filter);
-        if ($filter->standing === null) {
+        if ($filter->standing === null && $filter->among?->keep === null) {
             /** @var Neighbors<Person> */
             return $this->pager->neighbors($query, $person);
         }
         $standing = $filter->standing;
+        $among = $filter->among;
 
         /** @var Neighbors<Person> */
-        return $this->pager->neighborsKeptTo($query, $person, function (array $rows) use ($standing): array {
+        return $this->pager->neighborsKeptTo($query, $person, function (array $rows) use ($standing, $among): array {
             /** @var list<Person> $rows */
-            $standings = $this->standings->peopleNow($rows);
+            $standings = $standing === null ? [] : $this->standings->peopleNow($rows);
+            $kept = $standing === null ? $rows : array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $standing));
 
-            return array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $standing));
+            return $among === null ? $kept : $among->kept($kept);
         }, self::SCAN_LIMIT);
     }
 
@@ -188,20 +191,27 @@ final readonly class PersonListing
         if ($filter->holdsCertificationsToEnter !== null) {
             $query->whereIn('id', $this->holdings->holdersOfEveryRequiredToEnter(), 'and', ! $filter->holdsCertificationsToEnter);
         }
+        if ($filter->among !== null) {
+            $query->whereIn('id', $filter->among->candidates);
+        }
+        if ($filter->completers !== null && $filter->courseCompleted !== null) {
+            $query->whereIn('id', $filter->completers, 'and', ! $filter->courseCompleted);
+        }
         $direction = $filter->sort->isDescending() ? 'desc' : 'asc';
 
         return $query->orderBy($filter->sort->column(), $direction)->orderBy('id', $direction);
     }
 
     /**
-     * One page of a query's people who stand as the filter asks now.
+     * One page of a query's people who stand as the filter asks now and are in the set it keeps to, each
+     * worked out when asked for a chunk of rows at once.
      *
      * @param  Builder<Person>  $query  The query, filtered and ordered.
-     * @param  PersonFilter  $filter  The filter, whose standing is set.
+     * @param  PersonFilter  $filter  The filter, whose standing or set is one read when asked.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<Person>|Refusal
      */
-    private function pageByStanding(Builder $query, PersonFilter $filter, PageRequest $page): Page|Refusal
+    private function pageKept(Builder $query, PersonFilter $filter, PageRequest $page): Page|Refusal
     {
         $cursor = null;
         if ($page->cursor !== null) {
@@ -222,9 +232,11 @@ final readonly class PersonListing
             /** @var list<Person> $rows */
             $rows = array_values($paginator->items());
             $read += count($rows);
-            $standings = $this->standings->peopleNow($rows);
+            $standings = $filter->standing === null ? [] : $this->standings->peopleNow($rows);
+            $standingKept = $filter->standing === null ? $rows : array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $filter->standing));
+            $inSet = array_flip(array_map(static fn (Person $row): int => $row->id, $filter->among === null ? $standingKept : $filter->among->kept($standingKept)));
             foreach ($rows as $index => $person) {
-                if (($standings[$person->id] ?? null) !== $filter->standing) {
+                if (! isset($inSet[$person->id])) {
                     continue;
                 }
                 $kept[] = $person;

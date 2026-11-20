@@ -47,7 +47,7 @@ final class RolesOperationsTest extends PermissionsTestCase
             ApiTestCase::withoutTags(array_diff_key((array) $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)], ['meaning' => true])));
         $this->assertSame('The global admin permission. Give, change or end a person\'s role, and create, change or delete a role and what it may do.',
             $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)]['meaning'], 'The meaning uses the word the button says.');
-        $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $items[1]['relationships']);
+        $this->assertSame(['own', 'payer', 'householdAdult', 'guardian', 'student'], $items[1]['relationships']);
         $this->assertSame(['guardian'], $items[1]['relationshipsUnder18'], 'The catalogue says which relationships hold only under 18.');
         $first = $this->callOperation('GET', '/api/v1/permissions?limit=20', headers: $as)->assertStatus(200);
         $this->assertCount(20, (array) $first->json('items'));

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Contracts\Courses\CourseStudents;
+
 /**
  * A caller's relationship to a record, through which a permission is held for that record
  * (docs/design.md PRM-15, SEC-10): the catalogue `x-catalogues.relationships`.
@@ -78,6 +80,19 @@ enum Relationship: string
      */
     case CourseInstructor = 'courseInstructor';
 
+    // The courses part.
+
+    /**
+     * The record's person is a student of the caller through a course (EVT-1, PRM-15): registered for a
+     * class of it that the caller teaches now, or, where the course's roster scope is `notCompleted` and
+     * the caller is on its list of instructors, a member in good standing who has not completed it, as the
+     * courses part answers it ({@see CourseStudents}). It shows the person's name
+     * and what a roster shows of them, and nothing else of the member roll. It holds as `instructor`
+     * holds: only while the caller's roles' powers are live, a personal token's among them, and never for
+     * a key or a token issued for one record (SEC-2).
+     */
+    case Student = 'student';
+
     /**
      * Whether the relationship holds only while a person is not known to be an adult (PRM-15, AGE-8,
      * D187): the catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the
@@ -88,7 +103,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::Instructor, self::CourseInstructor => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::Instructor, self::CourseInstructor, self::Student => false,
         };
     }
 }

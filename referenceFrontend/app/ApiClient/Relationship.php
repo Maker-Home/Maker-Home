@@ -23,4 +23,5 @@ enum Relationship: string
     case AgreementManager = 'agreementManager';
     case Instructor = 'instructor';
     case CourseInstructor = 'courseInstructor';
+    case Student = 'student';
 }

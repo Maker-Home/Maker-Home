@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
+use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
@@ -20,13 +21,22 @@ use App\Support\System\SystemSettings;
 /**
  * The third chapter of the sample set: the courses, each with its description, prices, length, seats
  * and age lines. A course is found by its name among those in use, or among the courses the set's events
- * already name, which a retired one is; one that is not there is made, with the roster type the set
- * gives it or the standard roster. A course the set retires is retired once the walk is past its last class.
+ * already name, which a retired one is; one that is not there is made, with the roster type and the roster
+ * scope the set gives it, or the standard roster seen by those registered. A course the set retires is retired once the walk is past its last class.
  */
 final readonly class CourseSamples implements SampleChapter
 {
     /** The roster type of each course that does not take the standard roster, by its key in {@see SampleSetWords::COURSES}. */
     private const array ROSTER_TYPES = ['newMemberOrientation' => 'onboarding'];
+
+    /**
+     * The roster scope of each course whose instructors see more than the people registered for their
+     * classes, by its key in {@see SampleSetWords::COURSES}: the orientation's see every member who has
+     * not completed it (EVT-1).
+     *
+     * @var array<string, RosterScope>
+     */
+    private const array ROSTER_SCOPES = ['newMemberOrientation' => RosterScope::NotCompleted];
 
     /**
      * @param  Courses  $courses  The courses.
@@ -103,6 +113,7 @@ final readonly class CourseSamples implements SampleChapter
                 array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
                 ...self::rulesOf($context, $key),
                 rosterType: self::ROSTER_TYPES[$key] ?? RosterTypes::STANDARD,
+                rosterScope: self::ROSTER_SCOPES[$key] ?? RosterScope::Registered,
             ));
             if ($course instanceof Refusal) {
                 throw new \LogicException("The sample course {$name} was refused: {$course->devMessage}");

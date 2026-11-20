@@ -243,7 +243,7 @@ TEXT;
         'frontendAuthenticators' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).',
         'frontendPasskeys' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).',
         'people' => 'The people on record, their households and guardians (design section 7).',
-        'identityChecks' => 'The record that a person\'s identity document was looked at in person at orientation: recording a check and listing a person\'s checks (MEM-18).',
+        'identityChecks' => 'The record that a person\'s identity document was looked at in person, in onboarding or on the admin\'s page of a person: recording a check and listing a person\'s checks (MEM-18).',
         'memberships' => 'Plans, memberships, paid-through dates and standing, as records (MEM-3, MEM-6, MEM-11).',
         'roles' => 'Permissions, roles and who holds them (design section 13.3).',
         'queues' => 'What needs a person (design section 13.1).',

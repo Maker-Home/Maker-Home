@@ -52,7 +52,7 @@ enum VisibilityClass: string
     public function seenThrough(): array
     {
         return match ($this) {
-            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::HouseholdUnder18, Relationship::Guardian, Relationship::Child],
+            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::HouseholdUnder18, Relationship::Guardian, Relationship::Child, Relationship::Student],
             self::Profile => [Relationship::Own, Relationship::Guardian, Relationship::Child],
             self::Age => [Relationship::Own],
             self::Account => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],

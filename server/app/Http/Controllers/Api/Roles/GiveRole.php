@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * holds already, under the same limit and with the end asked for, is answered as the holding they have;
  * with another end it is refused, and its end is changed by changeGivenRole. A holding may be limited to
  * one record (PRM-5): the role's permissions that may be limited to the record's type are then given on
- * that record alone, and the role's others everywhere. A role that gives nothing that may be limited to
+ * that record alone, and its others are not given at all. A role that gives nothing that may be limited to
  * the type is refused a limit of it. One person may hold one role under several limits. A person whose name the caller may not see is not
  * found, by the API layer, before the input or the reauthentication is looked at (R129).
  *

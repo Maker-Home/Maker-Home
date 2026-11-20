@@ -251,6 +251,7 @@ final class RefusalCodes
         'renewalMethodNotAllowed' => 422,
         'notGrantedByHand' => 422,
         'certificationInUse' => 422,
+        'courseGrantsNothing' => 422,
         'certificationRequired' => 422,
         'identityCheckNeeded' => 422,
 

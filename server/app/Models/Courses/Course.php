@@ -7,6 +7,7 @@ namespace App\Models\Courses;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Enums\AuditClass;
+use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Models\Certifications\Certification;
 use App\Models\Concerns\Audited;
@@ -32,7 +33,8 @@ use Illuminate\Database\Eloquent\Model;
  * the length of a meeting and the number of seats. Null is not set and zero is free. A class takes, when it
  * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
  * door waits, and the places of {@see CourseAccessArea} and {@see CourseAccessTool} rows. It names the
- * roster type its classes' instructors use, a key of {@see RosterTypes}. It is retired,
+ * roster type its classes' instructors use, a key of {@see RosterTypes}, and its roster scope, whom they
+ * see ({@see RosterScope}). It is retired,
  * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}, and the
  * certification its teachers hold named only by {@see CourseInstructors}.
  *
@@ -56,11 +58,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (D122).
  * @property ?int $instructor_certification_id The certification its teachers hold, made with its first instructor; null until then (CERT-11).
  * @property ?string $roster_type The key of the roster type its classes' instructors use, kept as stored though no part declares it any more; null only on a course read while the migration that adds it is pending.
+ * @property ?RosterScope $roster_scope Whom its instructors see; null only on a course read while the migration that adds it is pending.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord
 {
     use Audited;
@@ -95,6 +98,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'instructor_first_at_outside_doors' => AuditClass::Ordinary,
             'instructor_certification_id' => AuditClass::Ordinary,
             'roster_type' => AuditClass::Ordinary,
+            'roster_scope' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -129,6 +133,15 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
     public function instructedCourseKey(): int
     {
         return $this->id;
+    }
+
+    /**
+     * Whom its instructors see, as stored: `registered` for a course read while the migration that adds
+     * it is pending.
+     */
+    public function rosterScope(): RosterScope
+    {
+        return $this->roster_scope ?? RosterScope::Registered;
     }
 
     /**
@@ -170,6 +183,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'length_seconds' => 'integer',
             'seats' => 'integer',
             'audience' => EventAudience::class,
+            'roster_scope' => RosterScope::class,
             'waiver_asked' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'access_starts_before_seconds' => 'integer',

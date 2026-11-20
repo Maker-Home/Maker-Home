@@ -8,6 +8,7 @@ use App\Http\Requests\People\ReadPersonNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
+use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonListSight;
 use App\Support\Api\Caller;
@@ -28,10 +29,12 @@ final readonly class ReadPersonNeighbors
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
+     * @param  PersonCourseFilters  $courses  The course named, and who completed it.
      */
     public function __construct(
         private PersonListing $listing,
         private PersonListSight $sight,
+        private PersonCourseFilters $courses,
     ) {}
 
     /**
@@ -41,7 +44,8 @@ final readonly class ReadPersonNeighbors
      * @param  Person  $personId  The person the path named.
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                               field the caller may not see, or `secondFactorNeeded` where only
-     *                               their roles would let them see it and those powers are not live.
+     *                               their roles would let them see it and those powers are not live, or
+     *                               `unknownReference` naming `course` for a course not on record.
      */
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
@@ -50,7 +54,15 @@ final readonly class ReadPersonNeighbors
         if ($may !== true) {
             return $may;
         }
-        $neighbors = $this->listing->neighbors($request->filter($this->sight->searchesProfile($caller)), $personId);
+        $course = $this->courses->course($request->courseId());
+        if ($course instanceof Refusal) {
+            return $course;
+        }
+        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $course, $request->courseCompleted(), null);
+        if ($filter instanceof Refusal) {
+            return $filter;
+        }
+        $neighbors = $this->listing->neighbors($filter, $personId);
 
         return ListNeighbors::of($neighbors->map(static fn (Person $person): ListNeighbor => new ListNeighbor($person->publicId(), $person->display_name)));
     }

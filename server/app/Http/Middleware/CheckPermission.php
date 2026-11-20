@@ -31,9 +31,10 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
  * relationship never gives. An operation that acts only on the caller's own records, such as the token
  * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
- * Only a permission one of four relationships gives may be declared so ({@see self::OWN_RECORD_RELATIONSHIPS}):
+ * Only a permission one of five relationships gives may be declared so ({@see self::OWN_RECORD_RELATIONSHIPS}):
  * `own`, `queueRole` for a list of the records given to the caller's roles, `audience` for a list of the
- * pages written for the caller, and `scopeSubject` for what a link's token was issued for. The operation's
+ * pages written for the caller, `scopeSubject` for what a link's token was issued for, and `student` for
+ * the list of people, which gives an instructor their students. The operation's
  * own code then asks the permission function of each record it lists or its body names.
  *
  * A permission a holding may be limited for (PRM-5), such as sending a blast, is held by a limited holder
@@ -67,7 +68,7 @@ final readonly class CheckPermission
     public const string OWN_RECORDS = 'ownRecords';
 
     /** The relationships whose permission an operation may declare for the caller's own records alone. */
-    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject];
+    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject, Relationship::Student];
 
     /** The declaration's second value for an operation about the person its path names. */
     public const string NAMES_PERSON = 'namesPerson';

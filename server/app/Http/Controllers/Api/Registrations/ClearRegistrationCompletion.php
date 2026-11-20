@@ -62,6 +62,6 @@ final readonly class ClearRegistrationCompletion
         }
         $cleared = $this->completions->clear($eventRegistrationId, $by, $this->reach->manages($caller, $event));
 
-        return $cleared instanceof Refusal ? $cleared : $this->answers->registrants($event, [$cleared], $this->reach->whole($caller))[0];
+        return $cleared instanceof Refusal ? $cleared : $this->answers->registrants($event, [$cleared], $this->reach->whole($caller), $caller)[0];
     }
 }
