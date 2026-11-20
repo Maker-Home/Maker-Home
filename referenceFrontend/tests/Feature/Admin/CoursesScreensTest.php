@@ -252,7 +252,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         foreach ([[self::course('members')], []] as $courses) {
             $this->assertControlsDisabledNotLeftOut('/admin/courses', [PermissionKey::EventsCourseView], function () use ($courses): void {
                 $this->api->answer('GET', '/api/v1/courses', 200, A::list($courses));
-            });
+            }, ['findPerson-instructorId']);
         }
     }
 

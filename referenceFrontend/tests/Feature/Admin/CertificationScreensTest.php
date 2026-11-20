@@ -228,7 +228,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         };
 
         $this->assertControlsDisabledNotLeftOut('/admin/certifications', [PermissionKey::CertificationsCertificationView], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id, [PermissionKey::CertificationsCertificationView], $script, ['grantCertification', 'revokeHolding']);
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id, [PermissionKey::CertificationsCertificationView], $script, ['grantCertification', 'revokeHolding', 'exportForm', 'saveAsNewView', 'listForm', 'filtersOpen', 'apply', 'tourStart']);
         $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/edit', [PermissionKey::CertificationsCertificationManage], $script);
         $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/holders/new?find=ada', [PermissionKey::CertificationsHoldingGrant], $script);
     }

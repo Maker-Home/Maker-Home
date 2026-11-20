@@ -24,14 +24,21 @@ final readonly class ListReader
     private const int CURSOR_LENGTH = 512;
 
     /**
-     * The list's query as the address holds it.
+     * The list's query as the address holds it. A field a parameter of the list's route names, the record
+     * whose list it is, is taken from the path alone: a value of it in the query is dropped.
      *
      * @param  ListDeclaration  $list  The list.
      * @param  array<array-key, mixed>  $query  The address's query, as the request or a parsed address gives it.
+     * @param  array<string, string>  $routeParameters  The values of the parameters of the list's route, as its path holds them; none for most lists.
      */
-    public static function read(ListDeclaration $list, array $query): ListQuery
+    public static function read(ListDeclaration $list, array $query, array $routeParameters = []): ListQuery
     {
-        $text = static fn (string $field): ?string => isset($query[$field]) && is_string($query[$field]) && $query[$field] !== '' ? $query[$field] : null;
+        $fixed = array_flip($list->routeParameters);
+        $text = static fn (string $field): ?string => match (true) {
+            isset($fixed[$field]) => isset($routeParameters[$field]) && $routeParameters[$field] !== '' ? $routeParameters[$field] : null,
+            isset($query[$field]) && is_string($query[$field]) && $query[$field] !== '' => $query[$field],
+            default => null,
+        };
         $kept = [];
         foreach ($list->fields() as $field) {
             $value = $text($field);
@@ -68,7 +75,7 @@ final readonly class ListReader
 
         return match ($filter?->type) {
             ListFilterType::Choice, ListFilterType::YesOrNo => array_key_exists($value, $filter->choices),
-            ListFilterType::Record => preg_match(self::ID, $value) === 1,
+            ListFilterType::Record, ListFilterType::Person => preg_match(self::ID, $value) === 1,
             ListFilterType::Days => $field === $filter->preset ? DatePreset::tryFrom($value) !== null : self::isDay($value),
             ListFilterType::Text => mb_strlen($value) <= ListFilter::TEXT_LENGTH,
             null => false,

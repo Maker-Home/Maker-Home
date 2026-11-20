@@ -8,7 +8,6 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -119,8 +118,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->assertEquals(DiscountCodeClaimList::declaration(), $list);
         $this->assertSame(['listDiscountCodeClaims', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(['discountCodeId'], $list->routeParameters);
-        $this->assertSame([['orderReference', 'Order', true, []]], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->shownWith], $list->filters));
-        $this->assertNull($this->app->make(ListRegistry::class)->at('/admin/discountCodes/'.A::id('code').'/claims', $this->app->make(UrlGenerator::class)), 'No record\'s page steps through it.');
+        $this->assertSame([['orderReference', 'Order', true, [], false], ['discountCodeId', 'Discount code', false, [], true]], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->shownWith, $filter->elsewhere], $list->filters));
+        $this->assertNull($this->app->make(ListRegistry::class)->steppable('/admin/discountCodes/'.A::id('code').'/claims'), 'No record\'s page steps through it.');
     }
 
     public function test_the_claims_open_with_order_not_set_and_a_mended_address_keeps_the_code(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Certifications\CertificationHoldingList;
 use App\Http\Controllers\Admin\Certifications\CertificationList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -28,7 +29,7 @@ final class AdminCertificationsServiceProvider extends ServiceProvider
     public const int POSITION = 50;
 
     /**
-     * Add the menu entry, and the list to the registered lists.
+     * Add the menu entry, and the list and the list of a certification's holders to the registered lists.
      */
     #[\Override]
     public function register(): void
@@ -38,6 +39,7 @@ final class AdminCertificationsServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(CertificationList::declaration());
+            $lists->add(CertificationHoldingList::declaration());
         });
     }
 

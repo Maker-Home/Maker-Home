@@ -5,9 +5,13 @@
     filter", a link to the list's address without it. `testid` names it for the tests, `pill-` and its
     field unless given. `tourTarget`, where given, names it as a control of the bar's guided tour
     (App\Support\Admin\Lists\ListBarTour). `secondary` draws its summary as a button of the secondary color in
-    place of a pill: the bar's Sort, which stands after Apply.
+    place of a pill: the bar's Sort, which stands after Apply. A pill whose field the person is not shown is
+    a button drawn disabled in its place, saying its label and the kit's one sentence, with no field.
 --}}
 @props(['pill', 'testid' => null, 'tourTarget' => null, 'secondary' => false])
+@if ($pill->disabled)
+    <button type="button" class="mh-pill mh-pill--disabled" disabled title="{{ \App\Support\Kit\NoPermission::WORDS }}" data-testid="{{ $testid ?? 'pill-'.$pill->field }}"@if ($tourTarget !== null) data-mh-tour-target="{{ $tourTarget }}"@endif>{{ $pill->label }}<span class="visually-hidden">, {{ \App\Support\Kit\NoPermission::WORDS }}</span></button>
+@else
 <details class="mh-bar__menu" data-testid="{{ $testid ?? 'pill-'.$pill->field }}"@if ($tourTarget !== null) data-mh-tour-target="{{ $tourTarget }}"@endif data-mh-pill data-field="{{ $pill->field }}" data-label="{{ $pill->label }}">
     <summary @class(['mh-pill' => ! $secondary, 'mh-pill--set' => $pill->set && ! $secondary, 'btn btn-secondary' => $secondary]) @if ($pill->set) aria-current="true" @endif>{{ $pill->text }}<x-icon name="chevron-down" /></summary>
     <div class="mh-bar__list">
@@ -17,3 +21,4 @@
         @endif
     </div>
 </details>
+@endif

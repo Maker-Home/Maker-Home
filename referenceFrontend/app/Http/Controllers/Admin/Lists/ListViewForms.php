@@ -51,7 +51,7 @@ final readonly class ListViewForms
     public function listOf(Request $request): ?ListAddress
     {
         $address = $request->input(ListAddress::FIELD);
-        $list = $this->lists->at(is_string($address) ? $address : null, $this->urls);
+        $list = $this->lists->at(is_string($address) ? $address : null);
 
         return $list !== null && $list->list->report !== null ? $list : null;
     }
@@ -69,14 +69,15 @@ final readonly class ListViewForms
 
     /**
      * The list's address as the browser goes back to it, the page left out, with this open view in place
-     * of the one the address names: the view just saved, or none for the view just deleted.
+     * of the one the address names: the view just saved, or none for the view just deleted. A list on a
+     * record's page keeps the record in its path.
      *
      * @param  ListAddress  $list  The list.
      * @param  ?string  $view  The open view's id or key; null for none.
      */
     public function backWith(ListAddress $list, ?string $view): string
     {
-        return $this->urls->route($list->list->routeName, [...$list->query->withoutPage(), ...($view === null ? [] : [ListDeclaration::VIEW => $view])]);
+        return $this->urls->route($list->list->routeName, [...$list->routeParameters, ...$list->query->withoutPage(), ...($view === null ? [] : [ListDeclaration::VIEW => $view])]);
     }
 
     /**

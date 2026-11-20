@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 /**
  * The claims of one discount code as the list declares itself (docs/design.md ADM-1, PAY-17,
  * listDiscountCodeClaims): the order a claim was made for, as text, shown from the start. Its route takes
- * the code's id, which its page gives the bar. It has no search, no orders, no built-in views, no report
+ * the code's id, the filter of the code, set elsewhere, which the list's reader takes from the path. It has no search, no orders, no built-in views, no report
  * and no stepping. The contract names no permission on its filter. It asks the API for a page of the list
  * with the query as the list's reader kept it.
  */
@@ -43,6 +43,7 @@ final readonly class DiscountCodeClaimList
             operation: 'listDiscountCodeClaims',
             filters: [
                 ListFilter::text('orderReference', 'Order')->shownFromStart(),
+                ListFilter::record(self::PARAMETER, 'Discount code', null)->setElsewhere(),
             ],
             routeParameters: [self::PARAMETER],
         );

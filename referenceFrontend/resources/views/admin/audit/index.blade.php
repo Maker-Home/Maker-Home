@@ -181,7 +181,7 @@
         Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
         </x-slot:actions>
     </x-page-header>

@@ -140,7 +140,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'Nothing is read for the bar of an address to mend.');
     }
 
-    public function test_a_filter_on_a_field_the_caller_is_not_shown_is_dropped_from_the_address_and_left_off_the_bar(): void
+    public function test_a_filter_on_a_field_the_caller_is_not_shown_is_dropped_from_the_address_and_drawn_disabled_on_the_bar(): void
     {
         $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
@@ -148,8 +148,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->get('/admin/invoices?state=open&personId='.A::id('payer'))->assertStatus(303)->assertRedirect('http://localhost/admin/invoices');
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-testid="pill-', $html, 'Every filter asks to see accounts.');
-        $this->assertStringNotContainsString('>Unpaid<', $html, 'So does every built-in view.');
+        $this->assertDoesNotMatchRegularExpression('#<details class="mh-bar__menu" data-testid="pill-#', $html, 'Every filter asks to see accounts, so is drawn disabled.');
+        $this->assertStringContainsString('class="mh-pill mh-pill--disabled" disabled', $html);
+        $this->assertStringContainsString('data-testid="builtInViewDisabled">Unpaid<', $html, 'So is every built-in view.');
         $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/invoices'), 'query'));
     }
 

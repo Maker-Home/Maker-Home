@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
@@ -104,7 +105,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         }
     }
 
-    public function test_tool_area_and_hardware_are_left_out_of_the_bar_without_the_permission_that_shows_them(): void
+    public function test_tool_area_and_hardware_are_drawn_disabled_on_the_bar_without_the_permission_that_shows_them(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
         $this->api->always('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
@@ -114,7 +115,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $this->assertStringContainsString('data-testid="more-personId"', $html);
         foreach (['toolId', 'areaId', 'hardwareId'] as $field) {
-            $this->assertStringNotContainsString('data-testid="more-'.$field.'"', $html, 'A field the person is not shown has no filter.');
+            $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="more-'.$field.'"', $html, 'A field the person is not shown is drawn disabled under Add filter.');
         }
         $this->assertCount(1, $this->api->callsTo('GET', self::PATH), 'The address that names a field the person is not shown is mended before the list is read.');
     }

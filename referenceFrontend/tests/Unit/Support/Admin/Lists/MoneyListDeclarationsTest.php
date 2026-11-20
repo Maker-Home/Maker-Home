@@ -77,14 +77,14 @@ final class MoneyListDeclarationsTest extends TestCase
             $this->assertSame([null, null, null, []], [$list->neighbors, $list->report, $list->search, $list->orders], $operation.' has no stepping, report, search or order.');
             self::assertAgrees($list, self::parameters($path, $operation), $operation);
             foreach ($list->filters as $filter) {
-                $this->assertTrue($filter->shown, $operation.': '.$filter->label.' is shown from the start.');
+                $this->assertTrue($filter->shown || in_array($filter->field, $list->routeParameters, true), $operation.': '.$filter->label.' is shown from the start, or is the record its path names.');
             }
         }
     }
 
     /**
-     * Assert that each filter of a list is a query field of the operation, with the permissions that
-     * show it, the values of its enum for a choice, moments for a range taken as moments, and the
+     * Assert that each filter of a list is a query field of the operation, but the record its route's
+     * path names, with the permissions that show it, the values of its enum for a choice, moments for a range taken as moments, and the
      * contract's preset for a range's preset.
      *
      * @param  ListDeclaration  $list  The list.
@@ -94,6 +94,9 @@ final class MoneyListDeclarationsTest extends TestCase
     private static function assertAgrees(ListDeclaration $list, array $parameters, string $operation): void
     {
         foreach ($list->filters as $filter) {
+            if (in_array($filter->field, $list->routeParameters, true)) {
+                continue;
+            }
             foreach ($filter->fields() as $field) {
                 $declared = $parameters[$field] ?? null;
                 self::assertIsArray($declared, $operation.' takes '.$field.'.');

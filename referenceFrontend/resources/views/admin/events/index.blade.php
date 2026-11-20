@@ -26,7 +26,7 @@
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
             <x-permitted-action :when="$mayManage" label="New event" testid="newEvent">
                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEvent">New event</a>

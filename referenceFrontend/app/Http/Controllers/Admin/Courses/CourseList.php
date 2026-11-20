@@ -15,8 +15,10 @@ use App\Support\Admin\Lists\ListQuery;
 /**
  * The list of courses as it declares itself (docs/design.md ADM-1, EVT-1, listCourses): the search by
  * name; whether a course has a class coming and whether it needs a teacher, shown from the start; whether
- * it is not meeting demand and whether it needs more instructors, under Add filter; each yes or no. The
- * two of demand are shown with the permission the contract names for their fields. It has no orders, since
+ * it is not meeting demand and whether it needs more instructors, each yes or no, and its instructor, a
+ * person, under Add filter. The two of demand and the instructor are shown with the permission the
+ * contract names for their fields; the API takes the caller's own person as the instructor from anyone,
+ * and another person only from a caller who sees the instructors of every course. It has no orders, since
  * the operation takes no `sort`, no built-in views, no report and no stepping. It asks the API for a page
  * of the list with the query as the list's reader kept it.
  */
@@ -48,6 +50,7 @@ final readonly class CourseList
                 ListFilter::yesOrNo('needsTeacher', 'Needs a teacher', $demand)->shownFromStart(),
                 ListFilter::yesOrNo('notMeetingDemand', 'Not meeting demand', $demand),
                 ListFilter::yesOrNo('needsMoreInstructors', 'Needs more instructors'),
+                ListFilter::person('instructorId', 'Instructor', PermissionKey::EventsCourseInstructorView),
             ],
         );
     }
@@ -65,6 +68,7 @@ final readonly class CourseList
             needsTeacher: $query->bool('needsTeacher'),
             notMeetingDemand: $query->bool('notMeetingDemand'),
             needsMoreInstructors: $query->bool('needsMoreInstructors'),
+            instructorId: $query->get('instructorId'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }

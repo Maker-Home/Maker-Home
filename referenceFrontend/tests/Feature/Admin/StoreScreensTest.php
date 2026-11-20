@@ -394,6 +394,10 @@ final class StoreScreensTest extends AdminScreenTestCase
         ]));
         $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('old', 'past', 'Earlier Holder', ['state' => 'ended', 'unitReleasedAt' => A::MOMENT])], 'next'));
         $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member', ['term' => 'yearly', 'amount' => S::money(5000)])]));
+        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([
+            S::holding('old', 'past', 'Earlier Holder', ['state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
+            S::holding('holding', 'member', 'Sample Member', ['term' => 'yearly', 'amount' => S::money(5000)]),
+        ]));
         $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 200, A::list([
             self::entry('first', 'First Waiting', 'waiting', 1),
             self::entry('gone', 'Long Gone', 'left', null),
@@ -414,9 +418,10 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertDontSee('Long Gone');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="editUnit"'), 'A retired unit is not edited.');
         $calls = $this->api->callsTo('GET', '/api/v1/recurringItems');
-        $this->assertCount(2, $calls, 'The recurring items are read to the end of their pages.');
+        $this->assertCount(3, $calls, 'The holders of the units are read to the end of their pages, then the list\'s first page.');
         $this->assertSame(['itemId' => $toteId, 'limit' => '200'], $calls[0]['query']);
         $this->assertSame('next', $calls[1]['query']['cursor'] ?? null);
+        $this->assertSame(['itemId' => $toteId], $calls[2]['query'], 'The list is read under its filters, a page at a time.');
     }
 
     public function test_an_items_page_draws_only_the_cards_the_person_may_see(): void
@@ -904,7 +909,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.manage']);
         $toteId = A::id('tote');
-        $page = url('/admin/store/'.$toteId).'?cursor=second';
+        $page = url('/admin/store/'.$toteId).'?unitsCursor=second';
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 201, S::unit('unit', 'tote'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote')]));
@@ -1055,7 +1060,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote', ['held' => true]), S::unit('free', 'tote', ['number' => '15'])]));
             $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
             $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 200, A::list([self::entry('first', 'First Waiting', 'waiting', 1)]));
-        }, ['unitHolder', 'openRecurring']);
+        }, ['unitHolder', 'openRecurring', 'exportForm', 'saveAsNewView', 'listForm', 'filtersOpen', 'apply', 'tourStart']);
         $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null]);
         foreach ([['etag' => '"r1b7e2d4c6a8f0e3d5c7b9a1e2f4d6c8b"', 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $expired, 'paid' => false], ['etag' => '"r2c8f3e5d7b9a1f4e6d8c0b2a3e5f7d9c"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]] as $read) {
             $this->assertControlsDisabledNotLeftOut('/admin/store/units/'.$unitId, [PermissionKey::MembersItemUnitView], function () use ($unitId, $read): void {

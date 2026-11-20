@@ -1424,6 +1424,14 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     text-decoration: none;
 }
 
+/* An entry of a bar's menu the person may not use: muted, and not pressed. */
+.mh-bar__choice--disabled,
+.mh-bar__choice--disabled:hover {
+    background: transparent;
+    color: var(--tblr-secondary);
+    cursor: not-allowed;
+}
+
 .mh-bar__choice[aria-current="true"] {
     background: var(--mh-tint);
     color: var(--tblr-primary);
@@ -1574,6 +1582,15 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 
 .mh-pill--add {
     border-style: dashed;
+}
+
+/* A pill whose filter the person may not use: drawn in its place, muted, and not pressed. */
+.mh-pill--disabled,
+.mh-pill--disabled:hover {
+    background: transparent;
+    color: var(--tblr-secondary);
+    cursor: not-allowed;
+    opacity: 0.65;
 }
 
 .mh-bar__pills {

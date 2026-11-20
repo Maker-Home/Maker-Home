@@ -14,7 +14,9 @@ use App\Enums\ListFilterType;
  * offers, by the value the address holds; for a record, where its choices are read; whether the bar
  * shows it from the start, not set, or only under Add filter; and the permissions that show its field,
  * as the contract names them (`x-shownWith`), any one of which is enough. A filter whose field the
- * caller is not shown is left out of the bar; the API still refuses it. A range of days may be one the
+ * caller is not shown is drawn on the bar disabled, where it would stand, saying that they do not have
+ * permission for it, and sends nothing; the API still refuses it. A filter of a person holds the person's
+ * id, chosen by the kit's search of the roll ({@see person()}). A range of days may be one the
  * operation takes as moments, each day's start in the organization's time zone ({@see asMoments()}), and
  * one whose second day is the last it includes ({@see throughLastDay()}), and one the operation also takes
  * by a preset, a range named in place of its days and worked out by the server ({@see withPreset()}). A
@@ -99,6 +101,19 @@ final readonly class ListFilter
     }
 
     /**
+     * A filter of one person, by their id, as the API gives it: its pill offers Any, the person chosen, and
+     * the kit's search of the roll, which sets it.
+     *
+     * @param  string  $field  The operation's query field.
+     * @param  string  $label  What the pill says.
+     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     */
+    public static function person(string $field, string $label, PermissionKey ...$shownWith): self
+    {
+        return new self($field, $label, ListFilterType::Person, [], null, null, false, array_values($shownWith));
+    }
+
+    /**
      * A filter of a range of days, each `Y-m-d` in the address: from the first, and before the second, or
      * through it ({@see throughLastDay()}).
      *
@@ -167,7 +182,9 @@ final readonly class ListFilter
      * The same filter, which another page sets, as a person's account page sets the payer: the bar draws no
      * pill for it and offers it under no Add filter. The list's reader keeps it, the bar's form carries it
      * in a hidden field, Clear all keeps it, and the report, a saved view and the read of neighbors are
-     * given it. The list's page says it in a line of its own, with a link that clears it.
+     * given it. The list's page says it in a line of its own, with a link that clears it. A filter that a
+     * parameter of the list's route names, the record whose list it is, is declared so too: its value is
+     * taken from the path alone, and the bar draws nothing for it ({@see ListDeclaration::$routeParameters}).
      */
     public function setElsewhere(): self
     {

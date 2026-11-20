@@ -7,7 +7,10 @@
     certification expires or is revoked, whether it may be granted by hand,
     its description as plain text and its status. Required by names the tools and the areas that require it,
     each a link to its page, or None. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
-    by name, a refusal in the server's words, each row with its state, its last day, its last grant with
+    by name, under the list's bar ($bar, <x-list-bar>: Views and Status) with Export in the card's head
+    (<x-admin.list-export>) and a refusal of Export or of a saved view's form above the bar, or a refusal in
+    the server's words; Apply, a view, Clear all and the list's pages redraw the bar, the rows and Export in
+    place ($kept is the certification and the list's filters, $cursor the list's page). Each row with its state, its last day, its last grant with
     who made it and its note, the reason where it was revoked, and Revoke on each one that can be revoked;
     Grant in the card's head where it is granted by hand and not deleted; Edit and Delete where it is not
     deleted. Each is drawn disabled, with the kit's sentence, where the caller lacks its permission:
@@ -119,18 +122,29 @@
         <section id="certificationHoldersList" data-mh-part class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">
             <div class="card-header">
                 <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
-                @if ($certification->grantedByHand && ! $deleted)
-                    <div class="card-actions">
+                <div class="card-actions d-flex gap-2">
+                    @if ($bar->export !== null)
+                        <x-admin.list-export :export="$bar->export" />
+                    @endif
+                    @if ($certification->grantedByHand && ! $deleted)
                         <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
                             <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="grantCertification">Grant</a>
                         </x-permitted-action>
-                    </div>
-                @endif
+                    @endif
+                </div>
             </div>
+            <div class="card-body">
+                @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
+                @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+                <x-list-bar :bar="$bar" label="Holders" />
+            </div>
+            <x-list-bar.results>
             @if ($holders instanceof ShownRefusal)
                 <div class="card-body"><x-refusal :refusal="$holders" /></div>
-            @elseif ($holders->items === [])
+            @elseif ($holders->items === [] && $kept === ['certificationId' => $certification->id])
                 <x-empty testid="noHolders">Nobody holds it yet.</x-empty>
+            @elseif ($holders->items === [])
+                <x-empty testid="noHoldersMatch">Nobody who holds it matches these filters.</x-empty>
             @else
                 <x-table label="Holders" :headings="['Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Revoke']" actions>
                     @foreach ($holders->items as $holding)
@@ -162,9 +176,10 @@
                 </x-table>
             @endif
             @if (! $holders instanceof ShownRefusal)
-                <x-admin.pager target="certificationHoldersList" footer :first="$cursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : null"
-                               :next="$holders->nextCursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id, ShowCertification::HOLDERS_CURSOR => $holders->nextCursor]) : null" label="Pages of the holders" />
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.certifications.show', $kept) : null"
+                               :next="$holders->nextCursor !== null ? route('admin.certifications.show', [...$kept, 'cursor' => $holders->nextCursor]) : null" label="Pages of the holders" />
             @endif
+            </x-list-bar.results>
         </section>
     @else
         <div id="certificationHoldersList" data-mh-part></div>

@@ -68,7 +68,7 @@ final readonly class Stepping
         if ($search !== null) {
             return $this->searchSteps($request, $search[0], $search[1], (string) $address, $recordId, $routeName, $parameter);
         }
-        $from = $this->lists->steppable($address, $this->urls);
+        $from = $this->lists->steppable($address);
         if ($from === null || $from->list->routeName !== $listRoute || $from->list->neighbors === null) {
             return null;
         }

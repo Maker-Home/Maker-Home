@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * The address of an admin list as a record's page was given it, checked (docs/design.md ADM-1): the list
- * it names, its query as the list's reader kept it, and the address itself, which is the way back.
+ * The address of an admin list as a record's page or a form was given it, checked (docs/design.md ADM-1):
+ * the list it names, its query as the list's reader kept it, the address itself, which is the way back, and
+ * for a list on a record's page the values of its route's parameters, which every address built from it
+ * carries in its path.
  */
 final readonly class ListAddress
 {
@@ -20,11 +22,13 @@ final readonly class ListAddress
      * @param  ListDeclaration  $list  The list the address names.
      * @param  ListQuery  $query  Its query, as the list's reader kept it.
      * @param  string  $address  The address as given: a path of this site, with its query.
+     * @param  array<string, string>  $routeParameters  The values of the parameters of the list's route, as its path holds them; none for most lists.
      */
     public function __construct(
         public ListDeclaration $list,
         public ListQuery $query,
         public string $address,
+        public array $routeParameters = [],
     ) {}
 
     /**

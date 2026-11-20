@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * PAY-17, ADM-1, listDiscountCodeClaims), so a claim stranded by an order that never ended is found
  * however old it is. It is drawn from what the list declares ({@see DiscountCodeClaimList}): its address
  * is read by the list's reader, and the API is asked with that, paged by its cursor. Over the claims
- * stands the list's bar ({@see ListBars}), given the code's id, which every address it builds carries: one
+ * stands the list's bar ({@see ListBars}), whose reader takes the code's id from the path, which every address it builds carries: one
  * form with Order, sent by its one Apply, then Clear all. An address the reader had to mend is answered
  * with a redirect to the address as mended before anything is read. A refusal is shown above the rows in
  * the API's words, on a page answered with the status that refusal has on every screen
@@ -71,16 +71,16 @@ final readonly class ListDiscountCodeClaims
     {
         $list = $this->lists->named(DiscountCodeClaimList::ROUTE);
         $code = [DiscountCodeClaimList::PARAMETER => $discountCodeId];
-        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), $code));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
-        $mended = $this->bars->mended($list, $request->query->all(), $query, $view, $code);
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
-        $bar = $this->bars->bar($list, $query, $view, $code);
+        $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null, $code), 303);
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
         $read = $this->api->readDiscountCode($discountCodeId);
         if ($read instanceof Refusal) {

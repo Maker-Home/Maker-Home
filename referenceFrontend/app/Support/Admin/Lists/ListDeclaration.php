@@ -42,9 +42,12 @@ final readonly class ListDeclaration
      * @param  list<ListOrder>  $orders  Its orders, in the order the Sort menu offers them.
      * @param  list<BuiltInView>  $views  Its built-in views, in the order the Views menu offers them.
      * @param  list<string>  $routeParameters  The parameters its route takes, the id of the record whose list it
-     *                                         is (a discount code's claims); none for most lists. Its page gives
-     *                                         their values to the bar ({@see ListBars::bar()}), and no record's
-     *                                         page steps through it or saves a view of it.
+     *                                         is (a discount code's claims, a certification's holders); none for
+     *                                         most lists. Each names a filter of the list by the same field, set
+     *                                         elsewhere, whose value the list's reader takes from the path alone
+     *                                         ({@see ListReader::read()}): it goes to the operation, to the report
+     *                                         and into a view saved on the record's page, which lists only the
+     *                                         views of that record. No record's page steps through such a list.
      */
     public function __construct(
         public string $routeName,

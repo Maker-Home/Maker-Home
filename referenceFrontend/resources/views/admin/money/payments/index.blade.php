@@ -27,7 +27,7 @@
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
                 @if ($bar->export !== null)
-                    <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                    <x-admin.list-export :export="$bar->export" />
                 @endif
             </div>
         </x-slot:actions>

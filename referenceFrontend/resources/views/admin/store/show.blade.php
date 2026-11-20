@@ -2,9 +2,13 @@
     One item of the Store (App\Http\Controllers\Admin\Store\ShowItem, SVC-1, SVC-4, SVC-6, SVC-12, POR-20):
     $item is the item, with its type, its prices and its status under its name. $units is a page of its units,
     a refusal, or null where the card is not drawn (an item with no numbered units, or a person who may not see
-    units), with $cursor the page's cursor; each row names the unit's number, which leads to the unit's page,
+    units), with $cursor the page's cursor (ShowItem::UNITS_CURSOR); each row names the unit's number, which leads to the unit's page,
     where it is, whether it is free, held or retired, and who holds a held one ($holders, by the unit's id).
-    $recurring is the item's recurring items, a refusal, or null where the person may not list them: each row
+    $recurring is a page of the item's recurring items under the list's filters, a refusal, or null where the
+    person may not list them, drawn under the list's bar ($bar, <x-list-bar>), with Export in the card's head
+    (<x-admin.list-export>) and a refusal of Export or of a saved view's form above the bar; Apply, a view,
+    Clear all and the list's pages redraw the bar, the rows and Export in place ($kept is the item and the
+    list's filters, $recurringCursor the list's page). Each row
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
     waitlist. Under the units, for an item with numbered units and a person the item's answer gives its
@@ -143,7 +147,7 @@
                         </x-table>
                     @endif
                     @if (! $units instanceof ShownRefusal)
-                        <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
+                        <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept, \App\Http\Controllers\Admin\Store\ShowItem::UNITS_CURSOR => $units->nextCursor]) : null" label="Pages of the units" />
                     @endif
                 </x-card>
             @endif
@@ -154,26 +158,47 @@
             @endif
         </div>
         @if ($recurring !== null)
-            <x-card title="Recurring" id="recurringTitle" flush testid="recurring">
-                @if ($recurring instanceof ShownRefusal)
-                    <div class="card-body"><x-refusal :refusal="$recurring" /></div>
-                @elseif ($recurring === [])
-                    <x-empty testid="noRecurring">Nothing recurring yet.</x-empty>
-                @else
-                    <x-table label="Recurring" :headings="['Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through']">
-                        @foreach ($recurring as $one)
-                            <tr data-testid="recurringRow">
-                                <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $one->id]) }}" data-testid="openRecurring">{{ $one->holder->name }}</a></td>
-                                <td>{{ $one->unit !== null ? ItemWords::unit($one->unit) : '—' }}</td>
-                                <td>{{ MembershipWords::money($one->amount) }}</td>
-                                <td>{{ StoreWords::recurringTerm($one->term) }}</td>
-                                <td><span class="badge {{ ItemWords::stateBadge($one->state) }}">{{ ItemWords::state($one->state) }}</span></td>
-                                <td>{{ MembershipWords::day($one->paidThrough) }}</td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                @endif
-            </x-card>
+            <section class="card" aria-labelledby="recurringTitle" data-testid="recurring">
+                <div class="card-header">
+                    <h2 class="card-title" id="recurringTitle">Recurring</h2>
+                    @if ($bar->export !== null)
+                        <div class="card-actions">
+                            <x-admin.list-export :export="$bar->export" />
+                        </div>
+                    @endif
+                </div>
+                <div class="card-body">
+                    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
+                    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+                    <x-list-bar :bar="$bar" label="Recurring" />
+                </div>
+                <x-list-bar.results>
+                    @if ($recurring instanceof ShownRefusal)
+                        <div class="card-body"><x-refusal :refusal="$recurring" /></div>
+                    @elseif ($recurring->items === [] && $kept === ['itemId' => $item->id])
+                        <x-empty testid="noRecurring">Nothing recurring yet.</x-empty>
+                    @elseif ($recurring->items === [])
+                        <x-empty testid="noRecurringMatch">No recurring item matches these filters.</x-empty>
+                    @else
+                        <x-table label="Recurring" :headings="['Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through']">
+                            @foreach ($recurring->items as $one)
+                                <tr data-testid="recurringRow">
+                                    <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $one->id]) }}" data-testid="openRecurring">{{ $one->holder->name }}</a></td>
+                                    <td>{{ $one->unit !== null ? ItemWords::unit($one->unit) : '—' }}</td>
+                                    <td>{{ MembershipWords::money($one->amount) }}</td>
+                                    <td>{{ StoreWords::recurringTerm($one->term) }}</td>
+                                    <td><span class="badge {{ ItemWords::stateBadge($one->state) }}">{{ ItemWords::state($one->state) }}</span></td>
+                                    <td>{{ MembershipWords::day($one->paidThrough) }}</td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                    @if (! $recurring instanceof ShownRefusal)
+                        <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$recurringCursor !== null ? route('admin.store.show', $kept) : null"
+                                       :next="$recurring->nextCursor !== null ? route('admin.store.show', [...$kept, 'cursor' => $recurring->nextCursor]) : null" label="Pages of the recurring items" />
+                    @endif
+                </x-list-bar.results>
+            </section>
         @endif
         @if ($waitlist !== null)
             <x-card title="Waitlist" id="waitlistTitle" flush testid="waitlist">

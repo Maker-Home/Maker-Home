@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\DatePreset;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Person;
 use App\ApiClient\SavedView;
 use App\Enums\ListFilterType;
 use App\Http\Controllers\Admin\Reports\ReportViews;
@@ -17,8 +19,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * Makes the bar over an admin list ({@see ListBar}) from the list's declaration and its query as its
- * reader kept it (docs/design.md ADM-1, SEC-10). A filter, an order or a built-in view on a field the person
- * is not shown, by the permissions the contract names for it, is left out; the API still refuses it. For
+ * reader kept it (docs/design.md ADM-1, SEC-10). A filter, the search, an order or a built-in view on a field
+ * the person is not shown, by the permissions the contract names for it, is drawn disabled where it would
+ * stand, saying that they do not have permission for it, and sends nothing: its field is in no form and its
+ * record choices are not read; the API still refuses it. For
  * a list with a report, Views also lists the person's own saved views of it and those other people share,
  * as `listSavedViews` answers them to every person who may open the list, each read through the list's reader,
  * in one list by name. The open view is the saved view the address names by its id (`view`), where it is
@@ -31,8 +35,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * organization's time zone, and comes back from a saved view as its day. A range the operation also
  * takes by a preset offers each preset beside a custom range, with the days each covers today worked out
  * for the person's eye; the preset is sent, kept by a view and carried by stepping as the preset. A list of one record's, as a
- * discount code's claims, has a route that takes the record's id: its page gives the bar the route's
- * parameters, and every address the bar builds carries them.
+ * discount code's claims, has a route that takes the record's id: the list's reader takes it from the path,
+ * the bar draws nothing for it, every address the bar builds carries it, and Views lists only the saved
+ * views of that record. A person's pill names the person chosen: the signed-in person's own name with no
+ * call, another's read once where the person may see people, and otherwise "Unknown person". Export is
+ * drawn to be pressed where the person holds the permission that runs reports and the API's catalogue does
+ * not leave the report out ({@see RunnableReports}).
  */
 final readonly class ListBars
 {
@@ -45,6 +53,12 @@ final readonly class ListBars
     /** The first choice of a menu, which clears the filter. */
     public const string ANY = 'Any';
 
+    /** What a person's pill says of a person whose name cannot be read. */
+    public const string UNKNOWN_PERSON = 'Unknown person';
+
+    /** What the link of a person's pill to the search of the roll says. */
+    public const string FIND_PERSON = 'Find a person…';
+
     /** The shape of an id the API gives. */
     private const string ID = '/^[A-Za-z0-9]{22,64}$/';
 
@@ -55,6 +69,8 @@ final readonly class ListBars
      * @param  ReportViews  $savedViews  The saved views of the list's report.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of a range taken as moments is in.
      * @param  OrganizationDays  $days  Today, from which a preset's days are counted for the person's eye.
+     * @param  RunnableReports  $runnable  The reports the person may run, for Export.
+     * @param  ApiClient  $api  The name of a person a person's pill is set to.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -63,6 +79,8 @@ final readonly class ListBars
         private ReportViews $savedViews,
         private OrganizationTime $time,
         private OrganizationDays $days,
+        private RunnableReports $runnable,
+        private ApiClient $api,
     ) {}
 
     /**
@@ -72,15 +90,13 @@ final readonly class ListBars
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @param  ?string  $view  The open view the address names (`view`), as the address gives it: a saved
      *                         view's id or a built-in view's key; null for none.
-     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, the id of the
-     *                                                  record whose list it is (a discount code's claims);
-     *                                                  every address the bar builds carries them.
      */
-    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null, array $routeParameters = []): ListBar
+    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null): ListBar
     {
         $zone = $this->time->zone();
-        $route = fn (array $fields, bool $absolute = true): string => $this->urls->route($list->routeName, [...$routeParameters, ...$fields], $absolute);
-        $saved = $this->saved($list);
+        $fixed = self::fixed($list, $query);
+        $route = fn (array $fields, bool $absolute = true): string => $this->urls->route($list->routeName, [...$fixed, ...$fields], $absolute);
+        $saved = $this->saved($list, $fixed);
         $named = null;
         foreach ($saved as $one) {
             $named = $one->id === $view ? $one : $named;
@@ -95,12 +111,23 @@ final readonly class ListBars
             default => [],
         };
         $address = fn (array $changes): string => $route([...$query->with($changes), ...$hint]);
+        $here = $route([...$query->withoutPage(), ...$hint], false);
         $pills = [];
         $more = [];
         $set = 0;
         $elsewhere = [];
         foreach ($list->filters as $filter) {
+            if (in_array($filter->field, $list->routeParameters, true) || ($filter->elsewhere && ! $this->shown($filter->shownWith))) {
+                continue;
+            }
             if (! $this->shown($filter->shownWith)) {
+                $disabled = new BarPill($filter->field, $filter->label, $filter->label, false, ! $filter->shown, [], [], null, disabled: true);
+                if ($filter->shown) {
+                    $pills[] = $disabled;
+                } else {
+                    $more[] = $disabled;
+                }
+
                 continue;
             }
             if ($filter->elsewhere) {
@@ -111,7 +138,7 @@ final readonly class ListBars
 
                 continue;
             }
-            $pill = $this->pill($filter, $query, $address);
+            $pill = $this->pill($filter, $query, $address, $here);
             $set += $pill->set ? 1 : 0;
             if ($filter->shown || $pill->set) {
                 $pills[] = $pill;
@@ -119,7 +146,6 @@ final readonly class ListBars
                 $more[] = $pill;
             }
         }
-        $here = $route([...$query->withoutPage(), ...$hint], false);
         $openName = $named->name ?? $namedBuiltIn?->name;
         $open = $named?->id;
         $keptElsewhere = [];
@@ -128,15 +154,18 @@ final readonly class ListBars
         }
         $builtIn = [];
         foreach ($list->views as $builtInView) {
-            if ($this->viewShown($list, $builtInView)) {
-                $current = $builtInView === $namedBuiltIn || ($openName === null && $query->without(array_keys($keptElsewhere))->equals($builtInView->query));
-                $openName = $current ? $builtInView->name : $openName;
-                $builtIn[] = new BarLink($builtInView->name, $route([...$builtInView->query, ...$keptElsewhere, ListDeclaration::VIEW => $builtInView->key()]), $current);
+            if (! $this->viewShown($list, $builtInView)) {
+                $builtIn[] = new BarLink($builtInView->name, '', false, true);
+
+                continue;
             }
+            $current = $builtInView === $namedBuiltIn || ($openName === null && $query->without([...array_keys($keptElsewhere), ...array_keys($fixed)])->equals($builtInView->query));
+            $openName = $current ? $builtInView->name : $openName;
+            $builtIn[] = new BarLink($builtInView->name, $route([...$builtInView->query, ...$keptElsewhere, ListDeclaration::VIEW => $builtInView->key()]), $current);
         }
         $queries = [];
         foreach ($saved as $one) {
-            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort, $zone))->withoutPage();
+            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort, $zone), $fixed)->withoutPage();
         }
         foreach ([true, false] as $mine) {
             foreach ($saved as $one) {
@@ -164,24 +193,29 @@ final readonly class ListBars
                 $mine ? $this->urls->route('admin.listViews.remove', $at) : null,
             );
         }
-        $search = $list->search !== null && $this->shown($list->search->shownWith) ? $list->search : null;
+        $search = $list->search;
         $from = $route([...$query->values, ...$hint], false);
+        $kept = [...$keptElsewhere, ...$fixed];
 
         return new ListBar(
             $route([]),
-            $search === null ? null : new BarField($search->field, $search->label, $query->get($search->field) ?? '', 'search'),
+            match (true) {
+                $search === null => null,
+                $this->shown($search->shownWith) => new BarField($search->field, $search->label, $query->get($search->field) ?? '', 'search'),
+                default => new BarField($search->field, $search->label, '', 'search', true),
+            },
             $openName === null ? self::VIEWS : 'View: '.$openName,
             $builtIn,
             $rows,
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
             $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
-            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $route([], false)),
+            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $route([], false), $this->mayRun($list->report)),
             $this->sortPill($list, $query),
             $pills,
             $more,
             $set,
-            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $keptElsewhere) !== [] || $hint !== [] ? $route([...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
+            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $kept) !== [] || $hint !== [] ? $route([...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
             strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
             $here,
             $elsewhere,
@@ -190,7 +224,8 @@ final readonly class ListBars
 
     /**
      * The query without each field the person is not shown, by the permissions the contract names for it:
-     * a filter's, the search's, or an order's.
+     * a filter's, the search's, or an order's. A field a parameter of the list's route names, the record
+     * whose list it is, is never dropped: the API decides, and its refusal is shown above the list.
      *
      * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
@@ -199,6 +234,9 @@ final readonly class ListBars
     {
         $hidden = [];
         foreach ($query->values as $field => $value) {
+            if (in_array($field, $list->routeParameters, true)) {
+                continue;
+            }
             $shownWith = match ($field) {
                 ListDeclaration::CURSOR => [],
                 ListDeclaration::SORT => $list->order($value)->shownWith ?? [],
@@ -210,6 +248,17 @@ final readonly class ListBars
         }
 
         return $query->without($hidden);
+    }
+
+    /**
+     * Whether the person is shown a filter's field, so may set it: it asks no permission beyond the list's,
+     * or they hold one of those it asks.
+     *
+     * @param  ListFilter  $filter  The filter.
+     */
+    public function shows(ListFilter $filter): bool
+    {
+        return $this->shown($filter->shownWith);
     }
 
     /**
@@ -242,17 +291,17 @@ final readonly class ListBars
      * @param  array<array-key, mixed>  $asked  The address's query as the request gives it.
      * @param  ListQuery  $query  The query as kept, its fields the person is not shown dropped.
      * @param  ?string  $view  The open view's id or key kept from the address; null for none.
-     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, which the mended address carries.
-     * @return ?string The mended address; null where the address needs no mending.
+     * @return ?string The mended address; null where the address needs no mending. A list on a record's
+     *                 page keeps the record in its path, so a value of it in the query is mended away.
      */
-    public function mended(ListDeclaration $list, array $asked, ListQuery $query, ?string $view, array $routeParameters = []): ?string
+    public function mended(ListDeclaration $list, array $asked, ListQuery $query, ?string $view): ?string
     {
         $kept = self::kept($query, $view);
-        $sorted = $kept;
+        $sorted = array_diff_key($kept, array_flip($list->routeParameters));
         ksort($sorted);
         ksort($asked);
 
-        return $asked === $sorted ? null : $this->urls->route($list->routeName, [...$routeParameters, ...$kept]);
+        return $asked === $sorted ? null : $this->urls->route($list->routeName, $kept);
     }
 
     /**
@@ -261,11 +310,43 @@ final readonly class ListBars
      * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  The query as kept.
      * @param  ?string  $view  The open view's id or key; null for none.
-     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, which the address carries.
      */
-    public function address(ListDeclaration $list, ListQuery $query, ?string $view, array $routeParameters = []): string
+    public function address(ListDeclaration $list, ListQuery $query, ?string $view): string
     {
-        return $this->urls->route($list->routeName, [...$routeParameters, ...self::kept($query, $view)]);
+        return $this->urls->route($list->routeName, self::kept($query, $view));
+    }
+
+    /**
+     * The values of the parameters of the list's route, the record whose list it is, as its reader took
+     * them from the path; none for most lists.
+     *
+     * @param  ListDeclaration  $list  The list.
+     * @param  ListQuery  $query  Its query, as its reader kept it.
+     * @return array<string, string>
+     */
+    private static function fixed(ListDeclaration $list, ListQuery $query): array
+    {
+        $fixed = [];
+        foreach ($list->routeParameters as $parameter) {
+            $value = $query->get($parameter);
+            if ($value !== null) {
+                $fixed[$parameter] = $value;
+            }
+        }
+
+        return $fixed;
+    }
+
+    /**
+     * Whether Export is drawn to be pressed: the person holds the permission that runs reports, and the
+     * API's catalogue does not leave the report out. Where the catalogue cannot be read it is drawn so, and
+     * a refusal of the export is shown above the list.
+     *
+     * @param  string  $report  The list's report.
+     */
+    private function mayRun(string $report): bool
+    {
+        return $this->access->holds(PermissionKey::ReportsReportRun) && $this->runnable->may($report) !== false;
     }
 
     /**
@@ -284,25 +365,25 @@ final readonly class ListBars
 
     /**
      * The Sort pill: "Sort", or "Sort: " and the order chosen, with a radio for the list's own order and
-     * for each order the person is shown.
+     * for each order, drawn disabled where the person is not shown it.
      *
      * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  The list's query.
-     * @return ?BarPill Null where the person is shown no order.
+     * @return ?BarPill Null where the list declares no order.
      */
     private function sortPill(ListDeclaration $list, ListQuery $query): ?BarPill
     {
-        $shownOrders = array_values(array_filter($list->orders, fn (ListOrder $order): bool => $this->shown($order->shownWith)));
-        if ($shownOrders === []) {
+        if ($list->orders === []) {
             return null;
         }
         $value = $query->get(ListDeclaration::SORT);
         $text = self::SORT;
         $choices = [new BarChoice('', 'Default', $value === null)];
-        foreach ($shownOrders as $order) {
-            $current = $value === $order->value;
+        foreach ($list->orders as $order) {
+            $shown = $this->shown($order->shownWith);
+            $current = $shown && $value === $order->value;
             $text = $current ? self::SORT.': '.$order->label : $text;
-            $choices[] = new BarChoice($order->value, $order->label, $current);
+            $choices[] = new BarChoice($order->value, $order->label, $current, ! $shown);
         }
 
         return new BarPill(ListDeclaration::SORT, self::SORT, $text, $value !== null, false, $choices, [], null);
@@ -314,8 +395,9 @@ final readonly class ListBars
      * @param  ListFilter  $filter  The filter.
      * @param  ListQuery  $query  The list's query.
      * @param  \Closure(array<string, ?string>): string  $address  The list's address with some fields changed.
+     * @param  string  $here  The list's address as it stands, its path and query without the page, which the search of the roll is given.
      */
-    private function pill(ListFilter $filter, ListQuery $query, \Closure $address): BarPill
+    private function pill(ListFilter $filter, ListQuery $query, \Closure $address, string $here): BarPill
     {
         $values = array_map($query->get(...), $filter->fields());
         $set = array_filter($values, static fn (?string $value): bool => $value !== null) !== [];
@@ -327,6 +409,9 @@ final readonly class ListBars
             $value = $query->get($filter->field) ?? '';
 
             return new BarPill($filter->field, $filter->label, $set ? $filter->label.': '.$value : $filter->label, $set, ! $filter->shown, [], [new BarField($filter->field, $filter->label, $value, 'text')], $remove);
+        }
+        if ($filter->type === ListFilterType::Person) {
+            return $this->personPill($filter, $query, $remove, $here);
         }
         $choices = $filter->type === ListFilterType::Record ? $this->records($filter) : $filter->choices;
         $value = $values[0] ?? null;
@@ -340,14 +425,62 @@ final readonly class ListBars
     }
 
     /**
+     * A person's pill: its radios "Any" and, while it is set, the person chosen, by name; and "Find a
+     * person…", the search of the roll, drawn disabled for a person who may not list people.
+     *
+     * @param  ListFilter  $filter  The filter, of a person.
+     * @param  ListQuery  $query  The list's query.
+     * @param  ?string  $remove  The list's address without it, where it can be removed; null otherwise.
+     * @param  string  $here  The list's address as it stands, which the search of the roll is given.
+     */
+    private function personPill(ListFilter $filter, ListQuery $query, ?string $remove, string $here): BarPill
+    {
+        $value = $query->get($filter->field);
+        $radios = [new BarChoice('', self::ANY, $value === null)];
+        $name = $value === null ? null : $this->personName($value);
+        if ($value !== null) {
+            $radios[] = new BarChoice($value, (string) $name, true);
+        }
+        $find = new BarLink(
+            self::FIND_PERSON,
+            $this->urls->route('admin.listViews.people', [ListAddress::FIELD => $here, 'field' => $filter->field]),
+            false,
+            ! $this->access->holds(PermissionKey::MembersPersonList),
+        );
+
+        return new BarPill($filter->field, $filter->label, $name === null ? $filter->label : $filter->label.': '.$name, $value !== null, ! $filter->shown, $radios, [], $remove, find: $find);
+    }
+
+    /**
+     * The name of the person a person's pill is set to: the signed-in person's own, with no call; another's,
+     * read once, where the person may see people; otherwise {@see UNKNOWN_PERSON}.
+     *
+     * @param  string  $personId  The person's id, as the address holds it.
+     */
+    private function personName(string $personId): string
+    {
+        if ($personId === $this->access->id()) {
+            return $this->access->name() ?? self::UNKNOWN_PERSON;
+        }
+        if (! $this->access->holds(PermissionKey::MembersPersonView)) {
+            return self::UNKNOWN_PERSON;
+        }
+        $person = $this->api->readPerson($personId);
+
+        return $person instanceof Person ? $person->displayName : self::UNKNOWN_PERSON;
+    }
+
+    /**
      * The saved views of the list's report the person is listed: their own and those others share, by
-     * name. Every person who may open the list keeps views of it. None where the list has no report, or
+     * name. Every person who may open the list keeps views of it. On a record's page, only the views of
+     * that record: those whose parameter of the record is its id. None where the list has no report, or
      * the API refuses.
      *
      * @param  ListDeclaration  $list  The list.
+     * @param  array<string, string>  $fixed  The record whose list it is, by the parameters of the list's route; none for most lists.
      * @return list<SavedView>
      */
-    private function saved(ListDeclaration $list): array
+    private function saved(ListDeclaration $list, array $fixed): array
     {
         if ($list->report === null) {
             return [];
@@ -356,6 +489,15 @@ final readonly class ListBars
         if (! is_array($views)) {
             return [];
         }
+        $views = array_values(array_filter($views, static function (SavedView $one) use ($fixed): bool {
+            foreach ($fixed as $field => $value) {
+                if (($one->parameters[$field] ?? null) !== $value) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
         usort($views, static fn (SavedView $one, SavedView $other): int => strcasecmp($one->name, $other->name));
 
         return $views;

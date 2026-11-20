@@ -11,6 +11,7 @@ use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Kit\NoPermission;
 use Illuminate\Support\Facades\Blade;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -18,7 +19,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * The bar over the list of people, drawn from what the list declares, and stepping from a person's page
  * through the list it was opened from (docs/design.md ADM-1, API-5, SEC-10, R559): the filters shown from
  * the start and under Add filter, each a part of the bar's one form sent by its one Apply, Remove filter,
- * Clear all, Sort, the built-in views, an address the reader mends answered with a redirect, a row's link
+ * Clear all, Sort, the built-in views, each control on a field the caller is not shown drawn disabled and
+ * sending nothing, an address the reader mends answered with a redirect, a row's link
  * carrying the list's address, the person's page asking the neighbors with the same filters and order and
  * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
  * carried address that fails a check, drawing Back alone.
@@ -150,23 +152,34 @@ final class PeopleListBarTest extends AdminTestCase
         $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }
 
-    public function test_a_filter_an_order_and_a_view_on_a_field_the_caller_is_not_shown_are_left_out(): void
+    public function test_a_filter_an_order_the_search_and_a_view_on_a_field_the_caller_is_not_shown_are_drawn_disabled_and_send_nothing(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonList);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $words = NoPermission::WORDS;
 
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        foreach (['standing', 'planId', 'suspended'] as $field) {
-            $this->assertStringNotContainsString('pill-'.$field, $page, 'The standing, the plan and suspension ask to see memberships.');
+        foreach (['standing' => 'Standing', 'planId' => 'Plan', 'suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#<button type="button" class="mh-pill mh-pill--disabled" disabled title="'.$words.'" data-testid="pill-'.$field.'"[^>]*>'.$label.'<span class="visually-hidden">, '.$words.'</span></button>#', $page, $label.' is drawn disabled where it stands.');
         }
-        $this->assertStringNotContainsString('more-savedMethod', $page, 'The saved payment method asks to see payment methods.');
-        $this->assertStringContainsString('data-testid="pill-hasSignIn"', $page);
-        $this->assertStringContainsString('data-testid="listSearch"', $page);
-        $views = self::views($page);
-        $this->assertStringContainsString('>No sign-in<span class="mh-bar__builtIn"', $views);
-        $this->assertStringNotContainsString('>Lapsed<', $views, 'A view on a field the caller is not shown is left out.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
+        foreach (['hasChatAccount' => 'Has a chat account', 'savedMethod' => 'Saved payment method', 'holdsCertificationsToEnter' => 'Holds what entering requires'] as $field => $label) {
+            $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-'.$field.'">'.$label.'<span class="visually-hidden">, '.$words.'</span></button>', self::menu($page, 'addFilter'), $label.' is drawn disabled under Add filter.');
+        }
+        $this->assertStringContainsString('placeholder="Name or email" disabled title="'.$words.'" data-testid="listSearchDisabled">', $page);
+        $this->assertSame(6, substr_count(self::menu($page, 'sort'), '<input type="radio" class="form-check-input" disabled>'), 'Each order is drawn disabled.');
+        $this->assertSame(5, substr_count(self::views($page), 'aria-disabled="true" title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
+        $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|hasChatAccount|savedMethod|holdsCertificationsToEnter)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'The choices of a disabled filter are not read.');
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+    }
+
+    public function test_an_address_that_carries_a_filter_the_caller_may_not_use_is_redirected_without_it(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
+
+        $this->get('/admin/people?search=ada&standing=lapsed&sort=-legalName')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&sort=-legalName');
+        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
     }
 
     public function test_holds_what_entering_requires_is_offered_with_the_permission_to_see_holdings_and_sends_its_parameter(): void
@@ -181,14 +194,6 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('data-mh-add-pick hidden>Holds what entering requires</button>', $group);
         $this->assertSame(['holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt'], $this->api->callsTo('GET', self::PEOPLE)[1]['query'], 'One Apply sends the filter with the order.');
         $this->assertStringContainsString('>Holds what entering requires: No', self::menu($set, 'pill-holdsCertificationsToEnter'));
-    }
-
-    public function test_holds_what_entering_requires_is_not_offered_without_the_permission_to_see_holdings(): void
-    {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-
-        $this->assertStringNotContainsString('more-holdsCertificationsToEnter', (string) $this->get('/admin/people')->assertOk()->getContent());
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
@@ -206,18 +211,6 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
         $this->get('/admin/people?hasSignIn=no&view=UnknownUnknownUnknown01')->assertStatus(303)->assertRedirect(self::LIST.'?hasSignIn=no');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE), 'A view\'s id the person is not listed is dropped before the list is asked.');
-    }
-
-    public function test_a_caller_who_may_only_list_people_is_shown_no_field_to_filter_or_order_by(): void
-    {
-        $this->holding(PermissionKey::MembersPersonList);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-
-        $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
-
-        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', '>No sign-in<'] as $part) {
-            $this->assertStringNotContainsString($part, $bare);
-        }
     }
 
     public function test_sort_is_a_standing_secondary_button_of_radios_saying_the_order_chosen(): void

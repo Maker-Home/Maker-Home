@@ -8,7 +8,10 @@
 // pill open. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
 // menu. Remove filter clears the filter's fields, takes its pill off the bar and offers it under Add filter
 // again, so Apply sends it cleared. At Apply the fields left empty are left out, so the address holds only
-// what is set. Save view and Save as new view save what the form holds now, applied or not. With script
+// what is set. A person picked in the kit's search of the roll, which a person's pill opens in a modal
+// (resources/views/admin/lists/findPerson.blade.php), is put into that pill as its chosen radio, the pill's
+// words rewritten, a filter under Add filter made a pill first, and the modal closed (the event
+// mh:modal-close), sending nothing. Save view and Save as new view save what the form holds now, applied or not. With script
 // off the same form works as it is drawn: every field is in the form, Remove filter is a link, and a view
 // is saved as the address last applied. Where the bar names the parts its Apply redraws, the parts'
 // script (public/assets/parts.js) sends it in place, once this file has left the empty fields out, and a
@@ -245,6 +248,54 @@
     };
 
     /**
+     * Put a person picked in the search of the roll into their filter's pill on the bar, as its one chosen
+     * radio beside "Any", and rewrite its words; a filter still under Add filter becomes a pill first.
+     *
+     * @param {HTMLAnchorElement} link The person's link, which names the field, the person's id and their name.
+     * @returns {boolean} Whether the bar has the filter, so the person was put in it.
+     */
+    const pickPerson = (link) => {
+        const field = link.getAttribute('data-field') || '';
+        const id = link.getAttribute('data-id') || '';
+        const bar = document.querySelector('[data-mh-list-bar]');
+        if (!bar || field === '' || id === '') {
+            return false;
+        }
+        const pillOf = () => Array.from(bar.querySelectorAll('[data-mh-pill]')).find((one) => one.getAttribute('data-field') === field);
+        if (!pillOf()) {
+            const group = Array.from(bar.querySelectorAll('[data-mh-add]')).find((one) => one.getAttribute('data-mh-add') === field);
+            if (group instanceof HTMLElement) {
+                add(group);
+            }
+        }
+        const pill = pillOf();
+        const radios = pill?.querySelector('[data-mh-person-radios]');
+        if (!(pill instanceof HTMLDetailsElement) || !(radios instanceof HTMLElement)) {
+            return false;
+        }
+        for (const radio of Array.from(radios.querySelectorAll('input[type="radio"]'))) {
+            if (radio instanceof HTMLInputElement && radio.value !== '') {
+                radio.closest('label')?.remove();
+            }
+        }
+        const label = document.createElement('label');
+        label.className = 'mh-bar__choice mh-bar__radio';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.className = 'form-check-input';
+        radio.name = field;
+        radio.value = id;
+        radio.checked = true;
+        const name = document.createElement('span');
+        name.textContent = link.getAttribute('data-name') || '';
+        label.append(radio, name);
+        radios.append(label);
+        rewrite(pill);
+        pill.open = false;
+        return true;
+    };
+
+    /**
      * The list's address as the bar's form holds it now, the empty fields left out: its path and query.
      *
      * @param {HTMLFormElement} form The bar's form.
@@ -345,6 +396,16 @@
             const link = new URL(saveNew.href);
             link.searchParams.set('from', heldNow(own));
             saveNew.href = link.toString();
+        }
+    }, true);
+
+    // Taken before the modal's script reads the press, so the person's link leads nowhere and the modal closes.
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const person = target?.closest('a[data-mh-person-pick]');
+        if (person instanceof HTMLAnchorElement && pickPerson(person)) {
+            event.preventDefault();
+            document.dispatchEvent(new CustomEvent('mh:modal-close'));
         }
     }, true);
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -203,7 +204,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Waiting on member<', $waiting);
     }
 
-    public function test_filters_and_views_are_left_out_for_a_person_not_shown_their_fields(): void
+    public function test_filters_and_views_are_drawn_disabled_for_a_person_not_shown_their_fields(): void
     {
         $this->signInHolding(['money.recovery.list', 'members.person.view']);
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
@@ -212,9 +213,10 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->get(self::OPEN_VIEW)->assertStatus(303)->assertRedirect(self::BOARD);
 
         $this->assertStringContainsString('data-testid="pill-contacted"', $html);
-        foreach (['pill-standing', 'pill-type', 'pill-from', 'pill-held', 'data-testid="views"'] as $none) {
-            $this->assertStringNotContainsString($none, $html, 'Each field the person is not shown is left out: '.$none);
+        foreach (['standing', 'type', 'from', 'held'] as $field) {
+            $this->assertMatchesRegularExpression('#disabled title="'.NoPermission::WORDS.'" data-testid="(pill|more)-'.$field.'"#', $html, 'Each field the person is not shown is drawn disabled: '.$field);
         }
+        $this->assertStringContainsString('data-testid="builtInViewDisabled"', $html);
         $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'));
     }
 

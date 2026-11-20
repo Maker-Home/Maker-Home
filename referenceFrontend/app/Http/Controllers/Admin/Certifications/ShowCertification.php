@@ -14,16 +14,23 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/certifications/{certificationId}`: one certification's page (docs/design.md CERT-1, CERT-4,
- * CERT-6, CERT-9, CERT-13): its Facts (readCertification), the Required by card, and its Holders, a page
- * of the API's list of holdings (listCertificationHoldings) by the person's name, read where the caller may
- * see holdings, each with where it stands today, its days, its last grant with its note, and Revoke where
- * the caller may revoke. The holdings' list gives a caller only the people whose names they may see.
+ * CERT-6, CERT-9, CERT-13, ADM-1): its Facts (readCertification), the Required by card, and its Holders, the
+ * list of its holdings ({@see CertificationHoldingList}), a page of listCertificationHoldings for it by the
+ * person's name at a time by the kit's cursor, read where the caller may see holdings, under the list's
+ * bar (Views, Status, Apply) with Export in the card's head, each with where it stands today, its days,
+ * its last grant with its note, and Revoke where the caller may revoke. An address the list's reader had
+ * to mend is answered with a redirect to it before anything is read. The holdings' list gives a caller only the people whose names they may see.
  * Grant leads to a search of the roll, from which the person's own form grants it; it is drawn where the
  * caller may grant, for a certification that is granted by hand and not deleted. Edit and Delete are
  * drawn where the caller may manage certifications. Times are shown in the organization's time zone.
@@ -37,9 +44,6 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowCertification
 {
-    /** The query's name of the holders' cursor. */
-    public const string HOLDERS_CURSOR = 'holdersCursor';
-
     /** The part that holds the page's title, Edit and Delete, and Delete's refusal. */
     public const string HEAD = 'certificationHead';
 
@@ -62,6 +66,9 @@ final readonly class ShowCertification
      * @param  RefusalsForPeople  $refusals  The holders' refusal as a person reads it.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  Factory  $views  Blade.
+     * @param  CertificationHoldingList  $holdings  The list of its holders.
+     * @param  ListRegistry  $lists  The registered lists, that one among them.
+     * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
         private ApiClient $api,
@@ -70,24 +77,42 @@ final readonly class ShowCertification
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private Factory $views,
+        private CertificationHoldingList $holdings,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the holders' cursor in its query.
+     * @param  Request  $request  The request, with the holders' filters, open view and cursor in its query.
      * @param  string  $certificationId  The certification's id, from the path.
      */
-    public function __invoke(Request $request, string $certificationId): Response
+    public function __invoke(Request $request, string $certificationId): Response|RedirectResponse
     {
+        $list = $this->lists->named(CertificationHoldingList::ROUTE);
+        $query = null;
+        $bar = null;
+        if ($this->access->holds(PermissionKey::CertificationsHoldingView)) {
+            $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), [CertificationHoldingList::PARAMETER => $certificationId]));
+            $asked = FormInput::query($request, ListDeclaration::VIEW);
+            $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+            $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+            if ($mended !== null) {
+                return new RedirectResponse($mended, 303);
+            }
+            $bar = $this->bars->bar($list, $query, $view);
+            if ($bar->openView !== $view) {
+                return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            }
+        }
         $certification = $this->api->readCertification($certificationId);
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
-        $cursor = FormInput::query($request, self::HOLDERS_CURSOR);
         $holders = null;
-        if ($this->access->holds(PermissionKey::CertificationsHoldingView)) {
-            $listed = $this->api->listCertificationHoldings($certification->id, cursor: $cursor);
+        if ($query !== null) {
+            $listed = $this->holdings->page($query);
             $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
         }
 
@@ -101,7 +126,9 @@ final readonly class ShowCertification
             'certification' => $certification,
             'courseChannels' => $courseChannels,
             'holders' => $holders,
-            'cursor' => $cursor,
+            'bar' => $bar,
+            'cursor' => $query?->get(ListDeclaration::CURSOR),
+            'kept' => $query === null ? [] : [CertificationHoldingList::PARAMETER => $certificationId, ...$query->withoutPage()],
             'mayManage' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),

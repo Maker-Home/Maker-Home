@@ -10,7 +10,10 @@ namespace App\Support\Admin\Lists;
  * bar's one form, so nothing is sent until Apply: a choice, yes or no, or a record opens a menu of radios,
  * "Any" first; text opens its field; a range of days opens its panel ({@see BarRange}): its two day fields,
  * and where the operation also takes a preset, the modes beside them. A filter that is not shown from the start can be
- * removed: while the address sets it, "Remove filter" is the list's address without it.
+ * removed: while the address sets it, "Remove filter" is the list's address without it. A person opens a menu
+ * of radios, "Any" and the person chosen, with "Find a person…", the kit's search of the roll ({@see $find}). A
+ * filter whose field the person is not shown is drawn disabled where it would stand, unset, with no field
+ * of the form and no choice read.
  */
 final readonly class BarPill
 {
@@ -24,6 +27,8 @@ final readonly class BarPill
      * @param  list<BarField>  $fields  Its fields; none for a menu.
      * @param  ?string  $remove  The list's address without it, for a removable filter the address sets; null otherwise.
      * @param  ?BarRange  $range  For a range of days, its panel, which holds its fields; null otherwise.
+     * @param  bool  $disabled  Whether the person is not shown its field, so it is drawn disabled and sends nothing.
+     * @param  ?BarLink  $find  For a person, "Find a person…", the search of the roll that sets it; null otherwise.
      */
     public function __construct(
         public string $field,
@@ -35,5 +40,7 @@ final readonly class BarPill
         public array $fields,
         public ?string $remove,
         public ?BarRange $range = null,
+        public bool $disabled = false,
+        public ?BarLink $find = null,
     ) {}
 }

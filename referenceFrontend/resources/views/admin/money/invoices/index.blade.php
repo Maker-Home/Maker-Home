@@ -26,7 +26,7 @@
         Every invoice, the newest first. Open one to record a payment, adjust a line or charge the saved card.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
         </x-slot:actions>
     </x-page-header>

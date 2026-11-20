@@ -29,7 +29,7 @@
         Every scan at a door or a tool, allowed or refused, newest first. Entries cannot be changed or removed.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
         </x-slot:actions>
     </x-page-header>

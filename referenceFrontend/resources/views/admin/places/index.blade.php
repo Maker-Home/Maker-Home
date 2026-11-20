@@ -44,7 +44,7 @@
         @endif
         <x-slot:actions>
             @if ($bar?->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
             <x-permitted-action :when="$mayManage" :label="'Add '.strtolower(PlaceWords::noun($type))" testid="addPlace">
                 <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>

@@ -20,6 +20,13 @@
     id, or a built-in view's key), which filters nothing, and each filter another page set, which has no
     pill and which the list's page says in a line of its own.
 
+    A control whose field the person is not shown is drawn where it would stand, disabled, saying the kit's
+    one sentence (App\Support\Kit\NoPermission::WORDS) as its title and, after its label, as words a screen
+    reader reads: the search field, a pill shown from the start, an entry under Add filter, an order of
+    Sort and a built-in view. It has no name, so it sends nothing. A person's pill (list-bar/choices) offers
+    "Find a person…", the kit's search of the roll in a modal; with script, assets/listBar.js puts the person
+    picked there into the pill and closes the modal, sending nothing until Apply.
+
     Views sits outside the form, since its rows hold forms of their own. Its menu: the built-in views, each marked
     with a small gear whose hover text says what a built-in view is, read to a screen reader as the link's
     description, then
@@ -52,6 +59,7 @@
 --}}
 @props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
 @php
+    $words = \App\Support\Kit\NoPermission::WORDS;
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
     $applies = $target === \App\Support\Admin\Lists\ListBar::TARGET && $bar->export !== null ? $target.' '.\App\Support\Admin\Lists\ListBar::EXPORT : $target;
@@ -67,7 +75,11 @@
                         <p class="visually-hidden" id="listBarBuiltIn">{{ $builtIn }}</p>
                     @endif
                     @foreach ($bar->views as $view)
-                        <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
+                        @if ($view->disabled)
+                            <span class="mh-bar__choice mh-bar__choice--disabled" aria-disabled="true" title="{{ $words }}" data-testid="builtInViewDisabled">{{ $view->label }}<span class="visually-hidden">, {{ $words }}</span></span>
+                        @else
+                            <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
+                        @endif
                     @endforeach
                     @if ($bar->saveAsNew !== null)
                         @if ($bar->views !== [])
@@ -119,7 +131,12 @@
                 @foreach ($bar->setElsewhere as $kept)
                     <input type="hidden" name="{{ $kept->field }}" value="{{ $kept->value }}">
                 @endforeach
-                @if ($bar->search !== null)
+                @if ($bar->search !== null && $bar->search->disabled)
+                    <div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">
+                        <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}<span>, {{ $words }}</span></label>
+                        <input type="search" class="form-control" id="bar-{{ $bar->search->name }}" placeholder="{{ $bar->search->label }}" disabled title="{{ $words }}" data-testid="listSearchDisabled">
+                    </div>
+                @elseif ($bar->search !== null)
                     <div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">
                         <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}</label>
                         <input type="search" class="form-control" id="bar-{{ $bar->search->name }}" name="{{ $bar->search->name }}" value="{{ $bar->search->value }}" placeholder="{{ $bar->search->label }}" autocomplete="off">
@@ -138,12 +155,17 @@
                             @foreach ($bar->pills as $pill)
                                 <x-list-bar.pill :pill="$pill" :tour-target="$loop->first ? 'barFilter' : null" />
                             @endforeach
-                            @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable) !== [])
+                            @php($addable = array_filter($bar->more, static fn ($pill): bool => ! $pill->disabled))
+                            @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable && ! $pill->disabled) !== [])
                                 <details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>
                                     <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
                                     <div class="mh-bar__list">
-                                        <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($bar->more !== []) hidden @endif>All filters added</p>
+                                        <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($addable !== []) hidden @endif>All filters added</p>
                                         @foreach ($bar->more as $pill)
+                                            @if ($pill->disabled)
+                                                <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $words }}" data-testid="more-{{ $pill->field }}">{{ $pill->label }}<span class="visually-hidden">, {{ $words }}</span></button>
+                                                @continue
+                                            @endif
                                             <div class="mh-bar__group" data-testid="more-{{ $pill->field }}" data-mh-add="{{ $pill->field }}" data-label="{{ $pill->label }}">
                                                 <button type="button" class="mh-bar__choice btn btn-link" data-mh-add-pick hidden>{{ $pill->label }}</button>
                                                 <p class="mh-bar__heading" data-mh-add-heading>{{ $pill->label }}</p>

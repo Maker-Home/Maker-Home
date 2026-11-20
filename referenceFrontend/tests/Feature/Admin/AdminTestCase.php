@@ -49,8 +49,8 @@ abstract class AdminTestCase extends TestCase
     }
 
     /**
-     * Fake the API afresh, with nothing scripted but what every page reads: the organization and the
-     * person's saved views, of which there are none. A photo is read only where a record says there is one,
+     * Fake the API afresh, with nothing scripted but what every page reads: the organization, the
+     * person's saved views, of which there are none, and the catalogue of reports, refused. A photo is read only where a record says there is one,
      * so a read nobody scripted fails the test.
      */
     private function freshApi(): void
@@ -59,6 +59,9 @@ abstract class AdminTestCase extends TestCase
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
+        // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
+        // permission to run reports alone says, so a test of what Export offers scripts the catalogue itself.
+        $this->api->always('GET', '/api/v1/reports', 403, self::refusal('permissionMissing', 'You may not list the reports.'));
         $this->app->instance(ApiTransport::class, $this->api);
     }
 

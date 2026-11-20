@@ -29,7 +29,7 @@
         Each membership the source bills or once billed, whether it can be switched to billing here, and what happened after it was.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
         </x-slot:actions>
     </x-page-header>

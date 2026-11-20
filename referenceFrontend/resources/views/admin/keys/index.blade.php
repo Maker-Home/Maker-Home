@@ -32,7 +32,7 @@
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
             @if ($bar->export !== null)
-                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                <x-admin.list-export :export="$bar->export" />
             @endif
             <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
