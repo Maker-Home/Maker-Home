@@ -26,7 +26,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-// A person's own search, which `own` alone gives: each line is then read as its record's own operation reads it.
+// A caller's own search, which `own` gives a person and a grant gives a key: each line is then read as its record's own operation reads it.
 $ownSearch = [
     CheckPermission::ownRecords(Permission::SystemSearchOwn),
     RateLimit::using(RateLimitClass::SignedInMember),

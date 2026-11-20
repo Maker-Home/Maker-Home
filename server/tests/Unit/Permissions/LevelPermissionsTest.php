@@ -81,6 +81,25 @@ final class LevelPermissionsTest extends TestCase
         $this->assertSame($given, $this->keys(LevelPermissions::givenByAnyRole()));
     }
 
+    public function test_the_permissions_no_role_gives_and_so_no_key_holds_are_these_and_searching_is_not_one(): void
+    {
+        $none = array_values(array_diff($this->keys(Permission::cases()), $this->keys(LevelPermissions::givenByAnyRole())));
+
+        $this->assertSame([
+            'members.signIn.own', 'system.queue.work', 'members.agreement.sign', 'members.membershipInvitation.respond',
+            'members.joining.own', 'members.handOver.use', 'members.linkToken.end', 'members.directory.own',
+            'members.directory.search', 'members.recurringItem.take', 'members.itemWaitlist.join', 'money.paymentMethod.change',
+            'money.donation.stop', 'messages.preference.change', 'messages.textConsent.give', 'messages.subscription.own',
+            'messages.document.read', 'reports.savedView.own', 'access.badgeEnrollment.enroll', 'events.event.read',
+            'events.class.schedule', 'events.registration.register', 'events.registration.confirmAddress', 'events.calendarFeed.manage',
+            'events.classRequest.request', 'events.teachingOffer.offer', 'events.teachingOffer.manage', 'events.instructorApplication.apply',
+            'events.instructorApplication.manage', 'events.changeRequest.make', 'events.registration.appealNoShow', 'events.timeEntry.record',
+            'events.walkInCode.make', 'money.instructorEarning.question',
+        ], $none);
+        $this->assertCount(189, LevelPermissions::givenByAnyRole(), 'A role, and so a key, may be given 189 permissions.');
+        $this->assertContains(Permission::SystemSearchOwn, LevelPermissions::givenByAnyRole(), 'A key may be given the permission to search.');
+    }
+
     public function test_a_role_has_a_level_in_every_area_and_no_other(): void
     {
         $levels = AreaLevels::everywhere(Level::View)->all();

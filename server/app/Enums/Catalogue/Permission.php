@@ -1602,7 +1602,9 @@ enum Permission: string
 
     /**
      * Search across the system for what one may read. It gives no record by itself: each type is searched only
-     * for a person who may list it, and each result is read as that record's own page reads it.
+     * for a caller who may list it, and each result is read as that record's own page reads it. A person
+     * holds it through the relationship `own`; a role at the view level of the system gives it, so an
+     * integration key can be given it and searches the groups its other permissions list.
      *
      * @see docs/design.md ADM-13
      */
@@ -2256,7 +2258,7 @@ enum Permission: string
             // An instructor questions their own line through the relationship alone.
             self::MoneyInstructorEarningQuestion => Level::None,
             // The search part.
-            self::SystemSearchOwn => Level::None,
+            self::SystemSearchOwn,
             self::SystemSearchView => Level::View,
             self::SystemSearchManage => Level::Manage,
             // The activity part.
