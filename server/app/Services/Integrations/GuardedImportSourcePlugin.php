@@ -100,7 +100,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         if ($request->changedSince !== null && ! $this->plugin->can(ImportSourceAbility::ReadsChangesSince)) {
             return StandardRefusals::malformed(['changedSince' => 'The source does not read only what changed.']);
         }
-        if ($request->outline && (! $this->plugin->can(ImportSourceAbility::ReadsOutlines) || ! in_array($request->type, [ImportType::Invoices, ImportType::Payments], true))) {
+        if ($request->outline && (! $this->plugin->can(ImportSourceAbility::ReadsOutlines) || ! in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true))) {
             return StandardRefusals::malformed(['outline' => "The source gives no outline of {$request->type->value}."]);
         }
 

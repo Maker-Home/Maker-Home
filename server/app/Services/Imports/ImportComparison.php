@@ -42,6 +42,10 @@ use Psr\Clock\ClockInterface;
  * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
  * counted and listed as gone only when no record read leads to it (R251).
  *
+ * For a whole run of a source that reads events, events are a type like the others, and one more line
+ * counts the events that wait for a read in full that the run did not make, where they are read as
+ * outlines (MIG-6). An event is listed as gone by nobody, since it is no person's.
+ *
  * For a whole run of a source whose people are in groups, one line for each group: how many people are in
  * it, against how many of them hold here the certifications the certification map says it stands for,
  * and whether the map names it (CERT-12).
@@ -58,6 +62,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ImportComparison
 {
+    /** The line that counts the events that wait for a read in full, never listed one by one. */
+    public const string EVENTS_TO_BRING = 'events still to bring';
+
     /**
      * @param  ImportLinks  $links  The links.
      * @param  StandingService  $standings  Each membership's standing now.
@@ -90,6 +97,7 @@ final readonly class ImportComparison
             [ImportLinkType::Person, $tally->readOf(ImportType::People)],
             [ImportLinkType::Household, $tally->householdsNamed()],
             [ImportLinkType::Membership, $tally->readOf(ImportType::Memberships)],
+            ...($tally->readEvents() ? [[ImportLinkType::Event, $tally->readOf(ImportType::Events)]] : []),
         ];
         $switchedOff = $tally->switchedOffReferences();
         foreach ($types as [$linkType, $read]) {
@@ -103,6 +111,9 @@ final readonly class ImportComparison
                 }
                 $rows[] = ['measure' => self::typeName($linkType).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
                 $this->listGone($pluginId, $linkType, $gone, $tally);
+            }
+            if ($linkType === ImportLinkType::Event && $tally->eventsToBring() !== null) {
+                $rows[] = ['measure' => self::EVENTS_TO_BRING, 'source' => $tally->eventsToBring(), 'here' => 0];
             }
         }
 
@@ -343,6 +354,7 @@ final readonly class ImportComparison
             ImportLinkType::Person => ImportType::People->value,
             ImportLinkType::Household => ImportTally::HOUSEHOLD_TYPE,
             ImportLinkType::Membership => ImportType::Memberships->value,
+            ImportLinkType::Event => ImportType::Events->value,
         };
         $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
         $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
@@ -356,6 +368,7 @@ final readonly class ImportComparison
                 ImportLinkType::Person => $link->person_id,
                 ImportLinkType::Household => $payers[$link->localId()] ?? null,
                 ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
+                ImportLinkType::Event => null,
             };
             $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
@@ -397,6 +410,7 @@ final readonly class ImportComparison
             ImportLinkType::Person => 'people',
             ImportLinkType::Household => 'households',
             ImportLinkType::Membership => 'memberships',
+            ImportLinkType::Event => 'events',
         };
     }
 }

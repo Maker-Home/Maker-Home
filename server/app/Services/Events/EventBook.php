@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\ActorContext;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
@@ -12,6 +13,7 @@ use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
+use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventAudience;
@@ -93,6 +95,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * or made private: it is canceled, with a reason. A move after publishing keeps its moment and its reason.
  * The hooks `event.published`, `event.changed`, with the fields that changed, and `event.canceled` are
  * announced for a published event alone, in the transaction that made the change.
+ *
+ * An import run brings an event through {@see bring()} alone (MIG-6): the checks of a new event, and of
+ * publishing it where it is brought published, made with the import's own published state whether its
+ * meetings are over or not. Its work is the import's, so nothing is announced for it (MIG-22).
  */
 final readonly class EventBook
 {
@@ -123,6 +129,7 @@ final readonly class EventBook
      * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
      * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed or given another start.
      * @param  EventPictures  $pictures  Copies a previous event's picture to the event started from it.
+     * @param  ActorContext  $actors  Who acts, since only an import run brings an event.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -142,6 +149,7 @@ final readonly class EventBook
         private PendingChangeRequests $changeRequests,
         private MeetingRemoval $removal,
         private EventPictures $pictures,
+        private ActorContext $actors,
     ) {}
 
     /**
@@ -227,6 +235,70 @@ final readonly class EventBook
         } catch (EventPictureRefused $refused) {
             return $refused->refusal instanceof Refusal ? $refused->refusal : $refused->refusal->refusal();
         }
+    }
+
+    /**
+     * Bring an event from an import source (MIG-6): made as {@see create()} makes one with no previous
+     * event, through {@see make()}, and published at once where it is brought published, whether its
+     * meetings are over or not. One brought published is held to what publishing asks of it
+     * ({@see lacksToPublish()}), so a class, which has no instructor yet when it is made, is brought a
+     * draft. Only an import run brings one.
+     *
+     * @param  EventInput  $input  Its facts as the import gives them.
+     * @param  EventPlaceInput  $place  Where it is.
+     * @param  list<MeetingInput>  $meetings  Its meetings.
+     * @param  bool  $published  Whether it is brought published; a draft otherwise.
+     * @return Event|Refusal A refusal as {@see create()} gives one for its facts, place and meetings, or
+     *                       `eventIncomplete`, as {@see publish()} gives it, for one brought published
+     *                       that lacks what publishing it needs.
+     *
+     * @throws \LogicException When anyone but an import run acts.
+     */
+    public function bring(EventInput $input, EventPlaceInput $place, array $meetings, bool $published): Event|Refusal
+    {
+        if ($this->actors->current()?->origin !== ActorOrigin::Import) {
+            throw new \LogicException('Only an import run brings an event.');
+        }
+        $base = $this->blank();
+        $access = EventAccess::starting();
+        $course = null;
+        if ($input->has('courseId') && $input->courseId !== null) {
+            $course = $this->courses->find($input->courseId);
+            if ($course === null || $course->retired) {
+                return self::unknown('courseId', 'No course in use has that id.');
+            }
+            $base = self::fromCourse($base, $course);
+            $access = $course->access;
+        }
+        $facts = $this->applied($base, $input, null);
+        if ($facts instanceof Refusal) {
+            return $facts;
+        }
+        $resolvedPlace = $this->placeOf($place, null);
+        if ($resolvedPlace instanceof Refusal) {
+            return $resolvedPlace;
+        }
+        $spans = $this->spansOf($meetings, $course === null ? $facts->lengthSeconds : $course->lengthSeconds, $course !== null);
+        if ($spans instanceof Refusal) {
+            return $spans;
+        }
+        if ($published) {
+            $missing = self::lacksToPublish(
+                $spans !== [],
+                true,
+                $course === null,
+                $facts->registration,
+                $course === null ? ($facts->whoCanCome->audience ?? EventAudience::Everyone) : $course->whoCanCome->audience,
+                $course === null ? $facts->memberPrice : $course->memberPrice,
+                $course === null ? $facts->nonmemberPrice : $course->nonmemberPrice,
+                $course !== null,
+            );
+            if ($missing !== []) {
+                return self::incomplete($missing);
+            }
+        }
+
+        return $this->connections->connection()->transaction(fn (): Event => $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, $published, $access));
     }
 
     /**
@@ -585,26 +657,11 @@ final readonly class EventBook
                 if ($meetings !== [] && $this->isOver($meetings)) {
                     return self::ended();
                 }
-                $missing = [];
-                if ($meetings === []) {
-                    $missing['meetings'] = 'It needs a meeting.';
-                }
-                if ($locked->place_type === null) {
-                    $missing['place'] = 'It needs a place.';
-                }
-                if ($locked->course_id !== null && ($this->instructors->of([$locked])[$locked->id] ?? []) === []) {
-                    $missing[self::INSTRUCTORS] = self::NEEDS_INSTRUCTOR;
-                }
                 $rules = $this->rules->one($locked);
-                $onTheCourse = $locked->course_id === null ? '' : ' Set it on the course.';
-                if ($locked->registration === EventRegistration::Here && $rules->memberPrice === null) {
-                    $missing['prices.member'] = 'People register here, so it needs a member\'s price, zero where it is free.'.$onTheCourse;
-                }
-                if ($locked->registration === EventRegistration::Here && $rules->whoCanCome->audience === EventAudience::Everyone && $rules->nonmemberPrice === null) {
-                    $missing['prices.nonmember'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.'.$onTheCourse;
-                }
+                $taught = $locked->course_id === null || ($this->instructors->of([$locked])[$locked->id] ?? []) !== [];
+                $missing = self::lacksToPublish($meetings !== [], $locked->place_type !== null, $taught, $locked->registration, $rules->whoCanCome->audience, $rules->memberPrice, $rules->nonmemberPrice, $locked->course_id !== null);
                 if ($missing !== []) {
-                    return new Refusal(RefusalCode::EventIncomplete, 'This event lacks what publishing it needs.', 'The event lacks '.implode(', ', array_keys($missing)).'.', $missing);
+                    return self::incomplete($missing);
                 }
                 $locked->published_at = CarbonImmutable::instance($this->days->now());
                 $locked->save();
@@ -614,6 +671,55 @@ final readonly class EventBook
 
             return $event;
         });
+    }
+
+    /**
+     * What an event lacks that publishing it needs, by the field each is about, in the words a person
+     * reads: a meeting, a place, for a class an instructor (EVT-18), and where a person registers here, a
+     * member's price and, unless it is for members, a nonmember's. An event as it would stand is asked too, as an
+     * import asks it before it changes a published event still to come.
+     *
+     * @param  bool  $hasMeetings  Whether it has a meeting.
+     * @param  bool  $hasPlace  Whether it has a place.
+     * @param  bool  $taught  Whether someone teaches it, as a class needs; true for a general event.
+     * @param  EventRegistration  $registration  How a person comes.
+     * @param  EventAudience  $audience  Who it is for: a class's course's.
+     * @param  ?Money  $memberPrice  The member's price: a class's course's.
+     * @param  ?Money  $nonmemberPrice  The nonmember's price: a class's course's.
+     * @param  bool  $class  Whether it is a class, whose prices are set on its course.
+     * @return array<string, string>
+     */
+    public static function lacksToPublish(bool $hasMeetings, bool $hasPlace, bool $taught, EventRegistration $registration, EventAudience $audience, ?Money $memberPrice, ?Money $nonmemberPrice, bool $class): array
+    {
+        $missing = [];
+        if (! $hasMeetings) {
+            $missing['meetings'] = 'It needs a meeting.';
+        }
+        if (! $hasPlace) {
+            $missing['place'] = 'It needs a place.';
+        }
+        if (! $taught) {
+            $missing[self::INSTRUCTORS] = self::NEEDS_INSTRUCTOR;
+        }
+        $onTheCourse = $class ? ' Set it on the course.' : '';
+        if ($registration === EventRegistration::Here && $memberPrice === null) {
+            $missing['prices.member'] = 'People register here, so it needs a member\'s price, zero where it is free.'.$onTheCourse;
+        }
+        if ($registration === EventRegistration::Here && $audience === EventAudience::Everyone && $nonmemberPrice === null) {
+            $missing['prices.nonmember'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.'.$onTheCourse;
+        }
+
+        return $missing;
+    }
+
+    /**
+     * The refusal of publishing an event that lacks what publishing it needs.
+     *
+     * @param  array<string, string>  $missing  What it lacks, by field, in the words a person reads.
+     */
+    public static function incomplete(array $missing): Refusal
+    {
+        return new Refusal(RefusalCode::EventIncomplete, 'This event lacks what publishing it needs.', 'The event lacks '.implode(', ', array_keys($missing)).'.', $missing);
     }
 
     /**

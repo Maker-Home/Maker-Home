@@ -41,7 +41,7 @@ final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
         $source = new FakeImportSourcePlugin;
         foreach (ImportType::cases() as $type) {
             for ($n = 1; $n <= self::HELD; $n++) {
-                $source->hold(new ImportedRecord($type, $type->value.'-'.$n, ['name' => 'Record '.$n, 'lines.0.words' => 'Line '.$n, 'pays.0' => 'invoices-'.$n], new \DateTimeImmutable('-1 day')));
+                $source->hold(new ImportedRecord($type, $type->value.'-'.$n, ['name' => 'Record '.$n, 'lines.0.words' => 'Line '.$n, 'pays.0' => 'invoices-'.$n, 'description' => 'Text '.$n, 'meetings.0.startsAt' => (new \DateTimeImmutable('+1 day'))->format(\DateTimeInterface::ATOM)], new \DateTimeImmutable('-1 day')));
             }
         }
 

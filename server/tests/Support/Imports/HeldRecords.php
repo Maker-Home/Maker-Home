@@ -19,7 +19,7 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
  * refuse every read, as an outside system that cannot answer does, to refuse from one read on, as one
  * that stops answering part way, to refuse some reads alone, as one busy for a moment, to throw, as one
  * that breaks, to give one page for ever, as one whose pages never end, to take time over each read
- * of invoices or payments in full, as one whose documents are each asked for by id, or to take time over
+ * of invoices, payments or events in full, as one whose documents are each asked for by id, or to take time over
  * every read, as one on a slow connection. Every request a
  * source is asked is kept, with whether a transaction was open on the test's connection when it was.
  */
@@ -46,7 +46,7 @@ final class HeldRecords
     /** @var array<string, array{0: list<int>, 1: Refusal}> Which reads alone a source refuses, counted from the next, and with what, by plugin name. */
     private array $someRefusals = [];
 
-    /** @var array<string, int> The seconds the clock moves at each read of invoices or payments in full, by plugin name. */
+    /** @var array<string, int> The seconds the clock moves at each read of invoices, payments or events in full, by plugin name. */
     private array $slow = [];
 
     /** @var array<string, int> The seconds the clock moves at every read, by plugin name. */
@@ -117,7 +117,7 @@ final class HeldRecords
     }
 
     /**
-     * Make each read of invoices or payments in full move the test's clock on, as a source that asks for
+     * Make each read of invoices, payments or events in full move the test's clock on, as a source that asks for
      * each document by id takes time over it.
      *
      * @param  string  $plugin  The plugin's name.
@@ -195,7 +195,7 @@ final class HeldRecords
         if (isset($this->slowEvery[$plugin])) {
             Carbon::setTestNow(Carbon::now()->addSeconds($this->slowEvery[$plugin]));
         }
-        if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->type, [ImportType::Invoices, ImportType::Payments], true)) {
+        if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true)) {
             Carbon::setTestNow(Carbon::now()->addSeconds($this->slow[$plugin]));
         }
         if (isset($this->endless[$plugin])) {

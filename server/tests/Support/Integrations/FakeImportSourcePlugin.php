@@ -23,9 +23,11 @@ use App\Support\Refusal;
 
 /**
  * A working import source in memory (docs/design.md INT-5): it reads the records it was given, a page at a
- * time, in the order it was given them, only those changed since a moment when asked, and only those of
- * the people named when asked. Asked for outlines, it gives each invoice and payment it holds without its
- * lines and without what it pays, as a source's lists show them; it gives no outline of another type.
+ * time, in the order it was given them, only those changed since a moment when asked, only those of
+ * the people named when asked, and only the records named by its ids when asked. Asked for outlines, it
+ * gives each invoice and payment it holds without its lines and without what it pays, and each event
+ * without its description and its meetings, as a source's lists show them; it gives no outline of another
+ * type.
  *
  * It writes its roll as a real source does (MIG-42), on the records it holds: it finds a person's record
  * by the linked id, refusing a link it holds no record of, and where there is no link by the email
@@ -251,11 +253,13 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
             }
             $offset = (int) $match[1];
         }
-        if ($request->outline && $request->type !== ImportType::Invoices && $request->type !== ImportType::Payments) {
+        if ($request->outline && ! in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true)) {
             return StandardRefusals::malformed(['outline' => 'This source gives no outline of '.$request->type->value.'.']);
         }
         $people = $request->onlyPeople === null ? null : array_fill_keys($request->onlyPeople, true);
+        $only = $request->onlyRecords === null ? null : array_fill_keys($request->onlyRecords, true);
         $matching = array_values(array_filter($this->records, static fn (ImportedRecord $record): bool => $record->type === $request->type
+            && ($only === null || isset($only[$record->outsideId]))
             && ($request->changedSince === null || ($record->changedAt !== null && $record->changedAt > $request->changedSince))
             && ($people === null || isset($people[$record->type === ImportType::People ? $record->outsideId : (string) ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE)]))));
         $records = array_slice($matching, $offset, $request->limit);
@@ -268,14 +272,15 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     }
 
     /**
-     * A record as its source's list shows it: without the lines of an invoice and without what a payment
-     * pays.
+     * A record as its source's list shows it: without the lines of an invoice, without what a payment
+     * pays, and without an event's description and meetings.
      *
      * @param  ImportedRecord  $record  The record in full.
      */
     private static function outlineOf(ImportedRecord $record): ImportedRecord
     {
-        $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.'), ARRAY_FILTER_USE_KEY);
+        $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.')
+            && ($record->type !== ImportType::Events || ($name !== ImportFields::DESCRIPTION && ! str_starts_with($name, 'meetings.'))), ARRAY_FILTER_USE_KEY);
 
         return new ImportedRecord($record->type, $record->outsideId, $fields, $record->changedAt);
     }

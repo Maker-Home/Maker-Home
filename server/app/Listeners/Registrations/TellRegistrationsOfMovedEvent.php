@@ -7,6 +7,7 @@ namespace App\Listeners\Registrations;
 use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Jobs\Registrations\SendRegistrationNotice;
+use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
@@ -21,7 +22,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * terms say so, for a registration whose seat was taken before the move, and are asked when the notice is
  * sent: a person who registered after the move is told the new time alone. A change of anything else tells
  * nobody. It runs in a worker; each notice is
- * sent once for one move, so a hook delivered twice tells each person once.
+ * sent once for one move, so a hook delivered twice tells each person once. A move an import run makes
+ * announces no hook, and the run tells the people registered through {@see tell()}, as this does.
  */
 final readonly class TellRegistrationsOfMovedEvent implements HookListener
 {
@@ -58,8 +60,22 @@ final readonly class TellRegistrationsOfMovedEvent implements HookListener
         if ($event === null || $event->canceled_at !== null) {
             return;
         }
+        $this->tell($event, $hook->hookId->value);
+    }
+
+    /**
+     * Push the notice Changed for each registration not canceled of an event that moved, in the caller's
+     * transaction: the queue is the database's, so a move rolled back pushes nothing, and each notice is
+     * sent by the worker once the move is committed. An event with no registration costs the one read
+     * that finds none.
+     *
+     * @param  Event  $event  The event that moved, not canceled.
+     * @param  string  $cause  What tells this move from another of the same event, so that each person is told of it once.
+     */
+    public function tell(Event $event, string $cause): void
+    {
         foreach ($this->registrations->liveOf($event) as $registration) {
-            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CHANGED, $registration->public_id, $hook->hookId->value));
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CHANGED, $registration->public_id, $cause));
         }
     }
 }

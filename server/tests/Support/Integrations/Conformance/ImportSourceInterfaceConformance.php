@@ -22,8 +22,10 @@ use Tests\ApiTestCase;
  * it. Each type it declares is read to its end, a page at a time, every record of that type and no other,
  * none twice; a cursor it did not give is refused; and its own test answers without throwing. A source
  * that declares `readsOutlines` gives every invoice and payment it reads as an outline too, the same
- * records to the end, each with the moment it last changed and none with a line or what it pays; a
- * source that does not declare it is never asked for one, since the guard refuses that first.
+ * records to the end, each with the moment it last changed and none with a line or what it pays, and
+ * every event it reads as an outline with no description and no meeting; a source that does not declare
+ * it is never asked for one, since the guard refuses that first. A source that reads events gives, asked
+ * for some of them by its ids, those and no other.
  *
  * A source that declares `writesMemberships` writes its roll as the contract says (MIG-42): a record put
  * not in force and in force, paid through the day given, and one that already shows it written no more;
@@ -399,6 +401,54 @@ abstract class ImportSourceInterfaceConformance extends TestCase
             $read++;
         }
         $this->assertGreaterThan(0, $read, 'A source that gives outlines reads invoices or payments.');
+    }
+
+    public function test_events_asked_for_by_their_ids_are_those_alone_and_their_outlines_are_the_whole_list(): void
+    {
+        if (! in_array(ImportSourceAbility::ReadsEvents, $this->abilities(), true)) {
+            $this->assertNotContains(ImportSourceAbility::ReadsEvents, $this->abilities(), 'A source that reads no events is never asked for them.');
+
+            return;
+        }
+        $source = $this->source();
+        $whole = $this->idsOf($source, ImportType::Events, false);
+        $this->assertGreaterThan(1, count($whole));
+        $asked = [$whole[0], $whole[count($whole) - 1]];
+
+        $given = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $source->read(new ImportRequest(ImportType::Events, $cursor, null, 2, null, false, $asked));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            foreach ($page->records as $record) {
+                $given[] = $record->outsideId;
+            }
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MAXIMUM_PAGES);
+
+        $this->assertEqualsCanonicalizing($asked, $given, 'The events asked for by their ids are given, and no other.');
+        if (! in_array(ImportSourceAbility::ReadsOutlines, $this->abilities(), true)) {
+            return;
+        }
+        $outlines = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $source->read(new ImportRequest(ImportType::Events, $cursor, null, 2, null, true));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            foreach ($page->records as $record) {
+                $this->assertSame(ImportType::Events, $record->type);
+                foreach (array_keys($record->fields) as $name) {
+                    $this->assertDoesNotMatchRegularExpression('/^(description$|meetings\.)/', $name, 'An outline of an event carries no description and no meeting.');
+                }
+                $outlines[] = $record->outsideId;
+            }
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MAXIMUM_PAGES);
+        $this->assertEqualsCanonicalizing($whole, $outlines, 'The outlines of events are the whole list.');
     }
 
     public function test_a_cursor_it_did_not_give_is_refused(): void

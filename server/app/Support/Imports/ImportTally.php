@@ -71,6 +71,15 @@ final class ImportTally
     /** @var array<string, true> The source's ids of the households the people read named, placed or not. */
     private array $householdsNamed = [];
 
+    /** Whether the run read the source's events, and so compares them. */
+    private bool $eventsRead = false;
+
+    /** Whether the events were read as outlines, so some may wait for a read in full; null where none were read. */
+    private ?bool $eventsFromOutlines = null;
+
+    /** How many events wait for a read in full that this run did not make. */
+    private int $eventsToBring = 0;
+
     /**
      * Count one record's outcome. An unplaced record is counted by {@see unplaced()}.
      *
@@ -438,5 +447,36 @@ final class ImportTally
     public function wasEnded(int $membershipId): bool
     {
         return isset($this->ended[$membershipId]);
+    }
+
+    /**
+     * Note that the run read the source's events, whole, and how many of them wait for a read in full that
+     * it did not make.
+     *
+     * @param  bool  $fromOutlines  Whether they were read as outlines.
+     * @param  int  $toBring  How many wait for a read in full.
+     */
+    public function eventsRead(bool $fromOutlines, int $toBring): void
+    {
+        $this->eventsRead = true;
+        $this->eventsFromOutlines = $fromOutlines;
+        $this->eventsToBring = $toBring;
+    }
+
+    /**
+     * Whether the run read the source's events.
+     */
+    public function readEvents(): bool
+    {
+        return $this->eventsRead;
+    }
+
+    /**
+     * How many events wait for a read in full that the run did not make; null where the events were not
+     * read as outlines, so none waits.
+     */
+    public function eventsToBring(): ?int
+    {
+        return $this->eventsFromOutlines === true ? $this->eventsToBring : null;
     }
 }

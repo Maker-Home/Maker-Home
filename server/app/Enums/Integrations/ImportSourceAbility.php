@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PluginAbility;
 /**
  * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
  * it reads, the groups people are in among them, whether it reads only what changed since a moment, whether it gives outlines of its
- * invoices and payments, and whether it writes the source's member roll (MIG-42).
+ * invoices, payments and events, and whether it writes the source's member roll (MIG-42).
  */
 enum ImportSourceAbility: string implements PluginAbility
 {
@@ -38,8 +38,9 @@ enum ImportSourceAbility: string implements PluginAbility
 
     /**
      * It gives its invoices and payments as its lists show them, at no request for each: an outline,
-     * which carries no line and nothing of what a payment pays. A source that gives outlines is never
-     * asked for only what changed since a moment.
+     * which carries no line and nothing of what a payment pays. Where it reads events, it gives them as
+     * outlines too: each event as its list shows it, without its description and its meetings. A source
+     * that gives outlines is never asked for only what changed since a moment.
      */
     case ReadsOutlines = 'readsOutlines';
 

@@ -811,6 +811,7 @@ final readonly class ImportRuns
             ImportType::People->value => ImportLinkType::Person,
             ImportTally::HOUSEHOLD_TYPE => ImportLinkType::Household,
             ImportType::Memberships->value => ImportLinkType::Membership,
+            ImportType::Events->value => ImportLinkType::Event,
             default => null,
         };
     }

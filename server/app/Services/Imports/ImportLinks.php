@@ -307,6 +307,8 @@ final readonly class ImportLinks
             'household_id' => $type === ImportLinkType::Household ? $localId : null,
             'membership_id' => $type === ImportLinkType::Membership ? $localId : null,
             'tied_chat_account' => null,
+            // An event's column is written only for an event's link, so a link of another type is made while its migration is pending.
+            ...($type === ImportLinkType::Event ? ['event_id' => $localId] : []),
         ]);
         $this->keepPerson($link, $personReference);
         $link->save();
@@ -404,6 +406,26 @@ final readonly class ImportLinks
         $linked = 0;
         foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
             $linked += $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->count();
+        }
+
+        return $linked;
+    }
+
+    /**
+     * Which of some source ids are linked.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportLinkType  $type  The type.
+     * @param  list<string>  $outsideIds  The source's ids.
+     * @return array<string, true> The source's ids that are linked, as keys.
+     */
+    public function linkedAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
+    {
+        $linked = [];
+        foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
+            foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->pluck('source_reference') as $reference) {
+                $linked[(string) $reference] = true;
+            }
         }
 
         return $linked;
