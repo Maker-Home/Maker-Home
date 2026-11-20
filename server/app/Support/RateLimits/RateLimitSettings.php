@@ -50,12 +50,6 @@ final class RateLimitSettings
     /** The longest name a header of the front is given. */
     private const int HEADER_NAME_MAX_LENGTH = 100;
 
-    /** How many refused credentials one address may send a minute (SEC-7, SEC-28). */
-    public const string BAD_CREDENTIAL_PER_MINUTE = 'rateLimitBadCredentialPerMinute';
-
-    /** The refused credentials one address may send a minute until the setting is changed. */
-    public const int DEFAULT_BAD_CREDENTIAL_PER_MINUTE = 10;
-
     /**
      * How many messages a minute may be sent to one address a member typed, whatever the class of the call
      * that sends them (SEC-14): a target of its own, so a signed-in member's or an admin's allowance for
@@ -283,7 +277,6 @@ final class RateLimitSettings
             new SettingDeclaration(self::FRONT_ADDRESS_HEADER, SettingType::Text, self::DEFAULT_FRONT_ADDRESS_HEADER),
             new SettingDeclaration(self::FRONT_SCHEME_HEADER, SettingType::Text, self::DEFAULT_FRONT_SCHEME_HEADER),
             new SettingDeclaration(self::SECURITY_EVENT_KEEP_DAYS, SettingType::Integer, self::DEFAULT_SECURITY_EVENT_KEEP_DAYS),
-            new SettingDeclaration(self::BAD_CREDENTIAL_PER_MINUTE, SettingType::Integer, self::DEFAULT_BAD_CREDENTIAL_PER_MINUTE),
             new SettingDeclaration(self::SECURITY_ALERT_HOURS, SettingType::Integer, self::DEFAULT_SECURITY_ALERT_HOURS),
             new SettingDeclaration(self::TYPED_ADDRESS_PER_TARGET, SettingType::Integer, self::DEFAULT_TYPED_ADDRESS_PER_TARGET),
         ];

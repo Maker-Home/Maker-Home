@@ -52,4 +52,34 @@ final readonly class NoFailureLimit implements FailureLimit
      */
     #[\Override]
     public function recordRefusedCredential(string $callerAddress): void {}
+
+    /**
+     * No address is past a number.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    {
+        return null;
+    }
+
+    /**
+     * Count nothing.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function countUnproven(RateLimitClass $class, string $callerAddress): void {}
+
+    /**
+     * Take back nothing.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function takeBack(RateLimitClass $class, string $callerAddress): void {}
 }

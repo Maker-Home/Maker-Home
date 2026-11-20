@@ -7,11 +7,14 @@ namespace Tests\Feature\IncomingWebhooks;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookDigestKey;
 use App\Services\IncomingWebhooks\SenderCallIdColumn;
+use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
@@ -26,13 +29,15 @@ use Tests\Support\IncomingWebhooks\StatedSenderCallIds;
 use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
+use Tests\Support\TableText;
 
 /**
  * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
  * proven by its plugin, stored as it arrived, answered at once, and a job that names its record is
  * pushed, and a second arrival of a call its sender names is answered as taken and is neither stored nor
- * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, and past
- * the count for its address leaves nothing, while a proven call is stored whatever the count; an unsigned
+ * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, a
+ * failure of the incoming notification class against its address, and past the class's failure number it
+ * leaves nothing, while a proven call is stored and processed whatever the count; an unsigned
  * call to be asked back is counted as it is stored, its count taken back once it is proven, held to a
  * size of its own, and not taken while its plugin has as many unproven calls waiting as it may; a plugin that is off, receives no calls or
  * does not fit has no address at all; the body never reaches the log.
@@ -193,6 +198,14 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     }
 
     /**
+     * The incoming notification class's failure number as it is declared.
+     */
+    private static function failures(): int
+    {
+        return RateLimitSettings::defaultFailuresPerMinute(RateLimitClass::IncomingNotification);
+    }
+
+    /**
      * The two stores a count may be kept in.
      *
      * @return array<string, array{string}>
@@ -205,13 +218,14 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     #[DataProvider('stores')]
     public function test_an_unproven_call_is_counted_once_against_the_address_and_past_the_setting_a_proven_call_is_still_stored_and_an_unproven_one_leaves_nothing(string $store): void
     {
-        $this->travelTo(now()->startOfHour()->addMinutes(10));
+        $this->travelTo(now()->startOfHour()->addMinutes(10)->addSeconds(15));
+        $this->freezeTime();
         LimiterStore::use($this->app, $store);
         $plugin = $this->receiver();
         $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::7';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
 
-        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+        for ($call = 1; $call <= self::failures(); $call++) {
             $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         }
         $body = (string) json_encode(['record' => 'counted', 'id' => 'genuine']);
@@ -220,14 +234,45 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $genuine->assertStatus(204);
         $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
+        $this->assertSame('45', $limited->headers->get('Retry-After'), 'The wait is the seconds to the end of the minute.');
         $subject = IpAddress::parse($address)?->countedAs();
-        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'failureLimitReached')->where('subject', $subject)->sum('count'), 'The refused call that reaches the number is written once.');
+        $this->assertSame(self::failures(), (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
         $rows = $this->rows($plugin);
-        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, $rows, 'An unproven call past the limit leaves no row.');
-        $this->assertSame(['waiting', true], [$rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->state, (bool) $rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->proven], 'A proven call is stored whatever the count of its sending address, which others share.');
+        $this->assertCount(self::failures() + 1, $rows, 'An unproven call past the limit leaves no row.');
+        $this->assertSame(['waiting', true], [$rows[self::failures()]->state, (bool) $rows[self::failures()]->proven], 'A proven call is stored whatever the count of its sending address, which others share.');
         $this->assertCount(1, $this->jobsOf($plugin->id->value));
         $this->assertSame([$subject], array_values(array_unique(DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->pluck('caller_address')->all())), 'Each stored call keeps its address as the limit counts it.');
+        $this->workCalls($plugin->id);
+        $this->assertSame('processed', $this->rows($plugin)[self::failures()]->state, 'The proven call is processed.');
+        $signature = ScriptedPlugin::signature($body, self::SECRET);
+        foreach ([self::SECRET, $signature] as $secret) {
+            $this->assertFalse(TableText::anyHolds(['incoming_webhooks', 'security_events', 'log_entries'], $secret), 'No row, event or log line holds the call\'s signature or its plugin\'s secret.');
+            $this->assertStringNotContainsString($secret, (string) file_get_contents((string) getenv('MH_LOG_FILE')));
+        }
+    }
+
+    public function test_the_classs_own_failure_number_is_what_holds_the_door(): void
+    {
+        $this->travelTo(now()->startOfHour()->addMinutes(10));
+        $this->freezeTime();
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $settings = new StaticSettings($values);
+        $settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::IncomingNotification), 2);
+        $this->app->instance(SettingsReader::class, $settings);
+        $this->app->forgetInstance(SourceLimiter::class);
+        $this->app->forgetInstance(FailureLimit::class);
+        $plugin = $this->receiver();
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2:'.bin2hex(random_bytes(2)).'::d']);
+
+        $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(401);
+        $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(401);
+
+        $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertCount(2, $this->rows($plugin));
     }
 
     public function test_past_the_count_a_call_to_be_asked_back_whose_signature_verified_is_stored_and_an_unsigned_one_is_not(): void
@@ -235,7 +280,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->travelTo(now()->startOfHour()->addMinutes(10));
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2:'.bin2hex(random_bytes(2)).'::9']);
-        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+        for ($call = 1; $call <= self::failures(); $call++) {
             $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(401);
         }
 
@@ -254,7 +299,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::b';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
-        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+        for ($call = 1; $call <= self::failures(); $call++) {
             $this->sendCall($plugin->id, (string) json_encode(['record' => "r{$call}", 'id' => "c{$call}", 'unsigned' => true]))->assertStatus(204);
         }
 
@@ -262,7 +307,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(0, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'A call counted as it is stored is no refused credential.');
         $this->workCalls($plugin->id);
 
-        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, $this->script->processed[$plugin->name()]);
+        $this->assertCount(self::failures(), $this->script->processed[$plugin->name()]);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'after', 'id' => 'after', 'unsigned' => true]))->assertStatus(204);
     }
 

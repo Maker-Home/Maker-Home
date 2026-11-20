@@ -9,7 +9,6 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\RateLimits\UnknownCodeLimit;
@@ -40,14 +39,14 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The rate limits part (docs/design.md SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
- * function, a named limiter for every rate limit class with its failure limit, the limit on refused credentials, the blocked
+ * function, a named limiter for every rate limit class with its failure limit, the blocked
  * addresses, the security events with their daily purge and the queue a person reads them in, and the
  * settings that give every number.
  */
 final class RateLimitsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the caller-address function, the limit on refused credentials, the failure limit, the limit by
+     * Bind the caller-address function, the failure limit, the limit by
      * target, the count of what is made and the part's services.
      */
     #[\Override]
@@ -56,7 +55,6 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(BlockedAddresses::class);
         $this->app->singleton(SecurityEvents::class);
         $this->app->singleton(SourceLimiter::class);
-        $this->app->singleton(RefusedCredentialLimit::class, SourceLimiter::class);
         $this->app->singleton(TargetLimit::class, SourceLimiter::class);
         $this->app->singleton(MadeLimit::class, SourceLimiter::class);
         $this->app->singleton(UnknownCodeLimit::class, SourceLimiter::class);

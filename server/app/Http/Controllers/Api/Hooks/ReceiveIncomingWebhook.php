@@ -26,8 +26,9 @@ use Psr\Clock\ClockInterface;
  *
  * The door proves every call first, and stores a proven call whatever its address's count, since a
  * sender's address is shared by all its customers (R204). A call that cannot be proven is counted as a
- * refused credential is, against the caller's address; one from an address past the number a minute is
- * answered `overLimit` with `Retry-After`, and no row is stored for it ({@see IncomingWebhookDoor}).
+ * refused credential is, a failure of the incoming notification class against the caller's address; one
+ * from an address past the class's failure number in the minute is answered `overLimit` with
+ * `Retry-After`, and no row is stored for it ({@see IncomingWebhookDoor}).
  *
  * A proven call that arrived before under the sender's own id for it, a sender's retry or a call played
  * again, is answered as taken and is neither stored nor worked again. The body's shape belongs to the
@@ -53,8 +54,8 @@ final readonly class ReceiveIncomingWebhook
      *                                                   it gave one for a proven call; a refusal with code `notFound` for a
      *                                                   plugin with no address, `noCredential` for a call that is not
      *                                                   proven, `unavailable` when it cannot be told now; the answer
-     *                                                   `overLimit`, with `Retry-After`, for an address past the number
-     *                                                   of unproven calls a minute.
+     *                                                   `overLimit`, with `Retry-After`, for an address past the
+     *                                                   class's failure number in the minute.
      */
     public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueAnswer|RefusalResponse|Refusal|null
     {

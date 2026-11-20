@@ -118,8 +118,9 @@ final readonly class IncomingWebhookRows
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      * @param  ?string  $senderCallId  The sender's own id for the call, which is unique for its plugin;
      *                                 null where its plugin reads none.
-     * @param  bool  $counted  Whether it was counted against its address as it was stored, so the count is
-     *                         taken back once it is proven ({@see takeBackCount()}).
+     * @param  bool  $counted  Whether it was counted as a failure of the incoming notification class
+     *                         against its address as it was stored, so the count is taken back once it is
+     *                         proven ({@see takeBackCount()}).
      */
     public function store(int $pluginRecordId, string $recordKey, IncomingCall $call, #[\SensitiveParameter] string $kept, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null, bool $counted = false): IncomingWebhookRow
     {
@@ -416,8 +417,9 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * The address a call was counted against as it was stored, its count taken back now, once: null when
-     * it was not counted, or its count was taken back before.
+     * The address a call was counted against as it was stored, as a failure of the incoming notification
+     * class, its mark cleared now, once, for its caller to take the count back where it still stands: null
+     * when it was not counted, or its count was taken back before.
      *
      * @param  IncomingWebhookRow  $row  The call.
      */

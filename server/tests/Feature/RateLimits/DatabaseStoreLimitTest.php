@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RateLimits;
 
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\RateLimits\RateLimitSettings;
@@ -38,7 +38,7 @@ final class DatabaseStoreLimitTest extends RateLimitsTestCase
         $this->app->instance(RateLimiter::class, $limiter);
         RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
         $this->app->forgetInstance(SourceLimiter::class);
-        $this->app->forgetInstance(RefusedCredentialLimit::class);
+        $this->app->forgetInstance(FailureLimit::class);
     }
 
     public function test_over_the_limit_in_the_database_store_is_refused_with_the_time_to_wait(): void

@@ -8,8 +8,9 @@ use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\NamedLock;
 use App\Contracts\RandomSource;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
@@ -136,9 +137,9 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r4', 'id' => 'worked', 'unsigned' => true]))->assertStatus(204);
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
-        $throwing = $this->createStub(RefusedCredentialLimit::class);
+        $throwing = $this->createStub(FailureLimit::class);
         $throwing->method('takeBack')->willThrowException(new \RuntimeException('The count could not be taken back.'));
-        $this->app->instance(RefusedCredentialLimit::class, $throwing);
+        $this->app->instance(FailureLimit::class, $throwing);
         $job = new WorkIncomingWebhooks($plugin->id->value, $this->recordKey('r4'));
 
         try {
@@ -177,7 +178,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     public function test_a_call_proven_on_a_retry_past_its_count_s_window_takes_back_no_other_call_s_count(): void
     {
         [$plugin, $retried] = $this->countedThenTriedAgain(['record' => 'first', 'id' => 'proven-on-retry', 'unsigned' => true]);
-        $others = RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE - 1;
+        $others = RateLimitSettings::defaultFailuresPerMinute(RateLimitClass::IncomingNotification) - 1;
         $this->sendUnsigned($plugin, $others);
         $this->script->misbehave($plugin->name(), 'askBack', 'none');
 
@@ -192,7 +193,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     public function test_a_call_refused_on_a_retry_past_its_count_s_window_is_counted_and_takes_back_no_other_call_s_count(): void
     {
         [$plugin] = $this->countedThenTriedAgain(['record' => 'first', 'id' => 'refused-on-retry', 'unsigned' => true, 'genuine' => false]);
-        $this->sendUnsigned($plugin, RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE - 1);
+        $this->sendUnsigned($plugin, RateLimitSettings::defaultFailuresPerMinute(RateLimitClass::IncomingNotification) - 1);
         $this->script->misbehave($plugin->name(), 'askBack', 'none');
 
         $this->asJob(fn (): ?int => $this->app->make(IncomingWebhookWorker::class)->work($plugin->id->value, $this->recordKey('first'), 0.0, 'the-retry'));

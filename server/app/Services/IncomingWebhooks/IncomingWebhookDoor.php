@@ -8,8 +8,9 @@ use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
@@ -36,7 +37,9 @@ use Psr\Log\LoggerInterface;
  * fit is reported as a fault, so its calls are not dropped unseen ({@see UnfitPluginReports}). A body larger than the setting allows is refused as too large
  * before the plugin sees it. The plugin proves every other call first (SEC-26, SEC-63): a sender's
  * address is shared by all its customers, and anyone can point a sender of their own at this address,
- * so a count of unproven calls from that address never stops a call that proves itself. A proven call
+ * so a count of failures from that address never stops a call that proves itself. The count is the
+ * failures of the incoming notification class against the caller's address ({@see FailureLimit}), which
+ * the rate limit step leaves to the door ({@see RateLimitClass::countsFailuresInItsOperation()}). A proven call
  * is stored as waiting, with the headers its manifest keeps and the sender's own id for it where the
  * plugin reads one, under the arrival lock of its record, so the calls about one record are numbered
  * in the order they commit, and a job that names the record is pushed in the same transaction, with the
@@ -46,16 +49,16 @@ use Psr\Log\LoggerInterface;
  * was switched off around it. A proven call whose sender's id is stored already arrived before, as a sender's
  * retry or a call played again: it is answered as taken, and is neither stored nor worked again. A call
  * to be proven by asking its sender back is stored as waiting the same way, unproven, and one whose
- * signature did not verify is counted against its address as it is stored, the count taken back once its
- * sender proves it (SEC-20); its body is held to a setting of its own, and while its plugin has as many
+ * signature did not verify is counted as a failure against its address as it is stored, the count taken
+ * back once its sender proves it within the minute it was counted in (SEC-20); its body is held to a setting of its own, and while its plugin has as many
  * unproven calls waiting as a setting allows, the door answers that it cannot take it now, so its sender
  * tries again (SEC-7). A call that is not
- * proven, refused or to be asked back with no signature that verified, from an address past its number
- * of unproven calls a minute is answered `overLimit`, and nothing is stored or counted for it (SEC-7); a
- * call to be asked back whose signature verified is stored whatever that count (R204). Below that number a refused call
- * is stored as refused, kept through the rollback of the refusal with nothing of its body, counted as a
- * refused credential against its address ({@see RefusedCredentialLimit}), and answered as an unproven
- * credential, or as over the limit once the address is past it.
+ * proven, refused or to be asked back with no signature that verified, from an address past the class's
+ * failure number in the minute is answered `overLimit` with `Retry-After`, and nothing is stored or
+ * counted for it (SEC-7); a call to be asked back whose signature verified is stored whatever that count
+ * (R204). Below that number a refused call is stored as refused, kept through the rollback of the refusal
+ * with nothing of its body, counted as a refused credential, a failure of the class against its address
+ * written as a `badCredential` security event, and answered as an unproven credential.
  *
  * Of a call that is stored, only what its receiver keeps of the body is stored ({@see WebhookReceiver::keep()}),
  * asked of the call as it arrived once it is proven or to be asked back, and stored encrypted; when the
@@ -85,7 +88,7 @@ final readonly class IncomingWebhookDoor
      * @param  Dispatcher  $jobs  Pushes the record's job.
      * @param  SettingsReader  $settings  How large a call the door takes.
      * @param  LoggerInterface  $log  The log.
-     * @param  RefusedCredentialLimit  $refusedCredentials  Counts an unproven call against its address.
+     * @param  FailureLimit  $failures  Asks and counts the failures of the class against a call's address.
      * @param  PluginRecords  $records  The plugin's state once its lock on storing calls is held.
      * @param  UnfitPluginReports  $unfit  Reports a plugin an admin left in a state it is handed in
      *                                     that does not fit, whose calls the door cannot take.
@@ -97,7 +100,7 @@ final readonly class IncomingWebhookDoor
         private Dispatcher $jobs,
         private SettingsReader $settings,
         private LoggerInterface $log,
-        private RefusedCredentialLimit $refusedCredentials,
+        private FailureLimit $failures,
         private PluginRecords $records,
         private UnfitPluginReports $unfit,
     ) {}
@@ -114,7 +117,7 @@ final readonly class IncomingWebhookDoor
      *                                                 `requestTooLarge` for a body past the setting, `noCredential`
      *                                                 for a call that is not proven, `unavailable` when it cannot be
      *                                                 told now; the answer `overLimit`, with `Retry-After`, for a
-     *                                                 call not proven from an address past its number of unproven calls.
+     *                                                 call not proven from an address past the class's failure number.
      */
     public function receive(InstalledPlugin $plugin, IncomingCall $call, string $callerAddress): true|CallAnswer|Refusal|RefusalResponse
     {
@@ -141,7 +144,7 @@ final readonly class IncomingWebhookDoor
             return $this->notNow($plugin, $proof);
         }
         if ($proof->verdict !== CallProofVerdict::Proven && ! ($proof->verdict === CallProofVerdict::AskBack && $proof->signed)) {
-            $overLimit = $this->refusedCredentials->overLimit($callerAddress);
+            $overLimit = $this->failures->overLimit(RateLimitClass::IncomingNotification, $callerAddress);
             if ($overLimit !== null) {
                 $this->log->warning('Incoming call not taken: it is not proven and its address is over the limit of unproven calls', ['plugin' => $plugin->name()]);
 
@@ -183,7 +186,7 @@ final readonly class IncomingWebhookDoor
                 return $refused;
             }
             if (! $proof->signed) {
-                $this->refusedCredentials->countUnproven($callerAddress);
+                $this->failures->countUnproven(RateLimitClass::IncomingNotification, $callerAddress);
                 $counted = true;
             }
         }
@@ -196,22 +199,22 @@ final readonly class IncomingWebhookDoor
 
     /**
      * Store a call refused at the door, with nothing of its body, kept through the rollback of the
-     * refusal, and count it as a refused credential against its address.
+     * refusal, and count it as a refused credential, a failure of the class against its address.
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  IncomingCall  $call  The call.
      * @param  string  $reason  Why it was refused, in words that carry nothing of it.
      * @param  string  $callerAddress  Where it came from, as the caller-address function gave it.
-     * @return Refusal|RefusalResponse A refusal with code `noCredential`; the answer `overLimit` once the
-     *                                 address is past its number of unproven calls.
+     * @return Refusal|RefusalResponse A refusal with code `noCredential`; the answer `overLimit` where the
+     *                                 address reached the class's failure number since it was asked.
      */
     private function refuse(int $pluginRecordId, InstalledPlugin $plugin, IncomingCall $call, string $reason, string $callerAddress): Refusal|RefusalResponse
     {
         $this->rows->storeRefused($pluginRecordId, $call, $reason, SourceLimiter::countedAs($callerAddress));
         $this->log->warning('Incoming call refused', ['plugin' => $plugin->name()]);
 
-        return $this->refusedCredentials->refusedCredential($callerAddress)
+        return $this->failures->refusedCredential(RateLimitClass::IncomingNotification, $callerAddress)
             ?? new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'The plugin did not find a valid signature and a recent timestamp on the call.');
     }
 

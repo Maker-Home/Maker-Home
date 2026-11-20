@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Settings;
 
+use App\Contracts\ActorContext;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SettingType;
+use App\Models\Settings\Setting;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
+use Tests\Support\FakeActorContext;
 
 /**
  * The operation listSettings (docs/design.md OPS-9, OPS-16, SEC-4): every declared setting, the ground's
@@ -44,6 +49,34 @@ final class ListSettingsTest extends SystemTestCase
         $this->assertContains(RateLimitSettings::SECURITY_EVENT_KEEP_DAYS, $keys);
         $this->assertIsInt($values[SystemSettings::STORED_LOG_KEEP_DAYS]);
         $this->assertNull($values[$secret->name]);
+    }
+
+    public function test_a_stored_value_of_a_setting_no_longer_declared_is_passed_over_and_cannot_be_read(): void
+    {
+        $removed = 'rateLimitBadCredentialPerMinute';
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($removed): void {
+            DB::transaction(static function () use ($removed): void {
+                $row = new Setting(['name' => $removed]);
+                $row->value = '1';
+                $row->save();
+            });
+        });
+        $this->app->forgetInstance(SettingsReader::class);
+        [, $as] = $this->person([Permission::SystemSettingView]);
+
+        $this->assertFalse($this->app->make(SettingsReader::class)->has($removed), 'The setting is not declared.');
+        $this->assertSame(RateLimitSettings::defaultFailuresPerMinute(RateLimitClass::IncomingNotification), $this->app->make(SettingsReader::class)->integer(RateLimitSettings::failuresPerMinute(RateLimitClass::IncomingNotification)));
+        $keys = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/settings?limit=100'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                $keys[] = is_array($item) ? $item['key'] : null;
+            }
+            $cursor = $response->json('nextCursor');
+        } while (is_string($cursor));
+        $this->assertNotContains($removed, $keys);
+        $this->callOperation('GET', '/api/v1/settings/'.$removed, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_cursor_this_list_did_not_give_is_refused_and_an_undeclared_field_too(): void

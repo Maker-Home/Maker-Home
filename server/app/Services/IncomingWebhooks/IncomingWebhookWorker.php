@@ -7,7 +7,8 @@ namespace App\Services\IncomingWebhooks;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\CallProofVerdict;
@@ -34,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * do not wait for it. It then takes the record's calls in the order they arrived, one at a time, until
  * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
  * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
- * came from, as a call refused at the door is (SEC-28); one proven by asking back is named by the sender's id the answer gives, as the door names a call it
+ * came from, a failure of the incoming notification class, as a call refused at the door is (SEC-28); one proven by asking back is named by the sender's id the answer gives, as the door names a call it
  * proves, so a second arrival of the same call is taken as done and not worked again (R205);
  * each proven call is processed in a transaction of its own,
  * with its row marked processed in the same transaction, so a call is processed whole or not at all. A
@@ -51,7 +52,7 @@ use Psr\Log\LoggerInterface;
  * without asking, and the delayed job comes back for it. When a call of a plugin first passes
  * {@see ASK_BACK_TRIES} tries, one error is logged, which alerts and reaches the system faults queue, and
  * no second one while any call of that plugin still waits so. A call proven by asking back takes back
- * the count the door made of it against its address (SEC-20).
+ * the failure the door counted of it against its address, within the minute it was counted in (SEC-20).
  *
  * One job works at most {@see MAX_CALLS_PER_JOB} calls, and starts none after {@see WALK_SECONDS}, then
  * hands the rest of its record to a fresh job, so a backlog never outlasts the job's time limit. Each call
@@ -92,7 +93,7 @@ final readonly class IncomingWebhookWorker
      * @param  Dispatcher  $jobs  Pushes the record's next job.
      * @param  ClockInterface  $clock  Times the walk.
      * @param  LoggerInterface  $log  The log.
-     * @param  RefusedCredentialLimit  $refusedCredentials  Counts a call refused unproven against its address.
+     * @param  FailureLimit  $failures  Counts a call refused unproven against its address, and takes back a count made of one proven since.
      * @param  PaymentReportHandOver  $reports  Gives the core what a payment plugin's processed call reports.
      * @param  UnfitPluginReports  $unfit  Reports a plugin in a state it is handed in that does not fit.
      */
@@ -104,7 +105,7 @@ final readonly class IncomingWebhookWorker
         private Dispatcher $jobs,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private RefusedCredentialLimit $refusedCredentials,
+        private FailureLimit $failures,
         private PaymentReportHandOver $reports,
         private UnfitPluginReports $unfit,
     ) {}
@@ -359,9 +360,9 @@ final readonly class IncomingWebhookWorker
     }
 
     /**
-     * Take back the count the door made of a call as it was stored, once: the row's mark is cleared
-     * whenever, and the count itself is taken back only while it can still stand, within the window of
-     * the limit from the call's arrival. Past it the count has ended with its window, and taking one off
+     * Take back the failure the door counted of a call as it was stored, once: the row's mark is cleared
+     * whenever, and the count itself is taken back only while it still stands, in the minute of the
+     * failure window the call arrived in. Past it the count has ended with its minute, and taking one off
      * what the address counts now would take another call's (SEC-20).
      *
      * @param  IncomingWebhookRow  $row  The call.
@@ -369,14 +370,14 @@ final readonly class IncomingWebhookWorker
     private function takeBackCount(IncomingWebhookRow $row): void
     {
         $address = $this->rows->takeBackCount($row);
-        if ($address !== null && $this->clock->now()->getTimestamp() - $row->receivedAt->getTimestamp() < SourceLimiter::WINDOW_SECONDS) {
-            $this->refusedCredentials->takeBack($address);
+        if ($address !== null && intdiv($this->clock->now()->getTimestamp(), SourceLimiter::WINDOW_SECONDS) === intdiv($row->receivedAt->getTimestamp(), SourceLimiter::WINDOW_SECONDS)) {
+            $this->failures->takeBack(RateLimitClass::IncomingNotification, $address);
         }
     }
 
     /**
      * Count a call refused unproven against the address it came from, as a refused credential with its
-     * security event; where the door counted it as it was stored, that count is taken back first, so the
+     * security event, a failure of the incoming notification class; where the door counted it as it was stored, that count is taken back first, so the
      * call is counted once. One stored before the address was kept is counted against nothing.
      *
      * @param  IncomingWebhookRow  $row  The call.
@@ -386,7 +387,7 @@ final readonly class IncomingWebhookWorker
         $this->takeBackCount($row);
         $address = $this->rows->callerAddressOf($row);
         if ($address !== null) {
-            $this->refusedCredentials->refusedCredential($address);
+            $this->failures->refusedCredential(RateLimitClass::IncomingNotification, $address);
         }
     }
 

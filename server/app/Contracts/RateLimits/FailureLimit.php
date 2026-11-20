@@ -27,6 +27,15 @@ use Illuminate\Http\Request;
  * identifies the caller counts each credential it refuses; an operation that refuses a secret or a code
  * sent in its body only records it ({@see recordRefusedCredential()}). Every count is written outside any transaction, so it stands though the call
  * rolls back. The rate limits part binds it; until that part is there, nothing is counted.
+ *
+ * The class whose failures its operation counts ({@see RateLimitClass::countsFailuresInItsOperation()}),
+ * the webhook door's, is asked and counted by its call's address alone, the only source a call with no
+ * proven caller has: the door proves a call first, stores a proven call whatever the count, and asks
+ * only for a call it could not prove whether the address is past the number ({@see overLimit()}),
+ * answering such a call `overLimit` with no row; below it, it counts each call it refuses
+ * ({@see refusedCredential()}), and each call to be asked back that carries no signature that verified
+ * as it is stored, before anything checks it ({@see countUnproven()}), a count the webhook queue's job
+ * takes back once the call's sender proves it ({@see takeBack()}) (SEC-20, SEC-26, R204).
  */
 interface FailureLimit
 {
@@ -69,4 +78,33 @@ interface FailureLimit
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      */
     public function recordRefusedCredential(string $callerAddress): void;
+
+    /**
+     * Whether an address is past the class's failure number in the minute now is in, counting nothing.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     * @return ?RefusalResponse The refusal `overLimit`, with `Retry-After`, the seconds to the minute's
+     *                          end, when it is past the number; null when it is not.
+     */
+    public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
+
+    /**
+     * Count one failure of the class against an address for a call nobody has proven yet, as a guess is
+     * counted before it is checked, writing no security event: the call may yet be proven.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     */
+    public function countUnproven(RateLimitClass $class, string $callerAddress): void;
+
+    /**
+     * Take back one failure counted by {@see countUnproven()} in the minute now is in, once the call is
+     * proven, never below nothing. A count made in an earlier minute has ended with it, and its caller
+     * takes nothing back for it, since taking one off the minute now would take another call's.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     */
+    public function takeBack(RateLimitClass $class, string $callerAddress): void;
 }
