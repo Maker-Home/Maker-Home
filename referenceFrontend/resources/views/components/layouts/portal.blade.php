@@ -22,7 +22,8 @@
     The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
     `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`. `lead`, a
     slot, is passed on to the shell, which draws it flush under the header at the full width: the member's
-    home's headline block (<x-hero>).
+    home's headline block (<x-hero>). `head`, a slot, is added to the shell's head after the manifest: an
+    event's Open Graph tags.
 
     The head names the web manifest, so the portal installs (POR-2), and loads the portal's own script,
     which registers the service worker and keeps the person's name and standing for the offline page
@@ -39,7 +40,7 @@
     page loads the badge's script (public/assets/portal/badge.js) with the person's id and name, so a
     phone is enrolled quietly the first time the person opens the portal on it (ACC-26).
 --}}
-@props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null])
+@props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null, 'head' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -53,6 +54,7 @@
 <x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$siteName" :home="route('portal.home')">
     <x-slot:head>
         <link rel="manifest" href="{{ route('portal.shell.manifest', [], false) }}">
+        {{ $head }}
     </x-slot:head>
     <x-slot:scripts>
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>

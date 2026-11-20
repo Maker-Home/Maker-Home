@@ -21,13 +21,16 @@ enum PictureField: string
     /** A picture of an item in the store. */
     case ItemPicture = 'itemPicture';
 
+    /** An event's picture. */
+    case EventPicture = 'eventPicture';
+
     /**
      * The most bytes the API takes for the picture.
      */
     public function mostBytes(): int
     {
         return match ($this) {
-            self::PersonPhoto, self::ItemPicture => 10_000_000,
+            self::PersonPhoto, self::ItemPicture, self::EventPicture => 10_000_000,
         };
     }
 
@@ -37,7 +40,7 @@ enum PictureField: string
     public function longestSide(): int
     {
         return match ($this) {
-            self::PersonPhoto, self::ItemPicture => 8192,
+            self::PersonPhoto, self::ItemPicture, self::EventPicture => 8192,
         };
     }
 }

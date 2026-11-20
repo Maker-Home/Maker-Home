@@ -35,7 +35,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
-        $page->assertDontSee('name="instructor', false)->assertDontSee('refund')->assertDontSee('type="file"', false);
+        $page->assertDontSee('name="instructor', false)->assertDontSee('refund');
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $page->getContent());
     }
 

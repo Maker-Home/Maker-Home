@@ -6,6 +6,7 @@ namespace App\Support\Calendar;
 
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
+use App\Support\Events\ShownEventPicture;
 
 /**
  * One line of the calendar, as `<x-calendar.event>` draws it: everything a person needs to choose an
@@ -52,6 +53,7 @@ final readonly class CalendarEvent
      * @param  list<string>  $lacks  What it asks that the person lacks.
      * @param  list<CalendarMark>  $marks  The marks after the first.
      * @param  list<string>  $days  Every day it meets on, as `Y-m-d`; none for the day it starts alone.
+     * @param  ?ShownEventPicture  $picture  Its picture, which the list draws small beside the line; null for none.
      */
     public function __construct(
         public string $href,
@@ -72,6 +74,7 @@ final readonly class CalendarEvent
         array $lacks = [],
         array $marks = [],
         array $days = [],
+        public ?ShownEventPicture $picture = null,
     ) {
         $this->asks = $asks;
         $this->lacks = $lacks;

@@ -22,6 +22,7 @@ use App\Support\Calendar\CalendarMonth;
 use App\Support\Calendar\CalendarQuery;
 use App\Support\Calendar\CalendarShown;
 use App\Support\Calendar\CalendarSpan;
+use App\Support\Events\ShownEventPicture;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -105,7 +106,7 @@ final readonly class CalendarFeed
         }
         $lines = [];
         foreach ($answers as $answer) {
-            $line = CalendarLines::line($answer, $this->urls->to('/events/'.rawurlencode($answer->id)), $zone, $span);
+            $line = CalendarLines::line($answer, $this->urls->to('/events/'.rawurlencode($answer->id)), $zone, $span, ShownEventPicture::of($answer, $signedIn));
             if ($line instanceof CalendarEvent) {
                 $lines[] = $line;
             }

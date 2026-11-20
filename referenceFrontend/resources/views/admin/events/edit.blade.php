@@ -9,10 +9,19 @@
     times and location are the times form's: the form shows the location at its top, with Change the
     location, which opens that form (a move, for a published event) as a page of its own, since a modal
     opens no second one from inside it, while the event is not over. It is a
-    form's own page (<x-modal-page>), opened in a modal from the event's page.
+    form's own page (<x-modal-page>, sent as a file), opened in a modal from the event's page.
+
+    After the fields, its picture (EVT-42): the picture it has, drawn small from the admin's own address,
+    the kit's one picture field (<x-photo-field>, with public/assets/camera.js), and, where it has one, the
+    tick Remove the picture. For a canceled event the field is drawn disabled with the reason, since its
+    picture can be removed and no longer set. A refusal of the picture alone is drawn beside the field and
+    not above the form; $othersSaved says the other changes were saved before the picture was refused,
+    and the form is then drawn from the event as it now stands.
 --}}
+@use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
+@use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\MoneyAmount')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -44,16 +53,23 @@
     }
     $published = $managed->publishedAt !== null;
     $placeOpen = ! $event->over && $event->cancellation === null;
+    $refusal = $faults->refusalFor($form);
+    $canceled = $managed->state === EventState::Canceled;
+    $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
 @endphp
 <x-layouts.admin title="Edit the event" width="reading">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch"
+    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$pictureOnly ? null : $refusal">
         <x-slot:line>{{ $event->title }}</x-slot:line>
+        @if ($othersSaved && $pictureOnly)
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
+        @endif
         <div class="mb-3" data-testid="eventLocation">
             <span class="form-label d-block">Location</span>
             <p class="mb-0"><span data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</span>@if ($placeOpen) · <a href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-page data-testid="changeLocation">Change the location</a>@endif</p>
@@ -69,5 +85,23 @@
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass,
         ])
+        <div class="mb-3" data-testid="eventPictureFields">
+            @if ($event->picture !== null)
+                <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureNow">
+            @endif
+            @if ($canceled)
+                <span class="form-label d-block">Picture</span>
+                <x-permitted-action :when="false" label="Choose a picture" testid="eventPictureField" :words="EventWords::CANCELED_PICTURE" />
+            @else
+                <x-photo-field id="eventFacts-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
+                               :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
+            @endif
+            @if ($event->picture !== null)
+                <label class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" name="{{ EventPictureInput::REMOVE_FIELD }}" value="1" data-testid="removePicture" @checked(old(EventPictureInput::REMOVE_FIELD) === '1')>
+                    <span class="form-check-label">{{ EventWords::REMOVE_PICTURE }}</span>
+                </label>
+            @endif
+        </div>
     </x-modal-page>
 </x-layouts.admin>

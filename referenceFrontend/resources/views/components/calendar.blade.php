@@ -125,7 +125,7 @@
             @elseif ($view === \App\Enums\CalendarView::Week)
                 <x-calendar.list :events="$events" :prefix="$id" :days="$month->currentWeek()" :target="$target" />
             @else
-                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :prefix="$id" :target="$target" />
+                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :prefix="$id" :target="$target" :pictures="$view === \App\Enums\CalendarView::List" />
             @endif
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
                 <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>

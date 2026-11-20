@@ -7,10 +7,12 @@
     calendar's own parts, so a modal opened from it redraws both when it closes; fetched for the modal,
     over the calendar, it is not ($calendar null).
     Above the panel, for a person let in with an event walk-in code, one line ($walkInLine): until when they
-    may register and pay, or, once registered, that they are on the roster.
+    may register and pay, or, once registered, that they are on the roster. Its head carries the event's
+    Open Graph tags (public/events/openGraph.blade.php).
 --}}
 @if ($signedIn)
     <x-layouts.portal :title="$event->title">
+        <x-slot:head>@include('public.events.openGraph')</x-slot:head>
         @include('public.events.walkInLine')
         @include('public.events.panel')
         @if ($calendar !== null)
@@ -19,6 +21,7 @@
     </x-layouts.portal>
 @else
     <x-layouts.public :title="$event->title" :site-name="$organizationName" :sign-in-return-to="$here">
+        <x-slot:head>@include('public.events.openGraph')</x-slot:head>
         @include('public.events.walkInLine')
         @include('public.events.panel')
         @if ($calendar !== null)

@@ -8,9 +8,17 @@
     has one place to press. An event the person is registered for says so. `target`, given where the
     calendar is a part of its page, is what the link names: the calendar's parts, and on the event's own
     page the panel's too, which are redrawn when the modal closes after a press in it (<x-calendar>).
+    `picture`, given by the List view, draws the event's picture small before its facts where it has one,
+    with no words of its own, since the title beside it names the event.
 --}}
-@props(['event', 'target' => null])
-<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>
+@props(['event', 'target' => null, 'picture' => false])
+@php
+    $shownPicture = $picture ? $event->picture : null;
+@endphp
+<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine, 'mh-event--picture' => $shownPicture !== null]) }} href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>
+    @if ($shownPicture !== null)
+        <img class="mh-event__picture" src="{{ $shownPicture->path }}" width="{{ $shownPicture->picture->width }}" height="{{ $shownPicture->picture->height }}" alt="" loading="lazy" data-testid="calendarEventPicture">
+    @endif
     <span class="mh-event__body">
         <span class="mh-event__head">
             <span class="{{ $event->typeTone->classes() }}">{{ $event->type }}</span>

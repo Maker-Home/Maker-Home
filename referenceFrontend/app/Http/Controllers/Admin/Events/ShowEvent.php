@@ -47,6 +47,10 @@ use Illuminate\Http\Response;
  * by its Show who came in and the server first asks the admin to confirm it is them, the page answers the
  * way to that dialog.
  *
+ * Its summary opens with its picture (EVT-42), read from the admin's own address ({@see ShowEventPicture}),
+ * with Remove the picture for a canceled event alone ({@see RemoveEventPicture}), and the page says, in a
+ * notice that stays, where the event was just created and its picture refused ({@see CreateEvent}).
+ *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
  */
@@ -92,7 +96,7 @@ final readonly class ShowEvent
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
-     * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
+     * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture just refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -150,6 +154,7 @@ final readonly class ShowEvent
             'waitlist' => $this->waitlist->of($event->event),
             'pay' => $this->pay->ofEvent($event),
             'accessLog' => $accessLog,
+            'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),
         ])->render());
     }
 

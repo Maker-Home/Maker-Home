@@ -12,19 +12,23 @@
     are drawn read only and not asked, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
-    Save (admin.events.doubleBooking).
+    Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
+    (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file. A refusal
+    of the picture alone is drawn beside the field and not above the form.
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\CreateEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
+@use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Support\Admin\IdempotencyKeys')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = CreateEvent::FORM;
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
+    $pictureOnly = EventPictureInput::isOfThePicture($refusal);
     $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book an area' : 'New event');
     $values = $from !== null ? [] : [
         'courseId' => $course ?? EventInput::NO_COURSE,
@@ -39,11 +43,12 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the area' : 'Create the event'"
+    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the area' : 'Create the event'" files
                   :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
                   :action="route('admin.events.create')"
-                  :refusal="$doubleBooked ? null : $refusal">
+                  :refusal="$doubleBooked || $pictureOnly ? null : $refusal">
         <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
         <x-slot:line>
             @if ($from !== null)
@@ -80,5 +85,9 @@
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
         </fieldset>
+        <div class="mb-3" data-testid="eventPictureFields">
+            <x-photo-field id="event-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
+                           :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
+        </div>
     </x-modal-page>
 </x-layouts.admin>

@@ -226,4 +226,33 @@ final class EventWords
 
         return $read === false ? $day : $read->format('l j F Y');
     }
+
+    /** What an event's page says where the event has no picture. */
+    public const string NO_PICTURE = 'No picture.';
+
+    /** The tick on the event's form that removes its picture. */
+    public const string REMOVE_PICTURE = 'Remove the picture';
+
+    /** What the event's form says where a new picture was chosen and the tick that removes it was set. */
+    public const string PICTURE_OR_REMOVE = 'Choose a new picture or remove the picture, not both.';
+
+    /** What the event's form says beside the picture after a refusal of its other fields, since a file cannot be put back. */
+    public const string PICTURE_AGAIN = 'Choose the picture again.';
+
+    /** What the event's form says above its fields where the other changes were saved and the picture was refused. */
+    public const string OTHERS_SAVED = 'The other changes were saved.';
+
+    /** What the event's form and page say in place of setting a picture, for a canceled event. */
+    public const string CANCELED_PICTURE = 'You can\'t set the picture of a canceled event.';
+
+    /**
+     * What the new event's page says, in a notice that stays, where the event was made and its picture
+     * was refused.
+     *
+     * @param  string  $words  The server's words for the refusal.
+     */
+    public static function pictureNotSaved(string $words): string
+    {
+        return 'The event was created. Its picture was not saved: '.rtrim($words).' Add it with Edit.';
+    }
 }

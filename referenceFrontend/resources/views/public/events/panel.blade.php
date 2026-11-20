@@ -5,7 +5,10 @@
     forms, the signing of the waiver among them, so the page under the modal is not drawn again
     (data-mh-modal-stays). Its close link leads to the calendar.
 
-    Across the top: the first mark and any further categories, the title, the description as plain
+    Across the top: the first mark and any further categories, the title, the event's picture where it has
+    one the caller may see, from the address read by their session for a person signed in and from the
+    one anyone may fetch for a visitor (App\Support\Events\ShownEventPicture), the full width of the column at most
+    and with no words of its own, since the title above it names the event, the description as plain
     text, the note for this one event where it has one, the facts (who teaches it, each instructor on a
     line with the photo they gave beside their name, public/events/instructorsFact.blade.php), the certifications a class requires
     before registering, "Requires:" and their names, and those completing it grants, "Grants:" and their names, the line that names each meeting's day for an event of several, what the event asks
@@ -51,6 +54,12 @@
                 </span>
             @endif
         </x-slot:marks>
+    @endif
+    @php
+        $eventPicture = \App\Support\Events\ShownEventPicture::of($event, $signedIn);
+    @endphp
+    @if ($eventPicture !== null)
+        <img class="mh-event-picture mb-3" src="{{ $eventPicture->path }}" width="{{ $eventPicture->picture->width }}" height="{{ $eventPicture->picture->height }}" alt="" data-testid="eventPicture">
     @endif
     @foreach ($panel->text as $paragraph)
         <p>{{ $paragraph }}</p>

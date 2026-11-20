@@ -18,8 +18,9 @@
 
     `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
     the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button.
+    `head`, a slot, is passed on to the shell's head: an event's Open Graph tags.
 --}}
-@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null])
+@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
     $home = $signedIn ? route('portal.home') : route('public.home');
@@ -29,6 +30,9 @@
 @endphp
 <x-layouts.page :title="$title" :scripts="$scripts" area="public" :width="$width" :site-name="$siteName"
     :home="$home">
+    @if ($head !== null)
+        <x-slot:head>{{ $head }}</x-slot:head>
+    @endif
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>
     @endif

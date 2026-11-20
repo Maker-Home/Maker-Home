@@ -30,9 +30,17 @@
     of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
     which opens again over the page with it, or, where Cancel is no longer offered, under the head as
     Publish's is.
+
+    The summary opens with the event's picture (EVT-42), at most 320 pixels wide, from the admin's own
+    address, or "No picture."; Edit's form sets and removes it, so it has no control of its own, but for a
+    canceled event, which offers no Edit: there Remove the picture is an "are you sure" box that redraws the
+    whole page, and setting one is drawn disabled with the reason. $pictureNotSaved is the notice that
+    stays, where the event was just created and its picture refused.
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
+@use('App\ApiClient\EventState')
+@use('App\Http\Controllers\Admin\Events\RemoveEventPicture')
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -48,6 +56,7 @@
 <x-layouts.admin :title="$event->title">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     <x-stepping :steps="$steps" class="mb-2" />
     <x-page-header :title="$event->title" id="eventHead" data-mh-part>
@@ -102,6 +111,9 @@
     </x-page-header>
 
     @include('admin.shared.done')
+    @if ($pictureNotSaved !== null)
+        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+    @endif
     <div id="eventBody" data-mh-part>
         @if ($publishRefusal !== null)
             <div data-testid="publishRefused"><x-refusal :refusal="$publishRefusal" /></div>
@@ -135,6 +147,29 @@
         <x-split>
             <x-slot:side>
                 <x-card title="Summary" id="eventSummary" part="eventSummaryCard" testid="summary">
+                    <div class="mb-3" data-testid="eventPicture">
+                        @if ($event->picture !== null)
+                            <img class="mh-event-picture mh-event-picture--small" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureImage">
+                        @else
+                            <p class="text-secondary mb-0" data-testid="noPicture">{{ EventWords::NO_PICTURE }}</p>
+                        @endif
+                        @if ($managed->state === EventState::Canceled)
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                @if ($event->picture !== null)
+                                    <x-permitted-action :when="$mayManage" label="Remove the picture" testid="removeEventPicture" small>
+                                        <x-confirm-action id="removeEventPicture" testid="removeEventPicture" label="Remove the picture" title="Remove the picture?" confirm="Remove it" method="delete" small
+                                                          :action="route('admin.events.removePicture', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
+                                            <p>It is no longer shown on the event's page or the calendar.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                @endif
+                                <x-permitted-action :when="false" label="Set a picture" testid="setEventPicture" small :words="EventWords::CANCELED_PICTURE" />
+                            </div>
+                            @if ($faults->refusalFor(RemoveEventPicture::FORM) !== null)
+                                <div class="mt-2" data-testid="removeEventPictureRefused"><x-refusal :refusal="$faults->refusalFor(RemoveEventPicture::FORM)" /></div>
+                            @endif
+                        @endif
+                    </div>
                     <dl class="mb-0">
                         <dt>Status</dt>
                         <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>

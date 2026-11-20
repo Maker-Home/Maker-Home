@@ -18,6 +18,7 @@ use App\ApiClient\Money;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Events\ShownEventPicture;
 
 /**
  * A line of the calendar from an event as listEvents answers it (docs/design.md EVT-2, EVT-6, EVT-28,
@@ -43,6 +44,8 @@ use App\Support\Admin\MoneyAmount;
  * - **For members:** an event for members that the server answers in its short form, to a caller outside
  *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
  *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
+ * - **The picture:** the event's own, as its caller gives it ({@see ShownEventPicture}), which the list
+ *   draws small beside the line.
  */
 final class CalendarLines
 {
@@ -65,9 +68,10 @@ final class CalendarLines
      * @param  string  $href  The event's own page.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  CalendarSpan  $span  The days listed.
+     * @param  ?ShownEventPicture  $picture  Its picture as the list draws it; null for none.
      * @return ?CalendarEvent Null for an event with no meeting, which the server never lists.
      */
-    public static function line(Answer $event, string $href, \DateTimeZone $zone, CalendarSpan $span): ?CalendarEvent
+    public static function line(Answer $event, string $href, \DateTimeZone $zone, CalendarSpan $span, ?ShownEventPicture $picture = null): ?CalendarEvent
     {
         $meeting = self::shownMeeting($event->meetings, $span);
         if ($meeting === null) {
@@ -101,6 +105,7 @@ final class CalendarLines
             asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->type === EventAskType::Age))),
             marks: self::marks($event, $usedCategory),
             days: $days,
+            picture: $picture,
         );
     }
 

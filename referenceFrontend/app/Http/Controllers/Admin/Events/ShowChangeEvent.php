@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
@@ -20,6 +21,8 @@ use Illuminate\Http\Response;
  * one call a class's form adds. Its times and its place are another form's, the one writer of them; the
  * form shows the place, and leads to that form. A published event is not offered private. The form
  * carries the values it was drawn with, so only what is typed otherwise is sent ({@see EventInput}).
+ * After the fields stands its picture ({@see EventPictureInput}): the one it has, the field that sets
+ * another, and the tick that removes it.
  */
 final readonly class ShowChangeEvent
 {
@@ -29,6 +32,7 @@ final readonly class ShowChangeEvent
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
+     * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -36,6 +40,7 @@ final readonly class ShowChangeEvent
         private AdminAnswers $answers,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -59,6 +64,7 @@ final readonly class ShowChangeEvent
             'event' => $event->event,
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
+            'othersSaved' => EventPictureInput::othersSaved($this->feedback),
         ])->render());
     }
 }

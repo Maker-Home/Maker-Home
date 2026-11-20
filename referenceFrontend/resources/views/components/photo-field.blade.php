@@ -9,14 +9,13 @@
     it sends a chosen file. Take a picture opens a phone's own camera (`camera`: `user`, the one on the
     screen's side, or `environment`, the one on the back), or on a computer shows what the webcam sees,
     with Capture and Cancel; the picture taken is drawn, the preview, with Retake. With script off, or
-    where the camera is refused, the field alone is there. The field is a picture field
-    (App\Enums\PictureField::PersonPhoto, whose limits it carries): where a picture chosen in it is longer than
+    where the camera is refused, the field alone is there. The field is a picture field (`picture`, an
+    App\Enums\PictureField, a person's photo unless the form says otherwise, whose limits it carries): where a picture chosen in it is longer than
     the kit draws a picture, or larger in bytes than the API takes, the same script makes it smaller before
     it is sent.
 --}}
-@props(['id', 'name', 'label', 'testid', 'required' => false, 'invalid' => false, 'error' => null, 'camera' => 'user'])
+@props(['id', 'name', 'label', 'testid', 'required' => false, 'invalid' => false, 'error' => null, 'camera' => 'user', 'picture' => \App\Enums\PictureField::PersonPhoto])
 @php
-    $picture = \App\Enums\PictureField::PersonPhoto;
     $error = is_string($error) && $error !== '' ? $error : null;
     $invalid = $invalid || $error !== null;
 @endphp

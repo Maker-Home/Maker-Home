@@ -6,8 +6,12 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +20,13 @@ use Illuminate\Http\Request;
  * `PATCH /admin/events/{eventId}`: change an event's facts (changeEvent, docs/design.md W-39 step 5),
  * sending only what was typed otherwise than the form was drawn with ({@see EventInput}); a form sent
  * with nothing changed calls nothing. A refusal, a published event made private or a canceled one among
- * them, comes back to the form in the server's words.
+ * them, comes back to the form in the server's words, with what was typed, and no picture is sent.
+ *
+ * Its picture (EVT-42, {@see EventPictureInput}) is sent after the facts are saved: a file chosen is set,
+ * the tick removes it, and a file that did not arrive, or a file with the tick, is refused before
+ * anything is sent. A picture refused once the
+ * facts were saved draws the form again from the event as it now stands, with the server's words beside
+ * the field and the line that the other changes were saved.
  */
 final readonly class ChangeEvent
 {
@@ -28,12 +38,18 @@ final readonly class ChangeEvent
      * @param  OrganizationTime  $time  Gives the organization's currency.
      * @param  UrlGenerator  $urls  The event's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  AdminFeedback  $feedback  The refusal of the picture, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
+     * @param  FileUploads  $uploads  The one reader of the picture chosen.
      */
     public function __construct(
         private ApiClient $api,
         private OrganizationTime $time,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -45,15 +61,32 @@ final readonly class ChangeEvent
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
-        $change = (new EventInput($request, $this->time))->toChange();
-        if ($change === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+        $form = $this->urls->route('admin.events.edit', ['eventId' => $eventId]);
+        $picture = EventPictureInput::of($request, true, $this->uploads);
+        $early = $picture->refusedBeforeSending();
+        if ($early !== null) {
+            return $this->outcome->refused($request, $early, 'changeEvent', self::FORM, $form);
         }
-        $changed = $change instanceof Refusal ? $change : $this->api->changeEvent($eventId, $change);
-        if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeEvent', self::FORM, $this->urls->route('admin.events.edit', ['eventId' => $eventId]));
+        $change = (new EventInput($request, $this->time))->toChange();
+        if ($change !== null) {
+            $changed = $change instanceof Refusal ? $change : $this->api->changeEvent($eventId, $change);
+            if ($changed instanceof Refusal) {
+                $back = $this->outcome->refused($request, $changed, 'changeEvent', self::FORM, $form);
+                $picture->chooseAgain($this->feedback, self::FORM);
+
+                return $back;
+            }
+        }
+        $sent = $picture->send($this->api, $this->refusals, $eventId);
+        if ($sent instanceof ShownRefusal) {
+            $this->feedback->refused($sent, self::FORM);
+            if ($change !== null) {
+                $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
+            }
+
+            return new RedirectResponse($form, 303);
         }
 
-        return $this->outcome->done($request, $page, 'The event was changed.');
+        return $this->outcome->done($request, $page, $change !== null ? 'The event was changed.' : ($sent ?? 'Nothing was changed.'));
     }
 }
