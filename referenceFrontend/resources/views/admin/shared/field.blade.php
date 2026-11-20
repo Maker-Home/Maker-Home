@@ -2,7 +2,7 @@
     One text field of an admin form, marked when the API's refusal of its form names it. $field is the
     field as the operation names it (postalAddress.city), $name the input's name (postalAddress[city]);
     what was entered comes back after a refusal of this form, and of no other. Optional: $type, $required, $hint, $autocomplete,
-    $value (what the record holds now), $maxlength (the most characters it takes), $testid (the input's data-testid), $readonly, $disabled (drawn and not sent, as a field another system is in charge of),
+    $value (what the record holds now), $placeholder (what an empty field shows), $maxlength (the most characters it takes), $testid (the input's data-testid), $readonly, $disabled (drawn and not sent, as a field another system is in charge of),
     $noPermission (drawn disabled with its value and not sent, for a person who lacks the permission to change it, with the kit's
     one sentence as its hint in place of any hint given: docs/codingStandards.md, Pages), $rows (a textarea's lines, 3 unless given), and $apiField where the operation's field is not the
     one typed (a grace period typed in days and sent in seconds).
@@ -27,6 +27,7 @@
     @else
         <input type="{{ $type ?? 'text' }}" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $name }}"
                value="{{ $entered }}" @if (isset($autocomplete)) autocomplete="{{ $autocomplete }}" @endif
+               @if (isset($placeholder)) placeholder="{{ $placeholder }}" @endif
                @if (isset($maxlength)) maxlength="{{ (int) $maxlength }}" @endif
                @if (isset($testid)) data-testid="{{ $testid }}" @endif
                @if ($required ?? false) required @endif @if ($readonly ?? false) readonly @endif @if ($off) disabled @endif

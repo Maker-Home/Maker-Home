@@ -163,7 +163,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $page = $this->get(self::PAGE);
         self::assertPortalPage($page);
 
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,signatureRequests'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,accessCards,certificationHoldings,signatureRequests'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['requiredToEnter' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The own photo is read only where there is no orientation photo.');

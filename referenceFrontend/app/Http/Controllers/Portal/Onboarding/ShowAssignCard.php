@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Onboarding;
+
+use App\Support\Portal\OnboardingWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/onboarding/{personId}/accessCards/new`: Assign card, step 4 of onboarding (docs/design.md
+ * MEM-22, ACC-6, ACC-18, assignAccessCard), a form's own page that the person's page opens in the modal.
+ * It takes the card's number, held to the desk reader or typed, in the one field every form that assigns
+ * a card draws, and a name, which may be left empty. It reads nothing of the person, since it draws
+ * nothing of them, and the server says whether the caller may assign a card to them when the form is
+ * sent ({@see AssignCard}).
+ */
+final readonly class ShowAssignCard
+{
+    /** The page's title. */
+    public const string TITLE = OnboardingWords::ASSIGN_CARD;
+
+    /**
+     * @param  UrlGenerator  $urls  The person's page and the form's address.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(string $personId): Response
+    {
+        return new Response($this->views->make('portal.onboarding.accessCard', [
+            'title' => self::TITLE,
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
+            'action' => $this->urls->route('portal.onboarding.accessCards.store', ['personId' => $personId]),
+        ])->render());
+    }
+}

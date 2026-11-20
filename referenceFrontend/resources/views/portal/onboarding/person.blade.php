@@ -18,7 +18,9 @@
     (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
     given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
     draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
-    code's part. Step 5, while not done, has Grant, which opens the confirm in the modal, drawn disabled
+    code's part. Step 4, the access card, is drawn only where the organization's hardware reads cards
+    ($steps['card']); its button opens Assign card in the modal and its save redraws the steps. Step 5,
+    while not done, has Grant, which opens the confirm in the modal, drawn disabled
     until the ID is checked.
 
     Opened from a class ($fromClass), "Back to {class}" stands under the header, above the steps, a link
@@ -104,6 +106,11 @@
             <x-onboarding.step id="stepPhoto" testid="stepPhoto" title="Orientation photo" :mark="$steps['photo']['mark']" :line="$steps['photo']['line']"
                                :action="$steps['photo']['action']" :href="$steps['photo']['href']" :permitted="$steps['photo']['permitted']"
                                :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
+            @isset($steps['card'])
+                <x-onboarding.step id="stepCard" testid="stepCard" title="Access card" :mark="$steps['card']['mark']" :line="$steps['card']['line']"
+                                   :action="$steps['card']['action']" :href="$steps['card']['href']" :permitted="$steps['card']['permitted']"
+                                   :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
+            @endisset
             @isset($steps['orientation'])
                 <x-onboarding.step id="stepOrientation" testid="stepOrientation" title="Orientation" :mark="$steps['orientation']['mark']" :line="$steps['orientation']['line']"
                                    :refusal="$steps['orientation']['refusal']" :action="$steps['orientation']['action']" :href="$steps['orientation']['href']"

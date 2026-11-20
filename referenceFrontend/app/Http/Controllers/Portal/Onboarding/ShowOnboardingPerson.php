@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
+use App\ApiClient\AccessCard;
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHolding;
@@ -38,17 +39,19 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/onboarding/{personId}`: one person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18,
- * AGR-5, AGR-6, CERT-15, POR-12), made for a phone held beside them. It reads the person once with the
- * records the steps need (`readPerson` with their agreements, their ID checks, their certifications and
- * their signature requests), what
+ * AGR-5, AGR-6, CERT-15, ACC-18, POR-12), made for a phone held beside them. It reads the person once with the
+ * records the steps need (`readPerson` with their agreements, their ID checks, their access cards, their
+ * certifications and their signature requests), what
  * entering requires (`listCertifications` with `requiredToEnter`), and their orientation photo, or their
  * own photo where they have none, drawn inline.
  *
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
  * differ, since the ID check compares it with the ID, and the standing; nothing else of the record is
  * drawn. Under it the steps ({@see self::STEPS}), each read from its record, so a second admin sees what
- * the first did: the agreements, the ID check with the legal name, the orientation photo and, where
- * entering requires any certification, the orientation that grants it. A step whose record the read does
+ * the first did: the agreements, the ID check with the legal name, the orientation photo, the access
+ * card where the organization's hardware reads cards (`readOrganization`'s `readsAccessCards`, through
+ * {@see OrganizationTime}, which reads it once a request) and, where entering requires any certification,
+ * the orientation that grants it. A step left out is not counted in "{n} of {m} done". A step whose record the read does
  * not give this person is left out, as the record is. Each step's button opens its form in the modal,
  * naming the parts a save redraws, and is drawn disabled where the person lacks the permission it asks.
  *
@@ -58,6 +61,7 @@ use Psr\Clock\ClockInterface;
  * and the steps, empty with no code kept ({@see OnboardingSignatureRequests}). While a request of the
  * code is shown on the page, the steps read themselves again every few seconds, with the code's part, so
  * a signature on the person's phone turns the row without a reload; an emailed link alone reads nothing.
+ * Step 4 has Assign card, or Assign another where one is held, which opens its form in the modal.
  * Step 5 has Grant, which opens the confirm, drawn disabled until the ID is checked where step 2 is drawn.
  *
  * Opened from a class of an Onboarding course ({@see self::FROM_CLASS} and {@see self::FROM_MEETING} in
@@ -145,7 +149,7 @@ final readonly class ShowOnboardingPerson
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]));
+        $person = $this->api->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]));
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
@@ -158,6 +162,7 @@ final readonly class ShowOnboardingPerson
             'agreements' => $this->agreements($request, $person, $signing['sent'], $now, $zone),
             'identity' => $identity,
             'photo' => $this->photo($person, $now, $zone),
+            'card' => $this->card($person, $now, $zone),
             'orientation' => $this->orientation($person, $required, $identity === null ? null : $identity['mark'] === OnboardingMark::Done, $now, $zone),
         ], static fn (?array $step): bool => $step !== null);
 
@@ -342,6 +347,45 @@ final readonly class ShowOnboardingPerson
             'action' => $photo === null ? 'Take photo' : 'Replace',
             'href' => $this->urls->route('portal.onboarding.orientationPhoto.edit', ['personId' => $person->id]),
             'permitted' => $this->caller->holds(PermissionKey::MembersOrientationPhotoSet),
+        ];
+    }
+
+    /**
+     * Step 4, the access card, drawn only where the organization's hardware reads access cards, as
+     * readOrganization answers it; null otherwise, so the step is no part of onboarding there. Done where
+     * the person holds a card assigned now: its line says when and by whom the newest of those was
+     * assigned. Its button, Assign card or Assign another, opens the form in the modal, drawn disabled
+     * without the permission to assign one. Where the read gives the caller none of the person's cards,
+     * which it leaves out for a caller who may not see them, the line says so in place of what they hold.
+     *
+     * @param  Person  $person  The person, as read.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
+     */
+    private function card(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    {
+        if ($this->organization->organization()?->readsAccessCards !== true) {
+            return null;
+        }
+        $cards = $person->included?->accessCards?->items;
+        $newest = null;
+        foreach ($cards ?? [] as $card) {
+            if ($card->unassignedAt === null && ($newest === null || $card->assignedAt > $newest->assignedAt)) {
+                $newest = $card;
+            }
+        }
+
+        return [
+            'mark' => $newest === null ? OnboardingMark::ToDo : OnboardingMark::Done,
+            'line' => match (true) {
+                $cards === null => OnboardingWords::CARDS_NOT_SHOWN,
+                $newest instanceof AccessCard => 'Card assigned '.OnboardingWords::when($newest->assignedAt, $now, $zone).OnboardingWords::by($newest->assignedBy),
+                default => OnboardingWords::NO_CARD,
+            },
+            'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
+            'href' => $this->urls->route('portal.onboarding.accessCards.create', ['personId' => $person->id]),
+            'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardAssign),
         ];
     }
 

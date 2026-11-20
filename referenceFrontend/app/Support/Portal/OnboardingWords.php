@@ -11,13 +11,28 @@ use App\Support\Admin\Words;
 /**
  * The words of the onboarding pages (docs/design.md MEM-22): when a step's record was made, as a person
  * beside the new member reads it, "at 9:58" today and "on November 3, 2026" before; who made it, "by
- * Sample Admin", left out where the server gives no name; and how an agreement was signed, by the place
- * the signature records.
+ * Sample Admin", left out where the server gives no name; how an agreement was signed, by the place
+ * the signature records; and the card step's lines and buttons.
  */
 final class OnboardingWords
 {
     /** The format of a day. */
     public const string DAY = 'F j, Y';
+
+    /** The card step's line where the person holds no card assigned now. */
+    public const string NO_CARD = 'No card yet.';
+
+    /** The card step's line where the server gives the caller none of the person's cards. */
+    public const string CARDS_NOT_SHOWN = 'You can\'t see this person\'s cards.';
+
+    /** The card step's button where the person holds no card assigned now. */
+    public const string ASSIGN_CARD = 'Assign card';
+
+    /** The card step's button where the person holds one already. */
+    public const string ASSIGN_ANOTHER = 'Assign another';
+
+    /** What the person's page says once a card is assigned. */
+    public const string CARD_ASSIGNED = 'Card assigned.';
 
     /** The format of a time today. */
     private const string TIME = 'g:i';

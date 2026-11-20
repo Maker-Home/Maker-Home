@@ -7,11 +7,9 @@
     it in a modal, and it is a page of its own with script off. A refusal comes back here in the server's
     words, beside the field it names.
 --}}
-@use('App\Http\Controllers\Admin\People\BindAccessCard')
 @use('App\Http\Controllers\Admin\People\ShowBindAccessCard')
 @php
     $form = ShowBindAccessCard::FORM;
-    $numberFault = $faults->fieldFor($form, 'number');
     $title = $replaced === null ? ShowBindAccessCard::TITLE : 'Replace '.$replaced->name;
     $action = $replaced === null
         ? route('admin.people.accessCards.bind', ['personId' => $personId])
@@ -25,17 +23,7 @@
         @if ($replaced !== null)
             <x-slot:line>The card it replaces stops working now.</x-slot:line>
         @endif
-        <div class="mb-3">
-            <label class="form-label required" for="bindAccessCard-number">Card number</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $numberFault !== null]) id="bindAccessCard-number" name="{{ BindAccessCard::NUMBER }}"
-                   autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="64" autofocus data-testid="cardNumber"
-                   @if ($numberFault !== null) aria-invalid="true" @endif
-                   aria-describedby="bindAccessCard-number-hint{{ $numberFault !== null ? ' bindAccessCard-number-error' : '' }}">
-            <div class="form-hint" id="bindAccessCard-number-hint">Scan the card, or type its number.</div>
-            @if ($numberFault !== null)
-                <div class="invalid-feedback" id="bindAccessCard-number-error">{{ $numberFault }}</div>
-            @endif
-        </div>
+        @include('admin.shared.accessCardNumber', ['form' => $form, 'hint' => 'Scan the card, or type its number.'])
         @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'maxlength' => 100, 'autocomplete' => 'off', 'hint' => 'Left empty, it is called Card.'])
     </x-modal-page>
 </x-layouts.admin>
