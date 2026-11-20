@@ -57,6 +57,11 @@ final class PersonSignatureRequestMigrationTest extends SignatureRequestsTestCas
                 DB::table('settings')->upsert([['public_id' => substr('Setting'.bin2hex(random_bytes(8)), 0, 22), 'name' => 'eventWaiverAgreement', 'value' => json_encode($key), 'created_at' => $now, 'updated_at' => $now]], ['name'], ['value']);
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN person_id');
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN agreement_id');
+                // Requests made for a person with no check-in, which other tests of the run leave, had no
+                // place in the older shape; they go with the rest of this transaction's work.
+                $forAPerson = DB::table('signature_requests')->select('id')->whereNull('event_check_in_id');
+                DB::table('agreement_signatures')->whereIn('signature_request_id', $forAPerson)->update(['signature_request_id' => null]);
+                DB::table('signature_requests')->whereNull('event_check_in_id')->delete();
                 DB::statement('ALTER TABLE signature_requests ALTER COLUMN event_check_in_id SET NOT NULL');
                 DB::table('courses')->where('id', $noWaiverEvent->course_id)->update(['waiver_asked' => false]);
                 DB::table('events')->where('id', $noWaiverEvent->id)->whereNotNull('waiver_asked')->update(['waiver_asked' => false]);

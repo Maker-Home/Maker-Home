@@ -30,6 +30,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
 {
     public function test_the_bench_pass_is_made_once_and_is_let_in_at_the_bench_area_alone_inside_its_window(): void
     {
+        $this->atTheMomentAnEarlierLoadMadeThePass();
         $first = $this->sample();
         $second = $this->sample();
 
@@ -62,6 +63,23 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $this->assertTrue($decision->decide($ask($bench, $meeting->ends_at->toDateTimeImmutable()))->allowed);
         $this->assertSame([AccessReason::PassNotValidHere], $decision->decide($ask($classroom, $loaded))->reasons);
         $this->assertSame([AccessReason::PassNotValidNow], $decision->decide($ask($bench, $meeting->ends_at->toDateTimeImmutable()->modify('+1 hour')))->reasons);
+    }
+
+    /**
+     * Where a load of the samples before this test made the pass, which has one fixed text, move the clock
+     * to the moment that load made it: the pass is found and not made again, so its window is that load's,
+     * and the waiver this test names is signed now, which at the test's own noon may be after the window.
+     */
+    private function atTheMomentAnEarlierLoadMadeThePass(): void
+    {
+        $pass = $this->stored(ClassPass::class)->where('fingerprint', hash('sha256', ClassPassBenchFixture::PASS))->first();
+        if ($pass === null) {
+            return;
+        }
+        $eventId = $this->stored(Registration::class)->whereKey($pass->event_registration_id)->value('event_id');
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $eventId)->sole();
+        $this->assertInstanceOf(EventMeeting::class, $meeting);
+        $this->travelTo($meeting->starts_at->toDateTimeImmutable()->modify('-30 minutes'));
     }
 
     /**

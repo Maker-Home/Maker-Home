@@ -242,7 +242,27 @@ final class ItemPictureTest extends DirectoryTestCase
         $found = fn (string $name): Item => $this->stored(Item::class)->where('name', $name)->orderByDesc('id')->firstOrFail();
         $pictures = fn (string $name): array => $this->stored(ItemPicture::class)->where('item_id', $found($name)->id)->orderBy('position')->get()->map(static fn (ItemPicture $one): array => [$one->public_id, $one->width, $one->height, $one->position])->all();
         $names = [SampleSetWords::DONATIONS['giving'][0], SampleSetWords::DONATIONS['drinks'][0], SampleSetWords::ITEMS['totes'][0], SampleSetWords::ITEMS['lockers'][0]];
+        // The items are made in this test's currency, which the run's stored setting need not be, and a
+        // later load of the samples finds them by their names and prices them in the stored one: the work is
+        // undone at the end, so the run's database keeps none of them.
+        DB::beginTransaction();
+        try {
+            $this->loadTwice($load, $found, $pictures, $names);
+        } finally {
+            DB::rollBack();
+        }
+    }
 
+    /**
+     * Load the samples' rest twice, a picture taken off one item between the loads, and hold what each gave.
+     *
+     * @param  callable(): int  $load  One load.
+     * @param  callable(string): Item  $found  The newest item of a name.
+     * @param  callable(string): array<int, array{0: string, 1: int, 2: int, 3: int}>  $pictures  An item's pictures.
+     * @param  list<string>  $names  The items that are given a picture.
+     */
+    private function loadTwice(callable $load, callable $found, callable $pictures, array $names): void
+    {
         $load();
 
         $first = [];

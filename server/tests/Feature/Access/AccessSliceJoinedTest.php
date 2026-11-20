@@ -79,29 +79,33 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertSame([$nobody[0], $nobody[0]], [$nobody[1], $nobody[2]], 'The revoked code, a code never made and plain text are recorded alike.');
 
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        // The codes the test makes are checked at a reader of its own, placed in no area, so that nothing a
+        // load of the samples left on the bench's building (the orientation it marks as required) is asked
+        // of the members the test makes.
+        $reader = [...$this->setUpReader($admin['headers'])['headers'], 'User-Agent' => self::USER_AGENT];
         $member = $this->states->inGoodStanding('Sample Made Member');
         $made = $this->makeCode($member, $admin['headers']);
         $texts[] = $made['code'];
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $bench)->json());
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $reader)->json());
         $this->callOperation('DELETE', $this->codesPath($member).'/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
-        $this->assertSame(self::UNKNOWN, $this->check($made['code'], $bench)->assertStatus(200)->json(), 'Revoked, it is nobody\'s.');
+        $this->assertSame(self::UNKNOWN, $this->check($made['code'], $reader)->assertStatus(200)->json(), 'Revoked, it is nobody\'s.');
 
         $merged = $this->states->inGoodStanding('Sample Merged Member');
         $kept = $this->states->inGoodStanding('Sample Kept Person');
         $mergedCode = $this->makeCode($merged, $admin['headers'])['code'];
         $texts[] = $mergedCode;
-        $this->assertSame('Sample Merged Member', $this->check($mergedCode, $bench)->json('line1'));
+        $this->assertSame('Sample Merged Member', $this->check($mergedCode, $reader)->json('line1'));
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Kept Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $bench)->json(), 'It answers for the person kept.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Kept Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $reader)->json(), 'It answers for the person kept.');
 
         $suspended = $this->states->inGoodStanding('Sample Suspended Member');
         $suspendedCode = $this->makeCode($suspended, $admin['headers'])['code'];
         $texts[] = $suspendedCode;
         $suspensions = $this->app->make(Suspensions::class);
         $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', ActedBy::person($admin['person']))));
-        $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $bench)->json());
+        $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $reader)->json());
         $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, ActedBy::person($admin['person']))));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $bench)->json(), 'Allowed again once reinstated.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $reader)->json(), 'Allowed again once reinstated.');
 
         /** @var list<string> $tables */
         $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();
