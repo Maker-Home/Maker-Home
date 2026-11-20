@@ -28,6 +28,7 @@ final class ListReportDeclarationsTest extends ReportsTestCase
         'integrationKeyList' => 'listIntegrationKeys',
         'recurringItemList' => 'listRecurringItems',
         'certificationHoldingList' => 'listCertificationHoldings',
+        'accessRecordList' => 'listAccessRecords',
     ];
 
     public function test_each_list_reports_parameters_and_orders_ask_what_its_lists_filters_and_orders_ask(): void
@@ -66,7 +67,7 @@ final class ListReportDeclarationsTest extends ReportsTestCase
             }
         }
         sort($reports);
-        $this->assertSame(['certificationHoldingList', 'integrationKeyList', 'invoiceList', 'membershipList', 'paymentList', 'peopleList', 'recurringItemList', 'toolList'], $reports);
+        $this->assertSame(['accessRecordList', 'certificationHoldingList', 'integrationKeyList', 'invoiceList', 'membershipList', 'paymentList', 'peopleList', 'recurringItemList', 'toolList'], $reports);
         $this->assertGreaterThan(15, $checked);
     }
 

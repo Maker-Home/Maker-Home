@@ -119,13 +119,29 @@ final readonly class AccessRecords
     }
 
     /**
-     * One page of the entries, newest first.
+     * One page of the entries, newest first: a page of {@see listQuery()}.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  AccessRecordFilters  $filters  Which entries are kept.
      * @return Page<AccessRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(PageRequest $page, AccessRecordFilters $filters): Page|Refusal
+    {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $this->listQuery($filters);
+
+        /** @var Page<AccessRecord>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The query of the list, unpaged: the entries the filters keep, newest first, the later made first
+     * among those of one moment. The list pages it, and its report reads it whole (REP-3).
+     *
+     * @param  AccessRecordFilters  $filters  Which entries are kept.
+     * @return Builder<AccessRecord>
+     */
+    public function listQuery(AccessRecordFilters $filters): Builder
     {
         $query = AccessRecord::query();
         foreach ([$filters->within, $filters->inAreas] as $keys) {
@@ -156,11 +172,8 @@ final readonly class AccessRecords
         if ($filters->checkedAtBefore !== null) {
             $query->where('checked_at', '<', $filters->checkedAtBefore->format(IntegrationKey::MOMENT_FORMAT));
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderByDesc('checked_at')->orderByDesc('id');
 
-        /** @var Page<AccessRecord>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderByDesc('checked_at')->orderByDesc('id');
     }
 
     /**
@@ -175,12 +188,12 @@ final readonly class AccessRecords
      */
     public function answers(array $records, Caller $caller, ?Person $lookedUp = null): array
     {
-        $people = $this->byKey(Person::query(), array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records));
+        $people = self::byKey(Person::query(), array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records));
         $named = $this->visible->visibleClassesOfMany($caller, array_values($people));
-        $tools = $this->byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
-        $areas = $this->byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
-        $keys = $this->byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records));
-        $hardware = $this->byKey(Hardware::query()->with('tool'), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
+        $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
+        $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
+        $keys = self::byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records));
+        $hardware = self::byKey(Hardware::query()->with('tool'), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $toolReach = $this->reach($caller, Permission::AccessToolView);
         $areaReach = $this->reach($caller, Permission::AccessAreaView);
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
@@ -234,7 +247,8 @@ final readonly class AccessRecords
     }
 
     /**
-     * Some records by their row keys, read in one statement; a key left null is skipped.
+     * Some records by their row keys, read in one statement; a key left null is skipped. The list's
+     * report reads each batch's records through it too.
      *
      * @template TModel of Model
      *
@@ -242,7 +256,7 @@ final readonly class AccessRecords
      * @param  list<?int>  $keys  The row keys.
      * @return array<int, TModel>
      */
-    private function byKey(Builder $query, array $keys): array
+    public static function byKey(Builder $query, array $keys): array
     {
         $wanted = array_values(array_unique(array_filter($keys, static fn (?int $key): bool => $key !== null)));
         if ($wanted === []) {
