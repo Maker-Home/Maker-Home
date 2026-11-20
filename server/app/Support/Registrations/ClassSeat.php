@@ -10,8 +10,9 @@ use App\Models\Registrations\Registration;
 
 /**
  * A registration of a person with what the rule of a certification on its way reads of it (docs/design.md
- * CERT-5): its event, when that event's first meeting starts and its last ends, and what its person was
- * marked as having earned there. It is worked out when asked and never stored (P6).
+ * CERT-5): its event, when that event's first meeting starts and its last ends, what its person was
+ * marked as having earned there, and whether its event was passed over for attendance. It is worked out
+ * when asked and never stored (P6).
  */
 final readonly class ClassSeat
 {
@@ -21,6 +22,7 @@ final readonly class ClassSeat
      * @param  ?\DateTimeImmutable  $firstStart  When the event's first meeting starts; null for an event with none.
      * @param  ?\DateTimeImmutable  $lastEnd  When its last meeting ends; null for an event with none.
      * @param  list<int>  $earned  The row keys of the certifications its person was marked as having earned there.
+     * @param  bool  $passedOver  Whether its event was passed over for attendance, so none is ever due of it.
      */
     public function __construct(
         public Registration $registration,
@@ -28,6 +30,7 @@ final readonly class ClassSeat
         public ?\DateTimeImmutable $firstStart,
         public ?\DateTimeImmutable $lastEnd,
         public array $earned,
+        public bool $passedOver,
     ) {}
 
     /**
@@ -41,9 +44,12 @@ final readonly class ClassSeat
     /**
      * Whether this seat can still give a certification to its person before a later class starts: it is
      * not canceled and confirmed, its class is not canceled and is of the course that grants it, a class
-     * other than the later one, its last meeting ends before the later one's first starts, and its
-     * attendance is not submitted. Once it is submitted the seat gives nothing: the certification itself
-     * answers, as for anyone, so one granted there and since revoked, expired or lapsed is not passed.
+     * other than the later one, its last meeting ends before the later one's first starts, its class was
+     * not passed over for attendance, and its attendance is not submitted. Once it is submitted the seat
+     * gives nothing: the certification itself answers, as for anyone, so one granted there and since
+     * revoked, expired or lapsed is not passed. A class passed over for attendance gives nothing at all,
+     * since no attendance will ever be due of it (MIG-23): a registration an import brought to a class
+     * that had ended is never a certification on its way.
      *
      * @param  Certification  $certification  The certification, which its granting course names.
      * @param  Event  $laterEvent  The later class.
@@ -51,7 +57,7 @@ final readonly class ClassSeat
      */
     public function gives(Certification $certification, Event $laterEvent, ?\DateTimeImmutable $laterStart): bool
     {
-        return $this->live() && $this->wouldGive($certification, $laterEvent, $laterStart) && $this->event->attendance_submitted_at === null;
+        return $this->live() && ! $this->passedOver && $this->wouldGive($certification, $laterEvent, $laterStart) && $this->event->attendance_submitted_at === null;
     }
 
     /**
@@ -79,7 +85,8 @@ final readonly class ClassSeat
 
     /**
      * Whether its attendance was submitted without its person marked as having earned a certification,
-     * where it would otherwise give it before a later class starts.
+     * where it would otherwise give it before a later class starts. A seat in an event passed over for
+     * attendance gave nothing, so it missed nothing.
      *
      * @param  Certification  $certification  The certification.
      * @param  Event  $laterEvent  The later class.
@@ -87,7 +94,7 @@ final readonly class ClassSeat
      */
     public function missed(Certification $certification, Event $laterEvent, ?\DateTimeImmutable $laterStart): bool
     {
-        return $this->live() && $this->wouldGive($certification, $laterEvent, $laterStart) && $this->event->attendance_submitted_at !== null && ! $this->earnedHere($certification);
+        return $this->live() && ! $this->passedOver && $this->wouldGive($certification, $laterEvent, $laterStart) && $this->event->attendance_submitted_at !== null && ! $this->earnedHere($certification);
     }
 
     /**

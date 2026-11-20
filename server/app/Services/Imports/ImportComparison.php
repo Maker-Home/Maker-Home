@@ -46,7 +46,11 @@ use Psr\Clock\ClockInterface;
  * counts the events that wait for a read in full that the run did not make, where they are read as
  * outlines (MIG-6), and two more count the events the run brought as general events because their titles
  * match no course, or more than one, each of which is listed by the event. An event is listed as gone by
- * nobody, since it is no person's.
+ * nobody, since it is no person's. Three more compare the registrations of the events read, none listed
+ * record by record: how many the source says are registered, summed, against the live registrations here
+ * that the source's links name; the live registrations of those events made here, which no link names; and
+ * how many the source says were checked in, summed, against the people checked in here
+ * ({@see ImportedRegistrations::figures()}).
  *
  * For a whole run of a source whose people are in groups, one line for each group: how many people are in
  * it, against how many of them hold here the certifications the certification map says it stands for,
@@ -83,6 +87,7 @@ final readonly class ImportComparison
      * @param  Households  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      * @param  SourceRoll  $roll  What the source should show of each membership billed here.
+     * @param  ImportedRegistrations  $registrations  What is counted here of the registrations of the events read.
      */
     public function __construct(
         private ImportLinks $links,
@@ -91,6 +96,7 @@ final readonly class ImportComparison
         private Households $households,
         private MembershipPlans $plans,
         private SourceRoll $roll,
+        private ImportedRegistrations $registrations,
     ) {}
 
     /**
@@ -131,6 +137,11 @@ final readonly class ImportComparison
                 $rows[] = ['measure' => self::EVENTS_MATCHING_NO_COURSE, 'source' => $matches['none'], 'here' => 0];
                 $rows[] = ['measure' => self::EVENTS_MATCHING_MANY_COURSES, 'source' => $matches['many'], 'here' => 0];
                 $rows[] = ['measure' => self::EVENTS_HOLDING_A_COURSE_NAME, 'source' => $matches['holdsName'], 'here' => 0];
+                $atSource = $tally->eventCountsAtSource();
+                $here = $this->registrations->figures($pluginId, array_values(array_unique($read)));
+                $rows[] = ['measure' => ImportedRegistrations::COMPARED, 'source' => $atSource['registered'], 'here' => $here['linked']];
+                $rows[] = ['measure' => ImportedRegistrations::MADE_HERE, 'source' => 0, 'here' => $here['madeHere']];
+                $rows[] = ['measure' => ImportedRegistrations::CHECKED_IN, 'source' => $atSource['checkedIn'], 'here' => $here['checkedIn']];
             }
         }
 
@@ -372,6 +383,7 @@ final readonly class ImportComparison
             ImportLinkType::Household => ImportTally::HOUSEHOLD_TYPE,
             ImportLinkType::Membership => ImportType::Memberships->value,
             ImportLinkType::Event => ImportType::Events->value,
+            ImportLinkType::Registration => ImportedRegistrations::LINE_TYPE,
         };
         $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
         $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
@@ -385,7 +397,7 @@ final readonly class ImportComparison
                 ImportLinkType::Person => $link->person_id,
                 ImportLinkType::Household => $payers[$link->localId()] ?? null,
                 ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
-                ImportLinkType::Event => null,
+                ImportLinkType::Event, ImportLinkType::Registration => null,
             };
             $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
@@ -428,6 +440,7 @@ final readonly class ImportComparison
             ImportLinkType::Household => 'households',
             ImportLinkType::Membership => 'memberships',
             ImportLinkType::Event => 'events',
+            ImportLinkType::Registration => ImportedRegistrations::COMPARED,
         };
     }
 }

@@ -10,6 +10,7 @@ use App\Enums\WorkingTable;
 use App\Models\Events\Event;
 use App\Services\Audit\WorkingStore;
 use App\Services\Events\EventDays;
+use App\Support\Registrations\ClassSeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -72,6 +73,49 @@ final readonly class AttendanceDueAnnouncements
             }, 'events.id', 'id');
 
         return $announced;
+    }
+
+    /**
+     * Pass over an event, so its attendance is never due, told of or in the queue, as the events that had
+     * ended when attendance was first chased were passed over: for an event an import brought that had ended
+     * before the run that first brought it (MIG-23), whose attendance nobody here took. It is written in the
+     * caller's transaction and announces nothing. An event with a claim already, passed over or told of,
+     * keeps it, so a second call writes nothing.
+     *
+     * @param  Event  $event  The event.
+     * @return bool Whether it was passed over now; false where it had a claim already.
+     */
+    public function passOver(Event $event): bool
+    {
+        return $this->store->statement(
+            WorkingTable::AttendanceDueAnnouncements,
+            'INSERT INTO attendance_due_announcements (event_id, announced_at, passed_over) VALUES (?, ?::timestamptz, true) ON CONFLICT DO NOTHING',
+            [$event->id, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
+        ) === 1;
+    }
+
+    /**
+     * Which of some events were passed over for attendance, in one statement: what a seat in one gives
+     * ({@see ClassSeat}), and whether a registration an import brought to one can be a no-show
+     * ({@see AttendanceReader}).
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, true> The row keys of those passed over.
+     */
+    public static function passedOverOf(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $keys = Event::query()->whereKey($eventKeys)
+            ->whereExists(static function (QueryBuilder $claims): void {
+                $claims->selectRaw('1')->from(WorkingTable::AttendanceDueAnnouncements->value)
+                    ->whereColumn('attendance_due_announcements.event_id', 'events.id')
+                    ->where('attendance_due_announcements.passed_over', true);
+            })
+            ->pluck('id')->all();
+
+        return array_fill_keys(array_map(intval(...), $keys), true);
     }
 
     /**

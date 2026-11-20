@@ -117,12 +117,20 @@ use Illuminate\Database\ConnectionResolverInterface;
  * alone, since a published event is never taken back, and one still to come that would lose a price it
  * needs. An event made here, never linked, is never touched.
  *
+ * Each registration the source holds for an event read in full is brought after the event, in the event's
+ * transaction and under its lock, as a real registration here, paid or owed in the old member system and
+ * charged nothing here ({@see ImportedRegistrations}).
+ *
  * Everything is written as the import, so nothing is announced and nobody is posted to or charged (MIG-22,
  * MIG-23): no hook, no outside listing, no chat post and no webhook. The one thing a run tells anybody is a
- * move: where a run moves a linked event, the people registered here for it are sent the notice a move by an
- * admin sends them ({@see TellRegistrationsOfMovedEvent::tell()}), in the move's own transaction, since they
- * registered and paid here and are told of a move as of any, a class's as a general event's. An event with
- * no registration here tells nobody, and naming a host as an instructor tells nobody. From a source that gives outlines, what is kept of each event read in full is the last
+ * move: where a run moves a linked event that had not ended, by its times before the move, the people who
+ * registered for it here are sent the notice a move by an admin sends them
+ * ({@see TellRegistrationsOfMovedEvent::tell()}), in the move's own transaction, a class's as a general
+ * event's. Those whose registrations an import brought are told nothing by the run, since the source tells
+ * its own registrants; a move made by an admin here tells them as it tells everyone. One a run brings is
+ * brought after the move, at the times it now has. A move of an event that had ended tells nobody, an event
+ * with no registration tells nobody, and naming a host
+ * as an instructor tells nobody. From a source that gives outlines, what is kept of each event read in full is the last
  * moment its outline gives, with whether it was brought ({@see ImportedDocuments}). A brought event keeps it
  * only from a run that began to read after that moment, so an ended event that was brought is read in full
  * once after it ends, and again only when the source moves its end. An event not placed keeps it whether it
@@ -154,13 +162,14 @@ final readonly class EventImport
      * @param  EventCategories  $categories  Makes the category a tag names, where there is none.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ValidationFactory  $validation  Holds what is read to the operation's own limits.
-     * @param  TellRegistrationsOfMovedEvent  $moves  Tells the people registered here for an event a run moves.
+     * @param  TellRegistrationsOfMovedEvent  $moves  Tells the people who registered here for an event a run moves.
      * @param  PublicIdGenerator  $ids  Tells one move from another, so each person is told of it once.
      * @param  CourseNameMatch  $match  The course an event's title names.
      * @param  CourseBook  $courses  That course's facts.
      * @param  CourseInstructorList  $courseInstructors  Which hosts are on that course's list of instructors.
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRules  $rules  The one reader of an event's prices and seats.
+     * @param  ImportedRegistrations  $registrations  Brings the registrations of each event.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -178,6 +187,7 @@ final readonly class EventImport
         private CourseInstructorList $courseInstructors,
         private EventInstructors $instructors,
         private EventRules $rules,
+        private ImportedRegistrations $registrations,
     ) {}
 
     /**
@@ -252,6 +262,7 @@ final readonly class EventImport
         $kept = $read->fromOutlines ? $this->documents->keptRowsOf($pluginId, ImportType::Events) : [];
         foreach ($read->listed as $record) {
             $tally->read(ImportType::Events, $record->outsideId);
+            self::countAtSource($record, $tally);
             $end = ImportFields::moment($record->fields, ImportFields::ENDS_AT);
             if (! $end instanceof \DateTimeImmutable) {
                 $tally->unplaced(self::LINE_TYPE, $record->outsideId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.');
@@ -280,6 +291,30 @@ final readonly class EventImport
         }
         $tally->eventsRead($read->fromOutlines, $toBring);
         $this->listUnmatched($pluginId, $read, $tally);
+        if ($this->registrations->ready()) {
+            $this->registrations->passOverEveryEndedBefore($pluginId);
+        }
+    }
+
+    /**
+     * Add to the run's comparison what the source says of one event as its list shows it: how many are
+     * registered for it, its count where it gives one and otherwise its registrations not canceled, and how
+     * many were checked in at it, none where it gives no count.
+     *
+     * @param  ImportedRecord  $record  The event, as an outline or in full.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private static function countAtSource(ImportedRecord $record, ImportTally $tally): void
+    {
+        $registered = ImportFields::amount($record->fields, ImportFields::REGISTRATION_COUNT);
+        if (! is_int($registered)) {
+            $registered = 0;
+            for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $record->fields); $index++) {
+                $registered += ($record->fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false) === true ? 0 : 1;
+            }
+        }
+        $checkedIn = ImportFields::amount($record->fields, ImportFields::CHECKED_IN_COUNT);
+        $tally->eventCounts($registered, is_int($checkedIn) ? $checkedIn : 0);
     }
 
     /**
@@ -366,6 +401,7 @@ final readonly class EventImport
             } else {
                 $tally->count(ImportOutcome::Unchanged);
                 $tally->difference(self::LINE_TYPE, $record->outsideId, $wanted);
+                $this->placeRegistrationsAlone($pluginId, $link, $record, $tally);
             }
 
             return $link !== null;
@@ -375,10 +411,10 @@ final readonly class EventImport
             $matched = $this->match->of($wanted['title'])['whole'];
 
             return count($matched) === 1
-                ? $this->bringClass($pluginId, $record->outsideId, $wanted, (string) array_key_first($matched), $tally)
-                : $this->bring($pluginId, $record->outsideId, $wanted, $tally);
+                ? $this->bringClass($pluginId, $record, $wanted, (string) array_key_first($matched), $tally)
+                : $this->bring($pluginId, $record, $wanted, $tally);
         }
-        $this->change($pluginId, $link, $event, $record->outsideId, $wanted, $currency, $tally);
+        $this->change($pluginId, $link, $event, $record, $wanted, $currency, $tally);
 
         return true;
     }
@@ -387,15 +423,17 @@ final readonly class EventImport
      * Make a general event not linked yet, with its categories and its instructors, and link it, in one
      * transaction, the instructors named by the events part as it makes it: a refusal undoes every category
      * made for it. What its title matches is listed with the other linked events ({@see listUnmatched()}).
+     * Its registrations are brought in the same transaction ({@see ImportedRegistrations}).
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  ImportedRecord  $record  The event in full.
      * @param  Wanted  $wanted  What was read.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether it was made.
      */
-    private function bring(int $pluginId, string $outsideId, array $wanted, ImportTally $tally): bool
+    private function bring(int $pluginId, ImportedRecord $record, array $wanted, ImportTally $tally): bool
     {
+        $outsideId = $record->outsideId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
         $connection = $this->connections->connection();
         $connection->beginTransaction();
@@ -420,7 +458,9 @@ final readonly class EventImport
 
                 return false;
             }
-            $this->keepDigest($this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id), $made);
+            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id);
+            $this->keepDigest($eventLink, $made);
+            $this->registrations->place($pluginId, $made, $eventLink, $record, $tally);
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -439,17 +479,19 @@ final readonly class EventImport
      * Make a class of the course an event's title matches, not linked yet, with its hosts on the course's
      * list named its instructors and published where the source publishes it, over or not, in one call of
      * the events part and one transaction, so a refusal of any step writes nothing. One none of whose hosts
-     * is on that list is not brought, and waits for a later run.
+     * is on that list is not brought, and waits for a later run. Its registrations are brought in the same
+     * transaction ({@see ImportedRegistrations}).
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  ImportedRecord  $record  The event in full.
      * @param  Wanted  $wanted  What was read.
      * @param  string  $courseId  The public id of the course it matches.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether it was made.
      */
-    private function bringClass(int $pluginId, string $outsideId, array $wanted, string $courseId, ImportTally $tally): bool
+    private function bringClass(int $pluginId, ImportedRecord $record, array $wanted, string $courseId, ImportTally $tally): bool
     {
+        $outsideId = $record->outsideId;
         $course = $this->courses->find($courseId) ?? throw new \LogicException('A course in use is on record.');
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, []);
         if ($people === []) {
@@ -473,7 +515,9 @@ final readonly class EventImport
 
                 return false;
             }
-            $this->keepDigest($this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id), $made);
+            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id);
+            $this->keepDigest($eventLink, $made);
+            $this->registrations->place($pluginId, $made, $eventLink, $record, $tally);
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -561,35 +605,43 @@ final readonly class EventImport
 
     /**
      * Change a linked event to what was read, only where it differs, in one transaction: a refusal of any
-     * step undoes every step and is listed as a difference. Whether it was changed here is decided under the
-     * event's lock, taken first as the events part's writers take it, before anything is written, so a change
-     * an admin saves while the run reads is never written over: one changed here writes nothing, and is
-     * counted refused and listed. What was read before the lock (its course, who teaches it, its hosts) is
-     * safe to act on, since a change of who teaches it meanwhile is a change here.
+     * step undoes every step of the event's and is listed as a difference. Whether it was changed here is
+     * decided under the event's lock, taken first as the events part's writers take it, before anything is
+     * written, so a change an admin saves while the run reads is never written over: one changed here has
+     * nothing of the event written, and is counted refused and listed. What was read before the lock (its
+     * course, who teaches it, its hosts) is safe to act on, since a change of who teaches it meanwhile is a
+     * change here. Its registrations are brought in the same transaction, under the same lock, whether the
+     * event was changed, left as changed here, or refused a change ({@see ImportedRegistrations}), since each
+     * is a record of its own.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The event's link.
      * @param  Event  $event  The linked event.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  ImportedRecord  $record  The event in full.
      * @param  Wanted  $wanted  What was read.
      * @param  string  $currency  The organization's currency.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function change(int $pluginId, ImportLink $link, Event $event, string $outsideId, array $wanted, string $currency, ImportTally $tally): void
+    private function change(int $pluginId, ImportLink $link, Event $event, ImportedRecord $record, array $wanted, string $currency, ImportTally $tally): void
     {
+        $outsideId = $record->outsideId;
         $course = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);
         $connection = $this->connections->connection();
+        $level = $connection->transactionLevel();
         $connection->beginTransaction();
         try {
             $event = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($this->changedHere($link->refresh(), $event)) {
-                $connection->rollBack();
                 $tally->refused(self::LINE_TYPE, $outsideId, self::CHANGED_HERE);
+                $this->registrations->place($pluginId, $event, $link, $record, $tally);
+                $connection->commit();
 
                 return;
             }
+            // The event's own changes are undone alone where one is refused, so its registrations are still brought.
+            $connection->beginTransaction();
             if ($course === null) {
                 [$categories, $categoryNotes] = $this->categoriesOf($wanted['tags']);
                 $outcome = $categories === []
@@ -605,17 +657,24 @@ final readonly class EventImport
             }
             if ($outcome instanceof Refusal) {
                 $connection->rollBack();
-                $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $outsideId, 'It differs here, and is not changed: '.self::wordsOf($outcome));
-
-                return;
+            } else {
+                $this->keepDigest($link, $event);
+                $connection->commit();
             }
-            $this->keepDigest($link, $event);
+            $this->registrations->place($pluginId, $event, $link, $record, $tally);
             $connection->commit();
         } catch (\Throwable $thrown) {
-            $connection->rollBack();
+            while ($connection->transactionLevel() > $level) {
+                $connection->rollBack();
+            }
 
             throw $thrown;
+        }
+        if ($outcome instanceof Refusal) {
+            $tally->count(ImportOutcome::Unchanged);
+            $tally->difference(self::LINE_TYPE, $outsideId, 'It differs here, and is not changed: '.self::wordsOf($outcome));
+
+            return;
         }
         $tally->count($outcome ? ImportOutcome::Changed : ImportOutcome::Unchanged);
         if ($course !== null) {
@@ -624,6 +683,29 @@ final readonly class EventImport
         foreach ($notes as $note) {
             $tally->difference(self::LINE_TYPE, $outsideId, $note);
         }
+    }
+
+    /**
+     * Bring the registrations of a linked event whose own record cannot be read as an event, in a
+     * transaction of their own under the event's lock: the event is left as it is, and each registration is
+     * a record of its own.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportLink  $link  The event's link.
+     * @param  ImportedRecord  $record  The event in full.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function placeRegistrationsAlone(int $pluginId, ImportLink $link, ImportedRecord $record, ImportTally $tally): void
+    {
+        if (! $this->registrations->ready()) {
+            return;
+        }
+        $this->connections->connection()->transaction(function () use ($pluginId, $link, $record, $tally): void {
+            $event = Event::query()->whereKey($link->localId())->lockForUpdate()->first();
+            if ($event !== null) {
+                $this->registrations->place($pluginId, $event, $link, $record, $tally);
+            }
+        });
     }
 
     /**
@@ -733,7 +815,10 @@ final readonly class EventImport
             if ($moved instanceof Refusal) {
                 return $moved;
             }
-            $this->moves->tell($moved, $this->ids->next()->value);
+            // The source tells its own registrants of a move, and nobody is told of a move of an event that had ended.
+            if (! $over) {
+                $this->moves->tell($moved, $this->ids->next()->value, $this->registrations->broughtOf($moved));
+            }
             $any = true;
         }
         if (! $published && $wanted['published']) {

@@ -20,7 +20,8 @@ use App\Support\Registrations\RegistrationAttendance;
  * it is checked in at none and was not canceled before the cancellation deadline, the end of the full
  * refund that held for it (EVT-8), and was confirmed before the submission: one never confirmed, still
  * awaiting its payment or canceled because its charge failed, and one a walk-in's payment confirmed late,
- * were on no roster while attendance was taken (EVT-40); nothing otherwise. A row that waits for the
+ * were on no roster while attendance was taken (EVT-40), and one an import brought to an event passed over
+ * for attendance, whose person was never on a roster here (MIG-23); nothing otherwise. A row that waits for the
  * waiver is no check-in, and a no-show mark changes nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
  * in and marked no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
  * Each read takes a fixed number of statements.
@@ -53,6 +54,7 @@ final readonly class AttendanceReader implements RosterCounts
         /** @var array<int, Event> $events */
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
         $terms = $this->terms->of($registrations, $events, $this->events->meetingsOf(array_values($events)));
+        $passedOver = AttendanceDueAnnouncements::passedOverOf(array_keys($events));
         $submitted = [];
         foreach ($events as $event) {
             $submitted[$event->id] = $event->attendance_submitted_at;
@@ -77,7 +79,8 @@ final readonly class AttendanceReader implements RosterCounts
             $deadline = $terms[$registration->id]->fullRefundUntil;
             $excused = ($registration->canceled_at !== null && ($deadline === null || $registration->canceled_at <= $deadline))
                 || $registration->confirmed_at === null
-                || ($submittedAt !== null && $registration->confirmed_at > $submittedAt);
+                || ($submittedAt !== null && $registration->confirmed_at > $submittedAt)
+                || (isset($passedOver[$registration->event_id]) && Registrations::wasBrought($registration));
             $answers[$registration->id] = new RegistrationAttendance(
                 match (true) {
                     $checkedInAt !== null => Attendance::Attended,

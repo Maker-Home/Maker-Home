@@ -23,8 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
  * A certification on its way (docs/design.md CERT-5, EVT-7, EVT-12): a certification a class's course
  * requires counts as held by a person who does not hold it where the person holds a confirmed
  * registration in an earlier class that can still give it to them, a class of the course that grants
- * it, not canceled, whose last meeting ends before the later class's first starts, and whose attendance
- * is not submitted: once it is submitted the certification itself answers. A place on a waitlist is no
+ * it, not canceled, whose last meeting ends before the later class's first starts, not passed over for
+ * attendance, and whose attendance is not submitted: once it is submitted the certification itself answers. A place on a waitlist is no
  * registration, and a child is judged by their own. What a registration rests on, and what rests on
  * it, is worked out when asked from the records and never stored (P6).
  *
@@ -426,7 +426,7 @@ final readonly class CertificationsOnTheWay
     {
         $first = EventMeeting::query()->where('event_id', $event->id)->min('starts_at');
 
-        return new ClassSeat(new Registration, $event, is_string($first) ? new \DateTimeImmutable($first) : null, null, []);
+        return new ClassSeat(new Registration, $event, is_string($first) ? new \DateTimeImmutable($first) : null, null, [], false);
     }
 
     /**
@@ -496,7 +496,8 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The seats of some registrations, with their events, their meetings and what was earned there.
+     * The seats of some registrations, with their events, their meetings, what was earned there and
+     * whether their events were passed over for attendance.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, ClassSeat> By the registration's row key.
@@ -516,6 +517,7 @@ final readonly class CertificationsOnTheWay
             $first[$meeting->event_id] = isset($first[$meeting->event_id]) && $first[$meeting->event_id] < $start ? $first[$meeting->event_id] : $start;
             $last[$meeting->event_id] = isset($last[$meeting->event_id]) && $last[$meeting->event_id] > $end ? $last[$meeting->event_id] : $end;
         }
+        $passedOver = AttendanceDueAnnouncements::passedOverOf($eventKeys);
         $earned = [];
         foreach (EarnedCertification::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))->get(['event_registration_id', 'certification_id'])->all() as $row) {
             $earned[$row->event_registration_id][] = $row->certification_id;
@@ -524,7 +526,7 @@ final readonly class CertificationsOnTheWay
         foreach ($registrations as $registration) {
             $event = $events[$registration->event_id] ?? null;
             if ($event instanceof Event) {
-                $seats[$registration->id] = new ClassSeat($registration, $event, $first[$event->id] ?? null, $last[$event->id] ?? null, $earned[$registration->id] ?? []);
+                $seats[$registration->id] = new ClassSeat($registration, $event, $first[$event->id] ?? null, $last[$event->id] ?? null, $earned[$registration->id] ?? [], isset($passedOver[$event->id]));
             }
         }
 

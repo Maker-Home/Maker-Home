@@ -23,7 +23,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * sent: a person who registered after the move is told the new time alone. A change of anything else tells
  * nobody. It runs in a worker; each notice is
  * sent once for one move, so a hook delivered twice tells each person once. A move an import run makes
- * announces no hook, and the run tells the people registered through {@see tell()}, as this does.
+ * announces no hook, and the run tells the people who registered here through {@see tell()}, as this
+ * does, leaving out those whose registrations an import brought, since the source tells its own.
  */
 final readonly class TellRegistrationsOfMovedEvent implements HookListener
 {
@@ -60,21 +61,25 @@ final readonly class TellRegistrationsOfMovedEvent implements HookListener
         if ($event === null || $event->canceled_at !== null) {
             return;
         }
-        $this->tell($event, $hook->hookId->value);
+        $this->tell($event, $hook->hookId->value, []);
     }
 
     /**
      * Push the notice Changed for each registration not canceled of an event that moved, in the caller's
      * transaction: the queue is the database's, so a move rolled back pushes nothing, and each notice is
      * sent by the worker once the move is committed. An event with no registration costs the one read
-     * that finds none.
+     * that finds none. A registration left out is told nothing.
      *
      * @param  Event  $event  The event that moved, not canceled.
      * @param  string  $cause  What tells this move from another of the same event, so that each person is told of it once.
+     * @param  list<int>  $leaveOut  The row keys of the registrations not to tell: none for a move made here, and those an import brought for a move a run makes.
      */
-    public function tell(Event $event, string $cause): void
+    public function tell(Event $event, string $cause, array $leaveOut): void
     {
         foreach ($this->registrations->liveOf($event) as $registration) {
+            if (in_array($registration->id, $leaveOut, true)) {
+                continue;
+            }
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CHANGED, $registration->public_id, $cause));
         }
     }

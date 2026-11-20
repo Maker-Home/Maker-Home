@@ -60,8 +60,9 @@ use App\Enums\Memberships\Standing;
  * with an offset; each meeting's start and end under {@see meetingField()}, from 0 with no gap; and each tag
  * under {@see tagField()}, from 0 with no gap. Each host, as the source's id for a person, under
  * {@see instructorField()}, and each registration under {@see registrationField()}: its id, the source's
- * id for its person, the guests it brings (a whole number, 0 or more), and whether it was canceled (a yes
- * or no). An outline of an event, as the source's list shows it, carries all of these but its description
+ * id for its person, the guests it brings (a whole number, 0 or more, none where not given), and whether it
+ * was canceled (a yes or no, not canceled where not given), each from 0 with no gap, a registration's id
+ * marking each. An outline of an event, as the source's list shows it, carries all of these but its description
  * and its meetings, and with them how many are registered and how many were checked in. A record of an
  * event in full carries all of them, with at least one meeting. Which price of the source is which is the
  * source's to say: the import takes the two as given.

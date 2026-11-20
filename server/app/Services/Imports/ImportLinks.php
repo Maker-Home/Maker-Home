@@ -307,8 +307,9 @@ final readonly class ImportLinks
             'household_id' => $type === ImportLinkType::Household ? $localId : null,
             'membership_id' => $type === ImportLinkType::Membership ? $localId : null,
             'tied_chat_account' => null,
-            // An event's column is written only for an event's link, so a link of another type is made while its migration is pending.
+            // An event's or a registration's column is written only for a link of its type, so a link of another type is made while its migration is pending.
             ...($type === ImportLinkType::Event ? ['event_id' => $localId] : []),
+            ...($type === ImportLinkType::Registration ? ['event_registration_id' => $localId] : []),
         ]);
         $this->keepPerson($link, $personReference);
         $link->save();

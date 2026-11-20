@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Donations\DonationOffers;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPriceFor;
@@ -32,6 +34,7 @@ use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
+use App\Services\Hooks\OutboxHookAnnouncer;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -122,6 +125,12 @@ final readonly class Registrations
      */
     public const array CREDITED_REFUSALS = [RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::PartRefundNotOffered];
 
+    /** Why a registration an import brought is given at no charge here, as an admin and the person read it. */
+    public const string BROUGHT_REASON = 'Registered in the old member system, and paid or owed there.';
+
+    /** Why a registration an import brought was canceled, where the source canceled it. */
+    public const string BROUGHT_CANCEL_REASON = 'Canceled in the old member system.';
+
     /** The most characters of an event's title a line or a charge repeats. */
     private const int TITLE_LENGTH = 150;
 
@@ -152,6 +161,7 @@ final readonly class Registrations
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  DiscountRedemptions  $redemptions  Claims the use of a discount code.
      * @param  DonationOffers  $donations  The thing to bill for a donation.
+     * @param  ActorContext  $actors  Who acts, since only an import run brings a registration.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -180,6 +190,7 @@ final readonly class Registrations
         private KeyColumns $keyColumns,
         private DiscountRedemptions $redemptions,
         private DonationOffers $donations,
+        private ActorContext $actors,
     ) {}
 
     /**
@@ -285,6 +296,131 @@ final readonly class Registrations
     public function confirmPlaced(Registration $registration): void
     {
         $this->confirm($registration);
+    }
+
+    /**
+     * Bring a registration an import source holds (docs/design.md MIG-2, MIG-6, MIG-22, MIG-23): a real
+     * registration here, given at no charge with its reason ({@see BROUGHT_REASON}), as an admin gives one,
+     * since it was paid or is owed in the old member system and what was paid there is in the ledger
+     * already, brought as that system's invoice and payment. Under the event's lock it writes one row: the
+     * person registered, by themselves, since the source does not say who made it and a registration names
+     * one registrar; priced as {@see RegistrationChecks::priceFor()} prices the person, at 0 in the
+     * organization's currency, with no invoice; their guests, none below none and at most
+     * {@see GuestRule::MOST}; confirmed at once, with whether a certification it needs is on its way worked
+     * out as {@see confirm()} works it out. It takes a seat, and one for each guest, as any registration does,
+     * whatever the seats left: the person holds that seat at the source, so an event may stand full here, and
+     * nobody's seat here is taken. None of the checks of registering is asked, no waiting list is opened, no
+     * purchase is let go and no price is quoted: the registration exists at the source and is brought as it
+     * is. A place its person holds on the event's waitlist ends as accepted, by the system, as an admin's
+     * registration ends it.
+     *
+     * By being brought it does nothing else:
+     * - It messages nobody. {@see confirm()} is not called, so no notice of it is pushed and nothing is
+     *   announced, and the import's actor announces no hook ({@see OutboxHookAnnouncer}),
+     *   so no notification, chat post or webhook follows. Its person is told later only of what tells every
+     *   person registered for its event: a move, the event's cancel, a certification not earned that a later
+     *   registration needed.
+     * - It charges nobody: no invoice, no line, no charge, no credit and no refund, so nothing is owed here of
+     *   it, and the ledger is untouched (P7).
+     * - It is no no-show: a no-show exists only once attendance is submitted here ({@see AttendanceReader}),
+     *   which an import never does; an event that had ended before the import first brought it is passed
+     *   over and is never due ({@see AttendanceDueAnnouncements::passOver()}); where a person submits its
+     *   attendance all the same, a brought registration not checked in is still none ({@see AttendanceReader}).
+     * - It is never a certification on its way where its event was passed over ({@see ClassSeat::gives()}).
+     * - It grants no certification: it is never marked completed and nothing is earned of it. A
+     *   certification comes only from a mark of completion a person sets, given effect when attendance is
+     *   submitted ({@see Completions}).
+     * - It writes no check-in.
+     * - It opens what any registration of its event opens, as the access part reads any registration, and
+     *   nothing more: its address is proven by nothing until its person presses a confirmation's button, as
+     *   for an admin's registration, and no confirmation is sent, so no class pass is handed out by it.
+     *
+     * @param  Event  $event  The event, not canceled.
+     * @param  Person  $person  Who is registered.
+     * @param  int  $guests  How many guests they bring.
+     * @return Registration|Refusal A refusal: `alreadyRegistered` where the person holds a registration for
+     *                              the event that is not canceled, and nothing is written then.
+     *
+     * @throws \LogicException When anyone but an import run acts, or the event is canceled.
+     */
+    public function bring(Event $event, Person $person, int $guests): Registration|Refusal
+    {
+        $this->heldToImport();
+
+        return $this->connections->connection()->transaction(function () use ($event, $person, $guests): Registration|Refusal {
+            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($locked->canceled_at !== null) {
+                throw new \LogicException('A registration is brought to an event that is not canceled.');
+            }
+            if ($this->reader->liveOfEvents($person->id, [$locked->id]) !== []) {
+                return new Refusal(RefusalCode::AlreadyRegistered, 'This person is registered for this event already.', 'The person holds a registration for the event that was not canceled.');
+            }
+            $registration = new Registration([
+                'event_id' => $locked->id,
+                'person_id' => $person->id,
+                'registered_by_person_id' => $person->id,
+                'price_for' => $this->checks->priceFor($person),
+                'price_amount' => 0,
+                'price_currency' => $this->ledgerReader->currency(),
+                'invoice_id' => null,
+                'without_charge' => true,
+                'reason' => self::BROUGHT_REASON,
+                'guest_count' => max(0, min(GuestRule::MOST, $guests)),
+            ]);
+            $registration->save();
+            // The person holds the seat now, so a place of theirs on the event's waitlist ends as an admin's
+            // registration ends it, and no seat that frees later is offered to them.
+            $standing = $this->waitlist->standingOf($locked, $person);
+            if ($standing !== null) {
+                $this->waitlists->accepted($standing, ActedBy::system(), null);
+            }
+            $registration->confirmed_at = CarbonImmutable::instance($this->days->now());
+            $registration->certification_on_its_way = $this->onItsWay->takenWithout($registration);
+            $registration->save();
+            $this->log->info('Registration brought by an import', ['eventRegistrationId' => $registration->public_id]);
+
+            return $registration;
+        });
+    }
+
+    /**
+     * Whether a registration is one an import brought: given at no charge with the reason
+     * {@see BROUGHT_REASON}, and no invoice.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public static function wasBrought(Registration $registration): bool
+    {
+        return $registration->without_charge && $registration->reason === self::BROUGHT_REASON && $registration->invoice_id === null;
+    }
+
+    /**
+     * Cancel a registration an import brought, where the source canceled it: by the system, with the reason
+     * {@see BROUGHT_CANCEL_REASON}, through {@see markCanceled()}, whose hook the import's actor does not
+     * announce. Its seat is free at once. No notice is pushed and no refund is ordered, since nothing was
+     * paid here, and nothing is owed of it to void. One canceled already is left as it is.
+     *
+     * @param  Registration  $registration  The registration, one an import brought.
+     *
+     * @throws \LogicException When anyone but an import run acts, or the registration is not one an import brought.
+     */
+    public function cancelBrought(Registration $registration): void
+    {
+        $this->heldToImport();
+        $this->connections->connection()->transaction(function () use ($registration): void {
+            $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+            if (! self::wasBrought($stored)) {
+                throw new \LogicException('Only a registration an import brought is canceled as the source canceled it.');
+            }
+            if ($stored->canceled_at !== null) {
+                return;
+            }
+            $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
+            $terms = $this->terms->of([$stored], [$event->id => $event], $this->events->meetingsOf([$event]))[$stored->id];
+            $this->markCanceled($stored, ActedBy::system(), self::BROUGHT_CANCEL_REASON, $terms);
+            $this->voidOwed($stored, 'The registration was canceled.', ActedBy::system());
+            $this->log->info('Registration an import brought canceled, as its source canceled it', ['eventRegistrationId' => $stored->public_id]);
+        });
     }
 
     /**
@@ -1250,6 +1386,18 @@ final readonly class Registrations
             'eventId' => (string) Event::query()->whereKey($registration->event_id)->value('public_id'),
             'personId' => (string) Person::query()->whereKey($registration->person_id)->value('public_id'),
         ];
+    }
+
+    /**
+     * Hold a way in that only an import run may take, as the ledger's import writer holds its own.
+     *
+     * @throws \LogicException When anyone but an import run acts.
+     */
+    private function heldToImport(): void
+    {
+        if ($this->actors->current()?->origin !== ActorOrigin::Import) {
+            throw new \LogicException('Only an import run brings or cancels a registration as its source holds it.');
+        }
     }
 
     /**

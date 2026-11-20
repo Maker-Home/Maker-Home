@@ -89,6 +89,12 @@ final class ImportTally
     /** How many linked general events of the source this run read whose titles match no course whole but hold a course's name. */
     private int $holdingCourseNames = 0;
 
+    /** How many the source says are registered for the events this run read, summed. */
+    private int $registeredAtSource = 0;
+
+    /** How many the source says were checked in at the events this run read, summed. */
+    private int $checkedInAtSource = 0;
+
     /**
      * Count one record's outcome. An unplaced record is counted by {@see unplaced()}.
      *
@@ -487,6 +493,30 @@ final class ImportTally
     public function eventsToBring(): ?int
     {
         return $this->eventsFromOutlines === true ? $this->eventsToBring : null;
+    }
+
+    /**
+     * Add what the source says of one event this run read: how many are registered for it, and how many
+     * were checked in at it, for the comparison alone.
+     *
+     * @param  int  $registered  How many are registered.
+     * @param  int  $checkedIn  How many were checked in.
+     */
+    public function eventCounts(int $registered, int $checkedIn): void
+    {
+        $this->registeredAtSource += max(0, $registered);
+        $this->checkedInAtSource += max(0, $checkedIn);
+    }
+
+    /**
+     * What the source says of the events this run read, summed: how many are registered for them, and how
+     * many were checked in at them.
+     *
+     * @return array{registered: int, checkedIn: int}
+     */
+    public function eventCountsAtSource(): array
+    {
+        return ['registered' => $this->registeredAtSource, 'checkedIn' => $this->checkedInAtSource];
     }
 
     /**
