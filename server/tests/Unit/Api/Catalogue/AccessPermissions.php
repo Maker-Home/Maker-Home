@@ -35,5 +35,6 @@ final class AccessPermissions
         'access.area.manage' => ['level' => 'manage', 'relationships' => [], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => ['area']],
         'access.outOfService.mark' => ['level' => 'edit', 'relationships' => [], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => ['area']],
         'access.record.view' => ['level' => 'view', 'relationships' => [], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => ['area']],
+        'access.presence.view' => ['level' => 'apart', 'relationships' => [], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
     ];
 }

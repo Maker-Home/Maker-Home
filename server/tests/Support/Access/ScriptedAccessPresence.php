@@ -8,10 +8,11 @@ use App\Contracts\Access\AccessPresence;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Support\Access\Presence;
 
 /**
  * Presence for a unit test of the decider: those of the people asked about whom the test named were
- * present, wherever and whenever; each question is kept.
+ * present, wherever and whenever, and asked of anyone, all of them; each question is kept.
  */
 final class ScriptedAccessPresence implements AccessPresence
 {
@@ -36,5 +37,21 @@ final class ScriptedAccessPresence implements AccessPresence
         $this->questions[] = ['place' => $place, 'seconds' => $seconds, 'at' => $at];
 
         return array_values(array_filter($people, fn (Person $person): bool => in_array($person, $this->present, true)));
+    }
+
+    /**
+     * Everyone the test named, each last checked at the moment asked.
+     *
+     * @param  Area  $area  The area, kept.
+     * @param  int  $seconds  The seconds, kept.
+     * @param  \DateTimeImmutable  $at  The moment, kept.
+     * @return list<Presence>
+     */
+    #[\Override]
+    public function presentAt(Area $area, int $seconds, \DateTimeImmutable $at): array
+    {
+        $this->questions[] = ['place' => $area, 'seconds' => $seconds, 'at' => $at];
+
+        return array_map(static fn (Person $person): Presence => new Presence($person, $at), $this->present);
     }
 }

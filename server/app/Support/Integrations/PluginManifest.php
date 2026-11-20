@@ -87,7 +87,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 final readonly class PluginManifest
 {
     /** The headers a manifest may never keep, since each carries a credential of its own. */
-    private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key'];
+    private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key', 'mh-hardware-key'];
 
     /** The most days a manifest may say its sender sends a call again. */
     public const int RESEND_DAYS_MOST = 365;

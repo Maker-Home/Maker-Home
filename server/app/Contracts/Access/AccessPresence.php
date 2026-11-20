@@ -7,6 +7,7 @@ namespace App\Contracts\Access;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Support\Access\Presence;
 
 /**
  * Who is present at a place (docs/design.md HW-10, AGE-5, EVT-34, ACC-13, P6): the one function that says
@@ -28,4 +29,15 @@ interface AccessPresence
      * @return list<Person> Those of the people who were present, in the order given.
      */
     public function presentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array;
+
+    /**
+     * Everyone present at an area within a number of seconds up to a moment, each once, with the moment of
+     * their last such check, in one statement: present as {@see presentAmong()} says it, of anyone.
+     *
+     * @param  Area  $area  The area.
+     * @param  int  $seconds  How long before the moment a check still counts, from 0.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<Presence> In the order of the people's row keys.
+     */
+    public function presentAt(Area $area, int $seconds, \DateTimeImmutable $at): array;
 }

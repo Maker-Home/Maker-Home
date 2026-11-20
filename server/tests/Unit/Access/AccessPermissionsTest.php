@@ -23,7 +23,7 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
 final class AccessPermissionsTest extends TestCase
 {
     /** The keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view', 'access.presence.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {

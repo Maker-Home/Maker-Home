@@ -58,6 +58,9 @@ final readonly class ContractFrame
     /** The shared parameter of the address a frontend states. */
     public const string CALLER_ADDRESS = 'callerAddress';
 
+    /** The shared parameter of a hardware's key a frontend sends for hardware that is a browser (HW-13). */
+    public const string HARDWARE_KEY = 'hardwareKey';
+
     /** The shared parameter of the address a first-party frontend states, which it must state. */
     public const string FIRST_PARTY_CALLER_ADDRESS = 'firstPartyCallerAddress';
 
@@ -128,7 +131,9 @@ A personal token travels the same way. An integration key travels in `MH-Integra
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
-nothing else (SEC-54). It presents its key and states the browser's address at the token
+nothing else (SEC-54). For hardware that is a browser, such as a who's-here screen, it sends the
+hardware's key in `MH-Hardware-Key` beside its own and no token: the call is the hardware's, and the
+address it states is the one held to the building's network (HW-13, SEC-60). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).
 A client may mark a call that no person asked for, such as a page reading itself again, with
 `MH-Read-Again: 1`. It is answered as any other call, and it does not count as use of the sign-in
@@ -406,6 +411,15 @@ TEXT;
             'schema' => [
                 'type' => 'string',
                 'maxLength' => 45,
+            ],
+        ],
+        'hardwareKey' => [
+            'name' => 'MH-Hardware-Key',
+            'in' => 'header',
+            'required' => false,
+            'description' => 'The key of a piece of hardware that is a browser, which a frontend calls for (HW-13). It is read only beside a frontend\'s key in `MH-Integration-Key` and with no `Authorization` header; the call is then the hardware\'s, with its type\'s permissions alone, and the address the frontend states in `MH-Caller-Address` is the one held to the building\'s network (SEC-60). Sent any other way, or holding anything but a working key made for hardware, the call is refused as `noCredential`. It is a secret: never logged, never in an address.',
+            'schema' => [
+                'type' => 'string',
             ],
         ],
         'firstPartyCallerAddress' => [

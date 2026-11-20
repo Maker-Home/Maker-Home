@@ -9066,6 +9066,37 @@ final readonly class ApiClient
     }
 
     /**
+     * Read who is in the building.
+     *
+     * `GET /api/v1/presences`, permission access.presence.view.
+     *
+     * @param  string|null  $areaId  Only the people in this area at the top, by its id. An area inside another is refused.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPresences(?string $areaId = null, ?string $cursor = null, ?int $limit = null): PresenceList|Refusal
+    {
+        $query = [];
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/presences', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PresenceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's printed codes.
      *
      * `GET /api/v1/people/{personId}/printedCodes`, permission access.printedCode.view.

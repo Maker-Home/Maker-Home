@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Hardware;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\RateLimits\SecurityEventType;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Hardware\BuildingNetwork;
+
+/**
+ * Hardware that is a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a frontend sends a
+ * who's-here screen's key in `MH-Hardware-Key` beside its own. With an address it states inside the
+ * building's network the call is the screen's, stamped as seen; with one outside, or none, it is refused
+ * and counted against the key; beside a general key, beside a person's token, alone, or holding a general
+ * key or a revoked hardware's key, it is refused as no credential and counted. The screen's key holds the
+ * roster's permission and nothing else, whatever it was given, and reads its own state; a frontend's key
+ * gives it nothing more.
+ */
+final class HardwareBehindFrontendTest extends HardwareTestCase
+{
+    /** The building's network in these tests. */
+    private const string RANGE = '192.0.2.1/24';
+
+    /** An address inside it, which a frontend states for its browser. */
+    private const string INSIDE = '192.0.2.1';
+
+    /** An address outside it. */
+    private const string OUTSIDE = '192.0.2.1';
+
+    public function test_beside_a_frontends_key_with_an_address_inside_the_call_is_the_screens_and_it_is_stamped_as_seen(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $frontend = $this->frontendKey();
+        BuildingNetwork::set([self::RANGE]);
+        $this->travel(10)->minutes();
+        $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'offline');
+
+        $current = $this->asBrowser('GET', '/api/v1/integrationKeys/current', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
+
+        $this->assertSame([$screen['id'], 'whosHereScreen', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
+        $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'online');
+        $entry = DB::table('audit_entries')->where('record_type', 'buildingRoster')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame([$this->keyIdOf($screen['id']), self::INSIDE, $frontend['id']], [$entry->actor_integration_key_id, $entry->stated_address, $entry->vouching_integration_key_id], 'The read is the screen\'s, from the address the frontend stated for it.');
+    }
+
+    public function test_an_address_outside_or_none_stated_is_refused_and_counted_against_the_screens_key(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $frontend = $this->frontendKey();
+        BuildingNetwork::set([self::RANGE, $this->address.'/128']);
+        $keyId = $this->keyIdOf($screen['id']);
+
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, null)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyOutsideBuilding, $keyId.' '.self::OUTSIDE));
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyOutsideBuilding, $keyId.' '.$this->address), 'The frontend\'s own connection, inside the list, is not what is held.');
+        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('hardware.id', $screen['id']);
+    }
+
+    public function test_beside_a_general_key_or_a_token_alone_or_holding_a_general_or_a_revoked_hardwares_key_is_refused_and_counted(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+        $screen = $this->screen($admin['headers']);
+        $revoked = $this->screen($admin['headers']);
+        $this->callOperation('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $frontend = $this->frontendKey();
+        $general = $this->makeKey($admin['headers'], ['access.check.start']);
+        $signedIn = $this->callers->signedIn()['headers'];
+        BuildingNetwork::set([self::RANGE]);
+
+        foreach ([
+            'beside a general key' => [$screen['key'], ['MH-Integration-Key' => $general['key']], $this->address],
+            "beside a person's token" => [$screen['key'], [...$signedIn, 'MH-Integration-Key' => $frontend['key']], self::INSIDE],
+            'alone' => [$screen['key'], [], $this->address],
+            'holding a general key' => [$general['key'], ['MH-Integration-Key' => $frontend['key']], self::INSIDE],
+            "holding a revoked hardware's key" => [$revoked['key'], ['MH-Integration-Key' => $frontend['key']], self::INSIDE],
+        ] as $case => [$hardwareKey, $headers, $countedAt]) {
+            $before = $this->badCredentials($countedAt);
+            $this->callOperation('GET', '/api/v1/presences', headers: [...$headers, 'MH-Hardware-Key' => $hardwareKey, 'MH-Caller-Address' => self::INSIDE])
+                ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+            $this->assertSame($before + 1, $this->badCredentials($countedAt), "{$case}: counted once, at the address the key beside it may state, or the connection's.");
+        }
+    }
+
+    public function test_the_screens_key_holds_the_rosters_permission_alone_whatever_it_was_given_and_a_frontend_adds_nothing(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $frontend = $this->frontendKey();
+        BuildingNetwork::set([self::RANGE, $this->address.'/128']);
+        $key = $this->stored(IntegrationKey::class)->where('public_id', $this->keyIdOf($screen['id']))->firstOrFail();
+        DB::transaction(static function () use ($key): void {
+            $key->permissions = ['access.presence.view', 'access.check.start', 'members.person.view'];
+            $key->save();
+        });
+
+        $this->assertSame([Permission::AccessPresenceView], HardwareType::WhosHereScreen->permissions());
+        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
+        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'mhc_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
+            ->assertStatus(403)->assertJsonPath('error.permission', 'access.check.start');
+        $this->asBrowser('GET', '/api/v1/people', $screen['key'], $frontend, self::INSIDE)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    /**
+     * A who's-here screen added and set up through the operations: its id and its key.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @return array{id: string, key: string}
+     */
+    private function screen(array $as): array
+    {
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'whosHereScreen'], $as)->assertStatus(201);
+        $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
+
+        return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
+    }
+
+    /**
+     * A frontend's key, made by an admin who may give it.
+     *
+     * @return array{id: string, key: string}
+     */
+    private function frontendKey(): array
+    {
+        $maker = $this->admin([Area::System->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+
+        return $this->makeKey($maker['headers'], ['system.callerAddress.state']);
+    }
+
+    /**
+     * Call as a frontend does for hardware that is a browser.
+     *
+     * @param  string  $method  The method.
+     * @param  string  $uri  The path.
+     * @param  string  $hardwareKey  The hardware's key.
+     * @param  array{id: string, key: string}  $frontend  The frontend's key.
+     * @param  ?string  $stated  The address it states for the browser; null for none.
+     * @return TestResponse<Response>
+     */
+    private function asBrowser(string $method, string $uri, string $hardwareKey, array $frontend, ?string $stated): TestResponse
+    {
+        return $this->callOperation($method, $uri, headers: [
+            'MH-Integration-Key' => $frontend['key'],
+            'MH-Hardware-Key' => $hardwareKey,
+            ...($stated === null ? [] : ['MH-Caller-Address' => $stated]),
+        ]);
+    }
+
+    /**
+     * The id of the key a piece of hardware holds now.
+     *
+     * @param  string  $hardwareId  The piece.
+     */
+    private function keyIdOf(string $hardwareId): string
+    {
+        $piece = $this->stored(Hardware::class)->where('public_id', $hardwareId)->firstOrFail();
+
+        return (string) $this->stored(IntegrationKey::class)->where('hardware_id', $piece->id)->whereNull('revoked_at')->value('public_id');
+    }
+
+    /**
+     * How many refusals of a type one subject has counted.
+     *
+     * @param  SecurityEventType  $type  The type.
+     * @param  string  $subject  The subject.
+     */
+    private function counted(SecurityEventType $type, string $subject): int
+    {
+        return (int) DB::table('security_events')->where('type', $type->value)->where('subject', $subject)->sum('count');
+    }
+
+    /**
+     * How many refused credentials have been counted at an address, an IPv6 one by its /64.
+     *
+     * @param  string  $address  The address.
+     */
+    private function badCredentials(string $address): int
+    {
+        $subject = str_contains($address, ':') ? implode(':', array_slice(explode(':', $address), 0, 4)).'::/64' : $address;
+
+        return $this->counted(SecurityEventType::BadCredential, $subject);
+    }
+}

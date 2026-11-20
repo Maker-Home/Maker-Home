@@ -399,6 +399,7 @@ final class OperationReauthentications
         'checkAccess' => Reauthentication::None,
         'listAccessRecords' => Reauthentication::Recent,
         'listEventAccessRecords' => Reauthentication::Recent,
+        'listPresences' => Reauthentication::None,
         'listPrintedCodes' => Reauthentication::None,
         'makePrintedCode' => Reauthentication::Each,
         'revokePrintedCode' => Reauthentication::None,

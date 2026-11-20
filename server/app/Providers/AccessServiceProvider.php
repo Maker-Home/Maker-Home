@@ -35,8 +35,8 @@ use Illuminate\Support\ServiceProvider;
  * its record, each made by the container as it is asked for, none keeping state. It gives the decider
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
  * of age lines ({@see PlaceAgeLines}), and who is present ({@see AccessRecordPresence}), declares how long a
- * guardian's scan counts as their being present and from when imported members are asked for the waiver
- * ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
+ * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
+ * building, and from when imported members are asked for the waiver ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines of a person's activity. The waiver it reads is given by the registrations part. The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
  */
@@ -71,6 +71,7 @@ final class AccessServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(AccessSettings::GUARDIAN_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_GUARDIAN_PRESENCE_SECONDS, AccessSettings::MOST_GUARDIAN_PRESENCE_SECONDS));
         $checks->add(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, AccessSettings::importedWaiverDayProblem(...));
+        $checks->add(AccessSettings::BUILDING_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_BUILDING_PRESENCE_SECONDS, AccessSettings::MOST_BUILDING_PRESENCE_SECONDS));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessReferenceHolder::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Scan, fn (): ActivitySource => new ScanActivitySource(
             $this->app->make(AccessRecords::class),

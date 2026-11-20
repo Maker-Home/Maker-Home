@@ -1640,6 +1640,15 @@ enum Permission: string
      */
     case AccessRecordView = 'access.record.view';
 
+    /**
+     * Read who is in the building: everyone with an allowed scan in the building within the setting, each
+     * by their short name. It stands apart from the levels, as a permission sensitive by itself, and no
+     * relationship gives it. A who's-here screen's key holds it by its type.
+     *
+     * @see docs/design.md HW-10, SEC-67
+     */
+    case AccessPresenceView = 'access.presence.view';
+
     // The identity checks part.
 
     /**
@@ -1963,6 +1972,8 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView => Area::Members,
             self::AccessRecordView => Area::Access,
+            // Who is in the building.
+            self::AccessPresenceView => Area::Access,
             // The identity checks part.
             self::MembersIdentityCheckRecord,
             self::MembersIdentityCheckView => Area::Members,
@@ -2251,6 +2262,8 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => Level::View,
+            // Who is in the building: it stands apart from the levels (SEC-67).
+            self::AccessPresenceView => null,
             // The identity checks part.
             self::MembersIdentityCheckRecord => Level::Edit,
             self::MembersIdentityCheckView => Level::View,
@@ -2517,6 +2530,8 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => true,
+            // Who is in the building: the roster names the people inside.
+            self::AccessPresenceView => true,
             // The identity checks part: listing reads whose checks they are; recording reads nothing.
             self::MembersIdentityCheckView => true,
             self::MembersIdentityCheckRecord => false,

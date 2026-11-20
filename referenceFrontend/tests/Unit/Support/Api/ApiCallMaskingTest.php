@@ -162,6 +162,7 @@ final class ApiCallMaskingTest extends TestCase
             'Cookie' => ['a=1', 'b=2'],
             'set-cookie' => 'c=3',
             'MH-Integration-Key' => 'theKey',
+            'MH-Hardware-Key' => 'theHardwareKey',
             'MH-Browser-Session' => 'theHandle',
             'Idempotency-Key' => 'shown',
         ]);
@@ -173,6 +174,7 @@ final class ApiCallMaskingTest extends TestCase
             ['name' => 'Cookie', 'value' => 'hidden'],
             ['name' => 'set-cookie', 'value' => 'hidden'],
             ['name' => 'MH-Integration-Key', 'value' => 'hidden'],
+            ['name' => 'MH-Hardware-Key', 'value' => 'hidden'],
             ['name' => 'MH-Browser-Session', 'value' => 'hidden'],
             ['name' => 'Idempotency-Key', 'value' => 'shown'],
         ], $lines);

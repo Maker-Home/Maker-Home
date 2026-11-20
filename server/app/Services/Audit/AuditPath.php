@@ -68,6 +68,12 @@ final readonly class AuditPath
     public const string DATABASE_MIGRATION = 'databaseMigration';
 
     /**
+     * The type of record of a read of who is in the building (HW-10, SEC-67), which is no record of its
+     * own: the entry names it by this word, as its id too, and has no public id.
+     */
+    public const string BUILDING_ROSTER = 'buildingRoster';
+
+    /**
      * @param  ActorContext  $actors  Who is acting.
      * @param  ClockInterface  $clock  When.
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
@@ -550,6 +556,41 @@ final readonly class AuditPath
             $record->auditRecordType(),
             $publicId,
             $this->tableOf($model),
+            $changes,
+        ));
+    }
+
+    /**
+     * Record a read of who is in the building (SEC-67, AUD-1): an entry of the type `sensitiveRead` and the
+     * action `read`, by whoever is acting, through whatever credential they called with, on the record type
+     * {@see BUILDING_ROSTER}, holding as ordinary facts how many people were answered and, where the read
+     * was kept to one area at the top, that area's id. It names nobody on the roster. It is written at
+     * commit like any other entry, so a read whose call fails records nothing.
+     *
+     * @param  int  $peopleCount  How many people the answer held.
+     * @param  ?string  $areaId  The area at the top the read was kept to; null for the whole building.
+     *
+     * @throws AuditPathViolation Outside a transaction, or with nobody acting.
+     */
+    public function recordRosterRead(int $peopleCount, ?string $areaId): void
+    {
+        $connection = $this->connections->connection();
+        if (! $connection instanceof AuditedConnection) {
+            throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
+        }
+        $actor = $this->requireContext($connection);
+        $changes = [new PendingChange('peopleCount', AuditClass::Ordinary, false, null, true, $peopleCount)];
+        if ($areaId !== null) {
+            $changes[] = new PendingChange('areaId', AuditClass::Ordinary, false, null, true, $areaId);
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryType::SensitiveRead,
+            AuditAction::Read,
+            $actor,
+            $this->now(),
+            self::BUILDING_ROSTER,
+            self::BUILDING_ROSTER,
+            'access_records',
             $changes,
         ));
     }

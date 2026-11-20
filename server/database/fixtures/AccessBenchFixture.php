@@ -18,6 +18,7 @@ use App\Enums\Certifications\GrantMethod;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Areas\Area;
+use App\Models\Hardware\Hardware;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -169,6 +170,9 @@ final readonly class AccessBenchFixture
      */
     public const array SCREEN_VALUES = ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here'];
 
+    /** The name of the sample who's-here screen. */
+    public const string SCREEN_NAME = 'Sample who\'s-here screen';
+
     /** The layout the sample reader's key is told to show. */
     public const string SCREEN_LAYOUT = 'welcome';
 
@@ -293,6 +297,7 @@ final readonly class AccessBenchFixture
             $this->places();
             $this->buildingLine();
             $this->placeReader();
+            $this->whosHereScreen($admin);
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
@@ -459,6 +464,22 @@ final readonly class AccessBenchFixture
     }
 
     /**
+     * Add the sample who's-here screen, located at the sample site, the area at the top, and not set up,
+     * where it is not there yet: a screen is set up from a browser on the bench, with a code an admin makes
+     * for it then.
+     *
+     * @param  Person  $admin  The sample admin, who adds it.
+     */
+    private function whosHereScreen(Person $admin): void
+    {
+        $site = $this->areas->named(self::SITE);
+        if ($site === null || (new Hardware)->newQuery()->where('type', HardwareType::WhosHereScreen->value)->where('name', self::SCREEN_NAME)->exists()) {
+            return;
+        }
+        self::accepted($this->hardware->add(self::SCREEN_NAME, HardwareType::WhosHereScreen, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($site->public_id))));
+    }
+
+    /**
      * The sample site's address, which every sample area inside it takes.
      */
     public static function siteAddress(): PostalAddress
@@ -529,7 +550,8 @@ final readonly class AccessBenchFixture
 
     /**
      * What the command prints: the key, or what became of it, each code with its label and its person,
-     * each card's number with its person, where the reader is placed, and the warning.
+     * each card's number with its person, where the reader is placed, where the who's-here screen is, and
+     * the warning.
      *
      * @return list<string>
      */
@@ -549,6 +571,7 @@ final readonly class AccessBenchFixture
         }
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
+        $lines[] = 'The '.lcfirst(self::SCREEN_NAME).' is placed at '.self::SITE.' and is not set up: make a set-up code for it on the hardware page.';
         $lines[] = 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.';
 
         return $lines;

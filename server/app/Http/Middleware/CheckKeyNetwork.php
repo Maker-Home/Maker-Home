@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\SettingsReader;
+use App\Enums\AddressVoucher;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\SecurityEvents;
@@ -12,6 +13,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\VerifiedIntegrationKey;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\IpAddress;
 use Closure;
@@ -31,6 +33,11 @@ use Symfony\Component\HttpFoundation\Response;
  * kept, and its call was stamped already, so the hardware still reads as online. Any other key, a
  * person's token and a call with no credential are not held, and nor is handing in a set-up code, which
  * takes no key.
+ *
+ * Where a frontend calls for hardware that is a browser (HW-13), the address held to the list is the one
+ * the frontend's key stated for that browser: the call passes where an address was stated and it is
+ * inside a range, and is refused and counted as above where none was stated or it is outside. The
+ * frontend's own connection is not held.
  */
 final readonly class CheckKeyNetwork
 {
@@ -59,7 +66,9 @@ final readonly class CheckKeyNetwork
             return $next($request);
         }
         $facts = AddressFacts::of($request);
-        if (! $facts->throughConnector && $facts->statedAddress === null && $this->inside($facts->connectionAddress)) {
+        if (VerifiedIntegrationKey::vouchingForHardware($request) !== null
+            ? $facts->vouchedBy === AddressVoucher::FrontendKey && $facts->statedAddress !== null && $this->inside($facts->statedAddress)
+            : ! $facts->throughConnector && $facts->statedAddress === null && $this->inside($facts->connectionAddress)) {
             return $next($request);
         }
         $this->events->countRefusal(SecurityEventType::KeyOutsideBuilding, $key->public_id.' '.$facts->callerAddress());
@@ -70,7 +79,7 @@ final readonly class CheckKeyNetwork
     /**
      * Whether an address is inside a range of the building's network.
      *
-     * @param  string  $text  The connection's address, canonical, or the word for one that is not a network address.
+     * @param  string  $text  The address held, canonical, or the word for a connection's that is not a network address.
      */
     private function inside(string $text): bool
     {

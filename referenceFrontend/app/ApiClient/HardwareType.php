@@ -12,4 +12,5 @@ namespace App\ApiClient;
 enum HardwareType: string
 {
     case Reader = 'reader';
+    case WhosHereScreen = 'whosHereScreen';
 }

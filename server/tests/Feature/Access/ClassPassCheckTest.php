@@ -27,6 +27,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Models\Tools\Tool;
+use App\Services\Access\BuildingRoster;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
@@ -37,6 +38,7 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
+use App\Support\Access\RosterEntry;
 use App\Support\ActedBy;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
@@ -158,6 +160,22 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertFalse(TableText::anyHolds(['access_records', 'audit_entries', 'jobs', 'class_passes'], $text), 'The pass is in no record, audit entry or job.');
         $this->assertStringNotContainsString($text, json_encode($this->log->entries(), JSON_THROW_ON_ERROR));
         $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->count(), 'Using a pass writes nothing but the record.');
+    }
+
+    public function test_a_nonmember_who_came_in_on_a_pass_is_on_the_roster_of_who_is_in_the_building_like_anyone(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        [$top, $inner] = $this->chain($admin['headers'], 2);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $inner);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($inner)], [], 900, 900, false), $start);
+        $person = $this->personOf($registration);
+        $this->travelTo($start->subMinutes(10));
+
+        $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'));
+
+        $roster = array_values(array_filter($this->app->make(BuildingRoster::class)->at(CarbonImmutable::now()->toDateTimeImmutable()), static fn (RosterEntry $entry): bool => $entry->person->id === $person->id));
+        $this->assertSame([$top], array_map(static fn (RosterEntry $entry): string => $entry->area->public_id, $roster), 'On the roster once, under the area at the top (HW-10).');
     }
 
     public function test_listing_an_events_record_asks_its_permission_a_recent_reauthentication_and_refuses_a_field_it_does_not_declare(): void

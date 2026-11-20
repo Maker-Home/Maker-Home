@@ -226,6 +226,7 @@ enum PermissionKey: string
     case SystemSearchManage = 'system.search.manage';
     case MembersActivityView = 'members.activity.view';
     case AccessRecordView = 'access.record.view';
+    case AccessPresenceView = 'access.presence.view';
     case MembersIdentityCheckRecord = 'members.identityCheck.record';
     case MembersIdentityCheckView = 'members.identityCheck.view';
     case CertificationsCertificationView = 'certifications.certification.view';

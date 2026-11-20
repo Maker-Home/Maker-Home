@@ -13,11 +13,16 @@ use App\Support\SettingDeclaration;
  * a check a guardian's allowed scan at the same area still counts as their being present; and the day from
  * which a member whose record came from the import is asked for the waiver at doors and tools, empty to
  * start, so everyone is asked. Before that day such a member in good standing is not refused for the waiver.
+ * And how long after their last allowed scan in the building a person stays on the roster of who is in the
+ * building (HW-10, R592).
  */
 final readonly class AccessSettings
 {
     /** How many seconds before a check a guardian's allowed scan still counts as their being present. */
     public const string GUARDIAN_PRESENCE_SECONDS = 'guardianPresenceSeconds';
+
+    /** How many seconds after their last allowed scan in the building a person stays on the roster of who is in it. */
+    public const string BUILDING_PRESENCE_SECONDS = 'buildingPresenceSeconds';
 
     /** The day, `Y-m-d` on the organization's days, from which a member who came from the import is asked for the waiver at doors and tools; empty for every day. */
     public const string IMPORTED_MEMBERS_WAIVER_ASKED_FROM = 'importedMembersWaiverAskedFrom';
@@ -31,6 +36,15 @@ final readonly class AccessSettings
     /** The most seconds: four hours. */
     public const int MOST_GUARDIAN_PRESENCE_SECONDS = 14400;
 
+    /** The default of the roster: four hours (R592). */
+    public const int DEFAULT_BUILDING_PRESENCE_SECONDS = 14400;
+
+    /** The fewest seconds on the roster: a quarter of an hour. */
+    public const int FEWEST_BUILDING_PRESENCE_SECONDS = 900;
+
+    /** The most seconds on the roster: a day. */
+    public const int MOST_BUILDING_PRESENCE_SECONDS = 86400;
+
     /**
      * The declarations.
      *
@@ -41,6 +55,7 @@ final readonly class AccessSettings
         return [
             new SettingDeclaration(self::GUARDIAN_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_GUARDIAN_PRESENCE_SECONDS),
             new SettingDeclaration(self::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, SettingType::Text, ''),
+            new SettingDeclaration(self::BUILDING_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_BUILDING_PRESENCE_SECONDS),
         ];
     }
 

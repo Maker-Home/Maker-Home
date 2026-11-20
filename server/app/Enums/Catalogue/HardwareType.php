@@ -24,6 +24,12 @@ enum HardwareType: string
     case Reader = 'reader';
 
     /**
+     * A screen that shows who is in the building (HW-10, SEC-67): a browser on a frontend's page, whose
+     * key reads the roster and nothing else.
+     */
+    case WhosHereScreen = 'whosHereScreen';
+
+    /**
      * The permissions a key of this type holds, and the only ones it holds, whoever set it up: its fixed
      * shape (ACC-24). A key reads its own state with no permission.
      *
@@ -33,6 +39,7 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => [Permission::AccessCheckStart],
+            self::WhosHereScreen => [Permission::AccessPresenceView],
         };
     }
 
@@ -46,6 +53,7 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => [HardwareLocationType::Tool, HardwareLocationType::Area],
+            self::WhosHereScreen => [HardwareLocationType::Area],
         };
     }
 
@@ -57,6 +65,7 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => 30,
+            self::WhosHereScreen => 60,
         };
     }
 
@@ -67,20 +76,24 @@ enum HardwareType: string
     public function buildingNetworkOnly(): bool
     {
         return match ($this) {
-            self::Reader => true,
+            self::Reader,
+            self::WhosHereScreen => true,
         };
     }
 
     /**
      * The types of credential a piece of this type reads where it is added with none chosen (ACC-24): a
-     * reader starts from the codes a camera reads, and reads cards once an admin says it does.
+     * reader starts from the codes a camera reads, and reads cards once an admin says it does. A who's-here
+     * screen asks no access check, so what it reads is used by nothing; every piece reads one type at
+     * least, and it starts as a reader does.
      *
      * @return list<AccessCredentialType>
      */
     public function startingCredentialTypes(): array
     {
         return match ($this) {
-            self::Reader => AccessCredentialType::codes(),
+            self::Reader,
+            self::WhosHereScreen => AccessCredentialType::codes(),
         };
     }
 

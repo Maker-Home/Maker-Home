@@ -15,8 +15,8 @@ final readonly class AuditRecord
      * The fields, as the contract names them.
      *
      * @param  string  $type  The type of record, such as person or membership.
-     * @param  string|null  $id  The record's public id; null for a record that has none, which is a database migration alone.
-     * @param  string|null  $name  For a database migration, the migration's name as the trail keeps it; for a personal token's sign-in session, the token's name; null for any other record.
+     * @param  string|null  $id  The record's public id; null for a record that has none: a database migration, or a read of who is in the building.
+     * @param  string|null  $name  For a database migration, the migration's name as the trail keeps it; for a read of who is in the building, `buildingRoster`; for a personal token's sign-in session, the token's name; null for any other record.
      */
     public function __construct(
         public string $type,

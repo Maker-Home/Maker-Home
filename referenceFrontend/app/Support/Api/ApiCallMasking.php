@@ -82,7 +82,7 @@ final class ApiCallMasking
      *
      * @var list<string>
      */
-    public const array HIDDEN_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie', 'mh-integration-key', 'mh-browser-session'];
+    public const array HIDDEN_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie', 'mh-integration-key', 'mh-hardware-key', 'mh-browser-session'];
 
     /** The headers whose scheme is kept readable. */
     private const array AUTHORIZATIONS = ['authorization', 'proxy-authorization'];

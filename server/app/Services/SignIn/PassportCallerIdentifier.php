@@ -12,6 +12,7 @@ use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
+use App\Services\IntegrationKeys\HardwareBehindFrontend;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
@@ -58,6 +59,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
      * @param  SignInSessions  $sessions  Stamps the session.
      * @param  WorkingStore  $working  Reads Passport's record of the token.
      * @param  SignInSessionTypes  $types  What each type of session's tokens are and carry.
+     * @param  HardwareBehindFrontend  $hardware  The caller of a frontend's call for hardware that is a browser.
      */
     public function __construct(
         private AuthFactory $auth,
@@ -65,6 +67,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         private SignInSessions $sessions,
         private WorkingStore $working,
         private SignInSessionTypes $types,
+        private HardwareBehindFrontend $hardware,
     ) {}
 
     /**
@@ -79,6 +82,9 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
     {
         if (OpaqueBodyOperation::is($request)) {
             return Caller::nobody();
+        }
+        if (HardwareBehindFrontend::asked($request)) {
+            return $this->hardware->identify($request);
         }
         $key = null;
         if ($request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {

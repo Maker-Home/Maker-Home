@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Access;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Access\ListPresencesRequest;
+use App\Http\Resources\Access\Presence;
+use App\Http\Resources\Access\PresenceList;
+use App\Services\Access\BuildingRoster;
+use App\Services\Areas\Areas;
+use App\Support\Access\RosterEntry;
+use App\Support\Refusal;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Read who is in the building (docs/design.md HW-10, SEC-67, R592): everyone with an allowed scan at a
+ * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
+ * named as a reader names them and with the area they are in and the moment of their latest scan. It is
+ * read from the access record when asked, and nothing is stored. A who's-here screen reads it, and so does
+ * whoever holds its permission, with a personal token and an integration key alike; every read is
+ * recorded on the audit path with how many people it answered, and no name.
+ */
+final readonly class ListPresences
+{
+    /**
+     * @param  BuildingRoster  $roster  The roster.
+     * @param  Areas  $areas  The area a filter names.
+     * @param  ClockInterface  $clock  The moment it is read at.
+     */
+    public function __construct(
+        private BuildingRoster $roster,
+        private Areas $areas,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * One page of the roster.
+     *
+     * @param  ListPresencesRequest  $request  The filter and the page.
+     * @return PresenceList|Refusal A refusal with code `unknownReference` for a filter on an area that is not
+     *                              there or is inside another, or `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListPresencesRequest $request): PresenceList|Refusal
+    {
+        $area = null;
+        if ($request->areaId() !== null) {
+            $area = $this->areas->record($request->areaId());
+            if ($area === null || $area->parent_id !== null) {
+                return new Refusal(RefusalCode::UnknownReference, 'Choose a building or a site, not an area inside one.', 'areaId names no area at the top.', ['areaId' => 'No area at the top has this id.']);
+            }
+        }
+        $page = $this->roster->page($request->page(), $area, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry), $page->items), $page->nextCursor);
+    }
+}
