@@ -47,6 +47,7 @@ use App\Services\Notifications\MessageActivitySource;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
+use App\Services\Notifications\NotificationPreferenceAnswer;
 use App\Services\Notifications\NotificationRecordAnswer;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Notifications\PersonMessagesInclude;
@@ -174,6 +175,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $paths->registerAnswer(NotificationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(NotificationRecordAnswer::class));
         $paths->registerAnswer(TextConsentAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TextConsentAnswer::class));
+        $paths->registerAnswer(NotificationPreferenceAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(NotificationPreferenceAnswer::class));
         $this->app->make(PathParameterSchemas::class)->declare(
             'notificationKey',
             'The notification\'s key in the catalogue of notifications.',

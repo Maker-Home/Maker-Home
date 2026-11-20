@@ -56,7 +56,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         [, $own] = $this->signedIn([Permission::MessagesPreferenceChange, Permission::MessagesPreferenceView], person: $person);
         $account = $this->tieChat($person, $plugin);
 
-        $changed = $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}", ['channels' => ['chatDirectMessage', 'email']], $own);
+        $changed = $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}", ['channels' => ['chatDirectMessage', 'email']], $this->withRowTagOf("/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", 'notificationKey', $notice->key, $own));
         $this->sendTo($notice, $person);
 
         $changed->assertStatus(200)->assertJsonPath('chosen', true)->assertJsonPath('wanted', true)->assertJsonPath('chosenChannels', ['chatDirectMessage', 'email']);
@@ -158,7 +158,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email'], 'wanted' => true], $asAdmin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['wanted']]]);
         $this->callOperation('PUT', "{$base}/test.noSuchNotice", ['channels' => ['email']], $asAdmin)->assertStatus(404);
         $this->callOperation('PUT', "{$base}/{$posted->key}", ['channels' => ['chatChannel']], $asAdmin)->assertStatus(404);
-        $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email']], $asAdmin)->assertStatus(200)->assertJsonPath('chosenChannels', ['email']);
+        $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email']], $this->withRowTagOf("{$base}?limit=200", 'notificationKey', $notice->key, $asAdmin))->assertStatus(200)->assertJsonPath('chosenChannels', ['email']);
         $this->callOperation('GET', $base, headers: $asAdmin)->assertStatus(200);
         $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $subject->id)->where('notification_key', '!=', $notice->key)->count());
     }

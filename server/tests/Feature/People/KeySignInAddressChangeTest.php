@@ -147,7 +147,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
      */
     private function change(Person $person, array $headers, ?string $address = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signInAddressChanges', ['newAddress' => $address ?? 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signInAddressChanges', ['newAddress' => $address ?? 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $headers);
     }
 
     /**

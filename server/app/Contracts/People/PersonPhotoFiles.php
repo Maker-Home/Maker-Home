@@ -25,6 +25,14 @@ interface PersonPhotoFiles
     public function givenHolders(array $personKeys): array;
 
     /**
+     * When the photo each of some people gave that is on file now was kept: a replaced photo is kept anew.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, \DateTimeImmutable> By the row keys of those who have given one.
+     */
+    public function givenKeptAt(array $personKeys): array;
+
+    /**
      * The photo a person gave, as an attachment that must not be stored.
      *
      * @param  Person  $person  The person.

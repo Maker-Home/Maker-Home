@@ -231,6 +231,26 @@ final readonly class PersonPhotos
     }
 
     /**
+     * When the photo each of some people gave that is on file now was kept: the moment its record was last
+     * touched, which each photo kept in place of another does.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
+     */
+    public function keptAt(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $kept = [];
+        foreach (PersonPhoto::query()->whereIn('person_id', $personKeys)->get(['person_id', 'updated_at']) as $photo) {
+            $kept[$photo->person_id] = $photo->updated_at->toDateTimeImmutable();
+        }
+
+        return $kept;
+    }
+
+    /**
      * Lock a person's row, where they are still on file and not merged into another.
      *
      * @param  Person  $person  The person.

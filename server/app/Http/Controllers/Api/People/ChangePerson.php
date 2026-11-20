@@ -83,13 +83,13 @@ final readonly class ChangePerson
             }
         }
         if ($request->changesStatedAge()) {
-            // A write takes only the fields its caller is given (API-26).
-            if (! in_array(VisibilityClass::Age, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
-                return StandardRefusals::malformed(['statedAge' => 'You are not shown this person\'s age, so you cannot save it.']);
-            }
             $allowed = $this->mayChangeStatedAge($caller, $personId);
             if ($allowed !== true) {
                 return $allowed;
+            }
+            // A write takes only the fields its caller is given (API-26), asked once the caller may save an age.
+            if (! in_array(VisibilityClass::Age, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
+                return StandardRefusals::malformed(['statedAge' => 'You are not shown this person\'s age, so you cannot save it.']);
             }
         }
         $change = $request->change();

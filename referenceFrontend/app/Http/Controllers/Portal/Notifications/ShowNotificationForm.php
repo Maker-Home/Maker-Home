@@ -13,12 +13,14 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\ChoicesRefusals;
 use App\Support\Portal\NoticeWords;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -28,7 +30,8 @@ use Illuminate\Http\Response;
  * ones chosen. A notice that must reach the person keeps at least one: where one channel alone is
  * chosen, its box is ticked and cannot be cleared, and the form says why. Text is offered only to a person
  * whose consent to texts stands at their confirmed number (`readPersonTextConsent`, asked only where text
- * is one of the notice's channels); the API holds both rules again.
+ * is one of the notice's channels); the API holds both rules again. The form carries the version tag of the
+ * choice as the list of the person's choices gave it ({@see RecordTags}).
  *
  * The API reads no one notice, so the form finds it in the person's list (`listPersonNotificationPreferences`),
  * a page at a time: one call for every notice there is today. A notice the list does not hold is not found.
@@ -55,9 +58,10 @@ final readonly class ShowNotificationForm
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
-    public function __invoke(string $notificationKey): Response
+    public function __invoke(Request $request, string $notificationKey): Response
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
@@ -77,6 +81,7 @@ final readonly class ShowNotificationForm
             'action' => $this->urls->route('portal.notifications.change', ['notificationKey' => $notificationKey]),
             'back' => $this->urls->route('portal.notifications'),
             'faults' => FormFaults::fromSession($this->session),
+            'etag' => RecordTags::forForm($request, ChangeNotification::FORM, $preference->etag),
         ])->render());
     }
 

@@ -9,7 +9,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,8 +19,8 @@ use Illuminate\Http\Response;
  * Sign-in card in a modal and a page of its own with script off. Its title is Add sign-in email where the
  * read says the person has none, and Change sign-in email otherwise. It carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press
- * after an unsure answer is answered with the first ({@see ChangeSignInAddress}), and the person's version
- * tag as this page read it ({@see RecordTags}).
+ * after an unsure answer is answered with the first ({@see ChangeSignInAddress}). It sends no version tag:
+ * the change makes a request to confirm and changes nothing of the person until it is confirmed.
  */
 final readonly class ShowChangeSignInAddress
 {
@@ -58,7 +57,6 @@ final readonly class ShowChangeSignInAddress
 
         return new Response($this->views->make('admin.people.signInAddress', [
             'person' => $person,
-            'etag' => RecordTags::forForm($request, self::FORM, $person->etag),
             'title' => $person->secondFactorSetUp !== null && $person->signInAddress === null ? 'Add sign-in email' : 'Change sign-in email',
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),

@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\People;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\Suspensions;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
+use App\Models\People\Person;
+use App\Services\People\PersonMergeAnswer;
+use App\Services\People\PersonReadAnswer;
+use App\Support\ActedBy;
+use App\Support\Api\Caller;
+use App\Support\Api\ResolvedPath;
+use App\Support\Audit\RecordGone;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
+
+/**
+ * A process of its own that makes one guarded write of a person as the operation makes it, for the tests of
+ * writes sent together: the check of the write's `If-Match` first inside the transaction, as the API layer
+ * runs it, then the writer. Several run together against the run's database, each booting the application
+ * afresh, so their locks truly meet. Started as `php -r` with the run's environment; once booted, and once it
+ * has read the people it names, it says `ready` on a line of its own and waits at its first gate, a session
+ * lock the test holds. It then opens the transaction, runs the check, says `checked` on a line of its own,
+ * waits at its second gate where one is named, writes, commits and prints its answer on one line.
+ *
+ * The writes, each with what it is given and what it prints:
+ * - `suspend` (person, caller's person, caller's sign-in session): the check of `suspendPerson`, then the
+ *   caller suspends the person; it prints `suspended` or the refusal's code.
+ * - `merge` (kept, merged, caller's person, caller's sign-in session): the check of `mergePeople`, then the
+ *   merge; it prints `merged` or the refusal's code.
+ * - `guardian` (person, guardian): no check, then the guardian is tied to the person; it prints `added` or the
+ *   refusal's code.
+ *
+ * A person found merged away under the locks prints `notFound`, as the API answers it.
+ */
+final class ConcurrentPersonWrite
+{
+    /**
+     * The `php -r` code that starts one.
+     *
+     * @param  string  $write  One of the writes above.
+     * @param  list<string>  $values  What it is given, in the order above.
+     * @param  string  $startGate  The session lock to wait at before the transaction.
+     * @param  string  $writeGate  The session lock to wait at between the check and the write; empty for none.
+     */
+    public static function command(string $write, array $values, string $startGate, string $writeGate): string
+    {
+        return 'require "vendor/autoload.php"; '
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string|array $value): string => var_export($value, true), [$write, $values, $startGate, $writeGate])).');';
+    }
+
+    /**
+     * Boot the application, read what the write names, wait at the gates, check and write.
+     *
+     * @param  string  $write  One of the writes above.
+     * @param  list<string>  $values  What it is given.
+     * @param  string  $startGate  The session lock to wait at before the transaction.
+     * @param  string  $writeGate  The session lock to wait at between the check and the write; empty for none.
+     *
+     * @throws \RuntimeException When a gate did not open within a minute, a person named is not there, or the
+     *                           check gave the caller no answer.
+     * @throws \LogicException When the write is not one of those above.
+     */
+    public static function run(string $write, array $values, string $startGate, string $writeGate): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
+
+        $person = self::person($values[0]);
+        $other = self::person($values[1]);
+        $path = new ResolvedPath([PersonReadAnswer::PARAMETER => $person], [$person->public_id]);
+        [$check, $act] = match ($write) {
+            'suspend' => [
+                static fn (): ?object => $app->make(PersonReadAnswer::class)->lockAndAnswer($path, self::caller($values[1], $values[2])),
+                static function () use ($app, $person, $other): string {
+                    $suspended = $app->make(Suspensions::class)->suspend($person, 'Sent beside another write.', ActedBy::person($other));
+
+                    return $suspended instanceof Refusal ? $suspended->code->value : 'suspended';
+                },
+            ],
+            'merge' => [
+                static function () use ($app, $path, $other, $values): ?object {
+                    $app->instance('request', Request::create('/', 'POST', ['mergedPersonId' => $other->public_id]));
+
+                    return $app->make(PersonMergeAnswer::class)->lockAndAnswer($path, self::caller($values[2], $values[3]));
+                },
+                static function () use ($app, $person, $other, $values): string {
+                    $merged = $app->make(PersonMerger::class)->merge($person, $other, null, self::caller($values[2], $values[3]));
+
+                    return $merged instanceof Refusal ? $merged->code->value : 'merged';
+                },
+            ],
+            'guardian' => [
+                null,
+                static function () use ($app, $person, $other): string {
+                    $added = $app->make(Guardianships::class)->add($other, $person);
+
+                    return $added instanceof Refusal ? $added->code->value : 'added';
+                },
+            ],
+            default => throw new \LogicException("No such write: {$write}."),
+        };
+
+        $locks = $app->make(NamedLock::class);
+        $wait = static function (string $gate) use ($locks): void {
+            if (! $locks->takeForSession($gate, 60.0)) {
+                throw new \RuntimeException('The gate did not open.');
+            }
+            $locks->releaseSession($gate);
+        };
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        $wait($startGate);
+        try {
+            $answer = $app->make(ConnectionInterface::class)->transaction(static function () use ($check, $act, $wait, $writeGate): string {
+                if ($check !== null && $check() === null) {
+                    throw new \RuntimeException('The check gave the caller no answer, so it held nothing.');
+                }
+                fwrite(STDOUT, "checked\n");
+                fflush(STDOUT);
+                if ($writeGate !== '') {
+                    $wait($writeGate);
+                }
+
+                return $act();
+            });
+        } catch (RecordGone) {
+            $answer = 'notFound';
+        }
+        fwrite(STDOUT, $answer);
+    }
+
+    /**
+     * A person signed in with a token of everything, in a session the test made for them.
+     *
+     * @param  string  $personId  The person's public id.
+     * @param  string  $sessionId  The session's public id.
+     *
+     * @throws \RuntimeException When an id is not one.
+     */
+    private static function caller(string $personId, string $sessionId): Caller
+    {
+        $person = PublicId::fromText($personId);
+        $session = PublicId::fromText($sessionId);
+        if (! $person instanceof PublicId || ! $session instanceof PublicId) {
+            throw new \RuntimeException('An id the test gave is not one.');
+        }
+
+        return new Caller(CredentialType::Token, $person, $session, [TokenScope::Everything]);
+    }
+
+    /**
+     * A person, by public id, as the write reads them before it waits.
+     *
+     * @param  string  $publicId  The id.
+     *
+     * @throws \RuntimeException When nobody has it.
+     */
+    private static function person(string $publicId): Person
+    {
+        return (new Person)->newQuery()->where('public_id', $publicId)->first() ?? throw new \RuntimeException('No such person.');
+    }
+}

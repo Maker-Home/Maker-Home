@@ -197,7 +197,7 @@ final class PersonPageTest extends AdminTestCase
         $form->assertSeeInOrder(['Photo ID type', 'data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', 'Save'], false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key it drew.');
         $key = $found[1] ?? '';
-        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key, 'etag' => self::PERSON_TAG])
+        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key])
             ->assertRedirect(self::PAGE);
         $asked = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertSame(['operationId' => 'changeSignInAddressForPerson', 'pathParameters' => ['personId' => self::OTHER]], $asked);
@@ -223,7 +223,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
         $form = self::PAGE.'/signInAddress/edit';
 
-        $this->from($form)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16), 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1'])
+        $this->from($form)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [AnswerModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 
@@ -240,9 +240,9 @@ final class PersonPageTest extends AdminTestCase
         $sent = str_repeat('cd', 16);
         $form = self::PAGE.'/signInAddress/edit';
 
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'not an address', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'not an address', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.$form);
         $afterFault = $this->get($form)->assertOk();
 
         $again->assertSee('name="idempotencyKey" value="'.$sent.'"', false)->assertSee('The system cannot answer just now.');
@@ -363,11 +363,11 @@ final class PersonPageTest extends AdminTestCase
         $form = self::PAGE.'/chatAccounts/new';
 
         $page = $this->get($form)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'])
+        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionHas('admin.done', 'The chat account was linked.');
-        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE02'])->assertRedirect('http://localhost'.$form);
+        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE02', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('admin.refusal.fields.pluginId', 'Choose the chat service.');
+        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.refusal.fields.pluginId', 'Choose the chat service.');
 
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/chatTransports')[0]['query']);
         $page->assertSee('data-mh-modal-body', false)->assertSee('Chat service')->assertSee('Account ID')->assertSee('>Link</button>', false);
@@ -376,6 +376,7 @@ final class PersonPageTest extends AdminTestCase
         $again->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $again->getContent());
         $this->assertSame(['account' => 'U0SAMPLE01'], $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['body']);
+        $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['headers']['If-Match'] ?? null, 'A link goes with the tag of the person the form was drawn with.');
         $this->assertCount(2, $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'A form with no service reaches no address.');
         self::assertEveryFormCarriesTheToken($page);
     }
@@ -673,7 +674,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSignIn');
-        $this->call('POST', self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16), 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_IN))->assertOk()->getContent();
 
@@ -690,7 +691,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'], [], [], InPlace::fromModal('http://localhost'.self::MESSAGES))
+        $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::MESSAGES))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $linked = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
         $channels = InPlace::part($linked, ShowPersonMessages::CHANNELS);

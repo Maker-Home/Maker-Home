@@ -21,6 +21,9 @@ final class NotificationsTest extends PortalTestCase
     /** The version tag of the consent as {@see consent()} gives it, which a form drawn from it sends back. */
     private const string CONSENT_TAG = '"ra3da215006bc96cb4f8f8436663569f5"';
 
+    /** The version tag of a choice the form was drawn with, as the list of choices gave it. */
+    private const string CHOICE_TAG = '"l0d4c976dcb29bb75c7e26cab0251947a"';
+
     /**
      * The member's path at the API.
      */
@@ -147,8 +150,9 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage']));
 
-        $this->put('/portal/notifications/events.weeklySummary', ['channels' => ['email', 'chatDirectMessage', 'email', 'carrierPigeon']])
+        $this->put('/portal/notifications/events.weeklySummary', ['channels' => ['email', 'chatDirectMessage', 'email', 'carrierPigeon'], 'etag' => self::CHOICE_TAG])
             ->assertStatus(303)->assertRedirect('/portal/notifications');
+        $this->assertSame(self::CHOICE_TAG, $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['headers']['If-Match'] ?? null, 'A change goes with the tag of the choice the form was drawn with.');
 
         $this->assertSame(['channels' => ['email', 'chatDirectMessage']], $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['body']);
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
@@ -164,7 +168,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::CHOICES.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
 
-        $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email']], [], [], InPlace::fromModal(url('/portal/notifications')))
+        $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email'], 'etag' => self::CHOICE_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
@@ -181,7 +185,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email'], []));
 
-        $this->put('/portal/notifications/events.weeklySummary', [])->assertRedirect('/portal/notifications');
+        $this->put('/portal/notifications/events.weeklySummary', ['etag' => self::CHOICE_TAG])->assertRedirect('/portal/notifications');
 
         $this->assertSame(['channels' => []], $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['body']);
     }
@@ -192,7 +196,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('PUT', $this->person().'/notificationPreferences/security.passwordChanged', 422, A::refusal('channelNeeded', 'This notice must reach you, so keep at least one way on.'));
 
         $this->from('/portal/notifications/security.passwordChanged/edit')
-            ->put('/portal/notifications/security.passwordChanged', [])
+            ->put('/portal/notifications/security.passwordChanged', ['etag' => self::CHOICE_TAG])
             ->assertRedirect('/portal/notifications/security.passwordChanged/edit');
 
         $this->scriptNotices();

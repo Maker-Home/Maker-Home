@@ -92,8 +92,8 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $contactPoints;
 
-    /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). */
-    #[Visibility(VisibilityClass::Profile)]
+    /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read. */
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $guardians;
 
     /** @var list<PersonSummary> The children under 18 this person is a guardian of. */
@@ -113,6 +113,10 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     /** @var bool Whether the person has given a photo, the one readPersonPhoto gives. */
     #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
     public bool $hasPhoto;
+
+    /** @var ?\DateTimeInterface When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none. */
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
+    public ?\DateTimeInterface $photoKeptAt;
 
     /** @var ?string The day of birth. */
     #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.set within that course).')]
@@ -196,8 +200,8 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $mayBeTexted;
 
-    /** @var ?Household The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none. */
-    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    /** @var ?Household The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none. */
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?Household $household;
 
     /** @var list<Membership> The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships). */
@@ -266,6 +270,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->inChargeElsewhere = $view->inChargeElsewhere;
         $this->importedAt = $view->importedAt;
         $this->hasPhoto = $view->hasPhoto;
+        $this->photoKeptAt = $view->photoKeptAt;
         $this->dateOfBirth = $person->date_of_birth;
         $this->statedAge = $person->statedAge();
         $this->under18 = $view->under18;

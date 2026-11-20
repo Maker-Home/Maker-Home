@@ -20,11 +20,12 @@ use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
  * The writes of sign-in take their record's tag (docs/design.md API-26, API-14, MEM-20), the clock stopped: a
- * client's change and removal take the client's, and a change of a person's sign-in address made for them takes
- * the person's. Each is refused without it and from a tag another's change moved past, with nothing written and
+ * client's change and removal take the client's. Each is refused without it and from a tag another's change moved past, with nothing written and
  * no audit entry, and taken from the current one; a change answers the client with its new tag. A weak tag and
  * `*` are refused as malformed. A personal token and an integration key are held to it as a person is, and a key
- * that may manage clients and not see them changes one with no tag, and with a stale one.
+ * that may manage clients and not see them changes one with no tag, and with a stale one. A change of a person's
+ * sign-in address made for them makes an ID check and a request to confirm and changes nothing of the person until
+ * it is confirmed, so it takes no tag, and is taken after another field of the person changed.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -91,6 +92,18 @@ final class SignInTagsTest extends KeyActsTestCase
         $this->assertTakenWithoutReading($this->writes()['changeClient'], $blind, $reader);
     }
 
+    public function test_a_change_of_a_persons_sign_in_address_made_for_them_takes_no_tag_as_it_changes_nothing_of_them_until_confirmed(): void
+    {
+        [, $as] = $this->signedIn(self::WRITER);
+        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonUpdate])[1];
+        $read = '/api/v1/people/'.$this->people->withSignIn()->public_id;
+        $asked = count($this->confirmations->asked);
+        $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
+
+        $this->callOperation('POST', $read.'/signInAddressChanges', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $as)->assertStatus(202);
+        $this->assertSame($asked + 1, count($this->confirmations->asked));
+    }
+
     /**
      * Each guarded write of sign-in, on a record of its own.
      *
@@ -108,14 +121,6 @@ final class SignInTagsTest extends KeyActsTestCase
         return [
             'changeClient' => ['record' => $client, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['name' => 'Changed client'], $headers), 'meanwhile' => $renameClient, 'stored' => $storedClient],
             'removeClient' => ['record' => $client, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $renameClient, 'stored' => $storedClient],
-            'changeSignInAddressForPerson' => [
-                'record' => fn (): string => '/api/v1/people/'.$this->people->withSignIn()->public_id,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/signInAddressChanges', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $headers),
-                'meanwhile' => function (string $read) use ($other): void {
-                    $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
-                },
-                'stored' => fn (string $read): array => [(array) DB::table('people')->where('public_id', basename($read))->first(), count($this->confirmations->asked)],
-            ],
         ];
     }
 }

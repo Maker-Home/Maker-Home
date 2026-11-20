@@ -10,8 +10,10 @@ use App\ApiClient\ChatTransportList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -20,7 +22,8 @@ use Illuminate\Http\Response;
  * service and the account's id on it ({@see TieChatAccount}). The chat services are read when the form
  * opens (listChatTransports, to the end of its pages), and only those that take a link now are offered,
  * each named with the account it replaces where the person has one there. The person is read for their
- * name and their chat accounts. Where no chat service takes a link, the page says so and draws no form.
+ * name and their chat accounts, and the form carries the person's version tag as this page read it
+ * ({@see RecordTags}). Where no chat service takes a link, the page says so and draws no form.
  */
 final readonly class ShowLinkChatAccount
 {
@@ -49,9 +52,10 @@ final readonly class ShowLinkChatAccount
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
@@ -70,6 +74,7 @@ final readonly class ShowLinkChatAccount
             'transports' => is_array($transports) ? array_values(array_filter($transports, static fn (ChatTransport $transport): bool => $transport->takesTies)) : [],
             'transportsRefusal' => $transports instanceof ShownRefusal ? $transports : null,
             'linked' => $linked,
+            'etag' => RecordTags::forForm($request, self::FORM, $person->etag),
         ])->render());
     }
 

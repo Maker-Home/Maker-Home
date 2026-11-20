@@ -434,7 +434,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             samples: ['name' => 'Sample Person'],
         ));
         $path = '/api/v1/people/'.$self->public_id.'/notificationPreferences/'.$notification;
-        $this->callOperation('PUT', $path, ['channels' => ['email']], $as)->assertStatus(200);
+        $this->callOperation('PUT', $path, ['channels' => ['email']], $this->withRowTagOf('/api/v1/people/'.$self->public_id.'/notificationPreferences?limit=200', 'notificationKey', $notification, $as))->assertStatus(200);
         $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
         $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [

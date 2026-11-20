@@ -18,7 +18,8 @@ use Tests\Support\Api\GuardedWrites;
  * read of one, and takes the tag of its row of the list of fields. Each, made from a tag another's change moved
  * past, is refused `changedSinceRead` and changes nothing; made from the current one it is taken, and answers
  * its record with the tag its read now gives. Whether the directory shows the person is worked out at each
- * read: their membership ending leaves the listing's tag.
+ * read: their membership ending leaves the listing's tag. A photo kept in place of another moves the person's tag,
+ * as the person carries when the photo on file was kept.
  */
 final class DirectoryTagsTest extends DirectoryTestCase
 {
@@ -64,6 +65,23 @@ final class DirectoryTagsTest extends DirectoryTestCase
             },
             'stored' => fn (): ListingChoices => $this->directory->choicesOf($member),
         ]], $own);
+    }
+
+    public function test_a_photo_kept_in_place_of_another_moves_the_persons_tag_and_a_save_from_the_tag_before_it_is_refused(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
+        $person = $this->people->person();
+        $this->photo($person);
+        $read = '/api/v1/people/'.$person->public_id;
+        $before = $this->withTagOf($read, $admin);
+        $this->travel(1)->seconds();
+
+        $replaced = $this->callOperationWithBody('PUT', $read.'/photo', self::png(4, 4), 'image/png', $before)->assertStatus(200);
+
+        $this->assertNotSame($before['If-Match'], $replaced->json('etag'), 'A photo kept in place of another is a change of the person.');
+        $this->assertNotNull($replaced->json('photoKeptAt'));
+        $this->callOperation('PATCH', $read, ['displayName' => 'Saved From Before'], $before)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->assertNotSame('Saved From Before', DB::table('people')->where('id', $person->id)->value('display_name'));
     }
 
     public function test_each_write_of_a_field_is_refused_from_a_stale_tag_of_its_row_and_taken_from_the_current_one(): void

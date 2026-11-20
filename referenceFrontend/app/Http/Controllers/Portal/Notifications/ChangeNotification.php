@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\NoticeWords;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
 /**
  * `PUT /portal/notifications/{notificationKey}`: choose the channels one type of notice goes on
  * (docs/design.md NTF-3, `changePersonNotificationPreference`), in the order the form lists them, which
- * is the notice's own; none ticked switches it off. The API refuses a notice that must reach the person
+ * is the notice's own, with the version tag of the choice the form was drawn with ({@see RecordTags}); none
+ * ticked switches it off. The API refuses a notice that must reach the person
  * left with none, and text without a consent; its words go back to the form's own page. A change saved
  * goes to the Notifications page, which says so.
  */
@@ -59,7 +61,11 @@ final readonly class ChangeNotification
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $changed = $this->api->changePersonNotificationPreference($token->personId, $notificationKey, new ChangePersonNotificationPreferenceRequest(self::channels($request)));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changePersonNotificationPreference', self::FORM, $backTo);
+        }
+        $changed = $this->api->changePersonNotificationPreference($token->personId, $notificationKey, new ChangePersonNotificationPreferenceRequest(self::channels($request)), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePersonNotificationPreference', self::FORM, $backTo);
         }

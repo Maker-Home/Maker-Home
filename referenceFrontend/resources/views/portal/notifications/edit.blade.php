@@ -6,7 +6,8 @@
     channel chosen ($locked), that box is ticked and cannot be cleared, a hidden field still sends it, and
     a line says to tick another first. Text is offered only where the person may be texted
     ($textable), unless it is chosen already, so it can be cleared. A refusal comes back here in the
-    API's words.
+    API's words. The form carries $etag, the version tag of the choice it was drawn with, as the list of
+    the person's choices gave it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Notifications\ChangeNotification')
 @use('App\ApiClient\Channel')
@@ -17,7 +18,7 @@
 @endphp
 <x-layouts.portal :title="$name" width="reading">
     <x-modal-page :title="$name" id="notice" testid="noticeForm" save="Save the choice" method="put"
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor(ChangeNotification::FORM)"
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor(ChangeNotification::FORM)" :etag="$etag"
                   line="Choose the ways this notification reaches you. It is tried in the order shown.">
         <fieldset class="mb-0">
             <legend class="form-label">Send it by</legend>

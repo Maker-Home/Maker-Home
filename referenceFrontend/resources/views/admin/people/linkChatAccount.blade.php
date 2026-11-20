@@ -4,7 +4,8 @@
     one, and the account's id on it. It is a form's own page (<x-modal-page>): the Channels card opens it in
     a modal, and it is a page of its own with script off. A refusal comes back here with the server's words
     and what was typed. Where the chat services could not be read ($transportsRefusal), or none takes a
-    link, the page says so and draws no form.
+    link, the page says so and draws no form. The form carries $etag, the version tag of the person it was
+    drawn with (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Admin\People\ShowLinkChatAccount')
 @php
@@ -24,7 +25,7 @@
         <x-modal-page :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
                       :back="route('admin.people.messages', ['personId' => $person->id])"
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id])"
-                      :refusal="$faults->refusalFor($form)">
+                      :refusal="$faults->refusalFor($form)" :etag="$etag">
             <x-slot:line>{{ $person->displayName }}</x-slot:line>
             <div class="mb-3">
                 <label class="form-label required" for="chatAccount-pluginId">Chat service</label>

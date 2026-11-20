@@ -29,8 +29,8 @@ final readonly class GivenRole implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The holding's id.
-     * @param  PersonSummary  $person  Who holds it.
-     * @param  RoleSummary  $role  The role.
+     * @param  PersonSummary  $person  Who holds it, as their record says at each read.
+     * @param  RoleSummary  $role  The role, as its record says at each read.
      * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where
      *                                      an integration key gave it, and where the caller may not see the
      *                                      name of the person who gave it.
@@ -42,8 +42,8 @@ final readonly class GivenRole implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public RoleSummary $role,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public RoleSummary $role,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?PublicId $givenByPersonId,
         #[Visibility(VisibilityClass::Roles)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $givenByIntegrationKeyId,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,

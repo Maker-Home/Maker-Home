@@ -86,7 +86,7 @@ final class NotificationChoicesRealPermissionsTest extends ApiTestCase
         $own = "/api/v1/people/{$member['person']->public_id}";
         $theirs = "/api/v1/people/{$other['person']->public_id}";
 
-        $changed = $this->callOperation('PUT', "{$own}/notificationPreferences/{$key}", ['channels' => ['chatDirectMessage']], $member['headers']);
+        $changed = $this->callOperation('PUT', "{$own}/notificationPreferences/{$key}", ['channels' => ['chatDirectMessage']], $this->withRowTagOf("{$own}/notificationPreferences?limit=200", 'notificationKey', $key, $member['headers']));
         $listed = $this->callOperation('GET', "{$own}/notificationPreferences?limit=200", headers: $member['headers']);
         $consent = $this->callOperation('GET', "{$own}/textConsent", headers: $member['headers']);
         $notTheirs = $this->callOperation('PUT', "{$theirs}/notificationPreferences/{$key}", ['channels' => ['email']], $member['headers']);

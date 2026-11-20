@@ -136,9 +136,7 @@ final readonly class NotificationPreferenceBook
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $entry, $channels): NotificationPreference {
-            if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
-                throw new \RuntimeException('Another write of the person\'s notification choices held its lock.');
-            }
+            $this->lock($person);
             $choice = $this->choiceOf($person, $entry) ?? new NotificationPreference(['person_id' => $person->id, 'notification_key' => $entry->key]);
             $choice->fill(['channels' => NotificationPreference::written($channels)]);
             if (! $choice->exists || $choice->isDirty()) {
@@ -147,6 +145,21 @@ final readonly class NotificationPreferenceBook
 
             return $choice;
         });
+    }
+
+    /**
+     * Take the lock a person's choices are written under, until the caller's transaction ends: every write of
+     * them takes it, and so does the check of a write's `If-Match` (docs/design.md API-26) before it reads one.
+     *
+     * @param  Person  $person  The person.
+     *
+     * @throws \RuntimeException When another write of the person's choices holds it past the wait.
+     */
+    public function lock(Person $person): void
+    {
+        if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another write of the person\'s notification choices held its lock.');
+        }
     }
 
     /**

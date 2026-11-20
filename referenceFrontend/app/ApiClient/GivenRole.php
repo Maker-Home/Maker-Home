@@ -16,8 +16,8 @@ final readonly class GivenRole
      *
      * @param  string  $id  The holding's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $person  Who holds it.
-     * @param  RoleSummary  $role  The role.
+     * @param  PersonSummary  $person  Who holds it, as their record says at each read.
+     * @param  RoleSummary  $role  The role, as its record says at each read.
      * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller may not see the name of the person who gave it.
      * @param  string|null  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null where a person or the command line did. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable  $givenAt  When it was given.

@@ -100,7 +100,8 @@ Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    // It takes the place of any account tied before, and answers the person.
+    RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesChatAccountTie),
@@ -123,7 +124,8 @@ Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [Chan
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded),
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    // It replaces the channels chosen, so it takes the tag of the choice as the list of choices gave it.
+    RequireIfMatch::of('notificationPreference'),
 ]);
 Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceView),

@@ -49,10 +49,10 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $as = $this->signedIn($this->addressAdmin());
 
-        $this->callOperation('POST', $this->path($person), ['newAddress' => 'new-'.$this->unknownId().'@example.org'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
+        $this->callOperation('POST', $this->path($person), ['newAddress' => 'new-'.$this->unknownId().'@example.org'], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['idTypeSeen']]]);
-        $this->callOperation('POST', $this->path($person), ['newAddress' => 'not an address', 'idTypeSeen' => 'Driver license'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400);
-        $this->callOperation('POST', $this->path($person), ['newAddress' => 'a@example.org', 'idTypeSeen' => 'Passport', 'photo' => 'x'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => 'not an address', 'idTypeSeen' => 'Driver license'], $as)->assertStatus(400);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => 'a@example.org', 'idTypeSeen' => 'Passport', 'photo' => 'x'], $as)->assertStatus(400);
 
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
         $this->assertSame([], $this->confirmations->asked);
@@ -65,7 +65,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $checker = $this->addressAdmin();
         $address = 'new-'.$this->unknownId().'@example.org';
 
-        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Driver license'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($checker)))->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Driver license'], $this->signedIn($checker))->assertStatus(202);
 
         $check = $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->firstOrFail();
         $this->assertSame('Driver license', $check->id_type_seen);
@@ -90,9 +90,9 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $as = [...$this->signedIn($this->addressAdmin()), 'Idempotency-Key' => 'key-'.$this->unknownId()];
         $body = ['newAddress' => 'first-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
-        $this->callOperation('POST', $this->path($person), $body, $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(202);
-        $this->callOperation('POST', $this->path($person), $body, $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(202);
-        $this->callOperation('POST', $this->path($person), [...$body, 'idTypeSeen' => 'State ID'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
+        $this->callOperation('POST', $this->path($person), $body, $as)->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), $body, $as)->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), [...$body, 'idTypeSeen' => 'State ID'], $as)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
 
         $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
         $this->assertCount(1, $this->confirmations->asked);
@@ -103,12 +103,12 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $person = $this->staff(Level::View);
         $body = ['newAddress' => 'staff-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
-        $this->callOperation('POST', $this->path($person), $body, $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->addressAdmin())))->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
+        $this->callOperation('POST', $this->path($person), $body, $this->signedIn($this->addressAdmin()))->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
 
         $admin = $this->admin();
         $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
-        $this->callOperation('POST', $this->path($person), $body, $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), $body, $this->signedIn($admin))->assertStatus(202);
         $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
     }
 
@@ -119,7 +119,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($admin, 'own-'.$this->unknownId().'@example.org'));
         $body = ['newAddress' => 'mine-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
-        $this->callOperation('POST', $this->path($admin), $body, $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->callOperation('POST', $this->path($admin), $body, $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $admin->id)->count());
         $this->assertSame([], $this->confirmations->asked);
@@ -134,12 +134,12 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $body = ['newAddress' => 'child-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
         $checker = $this->signedIn($this->addressAdmin());
 
-        $child = $this->callOperation('POST', $this->path($minor), $body, $this->withTagOf('/api/v1/people/'.$minor->public_id, $this->signedIn($guardian)))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $child = $this->callOperation('POST', $this->path($minor), $body, $this->signedIn($guardian))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $this->signedIn($guardian))->assertStatus(403);
         $this->assertSame($missing->json(), $child->json());
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $checker)->assertStatus(404);
         $this->reauthentications->given = false;
-        $this->callOperation('POST', $this->path($minor), $body, $this->withTagOf('/api/v1/people/'.$minor->public_id, $checker))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('POST', $this->path($minor), $body, $checker)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([], $this->confirmations->asked);
     }
@@ -149,7 +149,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $old = $this->app->make(SignInAddresses::class)->of($person)?->value;
         $address = 'later-'.$this->unknownId().'@example.org';
-        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->addressAdmin())))->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($this->addressAdmin()))->assertStatus(202);
         $this->give($person, $this->role(['members' => Level::View->value]));
 
         $confirmed = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[0]['check']));
@@ -160,7 +160,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 
         $admin = $this->admin();
         $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
-        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($admin))->assertStatus(202);
         $byAdmin = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[1]['check']));
         $this->assertSame(SignInAddressOutcome::Changed, $byAdmin);
     }
@@ -172,7 +172,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $address = 'linked-'.$this->unknownId().'@example.org';
 
-        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->addressAdmin())))->assertStatus(202);
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($this->addressAdmin()))->assertStatus(202);
 
         $check = $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->firstOrFail();
         $this->assertSame($address, $check->new_address);
@@ -198,7 +198,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->app->singleton(SignInAddressConfirmations::class, UnavailableSignInAddressConfirmations::class);
         $person = $this->person();
 
-        $this->callOperation('POST', $this->path($person), ['newAddress' => 'later-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->addressAdmin())))
+        $this->callOperation('POST', $this->path($person), ['newAddress' => 'later-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'], $this->signedIn($this->addressAdmin()))
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
 
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());

@@ -50,6 +50,7 @@ final readonly class PersonView
      * @param  bool  $hasPhoto  Whether they have given a photo, as the directory decides who has one.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes of their fields the caller sees, read with a page of people; null where they were not.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class, by the answer's property name (EVT-1).
+     * @param  ?\DateTimeImmutable  $photoKeptAt  When the photo they gave that is on file now was kept; null where they gave none.
      */
     public function __construct(
         public Person $person,
@@ -80,5 +81,6 @@ final readonly class PersonView
         public bool $hasPhoto = false,
         public ?array $classesSeen = null,
         public array $seenBeyondClass = [],
+        public ?\DateTimeImmutable $photoKeptAt = null,
     ) {}
 }

@@ -5,8 +5,7 @@
     tokens keep working and, where $signInsRevocable says the admin may revoke them, that they are
     revoked on the Sign-ins and tokens card. It is a form's own page (<x-modal-page>): the
     Sign-in card opens it in a modal, and it is a page of its own with script off. A refusal comes back here
-    with the server's words and what was typed. It carries $etag, the version tag of the person it was drawn
-    with (App\Support\Admin\RecordTags).
+    with the server's words and what was typed.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowChangeSignInAddress')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -17,7 +16,7 @@
     <x-modal-page :title="$title" id="signInAddress" testid="signInAddressForm" save="Save"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.signInAddress', ['personId' => $person->id])"
-                  :refusal="$faults->refusalFor($form)" :etag="$etag">
+                  :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.shared.field', ['form' => $form, 'field' => 'newAddress', 'name' => 'newAddress', 'label' => 'New sign-in email', 'type' => 'email', 'required' => true, 'autocomplete' => 'off', 'value' => ''])

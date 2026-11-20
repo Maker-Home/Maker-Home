@@ -35,7 +35,8 @@ Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPe
     DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(202),
-    RequireIfMatch::of('personId'),
+    // It changes nothing of the person until the new address is confirmed: it makes an ID check and a request to confirm.
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonUpdate),

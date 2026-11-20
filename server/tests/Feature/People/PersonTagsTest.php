@@ -89,6 +89,16 @@ final class PersonTagsTest extends KeyActsTestCase
         $this->assertSame($born, $this->stored(Person::class)->whereKey($person->id)->sole()->date_of_birth);
     }
 
+    public function test_a_caller_who_may_not_save_an_age_is_told_the_permission_before_whether_they_are_shown_it(): void
+    {
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonUpdate])->text->text()];
+        $person = $this->people->person();
+        $read = '/api/v1/people/'.$person->public_id;
+
+        $this->callOperation('PATCH', $read, ['statedAge' => 'adult'], $this->withTagOf($read, $key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.correct');
+        $this->assertNull($this->stored(Person::class)->whereKey($person->id)->sole()->stated_age);
+    }
+
     public function test_a_membership_and_a_charge_of_the_person_leave_the_tag(): void
     {
         [, $as] = $this->signedIn([...self::WRITER, Permission::MembersMembershipView, Permission::MoneyAccountView]);

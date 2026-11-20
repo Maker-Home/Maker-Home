@@ -25,11 +25,12 @@ final readonly class Person
      * @param  PostalAddress|null  $postalAddress  Where they live.
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.
      * @param  list<ContactPoint>|null  $contactPoints  Each way the person can be reached and whether it works. Derived.
-     * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186).
+     * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read.
      * @param  list<PersonSummary>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  bool|null  $hasPhoto  Whether the person has given a photo, the one readPersonPhoto gives.
+     * @param  \DateTimeImmutable|null  $photoKeptAt  When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none.
      * @param  string|null  $dateOfBirth  The day of birth.
      * @param  StatedAge|string|null  $statedAge  The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22).
      * @param  bool|null  $under18  Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read.
@@ -50,7 +51,7 @@ final readonly class Person
      * @param  list<ProfileFieldValue>|null  $profileFields  Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.
      * @param  list<ProfileFieldValue>|null  $adminFields  Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.
      * @param  bool|null  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read.
-     * @param  Household|null  $household  The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none.
+     * @param  Household|null  $household  The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none.
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
      * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
@@ -76,6 +77,7 @@ final readonly class Person
         public ?bool $inChargeElsewhere,
         public ?\DateTimeImmutable $importedAt,
         public ?bool $hasPhoto,
+        public ?\DateTimeImmutable $photoKeptAt,
         public ?string $dateOfBirth,
         public StatedAge|string|null $statedAge,
         public ?bool $under18,
@@ -132,6 +134,7 @@ final readonly class Person
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
             hasPhoto: ($data['hasPhoto'] ?? null) === null ? null : Decode::asBool($data['hasPhoto'] ?? null),
+            photoKeptAt: ($data['photoKeptAt'] ?? null) === null ? null : Decode::asMoment($data['photoKeptAt'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             statedAge: ($data['statedAge'] ?? null) === null ? null : Decode::caseOrValue(StatedAge::class, Decode::asString($data['statedAge'] ?? null)),
             under18: ($data['under18'] ?? null) === null ? null : Decode::asBool($data['under18'] ?? null),
@@ -187,6 +190,7 @@ final readonly class Person
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
         $fields['hasPhoto'] = $this->hasPhoto;
+        $fields['photoKeptAt'] = $this->photoKeptAt === null ? null : Decode::moment($this->photoKeptAt);
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['statedAge'] = $this->statedAge === null ? null : ($this->statedAge instanceof StatedAge ? $this->statedAge->value : $this->statedAge);
         $fields['under18'] = $this->under18;

@@ -41,6 +41,18 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
     }
 
     /**
+     * When the photo each of some people gave that is on file now was kept.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, \DateTimeImmutable>
+     */
+    #[\Override]
+    public function givenKeptAt(array $personKeys): array
+    {
+        return ($this->given)()->keptAt($personKeys);
+    }
+
+    /**
      * The photo a person gave.
      *
      * @param  Person  $person  The person.

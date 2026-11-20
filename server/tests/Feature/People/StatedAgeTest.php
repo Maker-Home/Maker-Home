@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\People\StatedAgeColumn;
+use App\Support\Api\Caller;
 use App\Support\People\NewPerson;
+use App\Support\Refusal;
+use Database\Fixtures\CallerFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -43,6 +48,18 @@ final class StatedAgeTest extends PeopleOperationsTestCase
 
         $changes = array_filter($this->hooks->announced, static fn (array $one): bool => $one[0] === HookName::PersonUpdated && $one[1]['personId'] === $person->public_id);
         $this->assertSame([['statedAge'], ['statedAge'], ['statedAge']], array_values(array_map(static fn (array $one): array => $one[2], $changes)));
+    }
+
+    public function test_an_admin_whose_powers_are_not_live_is_asked_for_the_second_factor(): void
+    {
+        $person = $this->noAge();
+        $guardian = $this->staff(Level::Edit);
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $person)));
+        $token = $this->ids->next()->value;
+        $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($guardian, TokenScope::Everything, false)));
+
+        $this->state($person, 'adult', ['Authorization' => 'Bearer '.$token])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertNull($this->fresh($person)->stated_age);
     }
 
     public function test_it_is_refused_beside_a_date_of_birth_on_the_callers_own_record_without_the_permission_and_while_the_import_is_in_charge(): void

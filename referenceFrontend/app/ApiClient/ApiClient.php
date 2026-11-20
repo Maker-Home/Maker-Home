@@ -276,17 +276,15 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  ChangeSignInAddressForPersonRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeSignInAddressForPerson(string $personId, ChangeSignInAddressForPersonRequest $body, string $ifMatch, ?string $idempotencyKey = null): true|Refusal
+    public function changeSignInAddressForPerson(string $personId, ChangeSignInAddressForPersonRequest $body, ?string $idempotencyKey = null): true|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/signInAddressChanges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2701,12 +2699,15 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string  $pluginId  The plugin's id.
      * @param  TieChatAccountRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function tieChatAccount(string $personId, string $pluginId, TieChatAccountRequest $body): Person|Refusal
+    public function tieChatAccount(string $personId, string $pluginId, TieChatAccountRequest $body, string $ifMatch): Person|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2798,12 +2799,15 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  ChangePersonNotificationPreferenceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePersonNotificationPreference(string $personId, string $notificationKey, ChangePersonNotificationPreferenceRequest $body): NotificationPreference|Refusal
+    public function changePersonNotificationPreference(string $personId, string $notificationKey, ChangePersonNotificationPreferenceRequest $body, string $ifMatch): NotificationPreference|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/notificationPreferences/{notificationKey}', ['{personId}' => rawurlencode((string) $personId), '{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/notificationPreferences/{notificationKey}', ['{personId}' => rawurlencode((string) $personId), '{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
