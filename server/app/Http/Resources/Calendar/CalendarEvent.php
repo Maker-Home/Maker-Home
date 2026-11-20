@@ -11,12 +11,13 @@ use App\Enums\Events\WaitlistMode;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
+use App\Http\Resources\Events\EventPicture;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
  * An event as the calendar answers it (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
- * EVT-28, EVT-29, EVT-11): what it is, where and when, who teaches it, how a person comes, how its seats
+ * EVT-28, EVT-29, EVT-11, EVT-38): what it is, its picture, where and when, who teaches it, how a person comes, how its seats
  * stand, its prices and which the caller would pay, what it asks, and whether it was moved or canceled. It
  * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
@@ -66,6 +67,7 @@ final readonly class CalendarEvent
      * @param  ?string  $rosterType  The key of the roster type in force, which page its instructors use for its people: a class's course's where that type is declared, and the standard roster otherwise, a general event's included; left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
+     * @param  ?EventPicture  $picture  Its picture, which its page and the calendar show, read by its own operation as a file; left out for none, and of the short answer.
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
@@ -106,5 +108,6 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $teachingClosedAt = null,
         #[MayBeLeftOut] public ?PendingChangeRequest $pendingChangeRequest = null,
+        #[MayBeLeftOut] public ?EventPicture $picture = null,
     ) {}
 }

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
+use App\Contracts\HookAnnouncer;
 use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -19,12 +20,17 @@ use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventMetrics;
 use App\Services\Events\EventPathResolver;
+use App\Services\Events\EventPicturePathResolver;
+use App\Services\Events\EventPictures;
+use App\Services\Events\EventPicturesTable;
 use App\Services\Events\EventsSearchSource;
+use App\Services\Files\StoredFiles;
 use App\Services\Metrics\MetricSources;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
+use App\Support\Files\FilePurposes;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Registrations\RegistrationSettings;
@@ -33,6 +39,8 @@ use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -41,7 +49,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting
- * at which seats stand as few; resolves the path parameter `eventId`; and schedules, hourly, the job that
+ * at which seats stand as few; resolves the path parameters `eventId` and `eventPictureId`, and declares the
+ * purpose an event's picture is kept under ({@see EventPictures}); and schedules, hourly, the job that
  * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). Who teaches an event names
  * a person, so it registers that holder of references to people, and answers whether a person teaches now
  * ({@see Teaching}). It declares the notice to the events role of a class an instructor scheduled
@@ -59,10 +68,19 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(RosterTypes::class);
         $this->app->singleton(AreaBook::class, EventAreas::class);
         $this->app->singleton(Teaching::class, EventInstructors::class);
+        $this->app->singleton(EventPicturesTable::class);
+        // Makes the file store only when a file is asked for, so a part that takes it as it is made never
+        // makes the store early.
+        $this->app->bind(EventPictures::class, static fn (Application $app): EventPictures => new EventPictures(
+            static fn (): StoredFiles => $app->make(StoredFiles::class),
+            $app->make(ConnectionInterface::class),
+            $app->make(HookAnnouncer::class),
+            $app->make(EventPicturesTable::class),
+        ));
     }
 
     /**
-     * Declare the settings, the path parameter and the notice, offer the events to search, add the metric
+     * Declare the settings, the path parameters, the pictures' purpose and the notice, offer the events to search, add the metric
      * of the seats filled this week, and schedule the record of what classes ran at.
      */
     public function boot(): void
@@ -78,7 +96,10 @@ final class EventsServiceProvider extends ServiceProvider
         $checks->add(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, fn (string|int|bool|array $value): ?string => EventsSettings::instructorDaysProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(RegistrationSettings::ATTENDANCE_DUE_DAYS)));
         $checks->lockFirst(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, EventsSettings::ATTENDANCE_DAYS_LOCK);
 
-        $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $paths->register('eventPictureId', fn (): PathRecordResolver => $this->app->make(EventPicturePathResolver::class));
+        $this->app->make(FilePurposes::class)->declare(EventPictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
         $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(EventMetrics::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));

@@ -36,6 +36,8 @@ use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
+use App\Support\Events\EventPictureCopy;
+use App\Support\Events\EventPictureRefused;
 use App\Support\Events\EventPlace;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventRuleSet;
@@ -56,7 +58,7 @@ use Illuminate\Database\ConnectionInterface;
  * published and canceled, and found. Who may do so is the permission function's; each change is audited.
  *
  * An event is made a draft, or a private event. What the call leaves out is filled from a previous event
- * where one is named. A class's title, text, categories, who can come, the waiver, its prices, its
+ * where one is named, and it begins with a copy of that event's picture ({@see EventPictures}). A class's title, text, categories, who can come, the waiver, its prices, its
  * materials fee, its length and its seats are its course's and are never written on it: a call that sends
  * one for a class is refused with `setOnTheCourse`, and they are read from the course at each moment
  * ({@see EventRules}), so a change on the course holds for every class of it at once, until the class is
@@ -119,6 +121,7 @@ final readonly class EventBook
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
      * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
      * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed or given another start.
+     * @param  EventPictures  $pictures  Copies a previous event's picture to the event started from it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -137,6 +140,7 @@ final readonly class EventBook
         private MeetingAttendance $attendance,
         private PendingChangeRequests $changeRequests,
         private MeetingRemoval $removal,
+        private EventPictures $pictures,
     ) {}
 
     /**
@@ -155,7 +159,9 @@ final readonly class EventBook
      *                       `setOnTheCourse` naming each fact of its course sent for a class; `malformed`
      *                       naming the field for a general event with no title or no category, a meeting
      *                       with no end and nothing to take it from, or meetings that overlap; `areaClash`
-     *                       for a meeting at a time its area is held, unless a double booking is allowed.
+     *                       for a meeting at a time its area is held, unless a double booking is allowed;
+     *                       `unavailable` where the previous event's picture cannot be read or kept again
+     *                       now.
      */
     public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
@@ -197,15 +203,28 @@ final readonly class EventBook
         if ($spans instanceof Refusal) {
             return $spans;
         }
+        // The previous event's picture is read once, before the change, and kept again as the new event's own.
+        $picture = $from === null ? null : $this->pictures->copyOf($from);
+        if ($picture instanceof Refusal) {
+            return $picture;
+        }
 
-        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
-            $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings', $readsEveryEvent) : null;
-            if ($clash !== null && ! $allowDoubleBooking) {
-                return $clash;
-            }
+        try {
+            return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture): Event|Refusal {
+                $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings', $readsEveryEvent) : null;
+                if ($clash !== null && ! $allowDoubleBooking) {
+                    return $clash;
+                }
+                $made = $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false, $access);
+                if ($picture instanceof EventPictureCopy) {
+                    $this->pictures->giveCopy($made, $picture);
+                }
 
-            return $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false, $access);
-        });
+                return $made;
+            });
+        } catch (EventPictureRefused $refused) {
+            return $refused->refusal instanceof Refusal ? $refused->refusal : $refused->refusal->refusal();
+        }
     }
 
     /**

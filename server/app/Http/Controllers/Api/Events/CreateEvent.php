@@ -51,7 +51,8 @@ final readonly class CreateEvent
      *                              `ageLines`; `malformed` for no category, or a meeting with no end and
      *                              no length to take it from; `areaClash` naming the event that holds the
      *                              area and its time; `unknownReference` naming the choice of a place
-     *                              that is no option of it.
+     *                              that is no option of it; `unavailable` where the previous event's
+     *                              picture, which the event begins with a copy of, cannot be read or kept now.
      */
     public function __invoke(CreateEventRequest $request): ManagedEvent|Refusal
     {

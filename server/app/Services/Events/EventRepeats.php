@@ -13,6 +13,7 @@ use App\Enums\Events\EventState;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\EventPictureRefused;
 use App\Support\Events\MeetingSpan;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -29,6 +30,8 @@ use Illuminate\Database\ConnectionInterface;
  * makes none of them, unless the caller says to save the double booking anyway. Each repeat is taught by
  * those who teach the event, of a class those still on its course's list of instructors, so a published
  * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
+ * Each repeat begins with a copy of the event's picture, its own, read once and kept under each repeat in
+ * the act that makes them (EVT-38).
  */
 final readonly class EventRepeats
 {
@@ -46,6 +49,7 @@ final readonly class EventRepeats
      * @param  EventCategoryBook  $categories  Whether a category is retired.
      * @param  CourseBook  $courses  Whether the course is retired.
      * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
+     * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -55,6 +59,7 @@ final readonly class EventRepeats
         private EventCategoryBook $categories,
         private CourseBook $courses,
         private EventInstructors $instructors,
+        private EventPictures $pictures,
     ) {}
 
     /**
@@ -70,7 +75,8 @@ final readonly class EventRepeats
      *                             `instructors` for a published class whose repeats nobody would teach;
      *                             `unknownReference` for an area, a category or a course retired since;
      *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
-     *                             one; `areaClash` naming `pattern`, unless a double booking is allowed.
+     *                             one; `areaClash` naming `pattern`, unless a double booking is allowed;
+     *                             `unavailable` where the event's picture cannot be read or kept again now.
      */
     public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times, bool $allowDoubleBooking = false): array|Refusal
     {
@@ -107,30 +113,42 @@ final readonly class EventRepeats
         $firstOfRun = $event->first_of_run_event_id ?? $event->id;
         $published = $event->state() === EventState::Published;
         $access = $this->book->accessOf([$event])[$event->id];
+        $picture = $this->pictures->copyOf($event);
+        if ($picture instanceof Refusal) {
+            return $picture;
+        }
 
-        return $this->database->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking): array|Refusal {
-            // Read under the event's lock, so a change to who teaches it lands before or after the repeats.
-            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            $teachers = $this->instructors->carriedToRepeats($locked);
-            if ($published && $locked->course_id !== null && $teachers === []) {
-                return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventBook::INSTRUCTORS => EventBook::NEEDS_INSTRUCTOR]);
-            }
-            if ($place?->areaKey !== null) {
-                $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
-                if ($clash !== null && ! $allowDoubleBooking) {
-                    return $clash;
+        try {
+            return $this->database->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
+                // Read under the event's lock, so a change to who teaches it lands before or after the repeats.
+                $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+                $teachers = $this->instructors->carriedToRepeats($locked);
+                if ($published && $locked->course_id !== null && $teachers === []) {
+                    return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventBook::INSTRUCTORS => EventBook::NEEDS_INSTRUCTOR]);
                 }
-            }
-            $made = [];
-            foreach ($repeats as $index => $spans) {
-                // Registration closes as long before each repeat as it closes before the event repeated, and
-                // each repeat's registrations open what the event's open (R412).
-                $made[] = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
-            }
-            $this->instructors->nameOnNew($made, $teachers);
+                if ($place?->areaKey !== null) {
+                    $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
+                    if ($clash !== null && ! $allowDoubleBooking) {
+                        return $clash;
+                    }
+                }
+                $made = [];
+                foreach ($repeats as $index => $spans) {
+                    // Registration closes as long before each repeat as it closes before the event repeated, and
+                    // each repeat's registrations open what the event's open (R412).
+                    $repeat = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
+                    if ($picture !== null) {
+                        $this->pictures->giveCopy($repeat, $picture);
+                    }
+                    $made[] = $repeat;
+                }
+                $this->instructors->nameOnNew($made, $teachers);
 
-            return $made;
-        });
+                return $made;
+            });
+        } catch (EventPictureRefused $refused) {
+            return $refused->refusal instanceof Refusal ? $refused->refusal : $refused->refusal->refusal();
+        }
     }
 
     /**

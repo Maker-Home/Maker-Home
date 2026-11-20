@@ -2,7 +2,7 @@
 
 /*
  * The operations of the calendar tag (docs/design.md EVT-2, EVT-16, EVT-11): the published events, one
- * event's page and the photo each of its instructors gave, which anyone may read, and any site may show. A member reads the events for members whole, and anyone
+ * event's page, its picture and the photo each of its instructors gave, which anyone may read, and any site may show. A member reads the events for members whole, and anyone
  * else in a short form. Loaded under /api/v1 in the api group.
  */
 
@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\Calendar\ListEvents;
 use App\Http\Controllers\Api\Calendar\ReadEvent;
 use App\Http\Controllers\Api\Calendar\ReadEventInstructorPhoto;
+use App\Http\Controllers\Api\Calendar\ReadEventPicture;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -35,6 +36,15 @@ Route::get('/events/{eventId}', [ReadEvent::class, '__invoke'])->middleware([
 ]);
 // Counted against the address as every public read of a file is.
 Route::get('/events/{eventId}/instructors/{personId}/photo', [ReadEventInstructorPhoto::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::Unavailable),
+]);
+// An event's picture, given to every caller who may read the event whole (EVT-38), counted against the
+// address as every public read of a file is.
+Route::get('/events/{eventId}/pictures/{eventPictureId}', [ReadEventPicture::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

@@ -32,7 +32,7 @@ final class EventListingValuesTest extends TestCase
     {
         $fields = array_map(static fn (\ReflectionProperty $property): string => $property->getName(), (new \ReflectionClass(EventListingRequest::class))->getProperties());
 
-        $this->assertSame(['idempotencyKey', 'title', 'text', 'link', 'meetings', 'place', 'registration'], $fields);
+        $this->assertSame(['idempotencyKey', 'title', 'text', 'link', 'meetings', 'place', 'registration', 'picture'], $fields);
     }
 
     public function test_a_listing_without_a_key_a_title_or_a_link_is_nonsense(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\EventListings;
 
 use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingPicture;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -25,9 +26,11 @@ use App\Support\System\SystemSettings;
  * from what a caller who is nobody is answered of the event, and from nothing else, so nothing of a person
  * goes to any place: the title, the text, the link to the event's page here, its meetings, its place in
  * words and how a person comes. An event for members is posted in the short form a visitor is given: its
- * title, its meetings and the words that say who it is for, with no place. A run of repeats names the dates
- * of its events that still stand and are still to come, and is told from the first of those. The digest is
- * of exactly what is said.
+ * title, its meetings and the words that say who it is for, with no place and no picture. A run of repeats
+ * names the dates of its events that still stand and are still to come, and is told from the first of those.
+ * The listing carries the event's picture, where a visitor is given one, by the frontend's address of it,
+ * which anyone can read. The digest is of exactly what is said, the picture by its id, so a new picture is a
+ * change.
  */
 final readonly class EventListingContent
 {
@@ -89,6 +92,8 @@ final readonly class EventListingContent
         $link = $frontend.CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value;
         $place = $answer->whole ? self::placeOf($answer) : '';
         $registration = $answer->registration ?? $event->registration;
+        $shown = $answer->picture;
+        $picture = $shown === null ? null : new EventListingPicture($link.CalendarFeedFiles::EVENT_PICTURE_PATH.$shown->id->value, $shown->type->mediaType(), $shown->width, $shown->height);
         $digest = hash('sha256', (string) json_encode([
             $title,
             $text,
@@ -96,9 +101,11 @@ final readonly class EventListingContent
             array_map(static fn (EventListingMeeting $meeting): array => [$meeting->startsAt->format(\DATE_ATOM), $meeting->endsAt->format(\DATE_ATOM)], $meetings),
             $place,
             $registration->value,
+            // Left out for none, so the digest of a listing with no picture is what it was before pictures.
+            ...($shown === null ? [] : [$shown->id->value]),
         ], \JSON_THROW_ON_ERROR));
 
-        return new PreparedListing($title, $text, $link, $meetings, $place, $registration, $digest);
+        return new PreparedListing($title, $text, $link, $meetings, $place, $registration, $digest, $picture);
     }
 
     /**

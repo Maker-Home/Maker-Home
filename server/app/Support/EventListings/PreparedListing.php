@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\EventListings;
 
 use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingPicture;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Enums\Events\EventRegistration;
 
@@ -21,7 +22,9 @@ final readonly class PreparedListing
      * @param  list<EventListingMeeting>  $meetings  The meetings it names, in time order.
      * @param  string  $place  Where it is, in words; empty where a visitor is not told.
      * @param  EventRegistration  $registration  How a person comes.
-     * @param  string  $digest  The digest of all of the above.
+     * @param  string  $digest  The digest of all of the above, the picture by its id.
+     * @param  ?EventListingPicture  $picture  The event's picture; null for none, and where a visitor is not
+     *                                         given it.
      */
     public function __construct(
         public string $title,
@@ -31,6 +34,7 @@ final readonly class PreparedListing
         public string $place,
         public EventRegistration $registration,
         public string $digest,
+        public ?EventListingPicture $picture = null,
     ) {}
 
     /**
@@ -40,6 +44,6 @@ final readonly class PreparedListing
      */
     public function request(string $idempotencyKey): EventListingRequest
     {
-        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->meetings, $this->place, $this->registration);
+        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->meetings, $this->place, $this->registration, $this->picture);
     }
 }

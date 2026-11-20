@@ -10496,6 +10496,47 @@ final readonly class ApiClient
     }
 
     /**
+     * Set an event's picture, in place of the one it had.
+     *
+     * `PUT /api/v1/events/{eventId}/picture`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventPicture(string $eventId, string $file): EventPicture|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/picture', ['{eventId}' => rawurlencode((string) $eventId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventPicture::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove an event's picture.
+     *
+     * `DELETE /api/v1/events/{eventId}/picture`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeEventPicture(string $eventId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/picture', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Publish an event.
      *
      * `POST /api/v1/events/{eventId}/publication`, permission events.event.manage.
@@ -10681,6 +10722,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Read any event's picture, as the file, a draft's and a private event's included.
+     *
+     * `GET /api/v1/managedEvents/{eventId}/pictures/{eventPictureId}`, permission events.event.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $eventPictureId  The event picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readManagedEventPicture(string $eventId, string $eventPictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/pictures/{eventPictureId}', ['{eventId}' => rawurlencode((string) $eventId), '{eventPictureId}' => rawurlencode((string) $eventPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * Read what the form that schedules a class needs, in one read.
      *
      * `GET /api/v1/people/{personId}/classScheduling`, permission events.class.schedule.
@@ -10780,6 +10841,26 @@ final readonly class ApiClient
     public function readEventInstructorPhoto(string $eventId, string $personId): FileAnswer|Refusal
     {
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/instructors/{personId}/photo', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Read an event's picture, as the file.
+     *
+     * `GET /api/v1/events/{eventId}/pictures/{eventPictureId}`, public.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $eventPictureId  The event picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventPicture(string $eventId, string $eventPictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/pictures/{eventPictureId}', ['{eventId}' => rawurlencode((string) $eventId), '{eventPictureId}' => rawurlencode((string) $eventPictureId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

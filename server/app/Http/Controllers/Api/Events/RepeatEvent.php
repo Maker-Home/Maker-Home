@@ -42,7 +42,9 @@ final readonly class RepeatEvent
      * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for an event with no
      *                                meeting, or a published class nobody teaches; `unknownReference` for an area, a category or a course
      *                                retired since; `malformed` naming `pattern` for a fifth weekday
-     *                                repeated as the same one; `areaClash` naming `pattern`.
+     *                                repeated as the same one; `areaClash` naming `pattern`; `unavailable`
+     *                                where the event's picture, which each repeat begins with a copy of,
+     *                                cannot be read or kept now.
      */
     public function __invoke(RepeatEventRequest $request, Event $eventId): RepeatedEvents|Refusal
     {

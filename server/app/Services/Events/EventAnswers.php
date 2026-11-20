@@ -37,6 +37,7 @@ use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
+use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
@@ -100,6 +101,7 @@ final readonly class EventAnswers
      * @param  PayArrangementReader  $pay  How each event's instructors are paid, for a caller who sees money.
      * @param  RosterTypes  $rosterTypes  Each class's roster type in force, from its course's.
      * @param  EventListingAnswers  $listings  Where each event is posted, for an admin's read.
+     * @param  EventPictures  $pictures  Each event's picture.
      */
     public function __construct(
         private EventBook $book,
@@ -125,6 +127,7 @@ final readonly class EventAnswers
         private PayArrangementReader $pay,
         private RosterTypes $rosterTypes,
         private EventListingAnswers $listings,
+        private EventPictures $pictures,
     ) {}
 
     /**
@@ -138,7 +141,7 @@ final readonly class EventAnswers
      * @param  bool  $byId  Whether the event was read by its id, so a short answer also says who it is for.
      * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the class ended with it.
-     * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay.
+     * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay, and with no picture, whose bytes such a reader is not given.
      * @return list<CalendarEvent> In the order given.
      */
     public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false): array
@@ -151,7 +154,8 @@ final readonly class EventAnswers
         $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
         $whole = [];
         $rights = $asking === null || $shown === [] ? [[], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
-        foreach ($this->whole($shown, $viewer, $caller, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : []) as $index => $answer) {
+        // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
+        foreach ($this->whole($shown, $viewer, $caller, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -266,9 +270,10 @@ final readonly class EventAnswers
      * @param  ?array<int, EventRuleSet>  $rules  What each is, as read already; null to read it here.
      * @param  array{0: list<int>, 1: list<int>, 2: list<int>, 3: list<int>}  $rights  The row keys of the events whose attendance the caller may take, then of those whose roster they may read, then of those whose waiting request to move or cancel them they are told of, then of those they may ask to move or cancel, as {@see rosterRights()} answers them.
      * @param  list<int>  $submitted  The row keys of the events whose attendance the caller has just submitted, who is told when whatever their right now.
+     * @param  bool  $withPictures  Whether each event's picture is given; false for a read whose reader is not given its bytes.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = []): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = [], bool $withPictures = true): array
     {
         if ($events === []) {
             return [];
@@ -293,8 +298,9 @@ final readonly class EventAnswers
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($events, $meetings, $askers);
         $closed = $this->teachingClosed($events, $meetings, $caller, $taught);
+        $pictures = $withPictures ? $this->pictures->of(array_map(static fn (Event $event): int => $event->id, $events)) : [];
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -350,6 +356,7 @@ final readonly class EventAnswers
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
                 teachingClosedAt: $closed[$event->id] ?? null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
+                picture: isset($pictures[$event->id]) ? EventPicture::of(...$pictures[$event->id]) : null,
             );
         }, $events);
     }

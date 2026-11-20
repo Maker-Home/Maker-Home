@@ -16,6 +16,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventPictures;
 use App\Services\Events\EventRepeats;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -44,6 +45,10 @@ use App\Support\System\SystemSettings;
  * repeating its last event, any other row by starting each from the one before it. The ones whose day has
  * passed since the last load are passed over; a run whose weeks have passed starts again at its first
  * event to come, from its last.
+ *
+ * Two events open to everyone are given a picture as they are made, before they are published: a flat
+ * colour drawn here, never a photograph ({@see PICTURES}). A picture the stored files cannot keep now is
+ * left out, as an item's is.
  */
 final readonly class EventSamples implements SampleChapter
 {
@@ -56,6 +61,9 @@ final readonly class EventSamples implements SampleChapter
     /** The roster number of the member who teaches each class as it is published. */
     public const int CLASS_INSTRUCTOR = 50;
 
+    /** The rows whose event is given a picture as it is made, each a flat colour given by its red, green and blue. */
+    public const array PICTURES = ['teachToSew' => [0xC2, 0x4E, 0x6B], 'miniMakerMarket' => [0x4A, 0x8F, 0x3C]];
+
     /**
      * @param  EventBook  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
@@ -64,6 +72,7 @@ final readonly class EventSamples implements SampleChapter
      * @param  EventInstructors  $instructors  Who teaches a class as it is published.
      * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which they are put on first.
      * @param  Courses  $courses  The class's course.
+     * @param  EventPictures  $pictures  Gives two events a picture.
      */
     public function __construct(
         private EventBook $book,
@@ -73,6 +82,7 @@ final readonly class EventSamples implements SampleChapter
         private EventInstructors $instructors,
         private CourseInstructors $courseInstructors,
         private Courses $courses,
+        private EventPictures $pictures,
     ) {}
 
     /**
@@ -249,7 +259,7 @@ final readonly class EventSamples implements SampleChapter
         $facts = SampleSetWords::EVENTS[$row];
         $state = EventPlan::stateOf($facts, $event->step);
         $previous = $before === null ? null : ($context->events[$row.':'.$before->step] ?? null);
-        $context->events[$row.':'.$event->step] = $this->make($context, $facts, $previous, $event->meetings, $state === null || $state[0] !== 'draft');
+        $context->events[$row.':'.$event->step] = $this->make($context, $facts, $previous, $event->meetings, $state === null || $state[0] !== 'draft', $previous === null ? (self::PICTURES[$row] ?? null) : null);
 
         return 1;
     }
@@ -309,16 +319,20 @@ final readonly class EventSamples implements SampleChapter
      * @param  ?Event  $previous  The event it is started from; null to make it from its row.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings.
      * @param  bool  $publish  Whether it is published, where it is not private.
+     * @param  ?list<int>  $colour  The colour of the picture it is given before it is published, as red, green and blue; null for none.
      *
      * @throws \LogicException When the events part refuses it.
      */
-    private function make(SampleContext $context, array $facts, ?Event $previous, array $meetings, bool $publish): Event
+    private function make(SampleContext $context, array $facts, ?Event $previous, array $meetings, bool $publish, ?array $colour = null): Event
     {
         $title = (string) $facts['title'];
         $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $meetings);
         $event = self::made($previous === null
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
             : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
+        if ($colour !== null) {
+            $this->pictures->set($event, self::flat($colour));
+        }
         if ($publish && ! $event->private) {
             $this->taught($context, $event, $title);
             $event = self::made($this->book->publish($event), $title);
@@ -514,5 +528,22 @@ final readonly class EventSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * A picture of one flat colour, drawn here as a PNG of 320 by 180.
+     *
+     * @param  list<int>  $colour  Its red, green and blue.
+     */
+    private static function flat(array $colour): \SplFileObject
+    {
+        [$width, $height] = [320, 180];
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $row = "\0".str_repeat(pack('C3', ...$colour), $width);
+        $picture = new \SplTempFileObject;
+        $picture->fwrite("\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0)).$chunk('IDAT', (string) gzcompress(str_repeat($row, $height))).$chunk('IEND', ''));
+        $picture->rewind();
+
+        return $picture;
     }
 }

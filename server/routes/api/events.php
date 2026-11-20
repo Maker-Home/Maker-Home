@@ -24,11 +24,14 @@ use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadClassScheduling;
 use App\Http\Controllers\Api\Events\ReadManagedEvent;
 use App\Http\Controllers\Api\Events\ReadManagedEventNeighbors;
+use App\Http\Controllers\Api\Events\ReadManagedEventPicture;
+use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\ScheduleClass;
 use App\Http\Controllers\Api\Events\SetEventAccess;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
+use App\Http\Controllers\Api\Events\SetEventPicture;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -44,7 +47,7 @@ Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::SetOnTheCourse, RefusalCode::GuestsNotAllowed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::SetOnTheCourse, RefusalCode::GuestsNotAllowed, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // An event sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
@@ -78,6 +81,21 @@ Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invo
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::NotCourseInstructor),
 ]);
+// An event's one picture (EVT-38, SEC-17): set in place of the one it had, or removed, by whoever manages
+// events, until it is canceled, and removed even then. A PUT, so no idempotency key: the same picture sent twice leaves one.
+Route::put('/events/{eventId}/picture', [SetEventPicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::EventCanceled, RefusalCode::Unavailable),
+]);
+Route::delete('/events/{eventId}/picture', [RemoveEventPicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
@@ -99,7 +117,7 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
+    DeclareRefusals::using(RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,
@@ -122,6 +140,13 @@ Route::get('/managedEvents/{eventId}', [ReadManagedEvent::class, '__invoke'])->m
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/managedEvents/{eventId}/pictures/{eventPictureId}', [ReadManagedEventPicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/managedEvents/{eventId}/neighbors', [ReadManagedEventNeighbors::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),

@@ -26,6 +26,10 @@ final readonly class EventListingRequest
      *                                               event's, or a run of repeats' dates to come (R421).
      * @param  string  $place  Where it is, in words, as the event's page names it (EVT-29).
      * @param  EventRegistration  $registration  How a person comes, in the event's own terms (EVT-28).
+     * @param  ?EventListingPicture  $picture  The event's picture, by an address anyone can read; null where
+     *                                         it has none, and for the short listing of an event for
+     *                                         members, which carries none. A publisher that shows no
+     *                                         picture leaves it.
      *
      * @throws PluginNonsense When the key, the title or the link is empty.
      */
@@ -37,6 +41,7 @@ final readonly class EventListingRequest
         public array $meetings,
         public string $place,
         public EventRegistration $registration,
+        public ?EventListingPicture $picture = null,
     ) {
         if (trim($idempotencyKey) === '' || trim($title) === '' || trim($link) === '') {
             throw new PluginNonsense('A listing has an idempotency key, a title and a link.');

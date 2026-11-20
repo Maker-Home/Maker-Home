@@ -197,7 +197,7 @@ enum HookName: string
     case EventPublished = 'event.published';
 
     /**
-     * A published event changed: its meetings, its place, its words or its prices. It carries the event's
+     * A published event changed: its meetings, its place, its words, its prices or its picture. It carries the event's
      * id and the names of the fields that changed (EVT-8).
      */
     case EventChanged = 'event.changed';
