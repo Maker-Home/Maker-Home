@@ -3,8 +3,9 @@
     ShowAgeLines, AGE-4, PRM-13): $place is the tool or the area, as read. One row for each band the read
     gave, named as a course's rows name it, with the three settings as choices, each labelled with who it
     lets in or shuts out, so a choice shows what it does before Save. Each row is named by the age its band
-    starts at, and carries the place's own line as the form was drawn from it, so a save from a form drawn
-    before someone else changed them sends nothing (SetAgeLines). A row starts from the place's own line,
+    starts at. The form carries $etag, the place's version tag it was drawn with (App\Support\Admin\
+    RecordTags), so a save over a change someone else made meanwhile is refused in the server's words, with
+    what was chosen put back (SetAgeLines). A row starts from the place's own line,
     or from what was chosen for that same band where the last sending was refused. Where the API answered
     that an area above sets the band's line in force, the row says so under it. An area's form says under
     its title that its rules hold for everything inside it. Save sends every row whole. A refusal of one
@@ -25,7 +26,7 @@
 <x-layouts.admin title="Edit age rules" width="reading">
     <x-modal-page :title="'Age rules of '.$place->name" id="ageLinesForm" testid="ageLinesForm" save="Save" method="put"
                   :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'ageLines.set', ['placeId' => $place->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="$etag">
         @if ($place->type === HardwareLocationType::Area)
             <x-slot:line>These rules hold for every tool and area inside {{ $place->name }}.</x-slot:line>
         @endif
@@ -37,7 +38,6 @@
                 $name = CourseWords::band($band->fromAge, $band->untilAge);
             @endphp
             <div class="mb-3" data-testid="ageLineRow">
-                <input type="hidden" name="{{ $field }}[{{ $at }}][{{ SetAgeLines::DRAWN }}]" value="{{ PlaceAgeWords::value($band->line) }}">
                 <div class="form-label" aria-hidden="true">{{ $name }}</div>
                 <x-choices :name="$field.'['.$at.']['.SetAgeLines::LINE.']'" :id="$form.'-band-'.$at" :label="$name" :choices="PlaceAgeWords::CHOICES" :value="$chosen" stacked data-testid="ageLineChoices" />
                 @if ($band->lineInForceFrom !== null)

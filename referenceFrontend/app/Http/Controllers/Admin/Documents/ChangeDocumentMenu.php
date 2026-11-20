@@ -9,6 +9,7 @@ use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
  * it is shown (docs/design.md CNT-1, CNT-7, POR-15, changeDocument), with `inMenu` alone, which writes no
  * version, and back to the document's page, where that card is redrawn. A document in the menu is listed on
  * the member's Documents. The button sends the value it sets, so a second press sets the same and changes
- * nothing more. A refusal is shown in the card in the API's words.
+ * nothing more. It goes with the document's version tag the button was drawn with ({@see RecordTags}), so a
+ * press over a change made meanwhile is refused. A refusal is shown in the card in the API's words.
  */
 final readonly class ChangeDocumentMenu
 {
@@ -42,14 +44,18 @@ final readonly class ChangeDocumentMenu
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with the value it sets.
+     * @param  Request  $request  The form, with the value it sets and the tag it was drawn with.
      * @param  string  $documentId  The document's id, from the path.
      */
     public function __invoke(Request $request, string $documentId): RedirectResponse
     {
         $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeDocument', self::FORM, $shown);
+        }
         $inMenu = FormInput::text($request, self::FIELD) === '1';
-        $changed = $this->api->changeDocument($documentId, new ChangeDocumentRequest(inMenu: $inMenu));
+        $changed = $this->api->changeDocument($documentId, new ChangeDocumentRequest(inMenu: $inMenu), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeDocument', self::FORM, $shown);
         }

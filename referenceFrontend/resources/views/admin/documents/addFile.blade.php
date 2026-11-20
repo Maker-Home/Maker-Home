@@ -1,7 +1,8 @@
 {{--
     The form that adds a file to a document (App\Http\Controllers\Admin\Documents\ShowAddDocumentFile, CNT-3, CNT-4):
     the file, and the name it is put at, the file's own name where none is given. $document's files are
-    listed by name, since a file added at a name the document already has replaces that file. A form's own
+    listed by name, since a file added at a name the document already has replaces that file; so it carries
+    $etag, the version tag of the document it was drawn with (App\Support\Admin\RecordTags). A form's own
     page (<x-modal-page>), sent as multipart form data, which the document's page opens in a modal.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AddDocumentFile')
@@ -12,7 +13,7 @@
 <x-layouts.admin title="Add a file" width="reading">
     <x-modal-page title="Add a file" id="pageFileForm" testid="pageFileForm" save="Add file" files
                   :back="route('admin.documents.show', ['documentId' => $document->id])" :action="route('admin.documents.files.store', ['documentId' => $document->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>To {{ $document->title }}. Adding a file saves the document as version {{ $document->version + 1 }}.</x-slot:line>
         <div class="mb-3">
             <label class="form-label required" for="pageFile-file">File</label>

@@ -10,6 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,8 +24,10 @@ use Illuminate\Http\Request;
  * frontend keeps nothing of them. The file is put at the name given, or, where none is, at its own name
  * with each run of characters a name may not hold made one hyphen, and none left before a dot
  * ({@see NAME}). A form with no file, or a name that cannot be a file's name, is not sent and is answered
- * here as the API answers a malformed field. A refusal goes back to the form in the API's words, with
- * the name put back and not the file, which cannot be.
+ * here as the API answers a malformed field. It goes with the document's version tag the form was drawn
+ * with ({@see RecordTags}), which the API asks where the name is one the document has, so a file is not
+ * replaced over a version the person has not seen. A refusal goes back to the form in the API's words, with
+ * the name and the tag put back and not the file, which cannot be.
  */
 final readonly class AddDocumentFile
 {
@@ -73,7 +76,11 @@ final readonly class AddDocumentFile
         if ($name === null) {
             return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
         }
-        $put = $this->api->addDocumentFile($documentId, $name, $upload->bytes);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->refused($request, $this->refusals->untagged('addDocumentFile'), $backTo);
+        }
+        $put = $this->api->addDocumentFile($documentId, $name, $upload->bytes, $etag);
         if ($put instanceof Refusal) {
             return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }
@@ -109,7 +116,7 @@ final readonly class AddDocumentFile
     private function refused(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {
         $this->feedback->refused($refusal, self::FORM);
-        $request->flashOnly([self::NAME_FIELD]);
+        $request->flashOnly([self::NAME_FIELD, RecordTags::FIELD]);
 
         return new RedirectResponse($backTo, 303);
     }

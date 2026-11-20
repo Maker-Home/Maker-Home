@@ -39,6 +39,7 @@ final readonly class PlaceShown
      * @param  bool  $retired  Whether it is retired.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
      * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every age band, youngest first, where the API gave them; null otherwise.
+     * @param  ?string  $etag  Its version tag as the API gave it, which a form that changes it sends back (RecordTags); null where it was drawn without one.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -55,6 +56,7 @@ final readonly class PlaceShown
         public bool $retired,
         public ?array $requirements = null,
         public ?array $ageLines = null,
+        public ?string $etag = null,
     ) {}
 
     /**
@@ -64,7 +66,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines));
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines), $tool->etag);
     }
 
     /**
@@ -74,7 +76,7 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines));
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines), $area->etag);
     }
 
     /**

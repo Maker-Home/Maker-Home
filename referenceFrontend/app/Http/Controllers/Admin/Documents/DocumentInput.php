@@ -52,15 +52,6 @@ final readonly class DocumentInput
     /** The field of the tick that shows a new document in the menu: "1" ticked, "0" from the hidden field before it. */
     public const string IN_MENU = 'inMenu';
 
-    /** The field of the audience Change was drawn from: a key of {@see DocumentWords::AUDIENCES}, as the document had it. */
-    public const string FROM_AUDIENCE = 'fromAudience';
-
-    /** The field of the record the audience Change was drawn from names, or empty for none. */
-    public const string FROM_RECORD = 'fromAudienceRecord';
-
-    /** The field of the version the form was drawn from. */
-    public const string FROM_VERSION = 'fromVersion';
-
     /** The field of the Preview button: sent, the form is drawn again with the text as members see it. */
     public const string PREVIEW = 'preview';
 
@@ -160,22 +151,20 @@ final readonly class DocumentInput
 
     /**
      * The new version of a document, as publishDocumentVersion takes it: the title and the text whole, where
-     * either differs from the document as it stands, and the version the form was drawn from, so that a
-     * version saved meanwhile by someone else is refused and not overwritten; for an agreement, the day by
-     * which everyone must sign it again, where one is given.
+     * either differs from the document as it stands; for an agreement, the day by which everyone must sign it
+     * again, where one is given. The version it was drawn from goes as the document's tag, beside it.
      *
      * @param  Document  $document  The document as it stands.
-     * @param  int  $fromVersion  The version the form was drawn from.
      * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign this one by; null for none.
      * @return ?PublishDocumentVersionRequest Null where neither differs.
      */
-    public function toVersion(Document $document, int $fromVersion, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
+    public function toVersion(Document $document, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
         if ($this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;
         }
 
-        return new PublishDocumentVersionRequest($this->title, $this->body, $fromVersion, $signAgainBy ?? Omitted::Field);
+        return new PublishDocumentVersionRequest($this->title, $this->body, $signAgainBy ?? Omitted::Field);
     }
 
     /**
@@ -200,22 +189,6 @@ final readonly class DocumentInput
         }
 
         return new ChangeDocumentRequest(audience: $audience === null ? null : new ChangeDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
-    }
-
-    /**
-     * Whether Change was drawn from the audience the document has now: false where the form says none, or
-     * where someone changed who can read it since the form was drawn. The form sends the audience it was
-     * drawn from in {@see FROM_AUDIENCE} and {@see FROM_RECORD}.
-     *
-     * @param  Request  $request  The form.
-     * @param  Document  $document  The document as it stands now.
-     */
-    public static function drawnFromAudienceOf(Request $request, Document $document): bool
-    {
-        $from = FormInput::sent($request, self::FROM_AUDIENCE);
-
-        return $from === DocumentWords::choiceOf($document->audience)
-            && FormInput::text($request, self::FROM_RECORD) === ($document->audience === null ? '' : ($document->audience->recordId ?? ''));
     }
 
     /**

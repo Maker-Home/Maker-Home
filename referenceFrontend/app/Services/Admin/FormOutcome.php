@@ -69,4 +69,22 @@ final readonly class FormOutcome
 
         return new RedirectResponse($backTo, 303);
     }
+
+    /**
+     * The form arrived without the version of the record it was drawn from (App\Support\Admin\RecordTags::sent()
+     * null), a fault of the page: nothing was sent, and it goes back to the page as the API's `ifMatchNeeded`
+     * would, in its words, with what was entered put back, and the fault logged.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $operation  The operation the form would have called, for the log.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The page's address.
+     */
+    public function untagged(Request $request, string $operation, string $form, string $backTo): RedirectResponse
+    {
+        $this->feedback->refused($this->refusals->untagged($operation), $form);
+        $request->flashExcept(['_token']);
+
+        return new RedirectResponse($backTo, 303);
+    }
 }

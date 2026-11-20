@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentFile;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\DocumentMarks;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -55,9 +56,9 @@ final readonly class DocumentForm
      * @param  DocumentInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it.
      * @param  ?string  $idempotencyKey  The key the form sends: a new document's, or its new version's.
-     * @param  ?int  $fromVersion  The version an edit's form was drawn from; null for a new document.
+     * @param  ?string  $etag  The tag of the document an edit's form was drawn with ({@see RecordTags}); null for a new document.
      */
-    public function draw(?Document $document, DocumentInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response
+    public function draw(?Document $document, DocumentInput $input, bool $preview, ?string $idempotencyKey, ?string $etag): Response
     {
         $files = $document === null ? [] : ($document->files ?? []);
         $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $files);
@@ -69,7 +70,7 @@ final readonly class DocumentForm
             'preview' => $preview ? DocumentMarks::blocks($input->body, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
-            'fromVersion' => $fromVersion,
+            'etag' => $etag,
             'tomorrow' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('+1 day')->format('Y-m-d'),
         ])->render());
     }
@@ -79,12 +80,14 @@ final readonly class DocumentForm
      *
      * @param  Document  $document  The document, as it stands.
      * @param  DocumentInput  $input  What the form holds: the audience it starts from.
+     * @param  string  $etag  The tag of the document the form carries ({@see RecordTags}).
      */
-    public function drawAudience(Document $document, DocumentInput $input): Response
+    public function drawAudience(Document $document, DocumentInput $input, string $etag): Response
     {
         return new Response($this->views->make('admin.documents.audience', [
             'document' => $document,
             'input' => $input,
+            'etag' => $etag,
             'choices' => $this->audiences->choices(),
         ])->render());
     }

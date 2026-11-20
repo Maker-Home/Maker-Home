@@ -28,6 +28,12 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     /** The permissions of a person who looks after documents and agreements. */
     private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage', 'members.agreement.manage'];
 
+    /** The version tag of the agreement as the API answers it. */
+    private const string TAG = '"r0816ef06efab0c34788a2cb5c38ef3b8"';
+
+    /** The document's tag after a save, which a part redrawn carries. */
+    private const string NEWER = '"r0000000000000000000000000000beef"';
+
     /**
      * A document as the API gives it, the waiver by default: for everyone, with no file, signed.
      *
@@ -215,7 +221,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         InPlace::assertDisabledIn((string) $page->getContent(), 'createPage', ListDocuments::AGREEMENTS_ONLY);
     }
 
-    public function test_require_signing_starts_unticked_with_no_chosen_and_sends_the_terms_with_the_version_drawn_and_redraws_every_card(): void
+    public function test_require_signing_starts_unticked_with_no_chosen_and_sends_the_terms_with_the_tag_drawn_and_redraws_every_card(): void
     {
         $this->signInHolding(self::MANAGER);
         $shown = url(self::page());
@@ -224,15 +230,16 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 30]]));
 
         $form = $this->get(self::page().'/signing');
-        $this->call('PUT', self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '30', 'fromVersion' => '3'], [], [], InPlace::fromModal($shown))
+        $this->call('PUT', self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '30', 'etag' => self::TAG], [], [], InPlace::fromModal($shown))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
         $html = (string) $this->get($shown, InPlace::read(ShowDocument::SIGNING))->assertOk()->getContent();
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Require signing', 'Hold a membership until it is signed', 'Do signatures expire?', 'Save']);
         $this->assertMatchesRegularExpression('/name="holdsMemberships" value="1"\s+aria-describedby/', (string) $form->getContent(), 'The tick starts unticked.');
-        $form->assertSee('name="signaturesExpire" value="no" checked', false)->assertSee('name="fromVersion" value="3"', false);
-        $this->assertSame(['holdsMemberships' => true, 'signatureLifetimeDays' => 30, 'fromVersion' => 3], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')[0]['body']);
+        $form->assertSee('name="signaturesExpire" value="no" checked', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $this->assertSame(['holdsMemberships' => true, 'signatureLifetimeDays' => 30], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')[0]['body']);
+        $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')[0]['headers']['If-Match'] ?? null, 'The terms go with the tag the form was drawn with.');
         $parts = InPlace::parts($html, ShowDocument::SIGNING);
         $this->assertStringContainsString('A signature counts for 30 days.', $parts[ShowDocument::SIGNING_CARD]);
         $this->assertStringContainsString('Publish version 4', $parts['documentText']);
@@ -246,11 +253,11 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing', 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
 
         $form = $this->get(self::page().'/signing');
-        $this->put(self::page().'/signing', ['signaturesExpire' => 'no', 'signatureLifetimeDays' => '365', 'fromVersion' => '3'])->assertRedirect(self::page());
+        $this->put(self::page().'/signing', ['signaturesExpire' => 'no', 'signatureLifetimeDays' => '365', 'etag' => self::TAG])->assertRedirect(self::page());
 
         $form->assertSeeInOrder(['Change signing', 'Hold a membership until it is signed']);
         $form->assertSee('name="holdsMemberships" value="1" checked', false)->assertSee('name="signaturesExpire" value="yes" checked', false)->assertSee('value="365"', false);
-        $this->assertSame(['holdsMemberships' => false, 'signatureLifetimeDays' => null, 'fromVersion' => 3], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')[0]['body']);
+        $this->assertSame(['holdsMemberships' => false, 'signatureLifetimeDays' => null], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')[0]['body']);
     }
 
     public function test_a_yes_with_no_number_of_days_sends_nothing_and_is_answered_on_its_field(): void
@@ -258,7 +265,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
 
-        $this->assertBackWithRefusal($this->put(self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '', 'fromVersion' => '3']),
+        $this->assertBackWithRefusal($this->put(self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '', 'etag' => self::TAG]),
             self::page().'/signing', 'Say how many days a signature counts, or choose that signatures do not expire.', 'documentSigning-signatureLifetimeDays');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing'));
     }
@@ -272,7 +279,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
             $this->api->answer('PUT', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing', $status, A::refusal($code, $words));
             $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
 
-            $this->call('PUT', self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'no', 'fromVersion' => '3'], [], [], InPlace::fromModal(url(self::page())))
+            $this->call('PUT', self::page().'/signing', ['holdsMemberships' => '1', 'signaturesExpire' => 'no', 'etag' => self::TAG], [], [], InPlace::fromModal(url(self::page())))
                 ->assertRedirect(self::page().'/signing');
             $form = $this->get(self::page().'/signing', [AnswerModal::HEADER => '1']);
 
@@ -285,20 +292,23 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $shown = url(self::page());
         $words = 'Someone has signed this agreement, so it must stay one. Delete it to stop asking for it.';
-        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing', 200, self::document(['signing' => null]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
+        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing', 200, self::document(['signing' => null, 'etag' => self::NEWER]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document(['signing' => null, 'etag' => self::NEWER]));
         $this->api->answer('DELETE', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing', 409, A::refusal('documentHasSignatures', $words));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
 
-        $this->call('DELETE', self::page().'/signing', [], [], [], InPlace::pressed(ShowDocument::SIGNING, $shown))
+        $this->call('DELETE', self::page().'/signing', ['etag' => self::TAG], [], [], InPlace::pressed(ShowDocument::SIGNING, $shown))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
         $cleared = (string) $this->get($shown, InPlace::read(ShowDocument::SIGNING))->assertOk()->getContent();
-        $this->call('DELETE', self::page().'/signing', [], [], [], InPlace::pressed(ShowDocument::SIGNING, $shown))->assertRedirect($shown);
+        $this->assertSame(1, preg_match('#name="etag" value="([^"]*)"#', InPlace::part($cleared, 'documentHead'), $redrawn), 'The redrawn head carries a tag.');
+        $this->call('DELETE', self::page().'/signing', ['etag' => html_entity_decode($redrawn[1] ?? '', ENT_QUOTES)], [], [], InPlace::pressed(ShowDocument::SIGNING, $shown))->assertRedirect($shown);
         $refused = (string) $this->get($shown, InPlace::read(ShowDocument::SIGNING))->assertOk()->getContent();
 
         $this->assertStringContainsString('Not signed.', InPlace::part($cleared, ShowDocument::SIGNING_CARD));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Sample liability waiver no longer needs to be signed.</div>', $cleared);
         $this->assertStringContainsString(e($words), InPlace::part($refused, ShowDocument::SIGNING_CARD));
+        $this->assertSame([self::TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')));
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', InPlace::part($refused, ShowDocument::SIGNING_CARD), 'The box Stop requiring signing carries the document\'s tag.');
     }
 
     public function test_an_agreements_publish_form_asks_whether_everyone_signs_again_unticked_with_a_day_from_tomorrow_in_the_organizations_time(): void
@@ -332,11 +342,11 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
 
-        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgainBy' => '2030-02-01', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)])
+        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgainBy' => '2030-02-01', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page());
 
         $call = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions')[0];
-        $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.', 'fromVersion' => 3], $call['body']);
+        $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.'], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->assertSame('Version 4 of Sample liability waiver is published. Everyone who signed an earlier version stays current.', session('admin.done'));
     }
@@ -347,10 +357,10 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
 
-        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-02-01', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)])
+        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-02-01', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page());
 
-        $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.', 'fromVersion' => 3, 'signAgainBy' => '2030-02-01'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions')[0]['body']);
+        $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgainBy' => '2030-02-01'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions')[0]['body']);
         $this->assertSame('Version 4 of Sample liability waiver is published. Everyone who signed an earlier version must sign it by 1 Feb 2030.', session('admin.done'));
     }
 
@@ -360,14 +370,14 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
 
-        $this->assertBackWithRefusal($this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)]),
+        $this->assertBackWithRefusal($this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]),
             self::page().'/edit', 'Choose the day by which everyone must sign again.', 'document-signAgainBy');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions'));
 
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/versions', 400, A::refusal('malformed', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx'), 200, self::document());
-        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-01-15', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)])
+        $this->patch(self::page(), ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-01-15', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page().'/edit');
         $form = $this->get(self::page().'/edit');
 

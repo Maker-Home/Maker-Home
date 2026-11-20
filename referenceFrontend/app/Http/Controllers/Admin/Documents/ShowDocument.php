@@ -29,27 +29,30 @@ use Illuminate\Http\Response;
  * offers none of these, and says it is listed nowhere. Each other control is drawn disabled where the
  * document says the person may not change it (`yours.mayChange`). Versions leads to every version of it.
  *
- * Every press acts in place (public/assets/parts.js): Edit's save redraws the head and the text
- * ({@see self::TEXT}); a file added or removed redraws the files and the text, which shows them
- * ({@see self::FILES}), with a refusal of Remove in the files' card; Change redraws who can read it
- * ({@see self::AUDIENCE}); Add to the menu and Remove from the menu redraw where it is shown
- * ({@see self::MENU}), with a refusal in that card; Require signing, Change signing and Stop requiring
+ * Every press acts in place (public/assets/parts.js). Each form of the page that changes the document
+ * carries its version tag as the page read it (App\Support\Admin\RecordTags), and every press that changes
+ * the document changes that tag, so each press redraws, beside what it changed, every part that holds such
+ * a form (the head, with Delete; Where it is shown; Signing), and a second press sends the new tag. Edit's
+ * save redraws the head and the text ({@see self::TEXT}); a file added or removed redraws the files and
+ * the text, which shows them ({@see self::FILES}), with a refusal of Remove in the files' card; Change
+ * redraws who can read it ({@see self::AUDIENCE}); Add to the menu and Remove from the menu redraw where it
+ * is shown ({@see self::MENU}), with a refusal in that card; Require signing, Change signing and Stop requiring
  * signing redraw every card ({@see self::SIGNING}), with a refusal of Stop requiring signing in the Signing
  * card. Delete goes on to the list, a page of its own.
  */
 final readonly class ShowDocument
 {
-    /** The parts a new version redraws: the head, with its title, and the text, with its version. */
-    public const string TEXT = 'documentHead documentText';
+    /** The parts a new version redraws: the head, with its title, and the text, with its version, and the cards that hold a form of the document. */
+    public const string TEXT = 'documentHead documentText documentMenu documentSigning';
 
-    /** The parts a file added or removed redraws: the files, and the text that shows them, with its version. */
-    public const string FILES = 'documentFiles documentText';
+    /** The parts a file added or removed redraws: the files, and the text that shows them, with its version, and the parts that hold a form of the document. */
+    public const string FILES = 'documentHead documentFiles documentText documentMenu documentSigning';
 
-    /** The part a change of who can read it redraws. */
-    public const string AUDIENCE = 'documentAudience';
+    /** The parts a change of who can read it redraws: that card, and the parts that hold a form of the document. */
+    public const string AUDIENCE = 'documentHead documentAudience documentMenu documentSigning';
 
-    /** The part a change of whether it is in the menu redraws. */
-    public const string MENU = 'documentMenu';
+    /** The parts a change of whether it is in the menu redraws: that card, and the parts that hold a form of the document. */
+    public const string MENU = 'documentHead documentMenu documentSigning';
 
     /** The part that says whether it must be signed, with its terms. */
     public const string SIGNING_CARD = 'documentSigning';

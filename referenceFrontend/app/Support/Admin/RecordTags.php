@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin;
+
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminFeedback;
+use Illuminate\Http\Request;
+
+/**
+ * The version a form was drawn from (docs/design.md API-26, D314): the `etag` of the record the form changes, as
+ * the view that drew the form read it. The form carries it in the field {@see FIELD}, written by the kit
+ * (`<x-modal-page>` and `<x-confirm-action>` take it as `etag`, any other form draws `<x-record-tag>`),
+ * and the controller sends it back in `If-Match` as it was sent, read by {@see sent()} alone. The frontend
+ * decides nothing of it: the server compares it, and refuses a save over a version changed since
+ * (`changedSinceRead`), which the page draws in place in the server's words, with what was typed put back.
+ *
+ * After `changedSinceRead` or `ifMatchNeeded` the form goes on carrying the tag it was sent with, never the
+ * newer one: what was typed was written against the version the person opened, so every further press is
+ * refused the same way, and nothing is saved over a version they have not seen, until they open the record
+ * again (the link the refusal offers), which draws the form afresh with the record's tag as it now stands.
+ *
+ * After a sending whose outcome is not known (`unavailable`, `unexpected`, `idempotencyKeyInFlight`) the
+ * tag that was sent is put back, as its idempotency key is ({@see IdempotencyKeys}), so that pressing again
+ * repeats that sending. A form kept while the person confirms it is them keeps the tag with its other
+ * fields. A record the person was given no tag of, as for one who may change it and not read it, is drawn
+ * with the field empty, and the empty tag is sent: the server asks none of such a caller.
+ */
+final readonly class RecordTags
+{
+    /** The form's field that carries the tag. */
+    public const string FIELD = 'etag';
+
+    /** What a person is told where a form arrives without the field, in the server's words for `ifMatchNeeded`. */
+    public const string NEEDED = 'Open it first, then save.';
+
+    /** The refusals after which a sending's outcome is not known, so its tag is kept for a repeat. */
+    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
+
+    /** The refusals of a save not made from the version as it stands, after which the tag sent is kept. */
+    private const array STALE = [RefusalCode::ChangedSinceRead, RefusalCode::IfMatchNeeded];
+
+    /**
+     * The tag one form of the page carries now: the record's, as this view read it, but after a sending of
+     * the same form whose outcome is not known, or that was refused as not made from the version as it
+     * stands, the tag that was sent.
+     *
+     * @param  Request  $request  The request for the page, with what the last sending of the form left.
+     * @param  ?string  $form  The form's name on its page, as its refusal names it; null for a page's one form.
+     * @param  ?string  $etag  The record's `etag` as this view read it; null where the person was given none.
+     * @return string The tag; empty for a record given with none.
+     */
+    public static function forForm(Request $request, ?string $form, ?string $etag): string
+    {
+        $refused = $request->session()->get(AdminFeedback::REFUSAL);
+        $sent = $request->old(self::FIELD);
+        if (is_array($refused) && ($refused['form'] ?? null) === $form && is_string($sent) && $sent !== ''
+            && in_array(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''), [...self::UNSURE, ...self::STALE], true)) {
+            return $sent;
+        }
+
+        return $etag ?? '';
+    }
+
+    /**
+     * The tag a form sent, for the controller to hand to the client call that takes it.
+     *
+     * @param  Request  $request  The form.
+     * @return ?string Null where the form carries no such field, a fault of the page: then nothing is sent,
+     *                 and the form is refused with {@see NEEDED}. Empty for a record drawn with no tag.
+     */
+    public static function sent(Request $request): ?string
+    {
+        if (! $request->exists(self::FIELD)) {
+            return null;
+        }
+        $sent = $request->input(self::FIELD);
+
+        return is_string($sent) ? $sent : ($sent === null ? '' : null);
+    }
+}

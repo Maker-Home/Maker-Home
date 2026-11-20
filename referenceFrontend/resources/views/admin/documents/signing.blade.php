@@ -5,10 +5,9 @@
     one tick, which starts as the document says now and unticked for one not signed, and whether
     signatures expire (admin.documents.expires), which starts as it says now and with "no" chosen for one
     not signed. What was chosen comes back after a refusal, which is drawn in the API's words. It carries
-    the version it was drawn from. A form's own page (<x-modal-page>), which the Signing card opens in a
+    $etag, the version tag of the document it was drawn with (App\Support\Admin\RecordTags). A form's own page (<x-modal-page>), which the Signing card opens in a
     modal; its save redraws the page's cards.
 --}}
-@use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Http\Controllers\Admin\Documents\SetDocumentSigning')
 @php
     $form = SetDocumentSigning::FORM;
@@ -21,9 +20,8 @@
     </x-slot:scripts>
     <x-modal-page :title="$title" id="documentSigningForm" testid="documentSigningForm" save="Save" method="put"
                   :back="route('admin.documents.show', ['documentId' => $document->id])" :action="route('admin.documents.signing.set', ['documentId' => $document->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>Of {{ $document->title }}. The text and its versions stay as they are.</x-slot:line>
-        <input type="hidden" name="{{ DocumentInput::FROM_VERSION }}" value="{{ $document->version }}">
         <div class="mb-3">
             <label class="form-check">
                 <input class="form-check-input" type="checkbox" name="{{ SetDocumentSigning::HOLDS }}" value="1" @checked($holds) aria-describedby="documentSigningHoldsHint" data-testid="holdsMemberships">

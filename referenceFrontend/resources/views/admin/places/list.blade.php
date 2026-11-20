@@ -3,6 +3,10 @@
     and, for tools, its pager. It is given what the page is given.
 --}}
 @use('App\Support\Admin\PlaceWords')
+@php
+    // The routes' start is read here too, so the walk over forms that send a record's tag can name this card's routes.
+    $routes = PlaceWords::routes($type);
+@endphp
 <x-card :title="$plural" id="placesTitle" part="placesList" flush testid="places">
     @if ($faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM) !== null)
         <div class="card-body pb-0" data-testid="placeActRefused"><x-refusal :refusal="$faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM)" /></div>

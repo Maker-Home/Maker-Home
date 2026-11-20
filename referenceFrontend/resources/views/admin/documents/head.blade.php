@@ -3,7 +3,8 @@
     and, while it is not deleted, Add file, which opens its form in a modal, and Delete, behind a box that
     asks first, each drawn disabled where the document says the person may not change it
     ($document->yours->mayChange), and Add file drawn disabled for an agreement, which holds no file, with
-    the words that say so, as the part #documentHead; under it the strip of tabs, Overview
+    the words that say so, as the part #documentHead; Delete's box carries the document's version tag as
+    the page read it (App\Support\Admin\RecordTags); under it the strip of tabs, Overview
     (admin/documents/show.blade.php) and Versions (admin/documents/versions.blade.php), each at its own
     address. A tab switches in place (<x-tabs>): the head stays as it stands, and each tab's page marks what
     is under the strip with <x-tab-panel> and loads the same scripts. On the Versions tab the parts Add
@@ -24,6 +25,7 @@
                 </x-permitted-action>
                 <x-permitted-action :when="$mayChange" label="Delete" testid="retirePage">
                     <x-confirm-action id="retirePage" testid="retirePage" label="Delete" title="Delete this document?" confirm="Delete it" method="delete" page
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Documents\RetireDocument::FORM, $document->etag)"
                                       :action="route('admin.documents.retire', ['documentId' => $document->id])">
                         <p class="mb-0">Nobody is shown it from now on, and its files are removed. The document and every version of it are kept, and stay in the list of documents.</p>
                     </x-confirm-action>

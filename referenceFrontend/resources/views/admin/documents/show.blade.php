@@ -11,7 +11,8 @@
     ($names, by id), the warning where the one it is for is gone, and Change, which opens its form in a
     modal and redraws the card (ShowDocument::AUDIENCE); and the card Where it is shown, whether it is in
     the menu, with the one button that adds it or removes it in place (ShowDocument::MENU), its refusal in
-    that card. Each control is drawn disabled where the document says the person may not change it
+    that card. Every form drawn here that changes the document carries its version tag as this page read
+    it (App\Support\Admin\RecordTags), and every press redraws each part that holds one. Each control is drawn disabled where the document says the person may not change it
     ($document->yours->mayChange). A deleted document offers none of them, and says it is listed nowhere.
 
     Under them, the card Signing (ShowDocument::SIGNING_CARD): for a document that need not be signed,
@@ -28,6 +29,7 @@
 @use('App\Http\Controllers\Admin\Documents\ChangeDocumentMenu')
 @use('App\Http\Controllers\Admin\Documents\ClearDocumentSigning')
 @use('App\Support\Admin\AgreementWords')
+@use('App\Support\Admin\RecordTags')
 @use('App\Support\Kit\NoPermission')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Http\Controllers\Admin\Documents\RemoveDocumentFile')
@@ -81,6 +83,7 @@
                                 <form method="post" action="{{ route('admin.documents.menu.change', ['documentId' => $document->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::MENU }}" data-testid="changeMenu">
                                     @csrf
                                     @method('PATCH')
+                                    <x-record-tag :etag="RecordTags::forForm(request(), ChangeDocumentMenu::FORM, $document->etag)" />
                                     <input type="hidden" name="{{ ChangeDocumentMenu::FIELD }}" value="{{ $document->inMenu ? '0' : '1' }}">
                                     <button type="submit" class="btn btn-outline-primary btn-sm">{{ $document->inMenu ? 'Remove from the menu' : 'Add to the menu' }}</button>
                                 </form>
@@ -108,7 +111,7 @@
                                 </x-permitted-action>
                                 @if ($agreement)
                                     <x-permitted-action :when="$mayManageSigning" label="Stop requiring signing" testid="clearSigning" small>
-                                        <x-confirm-action id="clearSigning" testid="clearSigning" small label="Stop requiring signing" title="Stop requiring signing?" confirm="Stop requiring it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING"
+                                        <x-confirm-action id="clearSigning" testid="clearSigning" small label="Stop requiring signing" title="Stop requiring signing?" confirm="Stop requiring it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING" :etag="RecordTags::forForm(request(), ClearDocumentSigning::FORM, $document->etag)"
                                                           :action="route('admin.documents.signing.clear', ['documentId' => $document->id])">
                                             <p class="mb-0">It is no longer an agreement. Nothing anyone signed is changed.</p>
                                         </x-confirm-action>

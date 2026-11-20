@@ -258,21 +258,23 @@ final readonly class Places
 
     /**
      * Set a tool's or an area's line for each age band, sent whole (AGE-4, setToolAgeLines,
-     * setAreaAgeLines): a band left out reads alone.
+     * setAreaAgeLines): a band left out reads alone. It goes with the place's version tag the form was
+     * drawn with, so lines changed meanwhile are refused and not overwritten.
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The line for each band, by the age the band starts at.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      */
-    public function setAgeLines(HardwareLocationType $type, string $id, array $lines): PlaceShown|Refusal
+    public function setAgeLines(HardwareLocationType $type, string $id, array $lines, string $etag): PlaceShown|Refusal
     {
         if ($type === HardwareLocationType::Tool) {
             return self::answered($this->api->setToolAgeLines($id, new SetToolAgeLinesRequest(array_map(
-                static fn (array $line): SetToolAgeLinesRequestAgeLines => new SetToolAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines))));
+                static fn (array $line): SetToolAgeLinesRequestAgeLines => new SetToolAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines)), $etag));
         }
 
         return self::answered($this->api->setAreaAgeLines($id, new SetAreaAgeLinesRequest(array_map(
-            static fn (array $line): SetAreaAgeLinesRequestAgeLines => new SetAreaAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines))));
+            static fn (array $line): SetAreaAgeLinesRequestAgeLines => new SetAreaAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines)), $etag));
     }
 
     /**

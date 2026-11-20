@@ -20,9 +20,11 @@
     signed in". `opens` draws the box open and marks it for public/assets/modal.js to show as a modal as
     the page is drawn, for a box the server's answer asks of the person. `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
     public/assets/signOut.js forgets what the browser kept as it is sent; such a form is always a page of its
-    own and carries no target.
+    own and carries no target. `etag` is the version of the record the box's form changes, as
+    App\Support\Admin\RecordTags::forForm() gave it, drawn beside the forgery token (<x-record-tag>);
+    null for a box that changes no record of its own.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
@@ -35,6 +37,9 @@
         </header>
         <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @elseif ($target !== null) data-mh-target="{{ $target }}" @elseif ($page) data-mh-page @endif>
             @csrf
+            @if ($etag !== null)
+                <x-record-tag :etag="$etag" />
+            @endif
             @if ($verb !== 'POST')
                 @method($verb)
             @endif

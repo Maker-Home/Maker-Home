@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,8 @@ use Illuminate\Http\Request;
  * the box that asks first (docs/design.md CNT-7, AGR-1, clearDocumentSigning): the document is no longer an
  * agreement, and nothing anyone signed is changed. Back to the document's page, whose cards it redraws
  * ({@see ShowDocument::SIGNING}). A document someone has signed is not changed, and that refusal, as any,
- * is shown in the Signing card in the API's words. A second press clears what is cleared already and
- * changes nothing more.
+ * is shown in the Signing card in the API's words. It goes with the document's version tag the box was
+ * drawn with ({@see RecordTags}).
  */
 final readonly class ClearDocumentSigning
 {
@@ -38,13 +39,17 @@ final readonly class ClearDocumentSigning
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
+     * @param  Request  $request  The box's form, with the tag it was drawn with.
      * @param  string  $documentId  The document's id, from the path.
      */
     public function __invoke(Request $request, string $documentId): RedirectResponse
     {
         $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
-        $cleared = $this->api->clearDocumentSigning($documentId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearDocumentSigning', self::FORM, $shown);
+        }
+        $cleared = $this->api->clearDocumentSigning($documentId, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearDocumentSigning', self::FORM, $shown);
         }

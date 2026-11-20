@@ -7,9 +7,8 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\FormFaults;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -17,12 +16,12 @@ use Illuminate\Http\Response;
  * `GET /admin/documents/{documentId}/edit`: Edit, the form that publishes a document's title and text as its
  * next version (docs/design.md CNT-1, CNT-7, readDocument), starting from the document as it stands, with
  * its files listed, each with the mark that puts it in the text ({@see DocumentForm}). It asks nothing
- * else. It carries the version it was drawn from, so a version someone else published meanwhile is refused
- * and not overwritten, and the idempotency key the new version is published under, so a second press
- * publishes no second version. Drawn again after its own refusal, it keeps the version the text was
- * written against, as the form sent it, with what was typed put back: so after "someone saved this
- * document since" a second press is refused again, and the writer opens the current version and Edit
- * again to write against it.
+ * else. It carries the document's version tag as this view read it ({@see RecordTags}), so a version
+ * someone else published meanwhile is refused and not overwritten, and the idempotency key the new version
+ * is published under, so a second press publishes no second version. Drawn again after its own refusal, it
+ * holds what was typed, put back, and the tag of the document as it now stands: after "someone changed
+ * this since you opened it" the writer opens the current version, from the link the form draws, and the
+ * next press is made knowing of it.
  */
 final readonly class ShowEditDocument
 {
@@ -59,9 +58,6 @@ final readonly class ShowEditDocument
             return $this->pages->refusedPage($document, 'readDocument', 'Edit the document');
         }
 
-        $kept = FormFaults::fromSession($request->session())->form === DocumentForm::FORM ? $request->old(DocumentInput::FROM_VERSION) : null;
-        $fromVersion = (is_string($kept) ? FormInput::wholeNumberOf($kept) : null) ?? $document->version;
-
-        return $this->form->draw($document, DocumentInput::fromDocument($document), false, $this->keys->forForm($request, DocumentForm::FORM), $fromVersion);
+        return $this->form->draw($document, DocumentInput::fromDocument($document), false, $this->keys->forForm($request, DocumentForm::FORM), RecordTags::forForm($request, DocumentForm::FORM, $document->etag));
     }
 }

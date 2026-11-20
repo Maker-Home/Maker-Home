@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,9 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/documents/{documentId}`: delete a document, from the box on its page that asks first
  * (docs/design.md CNT-1, CNT-4, retireDocument). It is shown to nobody from then on and its files are
- * removed; it and every version of it are kept, and the list still shows it, as deleted. A refusal is
- * shown on the page in the API's words.
+ * removed; it and every version of it are kept, and the list still shows it, as deleted. It goes with the
+ * document's version tag the box was drawn with ({@see RecordTags}), so a document changed since it was
+ * shown is not deleted unseen. A refusal is shown on the page in the API's words.
  */
 final readonly class RetireDocument
 {
@@ -36,14 +38,19 @@ final readonly class RetireDocument
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
+     * @param  Request  $request  The form's request, with the tag it was drawn with.
      * @param  string  $documentId  The document's id, from the path.
      */
     public function __invoke(Request $request, string $documentId): RedirectResponse
     {
-        $retired = $this->api->retireDocument($documentId);
+        $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'retireDocument', self::FORM, $shown);
+        }
+        $retired = $this->api->retireDocument($documentId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retireDocument', self::FORM, $this->urls->route('admin.documents.show', ['documentId' => $documentId]));
+            return $this->outcome->refused($request, $retired, 'retireDocument', self::FORM, $shown);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.documents.index'), 'The document was deleted.');

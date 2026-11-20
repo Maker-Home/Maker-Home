@@ -105,13 +105,13 @@ final class DocumentInputTest extends TestCase
         $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
         $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone']);
 
-        $this->assertNull($same->toVersion($document, 4), 'Nothing differs, so no version is sent.');
+        $this->assertNull($same->toVersion($document), 'Nothing differs, so no version is sent.');
         $this->assertNull($same->toAudience($document));
-        $version = $title->toVersion($document, 3);
+        $version = $title->toVersion($document);
         $this->assertInstanceOf(PublishDocumentVersionRequest::class, $version);
-        $this->assertSame(['New rules', "Line one.\nLine two.", 3], [$version->title, $version->body, $version->fromVersion], 'A version is sent whole.');
+        $this->assertSame(['New rules', "Line one.\nLine two."], [$version->title, $version->body], 'A version is sent whole.');
         $this->assertNull($title->toAudience($document), 'An audience left as it was is not sent again.');
-        $this->assertNull($audience->toVersion($document, 4));
+        $this->assertNull($audience->toVersion($document));
         $change = $audience->toAudience($document);
         $this->assertInstanceOf(ChangeDocumentRequest::class, $change);
         $this->assertNull($change->audience, 'Everyone is sent as no audience.');

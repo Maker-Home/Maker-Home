@@ -7,10 +7,10 @@
     else, and lists its files, each with the mark that puts it in the text. Preview sends the form to be
     drawn again with $preview, the text as members will see it (admin.documents.body), above the fields.
     The form carries $idempotencyKey, so a second press creates no second document and publishes no second
-    version; an edit carries $fromVersion, the version it was drawn from, kept after a refusal. Where
-    someone else saved a version since, the refusal is drawn with a link that opens the document's page in
-    a new tab, "Open the current version", and the form keeps its version, so it is refused again until
-    Edit is opened anew. For an agreement, a document that must be signed ($document->signing), the form
+    version; an edit carries $etag, the version tag of the document it was drawn with
+    (App\Support\Admin\RecordTags). Where someone else changed the document since, the refusal is drawn in
+    the server's words with a link that opens the document's page in a new tab, "Open the current version",
+    and what was typed is put back, with the tag of the document as it now stands. For an agreement, a document that must be signed ($document->signing), the form
     publishes its next version: its title and its save say so, its line says the version takes effect
     immediately, and under Preview it asks whether everyone must sign again and by which day, no earlier
     than $tomorrow (admin.documents.signAgain). Where the version it stands at was kept as plain text
@@ -37,9 +37,9 @@
     <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$save" :method="$document === null ? 'post' : 'patch'"
                   :back="$document === null ? route('admin.documents.index') : route('admin.documents.show', ['documentId' => $document->id])"
                   :action="$document === null ? route('admin.documents.store') : route('admin.documents.change', ['documentId' => $document->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>{{ $document === null ? 'It is kept as version 1. Its files are added from its page once it is created.' : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
-        @if ($document !== null && $faults->refusalFor($form)?->code === \App\ApiClient\RefusalCode::DocumentChangedSince->value)
+        @if ($document !== null && in_array($faults->refusalFor($form)?->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
             <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
         @endif
         @if ($preview !== null)
@@ -52,9 +52,6 @@
         @endif
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @endif
-        @if ($fromVersion !== null)
-            <input type="hidden" name="{{ DocumentInput::FROM_VERSION }}" value="{{ $fromVersion }}">
         @endif
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::BODY, 'name' => DocumentInput::BODY, 'label' => 'Body', 'type' => 'textarea', 'rows' => 14, 'value' => $input->body,

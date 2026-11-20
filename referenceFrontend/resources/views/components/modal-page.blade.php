@@ -22,9 +22,11 @@
     whose answer shows a secret once (data-mh-shown-once): the script leaves it to the browser, so that
     answer is always a whole page of its own and never drawn in the modal. `saveShownWhen` marks Save as
     shown only while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a
-    second button in `actions` stands for the other choice; with script off both are drawn.
+    second button in `actions` stands for the other choice; with script off both are drawn. `etag` is the
+    version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
+    beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null])
 @php
     $verb = strtoupper($method);
 @endphp
@@ -42,6 +44,9 @@
     @endif
     <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($files) enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}"@endif{!! $shownOnce ? ' data-mh-shown-once' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
         @csrf
+        @if ($etag !== null)
+            <x-record-tag :etag="$etag" />
+        @endif
         @if ($verb !== 'POST')
             @method($verb)
         @endif

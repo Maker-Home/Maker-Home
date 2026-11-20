@@ -5,22 +5,32 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AnswerModal;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\AccessRecordWords;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\MemoryLogger;
 
 /**
  * The Age rules card on a tool's and an area's page (docs/design.md AGE-4, PRM-13), with the client
  * faked: a row for each band with its line in force in words, the area above that sets one named with a
  * link to its page, and a sentence where every age is let in by themselves; Edit age rules, which opens
  * the form in a modal whose choices each say who they let in or shut out, with a note under a band an area
- * above holds; Save, which sends every band whole through the reauthentication and redraws the card in
- * place; each refusal drawn beside its band, and one of the whole form above the rows; Edit drawn disabled
+ * above holds; Save, which sends every band whole with the place's version tag through the reauthentication
+ * and redraws the card in place; a save over another's change refused in place with what was chosen put
+ * back; each refusal drawn beside its band, and one of the whole form above the rows; Edit drawn disabled
  * for a person who may not manage the place, and left out on a deleted one. And the words the access
  * record gives each reason the client knows.
  */
 final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 {
+    /** The version tag of the tool and the area as the API answers them. */
+    private const string TAG = '"rd36b7b3110816836da70cca8c8386b79"';
+
+    /** The version tag of the tool after someone else changed it. */
+    private const string NEWER = '"r0000000000000000000000000000beef"';
+
     public function test_a_tools_card_says_each_bands_line_in_force_and_offers_edit_in_a_modal(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage']);
@@ -92,7 +102,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="ageLineFromAbove"'));
         $this->assertMatchesRegularExpression('#name="ageLines\[0\]\[line\]" value="alone" checked#', $html, 'A row starts from the place\'s own line.');
         $this->assertMatchesRegularExpression('#name="ageLines\[16\]\[line\]" value="withGuardian" checked#', $html, 'A row is named by the age its band starts at.');
-        $form->assertSee('<input type="hidden" name="ageLines[0][drawn]" value="alone">', false);
+        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $form->assertSee('action="http://localhost/admin/tools/'.$id.'/ageLines"', false)->assertSee('name="_method" value="PUT"', false);
     }
 
@@ -113,7 +123,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/tools/'.$id;
         $before = self::lines(['alone', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw');
         $after = self::lines(['notAtAll', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw');
-        $input = self::sent(['alone', 'withGuardian', 'alone'], ['notAtAll', 'withGuardian', 'alone']);
+        $input = self::sent(['notAtAll', 'withGuardian', 'alone']);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $before);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $before);
 
@@ -122,6 +132,8 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
             ->assertRedirect('/admin/tools/'.$id);
         $this->assertSame(['ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]],
             $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines')[1]['body']);
+        $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines')),
+            'The form kept through the dialog sends the tag it was drawn with.');
 
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/ageLines', 200, $after);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $after);
@@ -152,22 +164,23 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
             $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines')[0]['body'], 'Under 16 is sent as its own line, not the line the area above holds it to.');
     }
 
-    public function test_a_save_from_a_form_drawn_before_another_change_sends_nothing_and_draws_the_rules_as_they_now_stand(): void
+    public function test_a_save_over_another_change_is_refused_in_place_with_what_was_chosen_put_back_and_the_tag_it_was_sent_with(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage']);
         $id = A::id('saw');
-        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, self::lines(['notAtAll', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/ageLines', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['etag' => self::NEWER] + self::lines(['notAtAll', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
 
-        $answer = $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'alone', 'alone'], ['alone', 'alone', 'notAtAll']));
+        $answer = $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'alone', 'notAtAll']));
 
         $answer->assertRedirect('/admin/tools/'.$id.'/ageLines/edit');
-        $this->assertCount(0, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines'), 'Another admin\'s Not at all is not undone.');
+        $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines')[0]['headers']['If-Match'] ?? null);
         $form = $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertOk();
-        $form->assertSeeInOrder(['data-testid="refusal"', 'Someone changed the age rules here since you opened them. Check them and save again.', 'Under 16'], false);
+        $form->assertSeeInOrder(['data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.', 'Under 16'], false);
         $html = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('#name="ageLines\[0\]\[line\]" value="notAtAll" checked#', $html, 'The form is drawn as the place now stands.');
-        $this->assertMatchesRegularExpression('#name="ageLines\[18\]\[line\]" value="alone" checked#', $html, 'What was chosen is not put back.');
-        $form->assertSee('<input type="hidden" name="ageLines[0][drawn]" value="notAtAll">', false);
+        $this->assertMatchesRegularExpression('#name="ageLines\[18\]\[line\]" value="notAtAll" checked#', $html, 'What was chosen is put back.');
+        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
     }
 
     public function test_a_second_press_of_a_save_already_made_reads_as_done_and_sends_nothing(): void
@@ -176,14 +189,16 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         $id = A::id('saw');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, self::lines(['notAtAll', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
 
-        $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'alone', 'alone'], ['notAtAll', 'alone', 'alone']))->assertRedirect('/admin/tools/'.$id);
+        $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['notAtAll', 'alone', 'alone']))->assertRedirect('/admin/tools/'.$id);
 
         $this->assertCount(0, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines'));
         $this->get('/admin/tools/'.$id)->assertSee('data-mh-notice data-testid="done">Age rules saved. Scans here are checked against them from now on.</div>', false);
     }
 
-    public function test_a_form_sent_without_the_lines_it_was_drawn_from_is_refused_and_sends_nothing(): void
+    public function test_a_form_sent_without_its_tag_sends_nothing_and_is_drawn_as_the_server_would_with_the_fault_logged(): void
     {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(['access.tool.view', 'access.tool.manage']);
         $id = A::id('saw');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
@@ -192,7 +207,22 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 
         $answer->assertRedirect('/admin/tools/'.$id.'/ageLines/edit');
         $this->assertCount(0, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines'));
-        $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertSeeInOrder(['data-testid="refusal"', 'This form is out of date. Open it again and save.'], false);
+        $this->assertTrue($log->has('error', RefusalsForPeople::UNTAGGED));
+        $form = (string) $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertSeeInOrder(['data-testid="refusal"', 'Open it first, then save.'], false)->getContent();
+        $this->assertMatchesRegularExpression('#name="ageLines\[0\]\[line\]" value="notAtAll" checked#', $form, 'What was chosen is put back.');
+    }
+
+    public function test_a_form_drawn_with_no_tag_sends_the_empty_one_and_the_save_goes_through(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $id = A::id('saw');
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/ageLines', 200, self::lines(['notAtAll', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
+
+        $this->put('/admin/tools/'.$id.'/ageLines', ['etag' => ''] + self::sent(['notAtAll', 'alone', 'alone']))->assertRedirect('/admin/tools/'.$id);
+
+        $this->assertSame([''], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/ageLines')),
+            'The frontend refuses nothing for lack of a tag: the server decides.');
     }
 
     public function test_a_refused_band_is_drawn_beside_its_row_in_the_servers_words(): void
@@ -202,12 +232,12 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::area('wood', 'Wood shop'));
         $this->api->answer('PUT', '/api/v1/areas/'.$id.'/ageLines', 422, A::refusal('ageBandUnknown', 'The age groups changed. Look again before you save.', ['ageLines.1.fromAge' => 'No age group starts at 16 now.']));
 
-        $answer = $this->put('/admin/areas/'.$id.'/ageLines', self::sent(['alone', 'alone', 'alone'], ['alone', 'notAtAll', 'alone']));
+        $answer = $this->put('/admin/areas/'.$id.'/ageLines', self::sent(['alone', 'notAtAll', 'alone']));
 
         $answer->assertRedirect('/admin/areas/'.$id.'/ageLines/edit');
         $form = (string) $this->get('/admin/areas/'.$id.'/ageLines/edit')->assertOk()->assertSeeInOrder(['data-testid="refusal"', 'The age groups changed. Look again before you save.', 'Under 16'], false)->getContent();
         $this->assertMatchesRegularExpression('#name="ageLines\[16\]\[line\]" value="notAtAll" checked#', $form, 'The row keeps what was chosen.');
-        $this->assertMatchesRegularExpression('#name="ageLines\[16\]\[line\]" value="notAtAll" checked.*?<div class="invalid-feedback d-block" data-testid="ageLineFault">No age group starts at 16 now.</div>\s*</div>\s*<div class="mb-3" data-testid="ageLineRow">\s*<input type="hidden" name="ageLines\[18\]#s', $form, 'It is drawn beside its own row.');
+        $this->assertMatchesRegularExpression('#name="ageLines\[16\]\[line\]" value="notAtAll" checked.*?<div class="invalid-feedback d-block" data-testid="ageLineFault">No age group starts at 16 now.</div>\s*</div>\s*<div class="mb-3" data-testid="ageLineRow">\s*<div class="form-label" aria-hidden="true">18 and over#s', $form, 'It is drawn beside its own row.');
         $this->assertSame(1, substr_count($form, 'data-testid="ageLineFault"'));
     }
 
@@ -224,24 +254,26 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         ]];
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $moved + PlaceScreensTest::tool('saw', 'Table saw'));
 
-        $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'alone', 'alone'], ['alone', 'notAtAll', 'alone']))->assertRedirect('/admin/tools/'.$id.'/ageLines/edit');
+        $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'notAtAll', 'alone']))->assertRedirect('/admin/tools/'.$id.'/ageLines/edit');
 
         $form = (string) $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertOk()->assertSeeInOrder(['Under 14', '14 to 17', '18 and over'])->getContent();
         $this->assertMatchesRegularExpression('#name="ageLines\[14\]\[line\]" value="alone" checked#', $form, 'The choice made for 16 to 17 does not land on 14 to 17.');
         $this->assertStringNotContainsString('value="notAtAll" checked', $form);
     }
 
-    public function test_a_refusal_of_the_whole_form_is_drawn_above_the_rows_in_the_servers_words(): void
+    public function test_a_refusal_of_the_whole_form_is_drawn_above_the_rows_in_the_servers_words_and_after_one_whose_outcome_is_not_known_the_tag_sent_is_put_back(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage']);
         $id = A::id('saw');
-        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/ageLines', 503, A::refusal('unavailable', 'You can\'t change age lines until the update finishes.'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['etag' => self::NEWER] + self::lines(['notAtAll', 'alone', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
 
-        $answer = $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['alone', 'alone', 'alone'], ['notAtAll', 'alone', 'alone']));
+        $answer = $this->put('/admin/tools/'.$id.'/ageLines', self::sent(['notAtAll', 'alone', 'alone']));
 
         $answer->assertRedirect('/admin/tools/'.$id.'/ageLines/edit');
-        $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertOk()->assertSeeInOrder(['data-testid="refusal"', 'You can&#039;t change age lines until the update finishes.', 'Under 16'], false);
+        $this->get('/admin/tools/'.$id.'/ageLines/edit')->assertOk()->assertSeeInOrder(['data-testid="refusal"', 'You can&#039;t change age lines until the update finishes.', 'Under 16'], false)
+            ->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
     }
 
     public function test_a_person_who_may_not_manage_the_tool_sees_the_card_with_edit_drawn_disabled(): void
@@ -300,41 +332,36 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A form as Save sends it for the three bands, by the age each starts at: each band's own line as the
-     * form was drawn and the line chosen.
+     * A form as Save sends it for the three bands, by the age each starts at, with the tag it was drawn with.
      *
-     * @param  list<string>  $drawn  Each band's own line as the form was drawn.
      * @param  list<string>  $chosen  The line chosen for each band.
-     * @return array<string, array<int, array<string, string>>>
+     * @return array<string, mixed>
      */
-    private static function sent(array $drawn, array $chosen): array
+    private static function sent(array $chosen): array
     {
         $form = [];
         foreach ([0, 16, 18] as $at => $fromAge) {
-            $form[$fromAge] = ['drawn' => $drawn[$at], 'line' => $chosen[$at]];
+            $form[$fromAge] = ['line' => $chosen[$at]];
         }
 
-        return ['ageLines' => $form];
+        return ['ageLines' => $form, 'etag' => self::TAG];
     }
 
     /**
-     * What the drawn form sends as it stands: each band's hidden line it was drawn from and its chosen line.
+     * What the drawn form sends as it stands: its tag and each band's chosen line.
      *
      * @param  string  $html  The form's page.
-     * @return array<string, array<int, array<string, string>>>
+     * @return array<string, mixed>
      */
     private static function formInput(string $html): array
     {
-        preg_match_all('#<input type="hidden" name="ageLines\[(\d+)\]\[drawn\]" value="(\w+)">#', $html, $drawn, PREG_SET_ORDER);
+        preg_match('#<input type="hidden" name="etag" value="([^"]*)">#', $html, $tag);
         preg_match_all('#name="ageLines\[(\d+)\]\[line\]" value="(\w+)" checked#', $html, $checked, PREG_SET_ORDER);
         $form = [];
-        foreach ($drawn as [, $fromAge, $line]) {
-            $form[(int) $fromAge]['drawn'] = $line;
-        }
         foreach ($checked as [, $fromAge, $line]) {
             $form[(int) $fromAge]['line'] = $line;
         }
 
-        return ['ageLines' => $form];
+        return ['ageLines' => $form, 'etag' => html_entity_decode($tag[1] ?? '', ENT_QUOTES)];
     }
 }
