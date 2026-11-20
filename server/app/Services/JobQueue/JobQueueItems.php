@@ -45,6 +45,9 @@ final readonly class JobQueueItems
     /** @var list<string> The characters LIKE treats as its own, with its escape character first. */
     private const array LIKE_SPECIAL = ['\\', '%', '_'];
 
+    /** How many failed rows are read together when they are counted by type. */
+    private const int BATCH = 500;
+
     /**
      * The most seconds a worker gives a job that declares no limit of its own: `queue:work`'s own, which
      * the workers' commands leave as it is.
@@ -144,6 +147,38 @@ final readonly class JobQueueItems
     public function failedCount(): int
     {
         return $this->withFacts($this->store->table(WorkingTable::FailedJobs), null)->count();
+    }
+
+    /**
+     * The items failed for good now, for each type of work: how many, and when the first and the last of
+     * them failed. Each row is matched and its payload's facts read as the list reads them, a batch at a
+     * time; nothing else of the payload and nothing of the failure is read.
+     *
+     * @return list<array{type: string, failed: int, first: CarbonImmutable, last: CarbonImmutable}> By type.
+     */
+    public function failedByType(): array
+    {
+        $types = [];
+        $rows = $this->withFacts($this->store->table(WorkingTable::FailedJobs), null)->select(['id', 'payload', 'failed_at']);
+        foreach ($rows->lazyById(self::BATCH) as $row) {
+            /** @var \stdClass $row */
+            $payload = json_decode((string) ($row->payload ?? ''), true);
+            $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+            if ($facts === null) {
+                continue;
+            }
+            $at = CarbonImmutable::parse((string) $row->failed_at, 'UTC');
+            $seen = $types[$facts->type] ?? null;
+            $types[$facts->type] = [
+                'type' => $facts->type,
+                'failed' => ($seen['failed'] ?? 0) + 1,
+                'first' => $seen === null || $at->lessThan($seen['first']) ? $at : $seen['first'],
+                'last' => $seen === null || $at->greaterThan($seen['last']) ? $at : $seen['last'],
+            ];
+        }
+        ksort($types, SORT_STRING);
+
+        return array_values($types);
     }
 
     /**

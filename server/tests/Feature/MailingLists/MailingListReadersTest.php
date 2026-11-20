@@ -43,7 +43,7 @@ final class MailingListReadersTest extends MailingListsTestCase
     private const int LIST_STATEMENTS_FOR_EVERY = 25;
 
     /** The statements each list's size costs a caller who reads every list. */
-    private const int SIZE_STATEMENTS = 4;
+    private const int SIZE_STATEMENTS = 3;
 
     /** The fields every caller is given of a list. */
     private const array FOR_EVERYONE = ['id', 'name', 'description', 'takesSignUps'];

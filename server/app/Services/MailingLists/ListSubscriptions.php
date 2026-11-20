@@ -21,7 +21,6 @@ use App\Support\Refusal;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
@@ -47,6 +46,80 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ListSubscriptions
 {
+    /** How a moment is handed to a query: with its microseconds and its offset. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * The one rule of who is sent a list at a moment: of the addresses in `:universe`, each with the moment of
+     * its last subscription to the list made by then (null for none), those with no unsubscribe covering the
+     * list, from it or from every list, made at that moment or after it and by then; with no subscription,
+     * any such unsubscribe made by then counts. Its last binding is the moment, after the universe's own.
+     */
+    private const string STANDING_AT = <<<'SQL'
+        SELECT standing.mailing_list_id, standing.message_address_id
+        FROM (:universe) standing
+        WHERE NOT EXISTS (
+            SELECT 1 FROM list_unsubscribes gone
+            WHERE gone.message_address_id = standing.message_address_id
+            AND (gone.mailing_list_id = standing.mailing_list_id OR gone.mailing_list_id IS NULL)
+            AND gone.created_at >= coalesce(standing.subscribed_at, '-infinity') AND gone.created_at <= ?
+        )
+        ORDER BY standing.mailing_list_id, standing.message_address_id
+        SQL;
+
+    /**
+     * The universe of {@see STANDING_AT} for subscribed lists: each address's last subscription to a list
+     * made by then, of every address or of those in `:among`. Its bindings, in order: the lists' row keys in
+     * place of `:lists`, the moment, then the addresses' row keys as one array where `:among` asks them.
+     */
+    private const string SUBSCRIBERS = <<<'SQL'
+        SELECT mailing_list_id, message_address_id, max(created_at) AS subscribed_at
+        FROM list_subscriptions
+        WHERE mailing_list_id IN (:lists) AND created_at <= ? :among
+        GROUP BY mailing_list_id, message_address_id
+        SQL;
+
+    /** How {@see SUBSCRIBERS} is kept to some addresses: their row keys as one array. */
+    private const string AMONG = 'AND message_address_id = ANY(CAST(? AS bigint[]))';
+
+    /**
+     * The universe of {@see STANDING_AT} for a computed list: each of some addresses, with its last
+     * subscription to the list made by then, or none. Its bindings, in order: the list's row key twice, the
+     * moment, then the addresses' row keys as one array.
+     */
+    private const string IN_SET = <<<'SQL'
+        SELECT CAST(? AS bigint) AS mailing_list_id, asked.id AS message_address_id,
+            (SELECT max(made.created_at) FROM list_subscriptions made
+                WHERE made.mailing_list_id = ? AND made.message_address_id = asked.id AND made.created_at <= ?) AS subscribed_at
+        FROM unnest(CAST(? AS bigint[])) AS asked(id)
+        SQL;
+
+    /**
+     * What changed on some lists between two moments: the addresses that subscribed, and the unsubscribes
+     * covering a list made by an address on it just before, one with a subscription to it before the
+     * unsubscribe and no unsubscribe covering it between the two. Its bindings, in order: the first and
+     * the last moment twice, then the lists' row keys in place of `:lists`.
+     */
+    private const string CHANGES_BETWEEN = <<<'SQL'
+        SELECT lists.id,
+            (SELECT count(DISTINCT joined.message_address_id) FROM list_subscriptions joined
+                WHERE joined.mailing_list_id = lists.id AND joined.created_at >= ? AND joined.created_at <= ?) AS subscribed,
+            (SELECT count(*) FROM list_unsubscribes gone
+                WHERE (gone.mailing_list_id = lists.id OR gone.mailing_list_id IS NULL) AND gone.created_at >= ? AND gone.created_at <= ?
+                AND EXISTS (
+                    SELECT 1 FROM list_subscriptions was
+                    WHERE was.mailing_list_id = lists.id AND was.message_address_id = gone.message_address_id AND was.created_at < gone.created_at
+                    AND NOT EXISTS (
+                        SELECT 1 FROM list_unsubscribes earlier
+                        WHERE earlier.message_address_id = gone.message_address_id
+                        AND (earlier.mailing_list_id = lists.id OR earlier.mailing_list_id IS NULL)
+                        AND earlier.created_at >= was.created_at AND earlier.created_at < gone.created_at
+                    )
+                )) AS unsubscribed
+        FROM mailing_lists lists
+        WHERE lists.id IN (:lists)
+        SQL;
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a request runs out.
@@ -313,9 +386,7 @@ final readonly class ListSubscriptions
         if ($list->retired_at !== null) {
             return [];
         }
-        $latest = $this->latestSubscriptions($list, null);
-        $off = $this->latestUnsubscribes($list, array_keys($latest));
-        $on = array_keys(array_filter($latest, static fn (CarbonImmutable $at, int $addressKey): bool => ! isset($off[$addressKey]) || $at->greaterThan($off[$addressKey]), ARRAY_FILTER_USE_BOTH));
+        $on = $this->subscribedAt($this->now(), [$list])[$list->id] ?? [];
         if ($on === []) {
             return [];
         }
@@ -330,36 +401,106 @@ final readonly class ListSubscriptions
     }
 
     /**
-     * Of some addresses, the row keys of those a subscribed list is sent to now.
+     * The addresses each of some subscribed lists was sent to at a moment, by the one rule of this class:
+     * each whose last act made by then that covers the list, a subscription to it or an unsubscribe from it
+     * or from every list, is a subscription to it, an unsubscribe at the very same moment winning. Read in
+     * one statement however many lists are asked. A list retired by the moment is sent to nobody.
      *
-     * @param  MailingList  $list  A subscribed list.
-     * @param  list<MessageAddress>  $addresses  The addresses.
-     * @return list<int>
+     * @param  \DateTimeInterface  $at  The moment.
+     * @param  list<MailingList>  $lists  Subscribed lists.
+     * @return array<int, list<int>> By each list's row key, the row keys of the addresses it was sent to, the
+     *                               lowest first; every list asked is there, one sent to nobody with none.
      */
-    public function subscribedAmong(MailingList $list, array $addresses): array
+    public function subscribedAt(\DateTimeInterface $at, array $lists): array
     {
-        $keys = array_map(static fn (MessageAddress $address): int => $address->id, $addresses);
-        $latest = $this->latestSubscriptions($list, $keys);
-        $off = $this->latestUnsubscribes($list, array_keys($latest));
+        $on = [];
+        $asked = [];
+        foreach ($lists as $list) {
+            $on[$list->id] = [];
+            if ($list->retired_at === null || $list->retired_at->greaterThan($at)) {
+                $asked[] = $list->id;
+            }
+        }
+        if ($asked === []) {
+            return $on;
+        }
+        foreach ($this->subscribersAt($at, $asked, null) as $listKey => $addressKeys) {
+            $on[$listKey] = $addressKeys;
+        }
 
-        return array_keys(array_filter($latest, static fn (CarbonImmutable $at, int $addressKey): bool => ! isset($off[$addressKey]) || $at->greaterThan($off[$addressKey]), ARRAY_FILTER_USE_BOTH));
+        return $on;
     }
 
     /**
-     * Of some addresses of people in a computed list's set, the row keys of those it is sent to now: each
-     * with no unsubscribe covering it, or that chose it again after the last one.
+     * What changed on each of some subscribed lists between two moments, both counted, in one statement
+     * however many lists are asked: the addresses that subscribed to it, and the unsubscribes covering it,
+     * from it or from every list, each made by an address the list was sent to just before, so an
+     * unsubscribe from every list counts on each list it took the address off and on no other.
+     *
+     * @param  \DateTimeInterface  $from  The first moment.
+     * @param  \DateTimeInterface  $to  The last moment.
+     * @param  list<MailingList>  $lists  Subscribed lists.
+     * @return array<int, array{subscribed: int, unsubscribed: int}> By each list's row key; every list asked is there.
+     */
+    public function changesBetween(\DateTimeInterface $from, \DateTimeInterface $to, array $lists): array
+    {
+        $changes = [];
+        foreach ($lists as $list) {
+            $changes[$list->id] = ['subscribed' => 0, 'unsubscribed' => 0];
+        }
+        if ($changes === []) {
+            return $changes;
+        }
+        $first = self::stamp($from);
+        $last = self::stamp($to);
+        $sql = str_replace(':lists', implode(', ', array_fill(0, count($changes), '?')), self::CHANGES_BETWEEN);
+        foreach ($this->connections->connection()->select($sql, [$first, $last, $first, $last, ...array_keys($changes)]) as $row) {
+            /** @var object{id: int|string, subscribed: int|string, unsubscribed: int|string} $row */
+            $changes[(int) $row->id] = ['subscribed' => (int) $row->subscribed, 'unsubscribed' => (int) $row->unsubscribed];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Of some addresses, the row keys of those a subscribed list is sent to now, by the rule {@see subscribedAt()}
+     * asks, kept to those addresses, in one statement however many they are.
+     *
+     * @param  MailingList  $list  A subscribed list.
+     * @param  list<MessageAddress>  $addresses  The addresses.
+     * @return list<int> The lowest first.
+     */
+    public function subscribedAmong(MailingList $list, array $addresses): array
+    {
+        if ($addresses === []) {
+            return [];
+        }
+
+        return $this->subscribersAt($this->now(), [$list->id], self::keysOf($addresses))[$list->id] ?? [];
+    }
+
+    /**
+     * Of some addresses of people in a computed list's set, the row keys of those it is sent to now: by the
+     * rule {@see subscribedAt()} asks, each with no unsubscribe covering it, or that chose it again after the
+     * last one, in one statement however many they are.
      *
      * @param  MailingList  $list  A computed list.
      * @param  list<MessageAddress>  $addresses  The addresses.
-     * @return list<int>
+     * @return list<int> In the order the addresses were given.
      */
     public function notUnsubscribedAmong(MailingList $list, array $addresses): array
     {
-        $keys = array_map(static fn (MessageAddress $address): int => $address->id, $addresses);
-        $off = $this->latestUnsubscribes($list, $keys);
-        $again = $off === [] ? [] : $this->latestSubscriptions($list, array_keys($off));
+        if ($addresses === []) {
+            return [];
+        }
+        $keys = self::keysOf($addresses);
+        $moment = self::stamp($this->now());
+        $on = [];
+        foreach ($this->standing(self::IN_SET, [$list->id, $list->id, $moment, self::keyArray($keys)], $moment) as $row) {
+            $on[(int) $row->message_address_id] = true;
+        }
 
-        return array_values(array_filter($keys, static fn (int $key): bool => ! isset($off[$key]) || (isset($again[$key]) && $again[$key]->greaterThan($off[$key]))));
+        return array_values(array_filter($keys, static fn (int $key): bool => isset($on[$key])));
     }
 
     /**
@@ -375,51 +516,64 @@ final readonly class ListSubscriptions
     }
 
     /**
-     * The moment of the last subscription to a list of each address, of some or of all.
+     * The addresses each of some subscribed lists is sent to at a moment by the one rule, of every address or
+     * of some; retirement is the caller's to ask.
      *
-     * @param  MailingList  $list  The list.
+     * @param  \DateTimeInterface  $at  The moment.
+     * @param  list<int>  $listKeys  The lists' row keys, at least one.
      * @param  ?list<int>  $addressKeys  The addresses' row keys; null for every address.
-     * @return array<int, CarbonImmutable> By the address's row key; one with none is not there.
+     * @return array<int, list<int>> By the list's row key, the addresses' row keys, the lowest first; a list sent to nobody is not there.
      */
-    private function latestSubscriptions(MailingList $list, ?array $addressKeys): array
+    private function subscribersAt(\DateTimeInterface $at, array $listKeys, ?array $addressKeys): array
     {
-        if ($addressKeys === []) {
-            return [];
-        }
-        $query = ListSubscription::query()->where('mailing_list_id', $list->id);
-        if ($addressKeys !== null) {
-            $query->whereIn('message_address_id', $addressKeys);
-        }
-        $latest = [];
-        foreach ($query->toBase()->select('message_address_id')->selectRaw('max(created_at) as latest')->groupBy('message_address_id')->get() as $row) {
-            $latest[(int) $row->message_address_id] = CarbonImmutable::parse((string) $row->latest);
+        $moment = self::stamp($at);
+        $universe = str_replace(
+            [':lists', ':among'],
+            [implode(', ', array_fill(0, count($listKeys), '?')), $addressKeys === null ? '' : self::AMONG],
+            self::SUBSCRIBERS,
+        );
+        $bindings = [...$listKeys, $moment, ...($addressKeys === null ? [] : [self::keyArray($addressKeys)])];
+        $on = [];
+        foreach ($this->standing($universe, $bindings, $moment) as $row) {
+            $on[(int) $row->mailing_list_id][] = (int) $row->message_address_id;
         }
 
-        return $latest;
+        return $on;
     }
 
     /**
-     * The moment of the last unsubscribe covering a list, from it or from every list, of each of some addresses.
+     * Ask the one rule, {@see STANDING_AT}, of a universe of addresses.
      *
-     * @param  MailingList  $list  The list.
-     * @param  list<int>  $addressKeys  The addresses' row keys.
-     * @return array<int, CarbonImmutable> By the address's row key; one with none is not there.
+     * @param  string  $universe  The universe's statement.
+     * @param  list<int|string>  $bindings  The universe's bindings.
+     * @param  string  $moment  The moment, stamped.
+     * @return list<object{mailing_list_id: int|string, message_address_id: int|string}>
      */
-    private function latestUnsubscribes(MailingList $list, array $addressKeys): array
+    private function standing(string $universe, array $bindings, string $moment): array
     {
-        $latest = [];
-        foreach (array_chunk($addressKeys, 1000) as $chunk) {
-            $rows = ListUnsubscribe::query()->whereIn('message_address_id', $chunk)
-                ->where(static function (Builder $query) use ($list): void {
-                    $query->where('mailing_list_id', $list->id)->orWhereNull('mailing_list_id');
-                })
-                ->toBase()->select('message_address_id')->selectRaw('max(created_at) as latest')->groupBy('message_address_id')->get();
-            foreach ($rows as $row) {
-                $latest[(int) $row->message_address_id] = CarbonImmutable::parse((string) $row->latest);
-            }
-        }
+        /** @var list<object{mailing_list_id: int|string, message_address_id: int|string}> */
+        return $this->connections->connection()->select(str_replace(':universe', $universe, self::STANDING_AT), [...$bindings, $moment]);
+    }
 
-        return $latest;
+    /**
+     * The row keys of some addresses.
+     *
+     * @param  list<MessageAddress>  $addresses  The addresses.
+     * @return list<int>
+     */
+    private static function keysOf(array $addresses): array
+    {
+        return array_map(static fn (MessageAddress $address): int => $address->id, $addresses);
+    }
+
+    /**
+     * Row keys as one array a query is given.
+     *
+     * @param  list<int>  $keys  The row keys.
+     */
+    private static function keyArray(array $keys): string
+    {
+        return '{'.implode(',', $keys).'}';
     }
 
     /**
@@ -452,6 +606,16 @@ final readonly class ListSubscriptions
     private function lock(MessageAddress $address): void
     {
         MessageAddress::query()->whereKey($address->id)->lockForUpdate()->first();
+    }
+
+    /**
+     * A moment as a query is given it, in UTC, so the connection's time zone cannot shift it.
+     *
+     * @param  \DateTimeInterface  $moment  The moment.
+     */
+    private static function stamp(\DateTimeInterface $moment): string
+    {
+        return \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT_FORMAT);
     }
 
     /**

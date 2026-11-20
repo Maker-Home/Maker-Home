@@ -166,6 +166,28 @@ final readonly class PluginFaults
     }
 
     /**
+     * The faults between two moments, both counted, for each plugin and type, in one statement: each with
+     * the plugin's name, the type, how many and when the last was, by the plugin's name and then the type.
+     *
+     * @param  \DateTimeInterface  $from  The first moment.
+     * @param  \DateTimeInterface  $to  The last moment.
+     * @param  int  $limit  The most rows.
+     * @return list<object{plugin: string, type: string, faults: int|string, last_at: string}>
+     */
+    public function countedBetween(\DateTimeInterface $from, \DateTimeInterface $to, int $limit): array
+    {
+        /** @var list<object{plugin: string, type: string, faults: int|string, last_at: string}> */
+        return $this->store->table(WorkingTable::PluginFaults)
+            ->join('plugins', 'plugins.id', '=', 'plugin_faults.plugin_id')
+            ->selectRaw('plugins.name AS plugin, plugin_faults.type, count(*) AS faults, max(plugin_faults.occurred_at) AS last_at')
+            ->where('plugin_faults.occurred_at', '>=', self::stamp(CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($from))->utc()))
+            ->where('plugin_faults.occurred_at', '<=', self::stamp(CarbonImmutable::instance(\DateTimeImmutable::createFromInterface($to))->utc()))
+            ->groupBy('plugins.name', 'plugin_faults.plugin_id', 'plugin_faults.type')
+            ->orderBy('plugins.name')->orderBy('plugin_faults.plugin_id')->orderBy('plugin_faults.type')
+            ->limit($limit)->get()->all();
+    }
+
+    /**
      * Remove the faults older than a number of days.
      *
      * @param  int  $keepDays  How many days a fault is kept.
