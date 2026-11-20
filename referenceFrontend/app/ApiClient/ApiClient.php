@@ -2094,7 +2094,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List what a person may do through their roles and their standing.
+     * List what a person may do through their roles, their certifications and their standing.
      *
      * `GET /api/v1/people/{personId}/permissions`, permission system.role.view.
      *
@@ -13624,12 +13624,13 @@ final readonly class ApiClient
      *
      * @param  string|null  $certificationId  Only the holdings of this certification, by its id.
      * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
+     * @param  bool|null  $carriesPermissions  `true` for only the holdings of the certifications that carry any permission, `false` for only those of the certifications that carry none. Left out for both. Taken only from a caller who sees the roles of every person.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
+    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
     {
         $query = [];
         if ($certificationId !== null) {
@@ -13637,6 +13638,9 @@ final readonly class ApiClient
         }
         if ($state !== null) {
             $query['state'] = $state->value;
+        }
+        if ($carriesPermissions !== null) {
+            $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

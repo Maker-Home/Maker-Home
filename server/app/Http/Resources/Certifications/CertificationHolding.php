@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Certifications;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\People\Person;
 use App\Support\Contract\Format;
+use App\Support\Contract\ShownForRecord;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
  * A person's holding of a certification, as the API gives it (docs/design.md CERT-6, CERT-7, CERT-9,
- * CERT-10): who holds what, where it stands today and the days of its latest period, worked out when asked
+ * CERT-10, PRM-8): who holds what, where it stands today and the days of its latest period, worked out when asked
  * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
- * may see the holder's name. One shape for its read, a row of a list and every write to it.
+ * may see the holder's name. The permissions its certification carries and its last use are given only
+ * to a caller who may see the holder's roles, as a role held is (SEC-10). One shape for its read, a row of a list and every write to it.
  */
-final readonly class CertificationHolding
+final readonly class CertificationHolding implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The holding's id.
@@ -30,8 +35,11 @@ final readonly class CertificationHolding
      * @param  CertificationGrant  $lastGrant  The grant that gave its latest period.
      * @param  ?CertificationRefresher  $refresher  The certification's refresher course and that course's next class; null where the certification has no refresher course.
      * @param  ?CertificationRevocation  $revocation  When, by whom and why it was revoked; null while it is not.
+     * @param  ?\DateTimeInterface  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
+     * @param  list<Permission>  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeInterface  $createdAt  When its first grant was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
+     * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries and its last use; not a field of the answer.
      */
     public function __construct(
         public PublicId $id,
@@ -47,5 +55,17 @@ final readonly class CertificationHolding
         public ?CertificationRevocation $revocation,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        #[ShownWith(Permission::SystemRoleView)] public ?\DateTimeInterface $lastUsedAt,
+        #[ShownWith(Permission::SystemRoleView)] public array $carries,
+        private Person $holder,
     ) {}
+
+    /**
+     * The holder, of whom the permission that shows what it carries and its last use is asked.
+     */
+    #[\Override]
+    public function shownFor(): Person
+    {
+        return $this->holder;
+    }
 }

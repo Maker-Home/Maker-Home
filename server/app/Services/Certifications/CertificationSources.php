@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\HeldCertificationSources;
+use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationPermissionApart;
 use App\Models\Courses\Course;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\CertificationSource;
+use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -196,6 +200,120 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
+     * Some holdings by their row keys, each with the last day it counts: three statements, however many.
+     *
+     * @param  list<int>  $holdingKeys  The holdings' row keys.
+     * @return array<int, CountingHolding> By the holding's row key.
+     */
+    #[\Override]
+    public function countingUntil(array $holdingKeys): array
+    {
+        if ($holdingKeys === []) {
+            return [];
+        }
+        $holdings = CertificationHolding::query()->with('certification')->whereIn('id', array_values(array_unique($holdingKeys)))->orderBy('id')->get()->all();
+        $starts = $this->lastStarts($holdings);
+        $today = $this->days->today();
+        $counting = [];
+        foreach ($holdings as $holding) {
+            $start = $starts[$holding->id] ?? null;
+            if ($start !== null) {
+                $counting[$holding->id] = new CountingHolding($holding, $this->standings->standing($holding->certification, $start, $holding->revoked_at !== null, $today)->validUntil);
+            }
+        }
+
+        return $counting;
+    }
+
+    /**
+     * The person's holdings that no longer count, of certifications in use that would give the permission,
+     * the one that stopped last first: one statement where there are none, and six at most.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  Permission  $permission  The permission refused.
+     * @return list<StoppedSource>
+     */
+    #[\Override]
+    public function stoppedGiving(int $personKey, Permission $permission): array
+    {
+        if ($this->missing) {
+            return [];
+        }
+        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
+        $holdings = $this->read(fn (): array => CertificationHolding::query()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.person_id', $personKey)
+            ->whereNull('certifications.retired_at')
+            ->whereRaw("NOT {$condition}", $bindings)
+            ->whereIn('certification_holdings.certification_id', $this->mayGive(Certification::query(), $permission)->select('id'))
+            ->orderBy('certification_holdings.id')
+            ->select('certification_holdings.*')
+            ->get()->all()) ?? [];
+        if ($holdings === []) {
+            return [];
+        }
+        (new CertificationHolding)->newCollection($holdings)->load('certification');
+        $certifications = [];
+        foreach ($holdings as $holding) {
+            $certifications[$holding->certification_id] = $holding->certification;
+        }
+        $givings = $this->givingsOf(array_values($certifications));
+        $starts = $this->lastStarts($holdings);
+        $today = $this->days->today();
+        $stopped = [];
+        foreach ($holdings as $holding) {
+            $of = array_values(array_filter($givings[$holding->certification_id] ?? [], static fn (PermissionGiving $given): bool => $given->permission === $permission));
+            $start = $starts[$holding->id] ?? null;
+            if ($of === [] || $start === null) {
+                continue;
+            }
+            $revoked = $holding->revoked_at !== null;
+            $until = $this->standings->standing($holding->certification, $start, $revoked, $today)->validUntil;
+            $at = $revoked ? $holding->revoked_at : ($until === null ? null : $this->days->startOf(self::dayAfter($until)));
+            if ($at !== null) {
+                $stopped[] = [$at->getTimestamp(), $holding->id, new StoppedSource($holding, $revoked, $of)];
+            }
+        }
+        usort($stopped, static fn (array $one, array $other): int => [$other[0], $other[1]] <=> [$one[0], $one[1]]);
+
+        return array_map(static fn (array $entry): StoppedSource => $entry[2], $stopped);
+    }
+
+    /**
+     * What some certifications give, each written once, as {@see givings()} answers for one: three
+     * statements at most, however many, and nothing for a retired one.
+     *
+     * @param  list<Certification>  $certifications  The certifications, with their levels read.
+     * @return array<int, list<PermissionGiving>> By the certification's row key.
+     */
+    public function givingsOfEach(array $certifications): array
+    {
+        $inUse = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->retired_at === null));
+        if ($inUse === [] || $this->missing) {
+            return [];
+        }
+        // A certification read before the migration has no levels: none gives anything yet.
+        if (! array_key_exists(Certification::levelColumn(PermissionArea::Members), $inUse[0]->getAttributes())) {
+            $this->missing = true;
+
+            return [];
+        }
+
+        return $this->givingsOf($inUse);
+    }
+
+    /**
+     * The SQL condition of a certification that carries anything, for a query that reads `certifications`;
+     * one that matches nothing while the migration is pending.
+     *
+     * @return literal-string
+     */
+    public function carriesCondition(): string
+    {
+        return $this->missing ? 'FALSE' : $this->carries();
+    }
+
+    /**
      * Whether a statement failed only because the migration is pending.
      *
      * @param  QueryException  $exception  What the statement threw.
@@ -297,6 +415,40 @@ final class CertificationSources implements HeldCertificationSources
             $either->orWhereExists(static fn (Builder $apart): Builder => $apart->selectRaw('1')->from('certification_permissions_apart')
                 ->whereColumn('certification_permissions_apart.certification_id', 'certifications.id')->where('certification_permissions_apart.permission', $permission->value));
         });
+    }
+
+    /**
+     * The first day of each holding's last grant's period, by the holding's row key, in one statement.
+     *
+     * @param  array<CertificationHolding>  $holdings  The holdings.
+     * @return array<int, string>
+     */
+    private function lastStarts(array $holdings): array
+    {
+        $keys = array_map(static fn (CertificationHolding $holding): int => $holding->id, $holdings);
+        $starts = [];
+        foreach (CertificationGrant::query()->whereIn('certification_holding_id', $keys)->whereRaw('id = (SELECT MAX(newest.id) FROM certification_grants newest WHERE newest.certification_holding_id = certification_grants.certification_holding_id)')->get(['certification_holding_id', 'period_starts_on']) as $grant) {
+            $starts[$grant->certification_holding_id] = $grant->period_starts_on;
+        }
+
+        return $starts;
+    }
+
+    /**
+     * The day after a day.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \LogicException When the day is not `Y-m-d`.
+     */
+    private static function dayAfter(string $day): string
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day, new \DateTimeZone('UTC'));
+        if ($date === false || $date->format('Y-m-d') !== $day) {
+            throw new \LogicException("{$day} is not a day written Y-m-d.");
+        }
+
+        return $date->modify('+1 day')->format('Y-m-d');
     }
 
     /**

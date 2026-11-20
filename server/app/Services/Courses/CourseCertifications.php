@@ -21,6 +21,7 @@ use App\Support\Courses\CourseCertificationChoice;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccess;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -300,6 +301,44 @@ final readonly class CourseCertifications
         }
 
         return $required;
+    }
+
+    /**
+     * Which instructors of each of some classes do not hold their course's instructor certification in a
+     * state that counts now (CERT-6, CERT-11): a class already scheduled keeps them, and its admin page
+     * says so. In four statements for them all.
+     *
+     * @param  array<int, int>  $courseOfClass  Each class's row key to its course's.
+     * @param  array<int, list<Person>>  $taught  Each class's row key to who teaches it, in the order given.
+     * @return array<int, list<PublicId>> By the class's row key, in the order given; a class all of whose instructors are certified, or whose course names no instructor certification, is left out.
+     */
+    public function notCertifiedToTeach(array $courseOfClass, array $taught): array
+    {
+        $courseKeys = array_values(array_unique(array_values($courseOfClass)));
+        $certificationOf = $courseKeys === [] ? [] : Course::query()->whereIn('id', $courseKeys)->whereNotNull('instructor_certification_id')->pluck('instructor_certification_id', 'id')->all();
+        if ($certificationOf === []) {
+            return [];
+        }
+        $people = [];
+        foreach ($courseOfClass as $classKey => $courseKey) {
+            if (isset($certificationOf[$courseKey])) {
+                foreach ($taught[$classKey] ?? [] as $person) {
+                    $people[$person->id] = $person->id;
+                }
+            }
+        }
+        $counting = $this->holdings->countingOfEach(array_values($people), array_values(array_map('intval', array_unique(array_values($certificationOf)))));
+        $not = [];
+        foreach ($courseOfClass as $classKey => $courseKey) {
+            $certificationKey = isset($certificationOf[$courseKey]) ? (int) $certificationOf[$courseKey] : null;
+            foreach ($certificationKey === null ? [] : $taught[$classKey] ?? [] as $person) {
+                if (! in_array($certificationKey, $counting[$person->id] ?? [], true)) {
+                    $not[$classKey][] = $person->publicId();
+                }
+            }
+        }
+
+        return $not;
     }
 
     /**

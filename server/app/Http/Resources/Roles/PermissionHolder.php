@@ -12,18 +12,21 @@ use App\Support\Permissions\PermissionHolding;
 use App\Support\PublicId;
 
 /**
- * One person who holds a permission, with the roles that give it to them (docs/design.md PRM-5, PRM-8).
+ * One person who holds a permission, with the roles and the certifications that give it to them
+ * (docs/design.md PRM-3, PRM-5, PRM-8). A person whom only a certification gives it has no roles.
  */
 final readonly class PermissionHolder implements PersonRecordAnswer
 {
     /**
      * @param  PersonSummary  $person  The person.
      * @param  list<RoleSummary>  $roles  The roles that give the person the permission.
+     * @param  list<PermissionCertification>  $certifications  The certifications of theirs that give it now, beside the roles.
      * @param  list<GivenRoleLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $roles,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $certifications,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $limitedTo,
     ) {}
 
@@ -31,10 +34,11 @@ final readonly class PermissionHolder implements PersonRecordAnswer
      * The answer for one holder.
      *
      * @param  PermissionHolding  $holding  The person and the roles.
+     * @param  list<PermissionCertification>  $certifications  The answers for the certifications that give it to them.
      */
-    public static function of(PermissionHolding $holding): self
+    public static function of(PermissionHolding $holding, array $certifications): self
     {
-        return new self(PersonSummary::of($holding->person), array_map(RoleSummary::of(...), $holding->roles), array_map(GivenRoleLimit::of(...), $holding->limitedTo));
+        return new self(PersonSummary::of($holding->person), array_map(RoleSummary::of(...), $holding->roles), $certifications, array_map(GivenRoleLimit::of(...), $holding->limitedTo));
     }
 
     /**

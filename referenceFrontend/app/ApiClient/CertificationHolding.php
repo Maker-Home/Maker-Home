@@ -27,6 +27,8 @@ final readonly class CertificationHolding
      * @param  CertificationRevocation|null  $revocation  When, by whom and why it was revoked; null while it is not.
      * @param  \DateTimeImmutable  $createdAt  When its first grant was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed: its last grant, or its revocation.
+     * @param  \DateTimeImmutable|null  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
+     * @param  list<string>|null  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
      */
     public function __construct(
         public string $id,
@@ -42,6 +44,8 @@ final readonly class CertificationHolding
         public ?CertificationRevocation $revocation,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public ?\DateTimeImmutable $lastUsedAt,
+        public ?array $carries,
     ) {}
 
     /**
@@ -67,6 +71,8 @@ final readonly class CertificationHolding
             revocation: (Decode::field($data, 'revocation')) === null ? null : CertificationRevocation::fromArray(Decode::asObject(Decode::field($data, 'revocation'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            lastUsedAt: ($data['lastUsedAt'] ?? null) === null ? null : Decode::asMoment($data['lastUsedAt'] ?? null),
+            carries: ($data['carries'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['carries'] ?? null)),
         );
     }
 
@@ -91,6 +97,8 @@ final readonly class CertificationHolding
         $fields['revocation'] = $this->revocation === null ? null : $this->revocation->toArray();
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
+        $fields['carries'] = $this->carries;
 
         return $fields;
     }

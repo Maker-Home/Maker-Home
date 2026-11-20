@@ -8,8 +8,10 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Http\Resources\Certifications\CertificationRefresher;
+use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
@@ -22,8 +24,9 @@ use Carbon\CarbonImmutable;
 /**
  * The holder a moment of a certification's period is told to (docs/design.md CERT-8, NTF-1): who the
  * hook `certification.expiring` or `certification.expired` names, with the certification's name, its
- * last day, the last day it can be renewed, and how to renew it: the refresher course and its next class
- * with a link to the class, or that none is scheduled.
+ * last day, the last day it can be renewed, how to renew it: the refresher course and its next class
+ * with a link to the class, or that none is scheduled, and the permissions it carries, which stop with it
+ * (CERT-8).
  *
  * The notice is sent after the hook, so its reason is checked first, as the holding stands now: nobody is
  * told of a person no longer there, of a holding revoked or renewed since, or of one that no longer stands
@@ -43,6 +46,9 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /** The parameter that says, as a sentence, how to renew it. */
     public const string REFRESHER = 'refresher';
 
+    /** The parameter that says, as a sentence, which permissions it carries stop with it; empty for one that carries none. */
+    public const string CARRIES = 'carries';
+
     /** The path of a class's page on the frontend, before its id. */
     private const string CLASS_PAGE_PATH = '/events/';
 
@@ -58,6 +64,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @param  CertificationRefreshers  $refreshers  The refresher course and its next class.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  SettingsReader  $settings  The frontend's address and the organization's time zone.
+     * @param  CertificationSources  $sources  The permissions the certification carries.
      */
     public function __construct(
         private PersonRecords $people,
@@ -65,6 +72,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         private CertificationRefreshers $refreshers,
         private NoticeValues $values,
         private SettingsReader $settings,
+        private CertificationSources $sources,
     ) {}
 
     /**
@@ -103,7 +111,29 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
             self::EXPIRES_ON => self::day($standing->validUntil),
             self::RENEW_BY => self::day($standing->renewableUntil),
             self::REFRESHER => $this->refresherWords($refresher),
+            self::CARRIES => $this->carriesWords($holding->certification, $stands),
         ])];
+    }
+
+    /**
+     * What stops with it, as a sentence: the permissions it carries, by their keys in the catalogue's
+     * order; empty for a certification that carries none.
+     *
+     * @param  Certification  $certification  The certification.
+     * @param  CertificationState  $stands  Due for renewal, for the notice that it runs out soon, or expired.
+     */
+    private function carriesWords(Certification $certification, CertificationState $stands): string
+    {
+        $carried = [];
+        foreach ($this->sources->givingsOfEach([$certification])[$certification->id] ?? [] as $giving) {
+            $carried[$giving->permission->value] = $giving->permission;
+        }
+        $names = array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
+        if ($names === []) {
+            return '';
+        }
+
+        return ($stands === CertificationState::Expired ? 'You have also lost: ' : 'When it runs out you also lose: ').implode(', ', $names).'.';
     }
 
     /**

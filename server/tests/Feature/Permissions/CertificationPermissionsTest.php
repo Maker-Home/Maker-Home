@@ -29,6 +29,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
+use App\Support\Permissions\CertificationGiven;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
 use App\Support\Permissions\LevelPermissions;
@@ -201,10 +202,10 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
             $holders[$holding->person->id] = $holding;
         }
 
-        $this->assertSame([$everywhere->id], array_map(static fn (Certification $certification): int => $certification->id, $holders[$whole->id]->certifications));
+        $this->assertSame([$everywhere->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$whole->id]->certifications));
         $this->assertSame([], $holders[$whole->id]->limitedTo, 'Held everywhere.');
         $this->assertSame([], $holders[$whole->id]->roles);
-        $this->assertSame([$within->id], array_map(static fn (Certification $certification): int => $certification->id, $holders[$limited->id]->certifications));
+        $this->assertSame([$within->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$limited->id]->certifications));
         $this->assertEquals([new HoldingLimit(HoldingLimitType::Area, $area->public_id)], $holders[$limited->id]->limitedTo);
         $this->assertCount(1, $holders[$byRole->id]->roles, 'A role\'s holder is listed beside them.');
         $this->assertSame([], $holders[$byRole->id]->certifications);

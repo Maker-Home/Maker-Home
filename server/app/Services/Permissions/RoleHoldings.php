@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermissionApart;
+use App\Support\Permissions\CertificationGiven;
 use App\Support\Permissions\Holding;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
@@ -293,14 +294,11 @@ final readonly class RoleHoldings
             }
         }
         foreach ($this->certifications->holdersOf($permission) as $source) {
-            $already = $certifiedBy[$source->personKey] ?? [];
-            if (! in_array($source->certification, $already, true)) {
-                $certifiedBy[$source->personKey] = [...$already, $source->certification];
-            }
             foreach ($source->givings as $given) {
                 if ($given->permission !== $permission) {
                     continue;
                 }
+                $certifiedBy[$source->personKey][] = [$source->certification, $source->holdingKey, $given->limit];
                 if ($given->limit !== null) {
                     $limits[$source->personKey][] = $given->limit;
                 } else {
@@ -318,7 +316,7 @@ final readonly class RoleHoldings
         foreach ($personKeys as $personKey) {
             $person = $people->get($personKey);
             if ($person instanceof Person) {
-                $holdings[] = new PermissionHolding($person, $byPerson[$personKey] ?? [], isset($everywhere[$personKey]) ? [] : self::distinct($limits[$personKey] ?? []), $certifiedBy[$personKey] ?? []);
+                $holdings[] = new PermissionHolding($person, $byPerson[$personKey] ?? [], isset($everywhere[$personKey]) ? [] : self::distinct($limits[$personKey] ?? []), CertificationGiven::gathered($certifiedBy[$personKey] ?? []));
             }
         }
 

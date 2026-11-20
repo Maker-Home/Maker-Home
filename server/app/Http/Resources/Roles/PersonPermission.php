@@ -12,8 +12,9 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * One thing a person may do, which of their roles gives it, and whether they hold it by their standing
- * (docs/design.md PRM-5, PRM-8, PRM-11, DIR-2). The person is named by {@see belongsTo()} and not by a
+ * One thing a person may do, which of their roles and their certifications give it, and whether they hold
+ * it by their standing (docs/design.md PRM-3, PRM-5, PRM-8, PRM-11, DIR-2). A permission only a
+ * certification gives has no roles. The person is named by {@see belongsTo()} and not by a
  * field.
  */
 final readonly class PersonPermission implements PersonRecordAnswer
@@ -21,6 +22,7 @@ final readonly class PersonPermission implements PersonRecordAnswer
     /**
      * @param  Permission  $permission  The permission.
      * @param  list<RoleSummary>  $roles  The roles of the person's that give it.
+     * @param  list<PermissionCertification>  $certifications  The certifications of the person's that give it now, beside the roles.
      * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
      * @param  bool  $heldInGoodStanding  Whether the person holds it now by being in good standing or in
      *                                    grace, with or without a role.
@@ -29,6 +31,7 @@ final readonly class PersonPermission implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public Permission $permission,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $roles,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $certifications,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $limitedTo,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public bool $heldInGoodStanding,
         private PublicId $personId,

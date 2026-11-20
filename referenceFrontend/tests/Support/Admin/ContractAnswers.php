@@ -89,7 +89,7 @@ final class ContractAnswers
      */
     public static function personPermission(string $permission): array
     {
-        return ['permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')], 'limitedTo' => [], 'heldInGoodStanding' => false];
+        return ['permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => false];
     }
 
     /**

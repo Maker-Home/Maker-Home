@@ -7,7 +7,9 @@ namespace App\Contracts\Permissions;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Support\Permissions\CertificationSource;
+use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 
@@ -69,6 +71,27 @@ interface HeldCertificationSources
      * @return list<PermissionGiving>
      */
     public function givings(Certification $certification): array;
+
+    /**
+     * Some holdings by their row keys, each with the last day it counts (CERT-6), for an answer that names
+     * a certification as a source (PRM-8), in a fixed number of statements however many there are.
+     *
+     * @param  list<int>  $holdingKeys  The holdings' row keys.
+     * @return array<int, CountingHolding> By the holding's row key; one no longer there is left out.
+     */
+    public function countingUntil(array $holdingKeys): array;
+
+    /**
+     * The person's holdings that no longer count, expired, lapsed or revoked (CERT-6, CERT-9), of
+     * certifications in use that would give the permission were they counting, each with what it would
+     * give of it, the one that stopped last first: what a refusal for the missing permission names. Read
+     * only on that refusal, in a fixed number of statements however many there are.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  Permission  $permission  The permission refused.
+     * @return list<StoppedSource>
+     */
+    public function stoppedGiving(int $personKey, Permission $permission): array;
 
     /**
      * Whether a statement that read {@see countingHoldingsOf()} failed only because the migration is

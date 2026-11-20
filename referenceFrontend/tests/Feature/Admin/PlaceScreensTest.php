@@ -84,8 +84,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
             self::area('shed', 'Shed'),
         ]));
         $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('wood')]]],
-            ['person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
+            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('wood')]]],
+            ['person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
 
         $page = $this->get('/admin/areas');
@@ -114,7 +114,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('bench', 'Bench', parent: 'room')]));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw', area: ['id' => $id, 'name' => 'Wood shop']), self::tool('planer', 'Planer', area: ['id' => A::id('room'), 'name' => 'Wood room'])]));
         $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
+            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
         ]));
 
         $page = $this->get('/admin/areas/'.$id);

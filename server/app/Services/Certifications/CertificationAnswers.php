@@ -7,6 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\Permissions\LimitedReach;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Permissions\HoldingType;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
@@ -29,8 +30,10 @@ use App\Models\Tools\ToolCertification;
 use App\Services\Areas\Areas;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\HoldingUses;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Permissions\PermissionGiving;
 use App\Support\PublicId;
 
 /**
@@ -41,7 +44,8 @@ use App\Support\PublicId;
  * number and one more for each refresher course its certifications name. Who granted and who revoked are
  * named only to a caller who may see their names, and null to any other; the holder is always named, so a
  * holding of a person whose name the caller may not see is not given at all. A grant by completing a class
- * names the class, by its title, read in one statement more.
+ * names the class, by its title, read in one statement more. A holding answers the permissions its
+ * certification carries and its last use (PRM-8), read for the page in four statements more.
  */
 final readonly class CertificationAnswers
 {
@@ -53,6 +57,8 @@ final readonly class CertificationAnswers
      * @param  LimitedReach  $limits  Which areas a caller who may see tools or areas only in some reaches.
      * @param  Areas  $areas  The areas inside each.
      * @param  IntegrationKeyService  $keys  The id of a key that granted or revoked a holding.
+     * @param  CertificationSources  $sources  The permissions each certification carries.
+     * @param  HoldingUses  $uses  When each holding of a certification that carries permissions was last used.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -62,6 +68,8 @@ final readonly class CertificationAnswers
         private LimitedReach $limits,
         private Areas $areas,
         private IntegrationKeyService $keys,
+        private CertificationSources $sources,
+        private HoldingUses $uses,
     ) {}
 
     /**
@@ -135,6 +143,13 @@ final readonly class CertificationAnswers
             $certifications[$holding->certification_id] = $holding->certification;
         }
         $refreshers = $this->refreshers->of(array_values($certifications));
+        $carries = [];
+        foreach ($this->sources->givingsOfEach(array_values($certifications)) as $certificationKey => $givings) {
+            $carried = array_map(static fn (PermissionGiving $giving): string => $giving->permission->value, $givings);
+            $carries[$certificationKey] = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $carried, true)));
+        }
+        $carrying = array_values(array_filter($holdings, static fn (CertificationHolding $holding): bool => ($carries[$holding->certification_id] ?? []) !== []));
+        $used = $this->uses->lastUsedAt(HoldingType::CertificationHolding, array_map(static fn (CertificationHolding $holding): int => $holding->id, $carrying));
         $answers = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
@@ -153,6 +168,9 @@ final readonly class CertificationAnswers
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
                 $holding->created_at,
                 $holding->updated_at,
+                $used[$holding->id] ?? null,
+                $carries[$holding->certification_id] ?? [],
+                $holding->person,
             );
         }
 

@@ -12,6 +12,7 @@ use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\CertificationSources;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -23,7 +24,8 @@ use App\Support\Refusal;
  * certification's page reads it, filtered to that certification, to show its holders, and an admin
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of
  * the certifications managed from their area alone, and an instructor for their own classes those their
- * course grants or refreshes. A holding of a person whose name the caller may not see is left out, before
+ * course grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions,
+ * each with what it carries and its last use, for the report of every admin's sources (PRM-8). A holding of a person whose name the caller may not see is left out, before
  * the page is cut, so neither a count nor an empty page tells of them (R129).
  */
 final readonly class ListCertificationHoldings
@@ -35,6 +37,7 @@ final readonly class ListCertificationHoldings
      * @param  PermissionAnswer  $permissions  Whether a caller with no limit holds the permission for every record.
      * @param  CertificationAnswers  $answers  Each row.
      * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -43,6 +46,7 @@ final readonly class ListCertificationHoldings
         private PermissionAnswer $permissions,
         private CertificationAnswers $answers,
         private PersonViews $views,
+        private CertificationSources $sources,
     ) {}
 
     /**
@@ -52,7 +56,8 @@ final readonly class ListCertificationHoldings
      * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did
      *                                            not give, or `permissionMissing` for a caller who reaches
      *                                            only their own holdings or their household's, which a
-     *                                            person's own list gives.
+     *                                            person's own list gives, or who asks for those that carry
+     *                                            permissions without seeing the roles of every person.
      */
     public function __invoke(ListCertificationHoldingsRequest $request): Page|Refusal
     {
@@ -64,11 +69,21 @@ final readonly class ListCertificationHoldings
                 return $every;
             }
         }
+        // Which holdings carry permissions is told only to a caller who sees the roles of every person (PRM-8, SEC-10).
+        $carries = null;
+        $carrying = $request->carriesPermissions();
+        if ($carrying !== null) {
+            $roles = $this->permissions->holdsForEveryRecord($caller, Permission::SystemRoleView);
+            if ($roles !== true) {
+                return $roles;
+            }
+            $carries = ($carrying ? '' : 'NOT ').$this->sources->carriesCondition();
+        }
         $certification = $request->certificationId() === null ? null : $this->certifications->record($request->certificationId());
         if ($request->certificationId() !== null && $certification === null) {
             return new Page([], null);
         }
-        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), fn (array $people): array => $this->views->nameable($people, $caller));
+        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), fn (array $people): array => $this->views->nameable($people, $caller), $carries);
         if ($page instanceof Refusal) {
             return $page;
         }

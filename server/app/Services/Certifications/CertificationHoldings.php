@@ -563,9 +563,10 @@ final readonly class CertificationHoldings
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
      * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder found, those the page may show.
+     * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, \Closure $shown): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, \Closure $shown, ?string $carries = null): Page|Refusal
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -580,6 +581,9 @@ final readonly class CertificationHoldings
         if ($state !== null) {
             [$condition, $bindings] = $this->standings->condition($state, $this->days->today());
             $query->whereRaw($condition, $bindings);
+        }
+        if ($carries !== null) {
+            $query->whereRaw($carries);
         }
         $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
         $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));

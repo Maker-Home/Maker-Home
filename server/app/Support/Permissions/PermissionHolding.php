@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Permissions;
 
-use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 
@@ -19,7 +18,7 @@ final readonly class PermissionHolding
      * @param  Person  $person  The person.
      * @param  list<Role>  $roles  The roles of theirs that give it.
      * @param  list<HoldingLimit>  $limitedTo  The limits it is held under; empty where it is held everywhere.
-     * @param  list<Certification>  $certifications  The certifications of theirs that count now and give it.
+     * @param  list<CertificationGiven>  $certifications  The certifications of theirs that count now and give it, each with where.
      */
     public function __construct(
         public Person $person,

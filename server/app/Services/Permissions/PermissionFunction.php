@@ -15,6 +15,7 @@ use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\HeldCertificationSources;
 use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Contracts\Permissions\InstructedRecord;
@@ -193,6 +194,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  Teaching  $teaching  Whether the caller teaches the event a record is, or is under.
      * @param  CourseInstructorList  $courseInstructors  Whether the caller is on the list of instructors of the course a record is.
      * @param  CourseListsMemo  $courseLists  Keeps the courses on whose list a caller's person is for that caller's life.
+     * @param  HeldCertificationSources  $certifications  The certification a refusal for a missing permission names, where one would give it.
      */
     public function __construct(
         private PersonRecords $people,
@@ -212,6 +214,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,
         private CourseListsMemo $courseLists,
+        private HeldCertificationSources $certifications,
     ) {}
 
     /**
@@ -258,8 +261,38 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($bySource) {
             return self::secondFactorNeeded($permission);
         }
+        if ($managesAgreements !== null && $managesAgreements->code === RefusalCode::SecondFactorNeeded) {
+            return $managesAgreements;
+        }
 
-        return $managesAgreements !== null && $managesAgreements->code === RefusalCode::SecondFactorNeeded ? $managesAgreements : StandardRefusals::permissionMissing($permission);
+        return $this->stoppedCertificationNamed($caller, $permission) ?? StandardRefusals::permissionMissing($permission);
+    }
+
+    /**
+     * The refusal for a missing permission that names the certification that would give it, where the
+     * caller's person holds it through no source now but holds a certification that would, were the
+     * holding counting (CERT-6, CERT-9): the one whose holding stopped last, expired, lapsed or revoked.
+     * Null where none would, and where the caller may not see the person's holding of it, who is given the
+     * standard words. Asked only here, once the answer is that refusal, so a yes reads nothing of it; what
+     * a certification gives is the certifications part's to say ({@see HeldCertificationSources}).
+     *
+     * @param  Caller  $caller  A caller with a person's token, refused.
+     * @param  Permission  $permission  The permission missing.
+     */
+    private function stoppedCertificationNamed(Caller $caller, Permission $permission): ?Refusal
+    {
+        $personId = $caller->personId;
+        if ($personId === null || ! self::carriesRoles($caller)) {
+            return null;
+        }
+        $person = $this->people->find($personId->value);
+        $source = $person === null ? null : ($this->certifications->stoppedGiving($person->id, $permission)[0] ?? null);
+        if ($source === null || $this->forRecord($caller, Permission::CertificationsHoldingView, $source->holding) !== true) {
+            return null;
+        }
+        $name = $source->holding->certification->name;
+
+        return $source->revoked ? StandardRefusals::permissionMissingSinceRevoked($permission, $name) : StandardRefusals::permissionMissingWhileRunOut($permission, $name);
     }
 
     /**

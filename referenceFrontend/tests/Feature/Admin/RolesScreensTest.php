@@ -226,7 +226,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->answer('GET', '/api/v1/permissions/members.secondFactor.reset/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
+            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
 
         $catalogue = $this->get('/admin/roles/permissions');
@@ -569,8 +569,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('gone')]));
         $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
-            ['person' => A::personSummary('alex', 'Another Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
+            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
+            ['person' => A::personSummary('alex', 'Another Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
 
         $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view')]));
@@ -594,8 +594,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('second'), A::id('hidden'), A::id('gone')]));
-        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('first', 'First Holder'), 'roles' => [], 'limitedTo' => []]], 'pageTwo'));
-        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('second', 'Second Holder'), 'roles' => [], 'limitedTo' => []]]));
+        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('first', 'First Holder'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]], 'pageTwo'));
+        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('second', 'Second Holder'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]]));
         $this->api->answer('GET', '/api/v1/people/'.A::id('hidden').'/permissions', 404, A::refusal('notFound', 'There is no such person.'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view')], 'more'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([]));
@@ -679,7 +679,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $script = function (): void {
             $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
             $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([]));
-            $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [], 'limitedTo' => []]]));
+            $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]]));
         };
         $this->signInHolding(['system.role.view', 'system.setting.view']);
         $script();
@@ -778,7 +778,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
         $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
+            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
         $page = 'http://localhost/admin/roles/holdings';
 

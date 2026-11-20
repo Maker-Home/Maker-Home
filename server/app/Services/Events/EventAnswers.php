@@ -389,6 +389,14 @@ final readonly class EventAnswers
         // Read for every caller, in a few statements for the page: the answer writer gives it only to one who sees money.
         $pay = $this->pay->ofEvents($events);
         $listings = $rows ? [] : $this->listings->ofEvents($events);
+        // Who teaches a class without holding its course's instructor certification now: the class keeps them (CERT-11).
+        $classes = [];
+        foreach ($events as $event) {
+            if ($event->course_id !== null) {
+                $classes[$event->id] = $event->course_id;
+            }
+        }
+        $notCertified = $classes === [] ? [] : $this->certifications->notCertifiedToTeach($classes, $this->instructors->of(array_values(array_filter($events, static fn (Event $event): bool => $event->course_id !== null))));
 
         return array_map(static fn (Event $event, CalendarEvent $answer, EventAccessAnswer $access): ManagedEvent => new ManagedEvent(
             $answer,
@@ -403,6 +411,7 @@ final readonly class EventAnswers
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
             $access,
             $event->waitlist_mode !== null,
+            $notCertified[$event->id] ?? [],
             in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
             $pay[$event->id] ?? null,
             $listings[$event->id] ?? null,

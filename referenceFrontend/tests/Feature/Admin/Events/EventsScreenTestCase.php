@@ -127,6 +127,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'firstOfRunId' => null,
             'runEndsOn' => null,
             'waitlistModeOwn' => false,
+            'instructorsNotCertified' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             ...$managed,
         ];
