@@ -44,6 +44,13 @@ final class ApiCallMaskingTest extends TestCase
         $this->assertSame([], ApiCallMasking::answerClasses('noSuchOperation'));
     }
 
+    public function test_an_access_cards_number_is_masked_where_its_name_shows(): void
+    {
+        $masked = ApiCallMasking::fields(['number' => '0000510001', 'name' => 'Blue fob', 'replacementFor' => 'CardCardCardCardCard01'], ApiCallMasking::requestClasses('assignAccessCard'));
+
+        $this->assertSame(['number' => ApiCallMasking::HIDDEN, 'name' => 'Blue fob', 'replacementFor' => 'CardCardCardCardCard01'], $masked);
+    }
+
     public function test_each_credential_field_named_by_its_schema_is_in_the_contract_and_each_value_the_contract_says_is_shown_once_is_masked(): void
     {
         $text = file_get_contents(dirname(__DIR__, 5).'/api/openapi.json');

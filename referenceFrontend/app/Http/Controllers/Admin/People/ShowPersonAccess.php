@@ -27,6 +27,7 @@ use Illuminate\Http\Response;
  * read ten at a time, each by a cursor of its own in the query. Under them, the way to the person's scans
  * at doors and machines, the access record filtered to the person, which the page reads nothing of. A
  * person the caller may not see is the API's refusal, as on the Overview. No number of a card is shown.
+ * A card is bound, and a current one replaced, in a modal ({@see ShowBindAccessCard}).
  */
 final readonly class ShowPersonAccess
 {
@@ -36,7 +37,7 @@ final readonly class ShowPersonAccess
     /** The query's name of the badge's phones' cursor. */
     public const string PHONES_CURSOR = 'phonesCursor';
 
-    /** The part Unbind redraws in place (public/assets/parts.js): the Access cards card. */
+    /** The part Bind a card, Replace and Unbind redraw in place (public/assets/parts.js): the Access cards card. */
     public const string CARDS = 'personAccessCards';
 
     /** The part Revoke redraws in place: the Badge card. */
@@ -89,6 +90,7 @@ final readonly class ShowPersonAccess
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayBind' => $this->access->holds(PermissionKey::AccessAccessCardAssign),
             'mayUnbind' => $this->access->holds(PermissionKey::AccessAccessCardUnassign),
             'mayRevokeBadge' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentRevoke),
             'mayViewScans' => $this->access->holds(PermissionKey::AccessRecordView),

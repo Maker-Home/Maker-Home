@@ -41,6 +41,7 @@ final readonly class AccessRecordWords
         'badge' => 'Badge',
         'printedCode' => 'Printed code',
         'classPass' => 'Class pass',
+        'accessCard' => 'Access card',
     ];
 
     /**

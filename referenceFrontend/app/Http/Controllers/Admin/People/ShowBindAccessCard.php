@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use App\ApiClient\AccessCard;
+use App\ApiClient\AccessCardList;
+use App\ApiClient\ApiClient;
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminAnswers;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/people/{personId}/accessCards/new` and `GET /admin/people/{personId}/accessCards/{accessCardId}/replacement`:
+ * the form that binds a card to a person (docs/design.md ACC-18), or binds one in place of one of their
+ * current cards (ACC-6), opened in a modal from the Access cards card of the person's Access tab, and a
+ * page of its own with script off ({@see BindAccessCard}). It takes the card's number, scanned or typed,
+ * and a name. The number is never drawn into the form, not even after a refusal. Bind reads nothing of
+ * the person, since it draws nothing of them. Replace reads the person's cards (listAccessCards, to the
+ * end of its pages) for the name of the one it replaces, and a card that is not among their current ones
+ * is drawn as not found.
+ */
+final readonly class ShowBindAccessCard
+{
+    /** The form's name, for its refusal. */
+    public const string FORM = 'bindAccessCard';
+
+    /** The page's title for a card bound with none replaced. */
+    public const string TITLE = 'Bind a card';
+
+    /** What Bind a card and Replace say where the person may not bind cards. */
+    public const string NO_PERMISSION = 'Your role doesn\'t bind cards.';
+
+    /** How many cards one call of the list reads: the largest page the API gives. */
+    private const int CARDS = 200;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $pages,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $personId  The person's id, from the path.
+     * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
+     */
+    public function __invoke(string $personId, ?string $accessCardId = null): Response
+    {
+        $replaced = null;
+        if ($accessCardId !== null) {
+            $replaced = $this->current($personId, $accessCardId);
+            if (! $replaced instanceof AccessCard) {
+                return $replaced;
+            }
+        }
+
+        return new Response($this->views->make('admin.people.bindAccessCard', [
+            'personId' => $personId,
+            'replaced' => $replaced,
+        ])->render());
+    }
+
+    /**
+     * The person's current card of this id, read from their cards, or the page that says it is not one.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $accessCardId  The card's id.
+     */
+    private function current(string $personId, string $accessCardId): AccessCard|Response
+    {
+        $cursor = null;
+        do {
+            $listed = $this->api->listAccessCards($personId, $cursor, self::CARDS);
+            if (! $listed instanceof AccessCardList) {
+                return $this->pages->refusedPage($listed, 'listAccessCards', 'Replace a card');
+            }
+            foreach ($listed->items as $card) {
+                if ($card->id === $accessCardId && $card->unassignedAt === null) {
+                    return $card;
+                }
+            }
+            $cursor = $listed->nextCursor;
+        } while ($cursor !== null);
+
+        return $this->pages->shownRefusedPage(new ShownRefusal(RefusalCode::NotFound->value, 'There is no such card among their current cards.'), 'Replace a card');
+    }
+}

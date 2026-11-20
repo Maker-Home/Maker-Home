@@ -9,8 +9,8 @@ use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
 
 /**
- * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14): its type, its
- * location, its status, when it was last seen and its version, in plain words. Every word is worked out
+ * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
+ * the types of credential it reads, its location, its status, when it was last seen and its version, in plain words. Every word is worked out
  * from what the API answered, and decides nothing.
  */
 final readonly class HardwareWords
@@ -26,6 +26,17 @@ final readonly class HardwareWords
             HardwareType::Reader => 'Reader',
             default => Words::of($type),
         };
+    }
+
+    /**
+     * The types of credential a piece reads, in words, in the order the API answered them, joined by
+     * commas; each type's word is the Access record's (AccessRecordWords).
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function reads(Hardware $hardware): string
+    {
+        return implode(', ', array_map(AccessRecordWords::credentialType(...), $hardware->credentialTypes));
     }
 
     /**

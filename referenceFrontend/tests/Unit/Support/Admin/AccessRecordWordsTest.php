@@ -35,11 +35,12 @@ final class AccessRecordWordsTest extends TestCase
             $this->assertSame(AccessRecordWords::credentialType($type), AccessRecordWords::credentialType($type->value));
         }
         $this->assertSame('Badge', AccessRecordWords::credentialType(AccessCredentialType::Badge));
+        $this->assertSame('Access card', AccessRecordWords::credentialType(AccessCredentialType::AccessCard));
     }
 
     public function test_a_value_the_list_does_not_know_reads_as_plain_words(): void
     {
-        $this->assertSame('Access card', AccessRecordWords::credentialType('accessCard'));
+        $this->assertSame('Face scan', AccessRecordWords::credentialType('faceScan'));
         $this->assertSame('Reader busy', AccessRecordWords::reason('readerBusy'));
     }
 

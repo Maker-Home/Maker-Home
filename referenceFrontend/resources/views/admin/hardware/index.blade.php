@@ -1,6 +1,6 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
-    attached or placed, by name, each with its type and its location in words; its status, the state the
+    attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
     server worked out, with a dot and when it was last seen ($now is the moment seen from); its version,
     the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
     with its title where the reference reader knows the name and when it ends, and a sentence that it
@@ -51,7 +51,7 @@
                     Nothing is attached or placed yet. Add a reader, then scan its set-up code at the reader.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" actions>
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" actions>
                     @foreach ($hardware as $piece)
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($retired = $piece->state === HardwareState::Retired)
@@ -59,6 +59,7 @@
                         <tr data-testid="hardwareRow">
                             <td>{{ $piece->name }}</td>
                             <td>{{ HardwareWords::type($piece->type) }}</td>
+                            <td data-testid="hardwareReads">{{ HardwareWords::reads($piece) }}</td>
                             <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
                             <td data-testid="hardwareStatus">
                                 <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
@@ -97,6 +98,9 @@
                                     @endif
                                     <x-permitted-action :when="$mayManage" label="Move" testid="moveHardware" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="moveHardware">Move</a>
+                                    </x-permitted-action>
+                                    <x-permitted-action :when="$mayManage" label="Reads" testid="setCredentialTypes" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.credentialTypes', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="setCredentialTypes">Reads</a>
                                     </x-permitted-action>
                                     <x-permitted-action :when="$mayManage" label="Edit screen" testid="editScreen" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="editScreen">Edit screen</a>

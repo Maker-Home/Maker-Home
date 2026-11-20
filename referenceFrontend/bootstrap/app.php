@@ -105,7 +105,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(static fn (LockTimeoutException $waited): Response => new Response(view('errors.busy')->render(), 503, ['Retry-After' => '5']));
-        $exceptions->dontFlash(SecretFields::NAMES);
+        $exceptions->dontFlash(SecretFields::KEPT_OUT);
         $exceptions->render(static function (Throwable $failure, Request $request): ?Response {
             $answeredOtherwise = $failure instanceof HttpExceptionInterface || $failure instanceof HttpResponseException
                 || $failure instanceof ValidationException || $failure instanceof AuthenticationException;

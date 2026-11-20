@@ -15,7 +15,7 @@ use Tests\TestCase;
  * Where a sign-in secret could land in the frontend's session or on a page, and does not (docs/design.md
  * LOG-3, SEC-18, D199): a link's landing address is not kept as the previous address, a field that
  * carries a secret is never flashed back for a form, and a failure on a request that takes one is drawn
- * as the plain error page with debug on.
+ * as the plain error page with debug on. A pager's links carry no such field, nor a card's number.
  */
 final class SecretFieldsTest extends TestCase
 {
@@ -24,6 +24,19 @@ final class SecretFieldsTest extends TestCase
 
     /** A typed password. */
     private const string PASSWORD = 'aTypedPasswordNeverKept';
+
+    public function test_a_pagers_links_carry_no_field_kept_out_a_cards_number_among_them(): void
+    {
+        $query = ['search' => 'kept'] + array_fill_keys(SecretFields::KEPT_OUT, 'aValueNeverCarried');
+        $this->app->instance('request', Request::create('/admin/aList', 'GET', $query + ['cursor' => 'thisPage']));
+
+        $pager = (string) $this->blade('<x-admin.pager cursor="nextPage" />');
+
+        $this->assertStringContainsString('search=kept', $pager, 'A field of the list is kept.');
+        $this->assertStringContainsString('cursor=nextPage', $pager);
+        $this->assertContains('cardNumber', SecretFields::KEPT_OUT);
+        $this->assertFalse(str_contains($pager, 'aValueNeverCarried'), 'No link carries a secret field, nor a card\'s number.');
+    }
 
     public function test_the_address_of_a_sign_in_links_landing_is_not_kept_in_the_session(): void
     {

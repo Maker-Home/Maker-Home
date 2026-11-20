@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\AssignAccessCardRequest;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\SecretFields;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/people/{personId}/accessCards` and `POST /admin/people/{personId}/accessCards/{accessCardId}/replacement`:
+ * bind a card to a person (docs/design.md ACC-18), or bind one in place of one of their current cards,
+ * which stops working in the same step (ACC-6), by `assignAccessCard`, from {@see ShowBindAccessCard}. The
+ * number is sent exactly as it was scanned or typed, and the server says whether it is a card bound
+ * already. The number is a member's secret ({@see SecretFields::CARD_NAMES}): it is never flashed back
+ * into the form, and the dev bar masks it in the call. A name left empty is not sent, and the server
+ * calls the card Card. The operation asks a recent reauthentication, so the first answer may draw the
+ * dialog that confirms it is you, whose one answer sends the form again. A repeat for the same person
+ * answers the card as it stands, so the operation takes no idempotency key. A refusal goes back to the
+ * form in the server's words; bound, the browser goes to the person's Access tab, whose Access cards card
+ * a modal's save redraws in place.
+ */
+final readonly class BindAccessCard
+{
+    /** The form's field that carries the card's number. */
+    public const string NUMBER = 'cardNumber';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PersonPages  $pages  The person's Access tab.
+     * @param  UrlGenerator  $urls  The form's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PersonPages $pages,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `cardNumber` and `name`.
+     * @param  string  $personId  The person's id, from the path.
+     * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
+     */
+    public function __invoke(Request $request, string $personId, ?string $accessCardId = null): RedirectResponse
+    {
+        $name = FormInput::filled($request, 'name');
+        $bound = $this->api->assignAccessCard($personId, new AssignAccessCardRequest(
+            FormInput::text($request, self::NUMBER),
+            $name ?? Omitted::Field,
+            $accessCardId ?? Omitted::Field,
+        ));
+        if ($bound instanceof Refusal) {
+            $form = $accessCardId === null
+                ? $this->urls->route('admin.people.accessCards.new', ['personId' => $personId])
+                : $this->urls->route('admin.people.accessCards.replacement', ['personId' => $personId, 'accessCardId' => $accessCardId]);
+
+            return $this->outcome->refused($request, $bound, 'assignAccessCard', ShowBindAccessCard::FORM, $form, ['personId' => $personId]);
+        }
+
+        return $this->outcome->done($request, $this->pages->access($personId), $accessCardId === null ? $bound->name.' was bound.' : $bound->name.' was bound, and the card it replaces stopped working.');
+    }
+}

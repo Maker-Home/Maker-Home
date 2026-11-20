@@ -20,6 +20,12 @@ use Illuminate\Support\Str;
  *
  * A code scanned on the teaching card (`credential`, docs/design.md POR-12), a badge's or a class pass's,
  * is a credential and is kept out of the same places as a sign-in secret.
+ *
+ * An access card's number, typed or scanned into an admin's form (docs/design.md ACC-6, ACC-18), is a
+ * member's secret too ({@see CARD_NAMES}): it is never flashed back into a form drawn again, and a
+ * failure on a form that carries one is drawn as the plain error page. It is no sign-in secret, so its
+ * form may open in a modal, and may wait for the dialog that confirms it is you, its fields kept apart
+ * from the session, encrypted, for the form's life alone (App\Services\Admin\KeptFields).
  */
 final class SecretFields
 {
@@ -40,6 +46,22 @@ final class SecretFields
         'secret',
         'credential',
     ];
+
+    /**
+     * The names of the fields that carry an access card's number, as the frontend's forms name them.
+     *
+     * @var list<string>
+     */
+    public const array CARD_NAMES = ['cardNumber'];
+
+    /**
+     * Every field kept out of the session, the flashed fields, a pager's links and the development
+     * page of a failure: the sign-in secrets and the access cards' numbers. Every place that keeps a
+     * secret field out reads this list, and only {@see neverKept()} reads {@see NAMES} alone.
+     *
+     * @var list<string>
+     */
+    public const array KEPT_OUT = [...self::NAMES, ...self::CARD_NAMES];
 
     /**
      * The one field of those names that a form sends as a flag and not as a secret, with the flag's
@@ -81,7 +103,8 @@ final class SecretFields
 
     /**
      * Whether a request takes a sign-in secret: it is for one of the pages that take one, or it carries
-     * a field of one of those names, as the dialog's answer does on the page of the form it confirms.
+     * a field of one of those names, as the dialog's answer does on the page of the form it confirms, or
+     * an access card's number.
      *
      * @param  Request  $request  The request.
      */
@@ -90,7 +113,7 @@ final class SecretFields
         if (self::inAddress($request) || Str::is(self::SECRET_PAGES, strtolower($request->decodedPath()))) {
             return true;
         }
-        foreach (self::NAMES as $name) {
+        foreach (self::KEPT_OUT as $name) {
             if ($request->request->has($name) || $request->query->has($name)) {
                 return true;
             }
@@ -111,6 +134,8 @@ final class SecretFields
         if (self::inAddress($request)) {
             return true;
         }
+        // NAMES alone, on purpose: an access card's number may wait for the dialog, kept encrypted in
+        // KeptFields for the form's life, so a form that carries one is still sent again after it.
         foreach (self::NAMES as $name) {
             if ($request->request->has($name) && (! isset(self::FLAGS[$name]) || $request->request->get($name) !== self::FLAGS[$name])) {
                 return true;
@@ -121,13 +146,14 @@ final class SecretFields
     }
 
     /**
-     * Fields to be put back into a form, with every field that carries a sign-in secret taken out.
+     * Fields to be put back into a form, with every field that carries a sign-in secret or an access
+     * card's number taken out.
      *
      * @param  array<array-key, mixed>  $fields  The fields, as a form sent them.
      * @return array<array-key, mixed>
      */
     public static function without(array $fields): array
     {
-        return array_diff_key($fields, array_flip(self::NAMES));
+        return array_diff_key($fields, array_flip(self::KEPT_OUT));
     }
 }

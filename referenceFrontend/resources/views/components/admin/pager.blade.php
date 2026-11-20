@@ -6,7 +6,7 @@
     carries this list's cursor, so two lists on one page page apart, and it makes the addresses from the
     page's path, the list's own `filters` (the query fields it keeps from page to page) and the cursor,
     never from the whole of the request's address. Where a list names no filters, the page's other query
-    fields are kept but any that a sign-in secret could travel in (App\Support\SecretFields). `footer`
+    fields are kept but any that a sign-in secret or a card's number could travel in (App\Support\SecretFields::KEPT_OUT). `footer`
     puts it in a card's footer. Nothing is drawn for a list of one page. `target` names the parts of the
     page a link redraws in place (public/assets/parts.js), the list's bar and its results, written on each
     link as data-mh-target, so a page is read and drawn without loading the page and the address follows;
@@ -16,7 +16,7 @@
 @php
     if ($cursor !== false) {
         $query = request()->query();
-        $kept = is_array($filters) ? array_intersect_key($query, array_flip($filters)) : array_diff_key($query, array_flip(\App\Support\SecretFields::NAMES));
+        $kept = is_array($filters) ? array_intersect_key($query, array_flip($filters)) : array_diff_key($query, array_flip(\App\Support\SecretFields::KEPT_OUT));
         unset($kept[$name]);
         $at = static fn (array $fields): string => request()->url().($fields === [] ? '' : '?'.http_build_query($fields));
         $next = $cursor === null ? null : $at([...$kept, $name => $cursor]);
