@@ -411,12 +411,12 @@ Both ways are built, on the server and on the admin's payment page, and the queu
 
 ### W-17 Month end
 **Who:** the treasurer.
-1. Open the reconciliation for the month: what each payment company paid out, its fees, and the ledger, side by side.
+1. Open the reconciliation for the month: the payments on the ledger beside each payment company's, and, where its API reports them, each payout, the lump it sent to the bank for many payments less its fees.
 2. Look into each difference.
 3. Export the totals for the books, which are kept in QuickBooks Online. At launch the export is a plain file.
-4. Run the tax report for the period (W-106). Sales at the Square register are already counted with the ledger's rows (W-103).
+4. Run the tax report for the period (W-106), and read the sales at the Square register in Sales at a register (W-103).
 
-The reconciliation of step 1 is built: Square's and PayPal's payouts are read daily and set beside the ledger in two reports, each difference named, and AffiniPay, which reports no payouts, is named as such (`design.md` PAY-14). The register's sales of step 4 are not kept yet (W-103).
+The reconciliation of step 1 is built for Square and PayPal: their payouts are read daily and set beside the ledger in two reports, each difference named. AffiniPay's API reports no payouts, so its payments are to be compared one by one with its list of charges and refunds, which is not built yet, and until then it is named as reporting none (`design.md` PAY-14). The register's sales of step 4 are built, and are not counted in the other money reports yet (W-103).
 
 **Needs:** PAY-14, PAY-15, PAY-69, REP-4.
 
@@ -474,11 +474,11 @@ Where the move stands is worked out from the saved method and the subscription's
 **Who:** the system; the treasurer reads the result. **Starts when:** someone buys something at the store, or gives a donation there.
 1. Square takes the payment at its own register, as it does today.
 2. The member system reads the payment in as a sale made elsewhere, kept beside the ledger's rows and written once (PAY-61), with the person if Square knows the customer and exactly one member matches. It has no payer, pays no invoice and changes nobody's standing (PAY-63).
-3. It is counted with the ledger's rows in the money reports, and appears in the treasurer's view of the money and in the accounting export, beside dues and class fees.
+3. It is listed in the report Sales at a register, counted with the ledger's rows in the money reports, and appears in the treasurer's view of the money and in the accounting export, beside dues and class fees. Money given back of it later is written as its refund, on the day it went back.
 
 **Ends with:** one place to see what came in, with the store still run in Square.
 **Goes wrong:** the payment was one the member system itself started at Square (it is known by its id and is not counted again); Square cannot be reached (the payment is read in on the next run, and nothing is lost).
-Square's plugin reads the register's payments. Keeping them as sales made elsewhere, and counting them in the money reports, are not built yet (`design.md` PAY-61).
+Steps 1, 2 and the report of step 3 are built: a job reads the register's sales daily and keeps each beside the ledger, with its donation. Counting them in the other money reports is not built yet (`design.md` PAY-61).
 
 **Needs:** PAY-61 to PAY-64.
 
@@ -600,9 +600,9 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 2. Power comes on and a session starts.
 3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-A tool is a record, and a reader is located at it (W-32). Its sessions are phase 4. Until then a scan at a tool is answered from the person's standing, whether the tool is in service, the certifications, the waiver and the age lines, and opens no session: the reader holds its latch for the time in its own settings.
+A tool is a record, and a reader is located at it (W-32). Sessions are built on the server and in the reference reader: an allowed scan opens one, the holder's scan again ends one that runs on and off, answered "Session ended" with its length, and extends one that runs on only, and the reader ends one at Done or its time (`design.md` ACC-9). The screens that set a tool's way and time and list its sessions are not built yet.
 
-**Goes wrong:** someone else has a session (`inUse`, not built yet); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28).
+**Goes wrong:** someone else has a session (`inUse`, "In use"); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28).
 **Needs:** ACC-2, ACC-8, ACC-9, CERT-2, ACC-12, AGE-5, AGR-4.
 
 ### W-28 Refused at a reader
@@ -664,7 +664,7 @@ Building a reader is W-89. A reader is moved to another tool or area with Move o
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
 6. The reader shows on the Hardware page as online, with when it was last seen and the version of its software, and the laser's sessions start to appear on its record.
 
-This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access (`design.md` section 18).
+This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access (`design.md` section 18). The laser's sessions are kept from its first allowed scan, and Done ends one at the server. The page that shows them on its record is not built yet (`design.md` ACC-9).
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
 **Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (the steward revokes it, W-70).
@@ -820,7 +820,7 @@ A certification that carries permissions, and the guards on it, are built on the
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. Slack and Google Calendar are posted to by program; social media gets prepared text. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. A class also needs an instructor, and is refused without one (EVT-18). The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built, and so is the choice of step 10, with each place's default by type of event, on the server and on the event's form, its page and the events list (`design.md` EVT-38). Slack is posted to by program. The Google Calendar plugin is not built yet. The event's picture is set on its form (`design.md` EVT-1).
+A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). An event is held in an area (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built, and so is the choice of step 10, with each place's default by type of event, on the server and on the event's form, its page and the events list (`design.md` EVT-38). Slack and Google Calendar are posted to by program. The event's picture is set on its form (`design.md` EVT-1).
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, ACC-29, SLK-5, QUE-3.
@@ -936,7 +936,7 @@ Canceling from the panel and from the list of a person's registrations is built,
 3. The people in the class use the tool under the instructor's supervision. None of them has been given any access.
 4. At the end the instructor badges off, or the session ends by itself when the class does.
 
-The other way in, a pass with the registration, is W-93.
+The other way in, a pass with the registration, is W-93. A session at a tool is built, and runs for the tool's own time: one that belongs to the class and runs for its length is not built yet (`design.md` ACC-9, EVT-32).
 
 **Ends with:** the tool used for the class, recorded under the instructor and the class.
 **Goes wrong:** the tool is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (any instructor of the class can badge on).
@@ -1083,7 +1083,7 @@ Built: the appeal, the link, the queue's item and the notices, and the pages of 
 3. Everyone registered is told. For a cancellation, every registration is canceled and refunded in full, with nobody asked, whatever becomes of its refund. Money that cannot go back, a refund refused or failed or a payment made outside the site, stays on the registration, and the payment waits in the treasurer's "Payments with no member" queue with what is owed, why and the lines it is owed on, until the treasurer refunds it, records it as refunded outside, or voids it; the notice says the treasurer will refund it. For a move, each person keeps their seat, and whoever cannot make the new time cancels for a full refund until the first meeting, as moved, starts.
 4. Outside listings and calendar feeds update. A listing that was posted by hand waits in the "Listings to post" queue to be changed by hand.
 
-Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. Steps 1 to 3 are built, the full refund on request after a move among them, and the queue's item for money that could not go back, with its Refund and Record a refund made outside, and the line that says what is not refunded yet on the member's registration and on the event's list. The outside listings of step 4 and the calendar feeds are built (EVT-38, EVT-14): Slack is changed by program, and a listing posted by hand waits in the queue. Not built yet: the Google Calendar plugin.
+Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. Steps 1 to 3 are built, the full refund on request after a move among them, and the queue's item for money that could not go back, with its Refund and Record a refund made outside, and the line that says what is not refunded yet on the member's registration and on the event's list. The outside listings of step 4 and the calendar feeds are built (EVT-38, EVT-14): Slack and Google Calendar are changed by program, and a listing posted by hand waits in the queue.
 
 **Goes wrong:** a person was told their money is being refunded and the refund is declined later (they are not told again, and the queue lists the payment); the move would clash with another event in the same area (warned of, naming that event and its time, and saved only when the person says to go on); a published event should come off the calendar, or should have been private (it is never taken back and never made private: it is canceled).
 **Needs:** EVT-1, EVT-7, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38, PAY-10, QUE-3.
@@ -1139,10 +1139,10 @@ The first slice of events builds step 1. Check-ins come with the rest of phase 3
 
 ### W-54 Booking an area for a private event
 1. Admins create a private event in the area for the period. A private use of an area is a private event.
-2. The area is held, as by any event. Scheduling anything else there for that time is refused, and the refusal names the private event and its time (W-39).
+2. The area is held, as by any event. Scheduling anything else there for that time is warned of as a double booking, naming the private event and its time to whoever may read it, and the person scheduling may go on (W-39).
 3. Admins see it on their own list. It is never published. The public calendar shows it as a block that says "Private event", with its area and its times and nothing else, so members can see that the room is taken. No other public list and no page shows it to anyone, a member included, and nothing is announced for it.
 
-The private use that holds its area, and the public operations that answer nothing of it, are built. The block on the public calendar is not built yet (`design.md` EVT-26).
+This is built, on the server, the admin's forms and the public calendar's month and week (`design.md` EVT-26).
 
 **Goes wrong:** the booking was made as an ordinary event and published (a published event is never made private: it is canceled, W-49, and a private event is made in its place).
 **Needs:** EVT-25, EVT-26.
@@ -1613,7 +1613,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 4. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
 5. A real account is too large to read in full in one run. So each run reads the contacts whole and the outlines of the invoices and payments whole, and reads in full only what is new here or changed at the source, the people whose membership is in force first. The first bring of an account takes several runs, and the comparison says how many documents are still to bring.
 6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept to name who gives a card and to hold the switch (W-78).
-7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them. Each comes in as a live event that also takes registrations and payment here, as a class of the one course whose whole title it matches or as a general event, and the registrations Wild Apricot holds come in as real ones, paid there and never charged here (MIG-6). The import brings a source's events as live general events. Not built yet: a class by its title, the hosts as instructors, the registrations, and the Wild Apricot plugin's reading of events.
+7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them. Each comes in as a live event that also takes registrations and payment here, as a class of the one course whose whole title it matches or as a general event, and the registrations Wild Apricot holds come in as real ones, paid there and never charged here (MIG-6). The import brings a source's events as live events, a class of the one course whose whole title it matches or a general event, with the hosts as instructors. Not built yet: the registrations, and the Wild Apricot plugin's reading of events.
 
 Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
 

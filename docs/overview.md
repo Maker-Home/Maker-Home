@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 245 of 341. Partly built: 53. Not started: 43.
+In the whole section, built: 247 of 341. Partly built: 51. Not started: 43.
 
 ### Members and plans
 Built: 25 of 34.
@@ -110,7 +110,7 @@ Built: 20 of 27.
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
 | A legacy PayPal subscriber moves to a saved card by saving one as any member does and canceling at PayPal. PayPal's own notice ends the subscription, then dues renew on the card. Never charged twice, and no screen tracks the move | Launch | Asked | PAY-59 | ✓ |
-| Sales at the Square register read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's plugin reads the register's payments; nothing keeps them as sales made elsewhere or counts them in the money reports |
+| Sales at the Square register read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's register sales are read in daily, kept beside the ledger with no payer, and listed in the report Sales at a register; they are not counted in the other money reports |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server, the treasurer's screen for the table, a Store item's own tax class, and the tax report on the Reports screen; an event's line cannot be put in a class of its own |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | Part: the server, and the member's Billing page with the membership, recurring items, what is owed, the invoices, the payments and the card; the admin's Billing tab shows the renewals alone |
@@ -125,12 +125,12 @@ Built: 20 of 27.
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
 | Plan changes prorated to the day, with the figures shown before confirming. A move up is charged at once. For a move down the admin chooses: the member finishes the paid term, or it changes now with a prorated refund | Launch | Asked | PAY-38 to PAY-44 | ✓ |
 | Disputes recorded and queued. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
-| Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: Square's and PayPal's payouts are read daily and set beside the ledger in two reports on the Reports screen, each difference named; AffiniPay's, which only gives back past payments, are not read, and the reconciliation names it as reporting none |
+| Reconciliation: the ledger's payments compared with each payment company's, and with its payouts, the lump it sends to the bank less its fees, where its API reports them | Launch | Hand | PAY-14 | Part: Square's and PayPal's payouts are read daily and set beside the ledger in two reports on the Reports screen, each difference named; not the comparison for AffiniPay, whose API reports no payouts |
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
 | A free month of membership | Launch | Asked | PAY-73 | |
-| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one, and the line at a checkout and at a member's registration; register donations are not read in |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one, and the line at a checkout and at a member's registration, and register donations read in; those are not counted with the others in the money reports |
 
 ### Failed payments
 Built: 10 of 12.
@@ -187,7 +187,7 @@ Built: 19 of 34.
 | A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card | Launch | Asked | ACC-6 | ✓ |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | ✓ |
-| Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | Part: the reference reader's side; the server keeps no session |
+| Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | Part: sessions on the server and in the reference reader; not built: the screens, but for a scan off in a person's activity, and a session's hooks |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
 | Hardware is one thing with types: a reader, a check-in tablet, a station, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | Part: the record and its types, with the reader, the check-in tablet and the wall display; no station |
@@ -213,7 +213,7 @@ Built: 19 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 20 of 33.
+Built: 22 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -240,8 +240,8 @@ Built: 20 of 33.
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
-| Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | Part: the warning and going on, and a private use of an area on the server and the admin's forms; the "Private event" block on the public calendar is not built |
-| Posted to a Slack channel and Google Calendar by program, and to social media as prepared text for an admin to post | Launch | Asked | EVT-13, EVT-38 | Part: on the server, to the places chosen for each event, each place with its default by type of event, the queue Listings to post, and the screens that choose the places, set the defaults and show where an event is posted; Slack is posted to by program, and the Google Calendar plugin is not built |
+| Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
+| Posted to a Slack channel and Google Calendar by program, and to social media as prepared text for an admin to post | Launch | Asked | EVT-13, EVT-38 | ✓ |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | ✓ |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
@@ -380,7 +380,7 @@ Built: 16 of 23.
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
-| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications, three of events, four of access, three of messages and four of the system and security; not yet the membership reports beyond the roll and the voting roll, tool hours, which wait for tool sessions, or reader uptime, which needs a record the server does not keep |
+| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications, three of events, four of access, three of messages and four of the system and security; not yet the membership reports beyond the roll and the voting roll, tool hours, or reader uptime, which needs a record the server does not keep |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
 | A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, HW-2 | |
@@ -471,7 +471,7 @@ Built: 15 of 26.
 | A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 | ✓ |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2 | Part: the Slack account id, and a legacy subscriber's PayPal subscription id and address; not the access card numbers |
-| The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | Part: people, households, plans, memberships, invoices, payments, the certifications its groups stand for, chat accounts and legacy subscriptions, and a source's events as live general events; not an event as a class of the course its title matches, the hosts as instructors, the source's registrations, or the Wild Apricot plugin's reading of events |
+| The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | Part: people, households, plans, memberships, invoices, payments, the certifications its groups stand for, chat accounts and legacy subscriptions, and a source's events as live events, each a class of the course its whole title matches or a general event, with the hosts as instructors; not the source's registrations, or the Wild Apricot plugin's reading of events |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 | ✓ |
@@ -641,7 +641,7 @@ Ids, sections and questions are those of `design.md`.
 
 | System | Used for today | What happens |
 |---|---|---|
-| Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system's ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
+| Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system and kept beside its ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
 | PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
 | The legacy PayPal program | Receives PayPal's notifications and keeps each member current in Wild Apricot. It records no payment there: only the member's last paid day moves | Replaced by the member system, which records each payment (PAY-54). |
 | AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Kept, to refund past payments. It cannot charge those cards without Wild Apricot, so it takes no new payment (D276, PAY-50). |
