@@ -12,7 +12,7 @@ use App\Support\Api\PageRequest;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -32,12 +32,12 @@ use Psr\Clock\ClockInterface;
 final readonly class EventCategories implements EventCategoryBook
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment a category is retired.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
     ) {}
@@ -49,7 +49,7 @@ final readonly class EventCategories implements EventCategoryBook
      */
     public function create(string $name): EventCategory
     {
-        return $this->database->transaction(static function () use ($name): EventCategory {
+        return $this->connections->connection()->transaction(static function () use ($name): EventCategory {
             $category = new EventCategory(['name' => $name, 'retired_at' => null]);
             $category->save();
 
@@ -65,7 +65,7 @@ final readonly class EventCategories implements EventCategoryBook
      */
     public function rename(EventCategory $category, string $name): EventCategory
     {
-        return $this->database->transaction(static function () use ($category, $name): EventCategory {
+        return $this->connections->connection()->transaction(static function () use ($category, $name): EventCategory {
             $stored = EventCategory::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
             $stored->name = $name;
             if ($stored->isDirty()) {
@@ -84,7 +84,7 @@ final readonly class EventCategories implements EventCategoryBook
      */
     public function retire(EventCategory $category): EventCategory
     {
-        return $this->database->transaction(function () use ($category): EventCategory {
+        return $this->connections->connection()->transaction(function () use ($category): EventCategory {
             $stored = EventCategory::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
             if ($stored->retired_at === null) {
                 $stored->retired_at = CarbonImmutable::instance($this->clock->now());

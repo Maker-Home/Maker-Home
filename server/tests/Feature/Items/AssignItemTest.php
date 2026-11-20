@@ -12,6 +12,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -82,7 +83,7 @@ final class AssignItemTest extends RecurringItemsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE recurring_items DROP COLUMN assigned_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't assign items with an integration key until the update finishes.");

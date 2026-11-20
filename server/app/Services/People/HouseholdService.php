@@ -18,7 +18,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -43,7 +43,7 @@ final readonly class HouseholdService implements Households
     private const float LEDGER_LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  ClockInterface  $clock  When a link was asked for.
@@ -51,7 +51,7 @@ final readonly class HouseholdService implements Households
      * @param  KeyColumns  $keyColumns  Writes who added a person to a plan.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $standing,
         private PersonAges $ages,
         private ClockInterface $clock,
@@ -70,7 +70,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function create(Person $payer, ?string $firstDay = null): Household|Refusal
     {
-        return $this->database->transaction(function () use ($payer, $firstDay): Household|Refusal {
+        return $this->connections->connection()->transaction(function () use ($payer, $firstDay): Household|Refusal {
             $this->standing->hold($payer);
             if ($this->membership($payer) !== null) {
                 return $this->inAnother();
@@ -95,7 +95,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function add(Household $household, Person $person, ?string $firstDay = null): true|Refusal
     {
-        return $this->database->transaction(function () use ($household, $person, $firstDay): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household, $person, $firstDay): true|Refusal {
             $this->standing->hold($person);
             $membership = $this->membership($person);
             if ($membership !== null) {
@@ -120,7 +120,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function addToPlan(Household $household, Person $person, int $ageBand, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($household, $person, $ageBand, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household, $person, $ageBand, $by): true|Refusal {
             $this->standing->hold($person);
             if ($this->membership($person) !== null) {
                 return $this->inAnother();
@@ -140,7 +140,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function noteLinkAsked(Household $household, Person $person): void
     {
-        $this->database->transaction(function () use ($household, $person): void {
+        $this->connections->connection()->transaction(function () use ($household, $person): void {
             $place = HouseholdMember::query()->where('household_id', $household->id)->where('person_id', $person->id)->whereNull('last_day')->lockForUpdate()->first();
             if ($place === null || $place->link_asked_at !== null) {
                 return;
@@ -192,7 +192,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function remove(Household $household, Person $person): true|Refusal
     {
-        return $this->database->transaction(function () use ($household, $person): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household, $person): true|Refusal {
             $this->standing->hold($person);
             $stored = $this->locked($household);
             $membership = $this->membership($person);
@@ -219,7 +219,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function close(Household $household): true|Refusal
     {
-        return $this->database->transaction(function () use ($household): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household): true|Refusal {
             $this->standing->hold($this->payer($household));
             $stored = $this->locked($household);
             $places = HouseholdMember::query()->where('household_id', $stored->id)->whereNull('last_day')->get();
@@ -251,7 +251,7 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function changePayer(Household $household, Person $payer): true|Refusal
     {
-        return $this->database->transaction(function () use ($household, $payer): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household, $payer): true|Refusal {
             // The order every write that touches a household's payer and the ledger keeps: the people's
             // rows, then the household's row, then the payers' ledger locks, as an assignment of a family
             // plan takes them (MembershipService::assignToPay()). The former payer's row is held shared, so

@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Log\Context\Repository;
 use Psr\Log\LoggerInterface;
 
@@ -52,7 +52,7 @@ final readonly class ScheduledJobRunner
      * @param  SchedulerRuns  $runs  The run rows.
      * @param  ActorContext  $actors  Who is acting.
      * @param  Dispatcher  $bus  Runs the job's `handle()` with its collaborators.
-     * @param  ConnectionInterface  $database  The transaction a one-off row is removed in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a one-off row is removed in. Its default connection is asked at each call.
      * @param  Repository  $context  Laravel's Context: the run's request id, and the job being worked.
      * @param  LoggerInterface  $log  The log.
      * @param  NamedLock  $locks  The row's lock.
@@ -63,7 +63,7 @@ final readonly class ScheduledJobRunner
         private SchedulerRuns $runs,
         private ActorContext $actors,
         private Dispatcher $bus,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Repository $context,
         private LoggerInterface $log,
         private NamedLock $locks,
@@ -89,7 +89,7 @@ final readonly class ScheduledJobRunner
         }
         $held = fn (): bool => $this->runHeld($publicId);
         try {
-            return $this->database instanceof AuditedConnection ? $this->database->withoutReconnecting($held) : $held();
+            return $this->connections->connection() instanceof AuditedConnection ? $this->connections->connection()->withoutReconnecting($held) : $held();
         } finally {
             $this->release($lock);
         }
@@ -171,7 +171,7 @@ final readonly class ScheduledJobRunner
             return true;
         }
         try {
-            $this->actors->actingAs($actor, fn (): bool => $this->database->transaction(function () use ($row): bool {
+            $this->actors->actingAs($actor, fn (): bool => $this->connections->connection()->transaction(function () use ($row): bool {
                 $this->jobs->remove($row);
 
                 return true;

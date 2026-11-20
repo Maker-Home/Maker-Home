@@ -26,7 +26,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -52,7 +52,7 @@ final readonly class LegacySubscriptionsNotPaid
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  A transaction for each subscription of the daily run.
+     * @param  ConnectionResolverInterface  $connections  A transaction for each subscription of the daily run. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each subscription's lock, the one its reports are taken under.
      * @param  LegacySubscriptions  $subscriptions  Finds the subscription, its membership and its history.
      * @param  LegacySubscriptionPayments  $payments  The membership's term line, invoiced if it is not.
@@ -65,7 +65,7 @@ final readonly class LegacySubscriptionsNotPaid
      * @param  MembershipPlans  $plans  The plan a membership is on today.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private LegacySubscriptions $subscriptions,
         private LegacySubscriptionPayments $payments,
@@ -119,7 +119,7 @@ final readonly class LegacySubscriptionsNotPaid
         $opened = 0;
         $keys = LegacySubscription::query()->whereNull('ended_at')->whereNotNull('company_reference')->orderBy('id')->pluck('id')->all();
         foreach ($keys as $key) {
-            $opened += $this->database->transaction(function () use ($key, $today, $lateDays): int {
+            $opened += $this->connections->connection()->transaction(function () use ($key, $today, $lateDays): int {
                 $found = LegacySubscription::query()->whereKey($key)->first();
                 if ($found === null || $found->company_reference === null || ! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($found->plugin_id, $found->company_reference), self::LOCK_WAIT_SECONDS)) {
                     return 0;

@@ -15,7 +15,7 @@ use App\Support\Access\PlaceRequirement;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What tools and areas require (docs/design.md CERT-2, ACC-2): the one place a tool's list of
@@ -35,11 +35,11 @@ final readonly class PlaceRequirements
     public const int MOST = 10;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  Certifications  $certifications  Each certification named, taken for update.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Certifications $certifications,
     ) {}
 
@@ -53,7 +53,7 @@ final readonly class PlaceRequirements
      */
     public function setForTool(Tool $tool, array $certificationIds): Tool|Refusal
     {
-        return $this->database->transaction(function () use ($tool, $certificationIds): Tool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($tool, $certificationIds): Tool|Refusal {
             $locked = Tool::query()->whereKey($tool->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
@@ -92,7 +92,7 @@ final readonly class PlaceRequirements
      */
     public function setForArea(Area $area, array $certifications): Area|Refusal
     {
-        return $this->database->transaction(function () use ($area, $certifications): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($area, $certifications): Area|Refusal {
             $locked = Area::query()->whereKey($area->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();

@@ -13,7 +13,7 @@ use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Make an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28, EVT-29): a draft, or
@@ -31,14 +31,14 @@ final readonly class CreateEvent
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Which price the caller would pay.
      * @param  EventListingChoices  $choices  Where it is posted.
-     * @param  ConnectionInterface  $database  The transaction the event and its choices are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the event and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventBook $book,
         private EventAnswers $answers,
         private EventAudiences $audiences,
         private EventListingChoices $choices,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -61,7 +61,7 @@ final readonly class CreateEvent
         if ($refused !== null) {
             return $refused;
         }
-        $event = $this->database->transaction(function () use ($request, $choices): Event|Refusal {
+        $event = $this->connections->connection()->transaction(function () use ($request, $choices): Event|Refusal {
             $event = $this->book->create($request->facts(), $request->fromEventId(), $request->place(), $request->meetings(), $request->allowDoubleBooking());
             $from = $request->fromEventId() === null ? null : $this->book->find($request->fromEventId());
             if ($event instanceof Event && $choices !== null) {

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\PasskeyCeremony;
 use App\Support\SignIn\SignInSessionTypes;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Psr\Log\LoggerInterface;
 use Webauthn\Exception\WebauthnException;
@@ -50,7 +50,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     public const string DRAW_AGAIN = 'That took too long, or the page was opened again since. Try your passkey again.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a check's records are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a check's records are written in. Its default connection is asked at each call.
      * @param  SecondFactorService  $factors  The person's factors.
      * @param  SignInSessions  $sessions  Records the reauthentication on the session.
      * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
@@ -61,7 +61,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private SecondFactorService $factors,
         private SignInSessions $sessions,
         private SecondFactorVerificationOptions $verificationOptions,
@@ -139,7 +139,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if (preg_match('/^[0-9]{6}$/', $code) !== 1 || ! $this->factors->codeMatches($person, $code)) {
             return $this->wrong($person, 'code', 'That code is not right, or was used already. Type the code your app shows now.');
         }
-        $this->database->transaction(fn (): true => $this->proven($prover, $person, SecondFactorType::AuthenticatorCode));
+        $this->connections->connection()->transaction(fn (): true => $this->proven($prover, $person, SecondFactorType::AuthenticatorCode));
 
         return $this->right($guess);
     }
@@ -158,7 +158,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($person instanceof Refusal) {
             return $person;
         }
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A passkey answer is checked outside any transaction (R97): check first, then open the transaction.');
         }
         if (! $this->ceremonies->waitsFor($challenge, PublicKeyCredentialRequestOptions::class, $person, $answer)) {
@@ -176,7 +176,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
             return $this->wrong($person, 'passkey', 'That did not work. Try your passkey again.');
         }
         try {
-            $this->database->transaction(function () use ($prover, $person, $credential, $options): true {
+            $this->connections->connection()->transaction(function () use ($prover, $person, $credential, $options): true {
                 ($this->verifyPasskey)($credential, $options, $this->factors->ownerOf($person));
 
                 return $this->proven($prover, $person, SecondFactorType::PasskeyOrSecurityKey);
@@ -205,7 +205,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($guess instanceof Refusal) {
             return $guess;
         }
-        $used = $this->database->transaction(fn (): bool => $this->factors->useRecoveryCode($person, $code)
+        $used = $this->connections->connection()->transaction(fn (): bool => $this->factors->useRecoveryCode($person, $code)
             && $this->proven($prover, $person, SecondFactorType::RecoveryCode));
 
         return $used ? $this->right($guess) : $this->wrong($person, 'recoveryCode', 'That recovery code is not right, or was used already.');

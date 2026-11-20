@@ -24,7 +24,7 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
 use Closure;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Routing\Route;
@@ -68,7 +68,7 @@ final readonly class WrapInTransaction
     public const string PASSED_ON_CAUSE = 'frontendSignIn';
 
     /**
-     * @param  ConnectionInterface  $database  The database.
+     * @param  ConnectionResolverInterface  $connections  The database. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who is acting, for the audit path.
      * @param  ReauthenticationVerifier  $reauthentications  Claims the reauthentication the call was given.
      * @param  OperationDeclarations  $operations  Names the operation.
@@ -78,7 +78,7 @@ final readonly class WrapInTransaction
      * @param  RefusedPermissions  $refusals  Counts a withheld answer as a refusal.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private ReauthenticationVerifier $reauthentications,
         private OperationDeclarations $operations,
@@ -106,10 +106,10 @@ final readonly class WrapInTransaction
 
             return $response;
         }
-        $this->database->beginTransaction();
+        $this->connections->connection()->beginTransaction();
         try {
             if (! $this->reauthentications->claim()) {
-                $this->database->rollBack();
+                $this->connections->connection()->rollBack();
 
                 return new RefusalResponse(StandardRefusals::reauthenticationNeeded());
             }
@@ -122,12 +122,12 @@ final readonly class WrapInTransaction
                 return $response;
             });
         } catch (\Throwable $thrown) {
-            $this->database->rollBack();
+            $this->connections->connection()->rollBack();
 
             throw $thrown;
         }
         if (! $response->isSuccessful()) {
-            $this->database->rollBack();
+            $this->connections->connection()->rollBack();
             $this->countWithheld($request);
 
             return $response;
@@ -136,7 +136,7 @@ final readonly class WrapInTransaction
         if ($claim !== null) {
             $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request), PeopleAnswered::reachedOf($request));
         }
-        $this->database->commit();
+        $this->connections->connection()->commit();
 
         return $response;
     }

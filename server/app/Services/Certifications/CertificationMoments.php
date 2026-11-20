@@ -15,7 +15,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Certifications\CertificationStanding;
 use App\Support\Memberships\MembershipFacts;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -62,7 +62,7 @@ final readonly class CertificationMoments
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each moment is announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
      * @param  CertificationStandings  $standings  Which holdings are due or expired on a day.
      * @param  WorkingStore  $store  The claims.
@@ -70,7 +70,7 @@ final readonly class CertificationMoments
      * @param  MembershipDays  $days  The organization's today, and the day a grant was recorded.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CertificationHoldings $holdings,
         private CertificationStandings $standings,
         private WorkingStore $store,
@@ -151,7 +151,7 @@ final readonly class CertificationMoments
     {
         $validUntil = $standing->validUntil ?? throw new \LogicException('A holding due or expired has a last day.');
 
-        return $this->database->transaction(function () use ($holding, $grant, $standing, $moment, $validUntil): bool {
+        return $this->connections->connection()->transaction(function () use ($holding, $grant, $standing, $moment, $validUntil): bool {
             $claimed = $this->store->statement(
                 WorkingTable::CertificationAnnouncements,
                 'INSERT INTO certification_announcements (certification_grant_id, moment, valid_until, announced_at) VALUES (?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING',

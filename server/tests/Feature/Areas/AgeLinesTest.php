@@ -23,6 +23,7 @@ use App\Services\SignIn\ReauthenticationService;
 use App\Support\ActedBy;
 use App\Support\People\PeopleSettings;
 use App\Support\SettingDeclarations;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -306,7 +307,7 @@ final class AgeLinesTest extends AreasTestCase
                 DB::statement('DROP TABLE tool_age_lines');
                 DB::statement('DROP TABLE area_age_lines');
             });
-            $this->app->instance(AgeLineTables::class, new AgeLineTables(DB::connection()));
+            $this->app->instance(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
 
             foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
                 $this->assertSame(['alone', 'alone', 'alone'], array_column((array) $this->callOperation('GET', '/api/v1/'.$path, headers: $admin['headers'])->assertStatus(200)->json('ageLines'), 'lineInForce'), $path);
@@ -322,7 +323,7 @@ final class AgeLinesTest extends AreasTestCase
             $this->assertFalse(Schema::hasTable('area_age_lines'));
         } finally {
             DB::rollBack();
-            $this->app->instance(AgeLineTables::class, new AgeLineTables(DB::connection()));
+            $this->app->instance(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
         }
     }
 

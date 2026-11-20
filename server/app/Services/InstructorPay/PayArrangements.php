@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * How the instructors of a class are paid (docs/design.md INS-3): the one writer of the arrangements of
@@ -44,13 +44,13 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PayArrangements
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction each act runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  EventInstructors  $instructors  Who teaches a class.
      * @param  PayArrangementReader  $reader  The arrangement in force for a class.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private SettingsReader $settings,
         private EventInstructors $instructors,
         private PayArrangementReader $reader,
@@ -70,7 +70,7 @@ final readonly class PayArrangements
             return $refused;
         }
 
-        return $this->database->transaction(static function () use ($course, $terms): true {
+        return $this->connections->connection()->transaction(static function () use ($course, $terms): true {
             Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $row = CoursePayArrangement::query()->where('course_id', $course->id)->first() ?? new CoursePayArrangement(['course_id' => $course->id]);
             $row->keep($terms);
@@ -100,7 +100,7 @@ final readonly class PayArrangements
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($event, $terms, $shares): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $terms, $shares): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $refused = $this->changeRefusal($locked, true);
             if ($refused instanceof Refusal) {
@@ -132,7 +132,7 @@ final readonly class PayArrangements
      */
     public function clearForEvent(Event $event): true|Refusal
     {
-        return $this->database->transaction(function () use ($event): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $refused = $this->changeRefusal($locked, false);
             if ($refused instanceof Refusal) {

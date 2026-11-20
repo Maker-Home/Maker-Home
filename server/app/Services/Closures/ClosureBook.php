@@ -28,7 +28,7 @@ use App\Support\Closures\RefusedClosure;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -53,7 +53,7 @@ final readonly class ClosureBook
     private const string MOMENT_FORMAT = 'Y-m-d\TH:i:s\Z';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventBook  $events  Cancels each event.
      * @param  EventInstructors  $instructors  Who teaches each event asked.
      * @param  EventDays  $days  The moment now.
@@ -64,7 +64,7 @@ final readonly class ClosureBook
      * @param  KeyColumns  $keyColumns  Writes who declared and lifted it, the integration key's columns once they are there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventBook $events,
         private EventInstructors $instructors,
         private EventDays $days,
@@ -89,7 +89,7 @@ final readonly class ClosureBook
     public function declare(NewClosure $new, ActedBy $by): Closure|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($new, $by): Closure|Refusal {
+            return $this->connections->connection()->transaction(function () use ($new, $by): Closure|Refusal {
                 $named = array_map(static fn (ClosureEventChoice $choice): string => $choice->eventId, $new->events);
                 $locked = [];
                 foreach ($named === [] ? [] : Event::query()->whereIn('public_id', $named)->orderBy('id')->lockForUpdate()->get()->all() as $event) {
@@ -158,7 +158,7 @@ final readonly class ClosureBook
      */
     public function lift(Closure $closure, ActedBy $by, string $announcement): Closure
     {
-        return $this->database->transaction(function () use ($closure, $by, $announcement): Closure {
+        return $this->connections->connection()->transaction(function () use ($closure, $by, $announcement): Closure {
             $locked = Closure::query()->whereKey($closure->id)->lockForUpdate()->firstOrFail();
             if ($locked->lifted_at === null) {
                 $locked->lifted_at = CarbonImmutable::instance($this->days->now());

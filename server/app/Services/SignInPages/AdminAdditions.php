@@ -20,7 +20,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SignInPages\IssuedLink;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Adding a system admin from the server's command line (docs/design.md OPS-31, D144, SEC-61, API-13):
@@ -45,7 +45,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class AdminAdditions
 {
     /**
-     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Sets the command line as acting.
      * @param  CommandLineActors  $commandLine  Makes that actor.
      * @param  PersonRecords  $people  Makes or finds the person.
@@ -58,7 +58,7 @@ final readonly class AdminAdditions
      * @param  SecondFactorService  $secondFactors  Resets the second factor of a person on file.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private CommandLineActors $commandLine,
         private PersonRecords $people,
@@ -114,7 +114,7 @@ final readonly class AdminAdditions
         }
         $reserved = $for === null ? $actingFor : null;
 
-        return $this->actors->actingAs($this->commandLine->forPerson($actingFor), fn (): array => $this->database->transaction(function () use ($name, $address, $reserved): array {
+        return $this->actors->actingAs($this->commandLine->forPerson($actingFor), fn (): array => $this->connections->connection()->transaction(function () use ($name, $address, $reserved): array {
             if ($reserved !== null) {
                 $this->giveNextPersonTheId($reserved);
             }
@@ -150,7 +150,7 @@ final readonly class AdminAdditions
             return $refusal;
         }
 
-        return $this->actors->actingAs($this->commandLine->forPerson($for ?? $person->publicId()), fn (): array => $this->database->transaction(function () use ($person): array {
+        return $this->actors->actingAs($this->commandLine->forPerson($for ?? $person->publicId()), fn (): array => $this->connections->connection()->transaction(function () use ($person): array {
             $this->systemAdmins->make($person);
             $reset = $this->secondFactors->resetFromCommandLine($person);
 

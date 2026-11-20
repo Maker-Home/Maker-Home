@@ -41,7 +41,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -85,7 +85,7 @@ final readonly class ImportRuns
     private const int CHUNK = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each write.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes and reads the three tables.
      * @param  NamedLock  $locks  The start lock and the run lock.
      * @param  Dispatcher  $jobs  Pushes a run to the job queue.
@@ -100,7 +100,7 @@ final readonly class ImportRuns
      * @param  IntegrationKeyService  $keys  The public id of the integration key that started a run.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private NamedLock $locks,
         private Dispatcher $jobs,
@@ -151,7 +151,7 @@ final readonly class ImportRuns
             return self::notASource();
         }
 
-        return $this->database->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey): ImportRunRecord|Refusal {
+        return $this->connections->connection()->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey): ImportRunRecord|Refusal {
             if (! $this->locks->takeForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
                 return self::inProgress($plugin);
             }
@@ -316,7 +316,7 @@ final readonly class ImportRuns
      */
     public function finish(ImportRunRecord $run, ImportTally $tally, array $comparison, ?string $failure): ImportRunRecord
     {
-        return $this->database->transaction(function () use ($run, $tally, $comparison, $failure): ImportRunRecord {
+        return $this->connections->connection()->transaction(function () use ($run, $tally, $comparison, $failure): ImportRunRecord {
             $now = $this->moment();
             // A dry run's people were undone with its work, so a line names only a person who is stored.
             $named = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['personId'], $tally->unplacedRecords()), static fn (?int $id): bool => $id !== null)));
@@ -400,7 +400,7 @@ final readonly class ImportRuns
             ->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
         $removed = 0;
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            $removed += $this->database->transaction(function () use ($chunk): int {
+            $removed += $this->connections->connection()->transaction(function () use ($chunk): int {
                 $this->store->write(WorkingTable::ImportUnplacedRecords, static fn (Builder $rows): int => $rows->whereIn('import_run_id', $chunk)->delete());
                 $this->store->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): int => $rows->whereIn('import_run_id', $chunk)->delete());
 

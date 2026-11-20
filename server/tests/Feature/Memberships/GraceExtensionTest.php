@@ -29,6 +29,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -328,8 +329,8 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE grace_extensions');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
-            $extensions = new GraceExtensionService(new GraceExtensionsTable(DB::connection()), $this->app->make(MembershipDays::class));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $extensions = new GraceExtensionService(new GraceExtensionsTable($this->app->make(ConnectionResolverInterface::class)), $this->app->make(MembershipDays::class));
 
             $this->assertSame([], $extensions->historiesOf([$membership]), 'No membership has an extension, so standing reads the plan\'s grace as before.');
             $this->assertNull($extensions->historyBeside([$membership->id]), 'Nothing is read beside the spans.');
@@ -338,7 +339,7 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->assertNull($extensions->newestOf($membership));
             $this->extend($membership, $this->fixture->day(20), KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace with an integration key until the update finishes.");
-            $this->app->instance(GraceExtensionsTable::class, new GraceExtensionsTable(DB::connection()));
+            $this->app->instance(GraceExtensionsTable::class, new GraceExtensionsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace until the update finishes.");
             $this->app->instance(GraceExtensions::class, $extensions);

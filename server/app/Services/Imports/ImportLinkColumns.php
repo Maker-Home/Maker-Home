@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Enums\Imports\ImportLinkEnd;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
@@ -37,9 +37,9 @@ final class ImportLinkColumns
     private array $seen = [];
 
     /**
-     * @param  ConnectionInterface  $database  Asks the catalogue which columns are there.
+     * @param  ConnectionResolverInterface  $connections  Asks the catalogue which columns are there. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether a link can end, and so whether an ended link is told from a live one.
@@ -77,7 +77,7 @@ final class ImportLinkColumns
         if (isset($this->seen[$end])) {
             return true;
         }
-        $row = $this->database->selectOne("select exists (select 1 from pg_constraint where conrelid = 'import_links'::regclass and conname = ? and position(? in pg_get_constraintdef(oid)) > 0) as present", [self::END_CHECK, "'".$why->value."'"]);
+        $row = $this->connections->connection()->selectOne("select exists (select 1 from pg_constraint where conrelid = 'import_links'::regclass and conname = ? and position(? in pg_get_constraintdef(oid)) > 0) as present", [self::END_CHECK, "'".$why->value."'"]);
         if ($this->ends() && is_object($row) && ($row->present ?? false) === true) {
             $this->seen[$end] = true;
 
@@ -116,7 +116,7 @@ final class ImportLinkColumns
         if (isset($this->seen[$column])) {
             return true;
         }
-        $row = $this->database->selectOne("select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'import_links' and column_name = ?) as present", [$column]);
+        $row = $this->connections->connection()->selectOne("select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'import_links' and column_name = ?) as present", [$column]);
         if (is_object($row) && ($row->present ?? false) === true) {
             $this->seen[$column] = true;
 

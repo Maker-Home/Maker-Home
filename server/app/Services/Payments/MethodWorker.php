@@ -20,7 +20,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -48,7 +48,7 @@ final readonly class MethodWorker
     private const float LOCK_WAIT_SECONDS = 5.0;
 
     /**
-     * @param  ConnectionInterface  $database  The short transactions.
+     * @param  ConnectionResolverInterface  $connections  The short transactions. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each record's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The methods.
@@ -57,7 +57,7 @@ final readonly class MethodWorker
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PluginRegistry $registry,
         private PaymentMethods $methods,
@@ -89,7 +89,7 @@ final readonly class MethodWorker
                 return;
             }
             $token = $this->methods->tokenOfRemoval($removal);
-            $this->database->transaction(function () use ($removal): void {
+            $this->connections->connection()->transaction(function () use ($removal): void {
                 $fresh = MethodRemoval::query()->whereKey($removal->id)->lockForUpdate()->firstOrFail();
                 $fresh->fill(['state' => PaymentsRemovalState::Sending, 'sent_at' => $this->clock->now()]);
                 $fresh->save();
@@ -100,7 +100,7 @@ final readonly class MethodWorker
 
                 return;
             }
-            $this->database->transaction(function () use ($removal, $answer, $removalId): void {
+            $this->connections->connection()->transaction(function () use ($removal, $answer, $removalId): void {
                 $fresh = MethodRemoval::query()->whereKey($removal->id)->lockForUpdate()->firstOrFail();
                 if ($answer instanceof Refusal) {
                     $fresh->state = PaymentsRemovalState::Ordered;
@@ -171,7 +171,7 @@ final readonly class MethodWorker
      */
     private function locked(string $lock, \Closure $work): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A call to a payment company is made outside any transaction.');
         }
         if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {

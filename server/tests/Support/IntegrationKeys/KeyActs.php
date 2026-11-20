@@ -12,6 +12,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -80,7 +81,7 @@ trait KeyActs
             $this->app->make(MigrationWindow::class)->during(static function () use ($table, $column): void {
                 DB::statement("ALTER TABLE {$table} DROP COLUMN {$column}");
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $calls();
         } finally {
             DB::rollBack();

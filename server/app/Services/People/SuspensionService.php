@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -35,14 +35,14 @@ use Psr\Clock\ClockInterface;
 final readonly class SuspensionService implements Suspensions
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  ClockInterface  $clock  The time now.
      * @param  StandingPeople  $standing  Checks the people named still stand, under a lock.
      * @param  KeyColumns  $keyColumns  Writes who suspends and who lifts.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private ClockInterface $clock,
         private StandingPeople $standing,
@@ -68,7 +68,7 @@ final readonly class SuspensionService implements Suspensions
             return StandardRefusals::malformed(['until' => 'A suspension ends after it starts, which is now.']);
         }
 
-        return $this->database->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension|Refusal {
             $this->standing->hold($person, ...self::people($by));
             if ($this->isSuspended($person)) {
                 return new Refusal(RefusalCode::AlreadySuspended, 'This person is suspended already. Lift that suspension first to give a new reason or end.', 'A suspension of the person holds now, and a person is not suspended again (MEM-10, R77).');
@@ -99,7 +99,7 @@ final readonly class SuspensionService implements Suspensions
     #[\Override]
     public function reinstate(Person $person, ActedBy $by): bool
     {
-        return $this->database->transaction(function () use ($person, $by): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $by): bool {
             $this->standing->hold($person, ...self::people($by));
             $holding = $this->holding($person)->orderBy('id')->lockForUpdate()->get();
             if ($holding->isEmpty()) {

@@ -10,7 +10,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Permissions\HoldingRef;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
@@ -52,12 +52,12 @@ final class HoldingUses
     /**
      * @param  WorkingStore  $store  Writes and reads the tables.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  The savepoint a stamp inside a transaction runs under.
+     * @param  ConnectionResolverInterface  $connections  The savepoint a stamp inside a transaction runs under. Its default connection is asked at each call.
      */
     public function __construct(
         private readonly WorkingStore $store,
         private readonly ClockInterface $clock,
-        private readonly ConnectionInterface $database,
+        private readonly ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -109,7 +109,7 @@ final class HoldingUses
             };
             try {
                 // Inside a transaction a failed statement would abort it, so the stamp has a savepoint.
-                $this->database->transactionLevel() > 0 ? $this->database->transaction($write) : $write();
+                $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($write) : $write();
             } catch (QueryException $exception) {
                 $this->noteMissing($type, $exception);
 
@@ -145,7 +145,7 @@ final class HoldingUses
             $this->store->statement(WorkingTable::RoleGrantUses, 'DELETE FROM role_grant_uses WHERE role_grant_id = ?', [$fromGrantKey]);
         };
         try {
-            $this->database->transactionLevel() > 0 ? $this->database->transaction($carry) : $carry();
+            $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($carry) : $carry();
         } catch (QueryException $exception) {
             $this->noteMissing(HoldingType::RoleGrant, $exception);
         }
@@ -172,7 +172,7 @@ final class HoldingUses
         };
         $read = fn (): array => $this->store->table($table)->whereIn($column, $keys)->get([$column, 'last_used_at'])->all();
         try {
-            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             $this->noteMissing($type, $exception);
 

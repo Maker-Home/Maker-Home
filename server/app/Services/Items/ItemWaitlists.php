@@ -23,7 +23,7 @@ use App\Support\Items\ItemWaitlistSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
 final readonly class ItemWaitlists
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ItemWaitlistReader  $reader  Where each entry stands, and the units free.
      * @param  MembershipStandings  $standings  Whether a person joining is in good standing.
      * @param  HookAnnouncer  $hooks  Announces a unit offered.
@@ -52,7 +52,7 @@ final readonly class ItemWaitlists
      * @param  KeyColumns  $keyColumns  Writes who ended an entry, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ItemWaitlistReader $reader,
         private MembershipStandings $standings,
         private HookAnnouncer $hooks,
@@ -76,7 +76,7 @@ final readonly class ItemWaitlists
     public function join(Item $item, Person $person): ItemWaitlistEntry|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($item, $person): ItemWaitlistEntry|Refusal {
+            return $this->connections->connection()->transaction(function () use ($item, $person): ItemWaitlistEntry|Refusal {
                 $locked = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
                 $standing = $this->reader->standingOf($locked, $person);
                 if ($standing !== null) {
@@ -124,7 +124,7 @@ final readonly class ItemWaitlists
      */
     public function leave(ItemWaitlistEntry $entry, ActedBy $by): ItemWaitlistEntry
     {
-        return $this->database->transaction(function () use ($entry, $by): ItemWaitlistEntry {
+        return $this->connections->connection()->transaction(function () use ($entry, $by): ItemWaitlistEntry {
             $item = Item::query()->whereKey($entry->item_id)->lockForUpdate()->firstOrFail();
             $locked = ItemWaitlistEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_at !== null) {
@@ -282,7 +282,7 @@ final readonly class ItemWaitlists
      */
     public function offerAt(Item $item): int
     {
-        return $this->database->transaction(fn (): int => $this->offer(Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail()));
+        return $this->connections->connection()->transaction(fn (): int => $this->offer(Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail()));
     }
 
     /**

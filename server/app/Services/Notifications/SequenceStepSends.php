@@ -8,7 +8,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -38,12 +38,12 @@ final readonly class SequenceStepSends
 
     /**
      * @param  WorkingStore  $store  Writes and reads the table.
-     * @param  ConnectionInterface  $database  The transaction a sent step and its next are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a sent step and its next are written in. Its default connection is asked at each call.
      * @param  PublicIdGenerator  $ids  The origin of each step, which its messages are sent for.
      */
     public function __construct(
         private WorkingStore $store,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PublicIdGenerator $ids,
     ) {}
 
@@ -83,7 +83,7 @@ final readonly class SequenceStepSends
         $read = fn (): Collection => $this->waitingQuery($now)->where('id', '>', $afterRowKey)->orderBy('id')->limit($most)
             ->get(['id', 'public_id', 'sequence_key', 'subject_id', 'step', 'started_at']);
         try {
-            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return [];
@@ -171,7 +171,7 @@ final readonly class SequenceStepSends
      */
     public function sent(array $row, int $rowKey, \DateTimeInterface $now, bool $next): void
     {
-        $this->database->transaction(function () use ($row, $rowKey, $now, $next): void {
+        $this->connections->connection()->transaction(function () use ($row, $rowKey, $now, $next): void {
             $this->store->statement(WorkingTable::NotificationStepSends, 'UPDATE notification_step_sends SET sent_at = ?::timestamptz WHERE id = ?', [self::moment($now), $rowKey]);
             if ($next) {
                 $this->store->statement(

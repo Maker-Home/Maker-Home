@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
 use App\Support\EventGround\AgeLines;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The age lines of tools and areas (docs/design.md AGE-4, PRM-13): the one place a tool's lines and an
@@ -45,12 +45,12 @@ final readonly class PlaceAgeLines implements AccessAgeLines
     public const string FIELD = 'ageLines';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  AgeLineCheck  $check  Checks each line against the bands as set now, and reads every band.
      * @param  AgeLineTables  $tables  Whether the tables are there yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AgeLineCheck $check,
         private AgeLineTables $tables,
     ) {}
@@ -68,7 +68,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
             return self::notYet();
         }
 
-        return $this->database->transaction(function () use ($tool, $lines): Tool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($tool, $lines): Tool|Refusal {
             $locked = Tool::query()->whereKey($tool->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
@@ -100,7 +100,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
             return self::notYet();
         }
 
-        return $this->database->transaction(function () use ($area, $lines): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($area, $lines): Area|Refusal {
             $locked = Area::query()->whereKey($area->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();

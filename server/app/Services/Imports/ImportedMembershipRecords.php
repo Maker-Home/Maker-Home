@@ -6,7 +6,7 @@ namespace App\Services\Imports;
 
 use App\Models\Imports\ImportedMembershipRecord;
 use App\Support\Imports\ImportedMembership;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one writer and reader of what an import source says of each record of a membership it gives
@@ -25,9 +25,9 @@ final class ImportedMembershipRecords
     private bool $present = false;
 
     /**
-     * @param  ConnectionInterface  $database  Each record's transaction, and the catalogue asked whether the table is there.
+     * @param  ConnectionResolverInterface  $connections  Each record's transaction, and the catalogue asked whether the table is there. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * What the source said of a record when it last gave it; null for one it never gave, or while the
@@ -80,7 +80,7 @@ final class ImportedMembershipRecords
             return false;
         }
 
-        return $this->database->transaction(function () use ($pluginId, $imported): bool {
+        return $this->connections->connection()->transaction(function () use ($pluginId, $imported): bool {
             $row = ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->where('source_reference', $imported->outsideId)->lockForUpdate()->first()
                 ?? new ImportedMembershipRecord(['plugin_id' => $pluginId, 'source_reference' => $imported->outsideId]);
             $row->fill([
@@ -108,7 +108,7 @@ final class ImportedMembershipRecords
         if ($this->present) {
             return true;
         }
-        $row = $this->database->selectOne("select exists (select 1 from information_schema.tables where table_schema = current_schema() and table_name = 'imported_membership_records') as present");
+        $row = $this->connections->connection()->selectOne("select exists (select 1 from information_schema.tables where table_schema = current_schema() and table_name = 'imported_membership_records') as present");
         $this->present = is_object($row) && ($row->present ?? false) === true;
 
         return $this->present;

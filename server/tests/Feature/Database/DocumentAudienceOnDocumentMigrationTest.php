@@ -11,6 +11,7 @@ use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Services\Documents\DocumentVersions;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Database\MigratesAnOlderSchema;
@@ -101,7 +102,7 @@ final class DocumentAudienceOnDocumentMigrationTest extends TestCase
             DB::disconnect($connectionName);
             config([$setting => $original]);
             DB::purge($connectionName);
-            $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn(DB::connection()));
+            $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->make(DocumentInMenuColumn::class)->isThere();
             $server->exec('DROP DATABASE IF EXISTS "'.$scratch.'" WITH (FORCE)');
         }
@@ -116,7 +117,7 @@ final class DocumentAudienceOnDocumentMigrationTest extends TestCase
      */
     private function audiences(array $ids): array
     {
-        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn(DB::connection()));
+        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         $versions = $this->app->make(DocumentVersions::class);
         $read = [];
         foreach ($ids as $what => $key) {

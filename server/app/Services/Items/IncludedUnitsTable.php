@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether the included units of items are there yet (docs/design.md SVC-11;
@@ -27,9 +27,9 @@ final class IncludedUnitsTable
     private bool $sourcesFound = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether they are there, asked until they are found.
@@ -39,10 +39,10 @@ final class IncludedUnitsTable
     public function isThere(): bool
     {
         if (! $this->found) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The included units are asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->database->getSchemaBuilder()->hasColumn('recurring_item_periods', 'membership_id');
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasColumn('recurring_item_periods', 'membership_id');
         }
 
         return $this->found;
@@ -56,10 +56,10 @@ final class IncludedUnitsTable
     public function takesRolesAndCertifications(): bool
     {
         if (! $this->sourcesFound && $this->isThere()) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The included units are asked about through one of Laravel\'s connections.');
             }
-            $this->sourcesFound = $this->database->getSchemaBuilder()->hasColumn('item_included_units', 'certification_id');
+            $this->sourcesFound = $this->connections->connection()->getSchemaBuilder()->hasColumn('item_included_units', 'certification_id');
         }
 
         return $this->sourcesFound;

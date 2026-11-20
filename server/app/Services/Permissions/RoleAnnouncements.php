@@ -13,7 +13,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\WorkingStore;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
@@ -41,14 +41,14 @@ final readonly class RoleAnnouncements
     private const string MOMENT_FORMAT = 'Y-m-d\TH:i:s.u\Z';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each announcement the job makes.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each announcement the job makes. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
      * @param  RoleHoldings  $holdings  What a role gives.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private RoleHoldings $holdings,
@@ -105,7 +105,7 @@ final readonly class RoleAnnouncements
             ->whereNotIn('id', $this->store->table(WorkingTable::RoleEndAnnouncements)->select('role_grant_id'))
             ->chunkById(self::CHUNK, function (Collection $chunk) use (&$announced): void {
                 foreach ($chunk as $grant) {
-                    if ($this->database->transaction(fn (): bool => $this->ended($grant))) {
+                    if ($this->connections->connection()->transaction(fn (): bool => $this->ended($grant))) {
                         $announced++;
                     }
                 }

@@ -31,7 +31,7 @@ use App\Support\Imports\RecordRefused;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -81,7 +81,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class MembershipImport
 {
     /**
-     * @param  ConnectionInterface  $database  Each record's transaction.
+     * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
      * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  Households  $households  The household a family plan covers.
      * @param  PlanService  $plans  The plans the map names.
@@ -92,7 +92,7 @@ final readonly class MembershipImport
      * @param  MembershipPlans  $membershipPlans  The plan each membership is on today.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Memberships $memberships,
         private Households $households,
         private PlanService $plans,
@@ -366,7 +366,7 @@ final readonly class MembershipImport
         $endsOn = $imported->paidThrough !== null && $imported->paidThrough < $yesterday ? $imported->paidThrough : $yesterday;
         $before = $membership->ends_on;
         try {
-            $written = $this->database->transaction(function () use ($membership, $endsOn, $links): bool {
+            $written = $this->connections->connection()->transaction(function () use ($membership, $endsOn, $links): bool {
                 $any = false;
                 foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
                     $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
@@ -469,7 +469,7 @@ final readonly class MembershipImport
     {
         $membershipId = null;
         try {
-            [$outcome, $membershipId] = $this->database->transaction($writes);
+            [$outcome, $membershipId] = $this->connections->connection()->transaction($writes);
         } catch (RecordRefused $refused) {
             $tally->refused(ImportType::Memberships->value, $imported->outsideId, $refused->refusal->message);
             $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
@@ -714,7 +714,7 @@ final readonly class MembershipImport
                 $began = $periods->min('starts_on');
                 $endsOn = $newStart !== null && is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
                 try {
-                    $ended = $this->database->transaction(function () use ($periods, $endsOn, $links): bool {
+                    $ended = $this->connections->connection()->transaction(function () use ($periods, $endsOn, $links): bool {
                         $any = false;
                         foreach ($periods as $period) {
                             $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;

@@ -9,7 +9,7 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Support\Access\Presence;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Who is present at a place, read from the access record (docs/design.md HW-10, AGE-5, EVT-34, ACC-13, P6):
@@ -28,9 +28,9 @@ final readonly class AccessRecordPresence implements AccessPresence
     private const string LAST_CHECK_AT = 'presence_last_check_at';
 
     /**
-     * @param  ConnectionInterface  $database  Reads the records.
+     * @param  ConnectionResolverInterface  $connections  Reads the records. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * Which of some people were present at a tool or an area within a number of seconds up to a moment.
@@ -53,7 +53,7 @@ final readonly class AccessRecordPresence implements AccessPresence
         $keys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
         [$with, $select, $bindings] = $this->presence($place, $seconds, $at, $keys);
         $present = [];
-        foreach ($this->database->select($with.$select, $bindings) as $row) {
+        foreach ($this->connections->connection()->select($with.$select, $bindings) as $row) {
             /** @var object{person: int|string} $row */
             $present[(int) $row->person] = true;
         }

@@ -18,7 +18,7 @@ use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
 use App\Services\Purchases\Purchases;
 use App\Support\Registrations\AddressConfirmed;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -44,7 +44,7 @@ final readonly class RegistrationAddressConfirmations
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of the press.
+     * @param  ConnectionResolverInterface  $connections  The transaction of the press. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock of the address.
      * @param  Registrations  $registrations  Marks the address proven, and moves a registration.
      * @param  RegistrationReader  $reader  The registrations of the same purchase, and who holds one at the event.
@@ -56,7 +56,7 @@ final readonly class RegistrationAddressConfirmations
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private Registrations $registrations,
         private RegistrationReader $reader,
@@ -78,7 +78,7 @@ final readonly class RegistrationAddressConfirmations
     public function press(Registration $registration): AddressConfirmed
     {
         if ($registration->purchase_id === null) {
-            return $this->database->transaction(function () use ($registration): AddressConfirmed {
+            return $this->connections->connection()->transaction(function () use ($registration): AddressConfirmed {
                 $this->registrations->markAddressConfirmed($registration);
 
                 return new AddressConfirmed($this->reader->byKey($registration->id)?->address_confirmed_at, RegistrationAccountOutcome::NotLinked);
@@ -90,10 +90,10 @@ final readonly class RegistrationAddressConfirmations
             return new AddressConfirmed($registration->address_confirmed_at, RegistrationAccountOutcome::NotLinked);
         }
 
-        return $this->database->transaction(function () use ($purchase, $eventPurchase): AddressConfirmed {
+        return $this->connections->connection()->transaction(function () use ($purchase, $eventPurchase): AddressConfirmed {
             $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
             $email = $buyer === null ? null : $this->people->email($buyer)?->value;
-            if ($email !== null && ! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->database)) {
+            if ($email !== null && ! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another change of this address did not finish in time.');
             }
             $stored = EventPurchase::query()->whereKey($eventPurchase->id)->lockForUpdate()->firstOrFail();

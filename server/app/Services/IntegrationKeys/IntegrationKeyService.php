@@ -32,7 +32,7 @@ use App\Support\Permissions\PersonHoldings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -81,7 +81,7 @@ final readonly class IntegrationKeyService
     private const string NO_KEY_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each short id and secret.
      * @param  HookAnnouncer  $hooks  Announces a key made or revoked.
      * @param  ClockInterface  $clock  The time now.
@@ -95,7 +95,7 @@ final readonly class IntegrationKeyService
      * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RandomSource $random,
         private HookAnnouncer $hooks,
         private ClockInterface $clock,
@@ -186,7 +186,7 @@ final readonly class IntegrationKeyService
             throw new \InvalidArgumentException('A key with system.signIn.pass names the one client it serves, and no other key names one (API-17).');
         }
 
-        return $this->database->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId): MadeKey {
+        return $this->connections->connection()->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId): MadeKey {
             if ($clientId !== null && Client::query()->where('public_id', $clientId)->where('revoked', false)->sharedLock()->first() === null) {
                 throw new \LogicException('A key names a client that is registered and not removed, read in the transaction that makes it (API-17).');
             }
@@ -228,7 +228,7 @@ final readonly class IntegrationKeyService
      */
     public function change(IntegrationKey $key, ?string $name, bool $changeExpectation, ?int $heartbeatIntervalSeconds): IntegrationKey|Refusal
     {
-        return $this->database->transaction(function () use ($key, $name, $changeExpectation, $heartbeatIntervalSeconds): IntegrationKey|Refusal {
+        return $this->connections->connection()->transaction(function () use ($key, $name, $changeExpectation, $heartbeatIntervalSeconds): IntegrationKey|Refusal {
             $locked = $this->locked($key);
             if ($locked === null || $locked->revoked_at !== null || $locked->hardware_id !== null) {
                 return StandardRefusals::notFound();
@@ -260,7 +260,7 @@ final readonly class IntegrationKeyService
      */
     public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
-        return $this->database->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
+        return $this->connections->connection()->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
             $locked = $this->locked($key);
             if ($locked === null || ! $locked->isLiveAt($this->now()) || $locked->hardware_id !== null) {
                 return StandardRefusals::notFound();
@@ -287,7 +287,7 @@ final readonly class IntegrationKeyService
      */
     public function revoke(IntegrationKey $key): void
     {
-        $this->database->transaction(function () use ($key): void {
+        $this->connections->connection()->transaction(function () use ($key): void {
             $locked = $this->locked($key);
             if ($locked === null || $locked->revoked_at !== null) {
                 return;

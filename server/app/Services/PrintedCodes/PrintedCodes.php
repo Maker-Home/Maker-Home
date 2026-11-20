@@ -16,7 +16,7 @@ use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
 final readonly class PrintedCodes
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each code's text.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages a person's codes.
@@ -48,7 +48,7 @@ final readonly class PrintedCodes
      * @param  LoggerInterface  $log  Says that a code was made or revoked, by its id.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RandomSource $random,
         private ClockInterface $clock,
         private CursorPager $pager,
@@ -115,7 +115,7 @@ final readonly class PrintedCodes
      */
     public function revoke(PrintedCode $code): PrintedCode
     {
-        return $this->database->transaction(function () use ($code): PrintedCode {
+        return $this->connections->connection()->transaction(function () use ($code): PrintedCode {
             $locked = PrintedCode::query()->whereKey($code->id)->lockForUpdate()->firstOrFail();
             if ($locked->revoked_at !== null) {
                 return $locked;
@@ -199,7 +199,7 @@ final readonly class PrintedCodes
      */
     private function saveNew(Person $person, string $label, PrintedCodeText $text): PrintedCodeMade
     {
-        return $this->database->transaction(function () use ($person, $label, $text): PrintedCodeMade {
+        return $this->connections->connection()->transaction(function () use ($person, $label, $text): PrintedCodeMade {
             $code = new PrintedCode([
                 'person_id' => $person->id,
                 'label' => $label,

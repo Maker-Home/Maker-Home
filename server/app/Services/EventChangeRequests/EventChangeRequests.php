@@ -34,7 +34,7 @@ use App\Support\Events\MeetingSpan;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -60,7 +60,7 @@ final readonly class EventChangeRequests
     private const string MOMENT = 'Y-m-d\TH:i:s.u\Z';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  EventBook  $book  Checks a move, and makes the move or the cancel once approved.
      * @param  AreaBook  $areas  The area a move names.
      * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
@@ -73,7 +73,7 @@ final readonly class EventChangeRequests
      * @param  KeyColumns  $keyColumns  Writes who decided it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventBook $book,
         private AreaBook $areas,
         private ClassScheduling $scheduling,
@@ -119,7 +119,7 @@ final readonly class EventChangeRequests
     public function request(Event $event, Person $by, EventChangeRequestAsk $ask, ?\Closure $readsEveryEvent = null): EventChangeRequest|Refusal|RefusalResponse
     {
         try {
-            return $this->database->transaction(function () use ($event, $by, $ask, $readsEveryEvent): EventChangeRequest|Refusal|RefusalResponse {
+            return $this->connections->connection()->transaction(function () use ($event, $by, $ask, $readsEveryEvent): EventChangeRequest|Refusal|RefusalResponse {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 // Asked again under the lock, so a person taken off the class meanwhile asks nothing.
                 if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
@@ -245,7 +245,7 @@ final readonly class EventChangeRequests
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($request, $by): EventChangeRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($request, $by): EventChangeRequest|Refusal {
             $locked = $this->lock($request);
             if ($locked->state !== EventChangeRequestState::Pending) {
                 return self::decided();
@@ -276,7 +276,7 @@ final readonly class EventChangeRequests
     public function approve(EventChangeRequest $request, ActedBy $by, bool $allowDoubleBooking, ?string $reason = null): EventChangeRequest|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($request, $by, $allowDoubleBooking, $reason): EventChangeRequest|Refusal {
+            return $this->connections->connection()->transaction(function () use ($request, $by, $allowDoubleBooking, $reason): EventChangeRequest|Refusal {
                 $locked = $this->lock($request);
                 if ($locked->state !== EventChangeRequestState::Pending) {
                     return self::decided();
@@ -309,7 +309,7 @@ final readonly class EventChangeRequests
      */
     public function decline(EventChangeRequest $request, ActedBy $by, string $reason): EventChangeRequest|Refusal
     {
-        return $this->database->transaction(function () use ($request, $by, $reason): EventChangeRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($request, $by, $reason): EventChangeRequest|Refusal {
             $locked = $this->lock($request);
             if ($locked->state !== EventChangeRequestState::Pending) {
                 return self::decided();

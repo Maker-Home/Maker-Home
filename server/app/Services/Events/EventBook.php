@@ -50,7 +50,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The events and their meetings (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26,
@@ -105,7 +105,7 @@ final readonly class EventBook
     public const string NEEDS_INSTRUCTOR = 'It needs an instructor.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  AreaBook  $areas  The areas events are held in, and the lock on one.
      * @param  EventCategoryBook  $categories  The categories.
      * @param  CourseBook  $courses  The courses.
@@ -124,7 +124,7 @@ final readonly class EventBook
      * @param  EventPictures  $pictures  Copies a previous event's picture to the event started from it.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AreaBook $areas,
         private EventCategoryBook $categories,
         private CourseBook $courses,
@@ -210,7 +210,7 @@ final readonly class EventBook
         }
 
         try {
-            return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture): Event|Refusal {
+            return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture): Event|Refusal {
                 $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings', $readsEveryEvent) : null;
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
@@ -244,7 +244,7 @@ final readonly class EventBook
      */
     public function change(Event $event, EventInput $input, ?\Closure $mayName = null): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $input, $mayName): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $input, $mayName): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
@@ -328,7 +328,7 @@ final readonly class EventBook
      */
     public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $schedule, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $schedule, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
             $locked = self::lock($event);
             $checked = $this->checkedSchedule($locked, $schedule);
             if ($checked instanceof Refusal) {
@@ -503,7 +503,7 @@ final readonly class EventBook
      */
     public function setAccess(Event $event, EventAccess $access): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $access): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $access): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
@@ -565,7 +565,7 @@ final readonly class EventBook
      */
     public function publish(Event $event): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event): Event|Refusal {
             $locked = self::lock($event);
             $state = $locked->state();
             if ($state === EventState::Canceled) {
@@ -621,7 +621,7 @@ final readonly class EventBook
      */
     public function cancel(Event $event, string $reason): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $reason): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $reason): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at === null) {
                 if ($this->isOver($this->meetingsOf([$locked])[$locked->id] ?? [])) {
@@ -662,7 +662,7 @@ final readonly class EventBook
      */
     public function make(EventFacts $facts, ?EventPlace $place, array $spans, ?int $firstOfRun, bool $published, EventAccess $access): Event
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('An event is made inside a transaction.');
         }
         $event = new Event(['first_of_run_event_id' => $firstOfRun, 'published_at' => $published ? CarbonImmutable::instance($this->days->now()) : null]);

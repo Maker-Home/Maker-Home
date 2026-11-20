@@ -6,7 +6,7 @@ namespace App\Services\People;
 
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The check every writer of the people part makes first, inside its transaction: that the people it
@@ -23,9 +23,9 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class StandingPeople
 {
     /**
-     * @param  ConnectionInterface  $database  The connection whose transaction holds the locks.
+     * @param  ConnectionResolverInterface  $connections  The connection whose transaction holds the locks. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * Lock the rows of the person written about and of the others named, and check every one stands.
@@ -38,7 +38,7 @@ final readonly class StandingPeople
      */
     public function hold(Person $subject, Person ...$others): void
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('The people a write is about are held inside its transaction.');
         }
         $modes = [];
@@ -48,7 +48,7 @@ final readonly class StandingPeople
         $modes[$subject->id] = 'for no key update';
         ksort($modes);
         foreach ($modes as $id => $mode) {
-            $row = $this->database->table('people')->where('id', $id)->lock($mode)->first(['merged_into_person_id']);
+            $row = $this->connections->connection()->table('people')->where('id', $id)->lock($mode)->first(['merged_into_person_id']);
             if ($row === null || $row->merged_into_person_id !== null) {
                 throw new RecordGone('A person named in this write was merged into another record.');
             }

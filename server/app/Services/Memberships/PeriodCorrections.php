@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Models\Memberships\MembershipPeriodCorrection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
@@ -22,9 +22,9 @@ final readonly class PeriodCorrections
     private const string UNDEFINED_TABLE = '42P01';
 
     /**
-     * @param  ConnectionInterface  $database  The savepoint a read inside a transaction runs under.
+     * @param  ConnectionResolverInterface  $connections  The savepoint a read inside a transaction runs under. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * The day each of some spans now ends by its latest correction, by the span's row key; a span never
@@ -50,7 +50,7 @@ final readonly class PeriodCorrections
             return $latest;
         };
         try {
-            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            return $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return [];
@@ -65,7 +65,7 @@ final readonly class PeriodCorrections
      */
     public function available(): bool
     {
-        $row = $this->database->selectOne("select to_regclass('membership_period_corrections') is not null as present");
+        $row = $this->connections->connection()->selectOne("select to_regclass('membership_period_corrections') is not null as present");
 
         return is_object($row) && ($row->present ?? false) === true;
     }

@@ -16,7 +16,7 @@ use App\Support\Billing\Term;
 use App\Support\Items\RecurringItemView;
 use App\Support\Ledger\LineTerm;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * On each due day, an included holding is covered again or not (docs/design.md SVC-11, SVC-4, SVC-3).
@@ -42,7 +42,7 @@ final readonly class IncludedTerms
     public const string NO_LONGER_INCLUDED = 'noLongerIncluded';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each holding is looked at in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each holding is looked at in. Its default connection is asked at each call.
      * @param  RecurringItemDues  $dues  The holdings that fall due.
      * @param  RecurringItemReader  $reader  A holding read again under the lock.
      * @param  IncludedUnits  $included  The room, and whether a holding is included.
@@ -53,7 +53,7 @@ final readonly class IncludedTerms
      * @param  MembershipDays  $days  The moment now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RecurringItemDues $dues,
         private RecurringItemReader $reader,
         private IncludedUnits $included,
@@ -74,7 +74,7 @@ final readonly class IncludedTerms
     {
         $covered = 0;
         foreach ($this->dues->fallingDueOfNumbered($day) as $found) {
-            $covered += $this->database->transaction(fn (): int => $this->coverOne($found, $day));
+            $covered += $this->connections->connection()->transaction(fn (): int => $this->coverOne($found, $day));
         }
 
         return $covered;

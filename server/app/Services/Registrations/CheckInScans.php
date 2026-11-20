@@ -24,7 +24,7 @@ use App\Support\Api\Caller;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Whose registration a code scanned at a class's check-in is (docs/design.md EVT-9, POR-12, ACC-4, ACC-5,
@@ -55,7 +55,7 @@ final readonly class CheckInScans
     private const array TAKEN = [AccessCredentialType::Badge, AccessCredentialType::ClassPass];
 
     /**
-     * @param  ConnectionInterface  $database  The transaction the scan runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the scan runs in. Its default connection is asked at each call.
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  EventDays  $days  The moment now, and the organization's days.
      * @param  ClassPasses  $passes  The registration a pass is for.
@@ -66,7 +66,7 @@ final readonly class CheckInScans
      * @param  RegistrationChecks  $checks  Whether registering for the class is open now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CredentialScan $scan,
         private EventDays $days,
         private ClassPasses $passes,
@@ -90,7 +90,7 @@ final readonly class CheckInScans
      */
     public function registrationOf(Caller $caller, Event $event, #[\SensitiveParameter] string $presented): ScannedRegistration|Refusal
     {
-        return $this->database->transaction(function () use ($caller, $event, $presented): ScannedRegistration|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $event, $presented): ScannedRegistration|Refusal {
             $scanned = $this->scan->scan($presented, $this->days->now(), false, self::TAKEN);
             if ($scanned->person === null || ! in_array($scanned->type, self::TAKEN, true)) {
                 return self::notAccepted(CredentialNotAcceptedReason::CredentialUnknown);

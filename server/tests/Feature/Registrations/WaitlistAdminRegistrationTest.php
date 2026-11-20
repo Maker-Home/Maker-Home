@@ -15,6 +15,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\WaitlistReader;
 use App\Support\Events\EventInput;
 use App\Support\IntegrationKeys\MadeKey;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -131,7 +132,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE event_waitlist_entries DROP COLUMN ended_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->registerBy($event, $member, ['MH-Integration-Key' => $made->text->text()])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
 

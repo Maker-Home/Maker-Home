@@ -17,7 +17,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -31,12 +31,12 @@ use Psr\Clock\ClockInterface;
 final readonly class MessageRecords
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction each write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time of each change.
      * @param  CursorPager  $pager  Pages a person's messages.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private CursorPager $pager,
     ) {}
@@ -89,7 +89,7 @@ final readonly class MessageRecords
     public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false, ?int $blastId = null): Message
     {
         try {
-            return $this->database->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $blastId): Message {
+            return $this->connections->connection()->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $blastId): Message {
                 $message = new Message([
                     'person_id' => $recipient->person?->id,
                     'notification_key' => $notificationKey,
@@ -172,7 +172,7 @@ final readonly class MessageRecords
      */
     public function markSent(Message $message, int $pluginRecordId, SentMessage $sent): void
     {
-        $this->database->transaction(function () use ($message, $pluginRecordId, $sent): void {
+        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $sent): void {
             $message->fill([
                 'plugin_id' => $pluginRecordId,
                 'outside_message_ref' => $sent->outsideMessageId,
@@ -192,7 +192,7 @@ final readonly class MessageRecords
      */
     public function markFailed(Message $message, ?int $pluginRecordId): void
     {
-        $this->database->transaction(function () use ($message, $pluginRecordId): void {
+        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId): void {
             $message->fill(['plugin_id' => $pluginRecordId ?? $message->plugin_id, 'state' => MessageState::Failed, 'state_changed_at' => $this->now()]);
             $message->save();
         });

@@ -10,6 +10,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Courses\RosterTypeColumn;
 use App\Support\Events\RosterType;
 use App\Support\Events\RosterTypes;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -95,7 +96,7 @@ final class RosterTypesTest extends CoursesTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_type');
             });
-            $this->app->instance(RosterTypeColumn::class, new RosterTypeColumn(DB::connection()));
+            $this->app->instance(RosterTypeColumn::class, new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class)));
 
             $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Made while pending', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
             $made->assertJsonPath('rosterType', 'standard')->assertJsonPath('rosterTypeDeclared', true);
@@ -108,7 +109,7 @@ final class RosterTypesTest extends CoursesTestCase
 
     public function test_the_guard_keeps_a_yes_and_asks_again_after_a_no(): void
     {
-        $kept = new RosterTypeColumn(DB::connection());
+        $kept = new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class));
         $this->assertTrue($kept->isThere());
         DB::beginTransaction();
         try {
@@ -116,7 +117,7 @@ final class RosterTypesTest extends CoursesTestCase
             $window->during(static function (): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_type');
             });
-            $asked = new RosterTypeColumn(DB::connection());
+            $asked = new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class));
 
             $this->assertTrue($kept->isThere(), 'A yes is kept, since a migration is never taken back.');
             $this->assertFalse($asked->isThere());

@@ -16,6 +16,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Support\Courses\CourseSettings;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -396,7 +397,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable(DB::connection()));
+        $this->app->instance(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
         foreach ([NewlyCertified::class, CertificationGrants::class, CourseInstructorList::class] as $shared) {
             $this->app->forgetInstance($shared);
         }

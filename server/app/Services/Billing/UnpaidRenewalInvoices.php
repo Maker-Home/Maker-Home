@@ -26,7 +26,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
@@ -59,7 +59,7 @@ final readonly class UnpaidRenewalInvoices
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  A transaction for each line.
+     * @param  ConnectionResolverInterface  $connections  A transaction for each line. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The payer's locks, in the order the billing run takes them.
      * @param  LedgerReader  $reader  The membership terms' lines that still owe something.
      * @param  RenewalsByInvoice  $byInvoice  Whether a membership renews by invoice.
@@ -70,7 +70,7 @@ final readonly class UnpaidRenewalInvoices
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private LedgerReader $reader,
         private RenewalsByInvoice $byInvoice,
@@ -121,7 +121,7 @@ final readonly class UnpaidRenewalInvoices
             return false;
         }
 
-        return $this->database->transaction(function () use ($line, $invoice): bool {
+        return $this->connections->connection()->transaction(function () use ($line, $invoice): bool {
             $payerKey = $invoice->presentPayerKey();
             if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)
                 || ! $this->locks->takeForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)

@@ -58,7 +58,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Invitations to take a place on a plan that covers more than one person (docs/design.md MEM-2, D271,
@@ -101,7 +101,7 @@ final readonly class MembershipInvitations
     private const int MOST_REASON_CHARACTERS = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  MembershipService  $memberships  Holds the membership, and the memberships a person pays for.
      * @param  StandingService  $standings  Where those stand.
      * @param  PlanPlaces  $places  The places a plan has left, and the announcement of a person put on it.
@@ -128,7 +128,7 @@ final readonly class MembershipInvitations
      * @param  EndedMembershipColumn  $columns  Whether an invitation keeps the membership an accept ended yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipService $memberships,
         private StandingService $standings,
         private PlanPlaces $places,
@@ -254,7 +254,7 @@ final readonly class MembershipInvitations
      */
     public function cancel(MembershipInvitation $invitation, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($invitation, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($invitation, $by): true|Refusal {
             $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
             $held = $this->memberships->heldForPeople($membership, $by->person, false);
             if ($held instanceof Refusal) {
@@ -304,7 +304,7 @@ final readonly class MembershipInvitations
         }
 
         try {
-            return $this->database->transaction(fn (): InvitationView|Refusal => $this->responding($invitation, $response, (string) $dateOfBirth, $refundAmount));
+            return $this->connections->connection()->transaction(fn (): InvitationView|Refusal => $this->responding($invitation, $response, (string) $dateOfBirth, $refundAmount));
         } catch (InvitationAcceptRefused $refused) {
             return $refused->refusal;
         }
@@ -421,7 +421,7 @@ final readonly class MembershipInvitations
         $people = [$payer->id => $payer, $accepting->id => $accepting];
         ksort($people);
         foreach (array_keys($people) as $key) {
-            if (! $this->locks->takeForTransaction(Ledger::payerLock($key), self::LOCK_WAIT_SECONDS, $this->database)) {
+            if (! $this->locks->takeForTransaction(Ledger::payerLock($key), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
             }
         }
@@ -443,7 +443,7 @@ final readonly class MembershipInvitations
      */
     private function holderUnderLock(string $email, ?Person $read): ?Person
     {
-        if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this address did not finish in time.');
         }
         $holder = $this->signIns->holderOf($email);

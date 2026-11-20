@@ -20,7 +20,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\Sequences;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Recovery\RecoverySettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -46,7 +46,7 @@ final readonly class RecoveryMoments
     private const int BATCH = 200;
 
     /**
-     * @param  ConnectionInterface  $database  The transactions the hooks are announced in.
+     * @param  ConnectionResolverInterface  $connections  The transactions the hooks are announced in. Its default connection is asked at each call.
      * @param  RecoveryReader  $reader  Where each case stands.
      * @param  RecoveryAnnouncements  $announcements  The moments told already.
      * @param  RecoveryHolds  $holds  Starts a case's sequence again when its hold passes its day.
@@ -63,7 +63,7 @@ final readonly class RecoveryMoments
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RecoveryReader $reader,
         private RecoveryAnnouncements $announcements,
         private RecoveryHolds $holds,
@@ -116,7 +116,7 @@ final readonly class RecoveryMoments
      */
     public function announceDue(): int
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('The moments of cases are announced outside any transaction.');
         }
         $announced = 0;
@@ -142,20 +142,20 @@ final readonly class RecoveryMoments
     {
         $standing = $this->reader->standing($case);
         if (! $standing->isOpen()) {
-            $over = $this->database->transaction(fn (): bool => $this->announceOver($case));
+            $over = $this->connections->connection()->transaction(fn (): bool => $this->announceOver($case));
             if ($standing === RecoveryCaseStanding::Ended && $this->reader->awaitsComeBack($case)) {
-                $this->database->transaction(fn (): bool => $this->sequences->start(RecoveryNotices::COME_BACK_SEQUENCE, $case->publicId()));
+                $this->connections->connection()->transaction(fn (): bool => $this->sequences->start(RecoveryNotices::COME_BACK_SEQUENCE, $case->publicId()));
             }
 
             return $over ? 1 : 0;
         }
         $announced = 0;
         $hold = $this->reader->unreleasedHoldOf($case);
-        if ($hold !== null && $this->reader->pastItsDay($hold) && $this->database->transaction(fn (): bool => $this->holds->resumePastDay($case))) {
+        if ($hold !== null && $this->reader->pastItsDay($hold) && $this->connections->connection()->transaction(fn (): bool => $this->holds->resumePastDay($case))) {
             $announced++;
         }
         if ($this->days->today() >= $this->reader->needsContactOn($case)) {
-            $told = $this->database->transaction(function () use ($case): bool {
+            $told = $this->connections->connection()->transaction(function () use ($case): bool {
                 if (! $this->announcements->claim($case->public_id, RecoveryAnnouncements::NEEDS_CONTACT, $this->clock->now())) {
                     return false;
                 }
@@ -218,7 +218,7 @@ final readonly class RecoveryMoments
 
             return false;
         }
-        $this->database->transaction(fn (): bool => $this->announcements->claim($case->public_id, RecoveryAnnouncements::FINAL_NOTICE, $this->clock->now()));
+        $this->connections->connection()->transaction(fn (): bool => $this->announcements->claim($case->public_id, RecoveryAnnouncements::FINAL_NOTICE, $this->clock->now()));
         $this->log->info('A final notice was sent before grace ends', ['recoveryCaseId' => $case->public_id, 'endsOn' => $endsOn]);
 
         return true;

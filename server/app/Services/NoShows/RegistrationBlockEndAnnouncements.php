@@ -11,7 +11,7 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -31,14 +31,14 @@ final readonly class RegistrationBlockEndAnnouncements
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each block is announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each block is announced in. Its default connection is asked at each call.
      * @param  RegistrationBlockDecisions  $decisions  Announces the hook.
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  Dispatcher  $jobs  Pushes each notice.
      * @param  NoShowsTable  $table  Whether the no-shows' records are there yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RegistrationBlockDecisions $decisions,
         private RegistrationBlockTerms $terms,
         private Dispatcher $jobs,
@@ -79,7 +79,7 @@ final readonly class RegistrationBlockEndAnnouncements
      */
     private function announceOnce(RegistrationBlock $block, CarbonImmutable $now): bool
     {
-        return $this->database->transaction(function () use ($block, $now): bool {
+        return $this->connections->connection()->transaction(function () use ($block, $now): bool {
             $locked = RegistrationBlock::query()->whereKey($block->id)->lockForUpdate()->first();
             if ($locked === null || $locked->end_announced_at !== null) {
                 return false;

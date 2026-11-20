@@ -11,6 +11,7 @@ use App\Models\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryClosure;
 use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -125,7 +126,7 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
                 DB::statement('ALTER TABLE recovery_case_notes DROP COLUMN written_by_integration_key_id');
                 DB::statement('ALTER TABLE recovery_closures DROP COLUMN closed_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->note($case, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't write notes on recovery cases with an integration key until the update finishes.");

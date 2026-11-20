@@ -30,7 +30,7 @@ use App\Support\SignIn\ReauthenticationSwitch;
 use App\Support\SignIn\SignInPageAddresses;
 use App\Support\SignIn\SignInSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -66,7 +66,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ReauthenticationService implements Reauthentications, ReauthenticationVerifier
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a reauthentication counts and waits.
      * @param  SignInSessions  $sessions  Whether the reauthentication's session is live.
@@ -79,7 +79,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  ReauthenticationSwitch  $switch  Whether a reauthentication is asked at all.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
         private SignInSessions $sessions,
@@ -226,7 +226,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
             return $waiting;
         }
 
-        return $this->database->transaction(function () use ($token, $operationId, $recordIds, $returnAddress, $state): Reauthentication {
+        return $this->connections->connection()->transaction(function () use ($token, $operationId, $recordIds, $returnAddress, $state): Reauthentication {
             $reauthentication = new Reauthentication([
                 'sign_in_session_id' => $token->session->id,
                 'operation' => $operationId,
@@ -291,7 +291,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     #[\Override]
     public function give(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $factor): Reauthentication|Refusal
     {
-        return $this->database->transaction(function () use ($reauthentication, $browser, $factor): Reauthentication|Refusal {
+        return $this->connections->connection()->transaction(function () use ($reauthentication, $browser, $factor): Reauthentication|Refusal {
             $stored = Reauthentication::query()->whereKey($reauthentication->id)->lockForUpdate()->first();
             if ($stored === null || ! $this->isWaitingFor($stored, $browser)) {
                 return StandardRefusals::notFound();

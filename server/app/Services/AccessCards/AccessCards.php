@@ -21,7 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -59,7 +59,7 @@ final readonly class AccessCards
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock while assigning.
      * @param  AccessCardNumbers  $numbers  The number's digest and its encryption.
      * @param  ChildrenAwaitingSignIn  $children  Whether a person is a child who has never signed in.
@@ -72,7 +72,7 @@ final readonly class AccessCards
      * @param  IntegrationKeyService  $keys  The public id of the key that assigned a card.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private AccessCardNumbers $numbers,
         private ChildrenAwaitingSignIn $children,
@@ -118,7 +118,7 @@ final readonly class AccessCards
         $digest = $this->numbers->digest($number);
         $withAssigner = $this->assignedBy->isThere();
 
-        return $this->database->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner): AccessCard|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner): AccessCard|Refusal {
             if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another access card is still being assigned.');
             }
@@ -161,7 +161,7 @@ final readonly class AccessCards
      */
     public function unassign(AccessCard $card): AccessCard
     {
-        return $this->database->transaction(fn (): AccessCard => $this->unassignLocked($card));
+        return $this->connections->connection()->transaction(fn (): AccessCard => $this->unassignLocked($card));
     }
 
     /**

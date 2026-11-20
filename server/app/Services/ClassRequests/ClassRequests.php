@@ -31,7 +31,7 @@ use App\Support\ClassRequests\ClassRequestSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -55,7 +55,7 @@ final readonly class ClassRequests
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClassRequestReader  $reader  The requests and the coming classes.
      * @param  Courses  $courses  Finds a course by its id.
      * @param  HookAnnouncer  $hooks  Announces each request made, scheduled and closed.
@@ -67,7 +67,7 @@ final readonly class ClassRequests
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClassRequestReader $reader,
         private Courses $courses,
         private HookAnnouncer $hooks,
@@ -102,7 +102,7 @@ final readonly class ClassRequests
             return $asker;
         }
         try {
-            return $this->database->transaction(function () use ($person, $ask, $notMember): ClassRequest|Refusal {
+            return $this->connections->connection()->transaction(function () use ($person, $ask, $notMember): ClassRequest|Refusal {
                 $this->lockPerson($person->id);
                 $course = null;
                 if ($ask->courseId !== null) {
@@ -167,7 +167,7 @@ final readonly class ClassRequests
             return StandardRefusals::permissionMissing(Permission::EventsClassRequestManage);
         }
         try {
-            return $this->database->transaction(function () use ($request, $change): ClassRequest|Refusal {
+            return $this->connections->connection()->transaction(function () use ($request, $change): ClassRequest|Refusal {
                 $this->lockPerson($request->person_id);
                 $locked = ClassRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
                 if ($change->courseId !== null) {
@@ -224,7 +224,7 @@ final readonly class ClassRequests
             return StandardRefusals::malformed(['reason' => 'Say why. The person is told.'], 'An admin closes another person\'s request with a reason.');
         }
 
-        return $this->database->transaction(function () use ($request, $by, $reason, $own): ClassRequest {
+        return $this->connections->connection()->transaction(function () use ($request, $by, $reason, $own): ClassRequest {
             $this->lockPerson($request->person_id);
             $locked = ClassRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_at !== null) {
@@ -250,7 +250,7 @@ final readonly class ClassRequests
      */
     public function scheduled(Event $event): int
     {
-        return $this->database->transaction(function () use ($event): int {
+        return $this->connections->connection()->transaction(function () use ($event): int {
             $locked = Event::query()->whereKey($event->id)->firstOrFail();
             if (! $this->reader->isComingClass($locked) || $locked->course_id === null) {
                 return 0;
@@ -281,7 +281,7 @@ final readonly class ClassRequests
      */
     public function reopen(Event $event): int
     {
-        return $this->database->transaction(function () use ($event): int {
+        return $this->connections->connection()->transaction(function () use ($event): int {
             $opened = 0;
             foreach ($this->reader->scheduledBy($event) as $scheduled) {
                 $this->lockPerson($scheduled->person_id);
@@ -427,7 +427,7 @@ final readonly class ClassRequests
      */
     private function lockPerson(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s class requests did not finish in time.');
         }
     }

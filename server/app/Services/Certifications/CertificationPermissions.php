@@ -26,7 +26,7 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\PermissionSetRules;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What a certification carries, as a system admin sets it (docs/design.md PRM-3, PRM-5, PRM-7, CERT-1):
@@ -48,7 +48,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class CertificationPermissions
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a set runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a set runs in. Its default connection is asked at each call.
      * @param  RoleService  $roles  The lock, and whether the caller still holds the global admin permission.
      * @param  ResponsiblePerson  $responsible  The person a set is made as: the person, or a key's maker.
      * @param  CertificationHoldings  $holdings  Who holds a certification now.
@@ -58,7 +58,7 @@ final readonly class CertificationPermissions
      * @param  HookAnnouncer  $hooks  Announces a set.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RoleService $roles,
         private ResponsiblePerson $responsible,
         private CertificationHoldings $holdings,
@@ -81,7 +81,7 @@ final readonly class CertificationPermissions
      */
     public function set(Certification $certification, CertificationPermissionSet $set, ActedBy $by): Certification|Refusal
     {
-        return $this->database->transaction(function () use ($certification, $set, $by): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification, $set, $by): Certification|Refusal {
             $this->roles->lock();
             $refused = $this->roles->refusalOfActing($by);
             if ($refused !== null) {

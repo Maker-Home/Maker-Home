@@ -23,7 +23,7 @@ use App\Support\PublicId;
 use App\Support\Queues\RefundNotMadeFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 
@@ -44,12 +44,12 @@ use Illuminate\Database\Query\JoinClause;
 final readonly class RefundsNotMade
 {
     /**
-     * @param  ConnectionInterface  $database  The candidates' query.
+     * @param  ConnectionResolverInterface  $connections  The candidates' query. Its default connection is asked at each call.
      * @param  RefundOrders  $refunds  What is left to give back of each line a payment paid.
      * @param  LedgerReader  $ledger  The payments kept as credit awaiting a decision.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RefundOrders $refunds,
         private LedgerReader $ledger,
     ) {}
@@ -304,7 +304,7 @@ final readonly class RefundsNotMade
         $types = array_map(static fn (InvoiceLineType $type): string => $type->value, RegistrationReader::LINE_TYPES);
         $awaiting = $this->ledger->paymentsAwaitingDecision()->reorder()->select('id')->toBase();
 
-        return $this->database->table('payment_allocations as a')
+        return $this->connections->connection()->table('payment_allocations as a')
             ->join('payments as p', 'p.id', '=', 'a.payment_id')
             ->join('invoice_lines as l', 'l.id', '=', 'a.invoice_line_id')
             ->join('event_registrations as r', static fn (JoinClause $join): JoinClause => $join->on('r.invoice_id', '=', 'l.invoice_id')->on('r.public_id', '=', 'l.for_record'))
@@ -336,7 +336,7 @@ final readonly class RefundsNotMade
         if ($payments === []) {
             return [];
         }
-        $references = $this->database->table('disputes')
+        $references = $this->connections->connection()->table('disputes')
             ->join('charges as ch', 'ch.id', '=', 'disputes.charge_id')
             ->whereIn('ch.public_id', array_map(static fn (Payment $payment): string => $payment->reference, $payments))
             ->whereRaw(Disputes::STATUS_SQL.' = ?', [PaymentDisputeState::Opened->value])

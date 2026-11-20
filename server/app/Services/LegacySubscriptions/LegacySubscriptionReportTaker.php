@@ -12,7 +12,7 @@ use App\Enums\Integrations\SubscriptionReportType;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,7 +37,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a report is taken in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a report is taken in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each subscription's lock.
      * @param  LegacySubscriptionPayments  $payments  Records a payment received.
      * @param  LegacySubscriptionRefunds  $refunds  Records a refund or a reversal.
@@ -46,7 +46,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private LegacySubscriptionPayments $payments,
         private LegacySubscriptionRefunds $refunds,
@@ -86,7 +86,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
             return true;
         }
 
-        return $this->database->transaction(function () use ($plugin, $pluginKey, $report): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($plugin, $pluginKey, $report): true|Refusal {
             if (! $this->locks->takeForTransaction(self::lockOf($pluginKey, $report->subscriptionKey), self::LOCK_WAIT_SECONDS)) {
                 return new Refusal(RefusalCode::Unavailable, 'This subscription\'s report cannot be taken now. It is tried again.', 'Another report of the same subscription held its lock past the wait.');
             }

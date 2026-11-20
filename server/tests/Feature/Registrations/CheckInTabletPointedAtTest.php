@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Hardware\PointedEvents;
 use App\Services\IntegrationKeys\KeyColumns;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
@@ -55,7 +56,7 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE hardware DROP COLUMN pointed_event_id, DROP COLUMN pointed_at, DROP COLUMN pointed_by_person_id, DROP COLUMN pointed_by_integration_key_id');
             });
-            $pending = new PointedEvents(DB::connection(), $this->app->make(ClockInterface::class), new KeyColumns(DB::connection()));
+            $pending = new PointedEvents($this->app->make(ConnectionResolverInterface::class), $this->app->make(ClockInterface::class), new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->assertNull($pending->eventKeyReachedBy($tablet['hardware']->id), 'A tablet reaches nothing.');
             $this->assertSame([], $pending->reachedBy([$tablet['hardware']->fresh() ?? $tablet['hardware']]));

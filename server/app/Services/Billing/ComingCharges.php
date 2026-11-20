@@ -23,7 +23,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\MembershipFacts;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
@@ -63,7 +63,7 @@ final readonly class ComingCharges
      * @param  MembershipDueItems  $memberships  The memberships that renew, and their plans.
      * @param  PaymentMethods  $methods  Each payer's saved method.
      * @param  WorkingStore  $store  The claims.
-     * @param  ConnectionInterface  $database  The transaction a claim, its hook and its job are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a claim, its hook and its job are written in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces a card that runs out.
      * @param  Dispatcher  $jobs  Pushes each notice's job.
      * @param  MembershipDays  $days  Today.
@@ -76,7 +76,7 @@ final readonly class ComingCharges
         private MembershipDueItems $memberships,
         private PaymentMethods $methods,
         private WorkingStore $store,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private MembershipDays $days,
@@ -246,7 +246,7 @@ final readonly class ComingCharges
      */
     private function once(string $type, string $subjectId, string $renewsOn, \Closure $announce): int
     {
-        return $this->database->transaction(function () use ($type, $subjectId, $renewsOn, $announce): int {
+        return $this->connections->connection()->transaction(function () use ($type, $subjectId, $renewsOn, $announce): int {
             $claimed = $this->store->statement(
                 WorkingTable::ComingChargeAnnouncements,
                 'INSERT INTO coming_charge_announcements (type, subject_id, renews_on, announced_at) VALUES (?, ?, ?::date, ?::timestamptz) ON CONFLICT (type, subject_id, renews_on) DO NOTHING',

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether the pay arrangements' tables are there yet (docs/design.md INS-3), and keeps
@@ -40,9 +40,9 @@ final class PayArrangementTables
     private bool $questionsFound = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether the tables are there, asked until they are found.
@@ -52,10 +52,10 @@ final class PayArrangementTables
     public function areThere(): bool
     {
         if (! $this->found) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->database->getSchemaBuilder()->hasTable('event_pay_shares');
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasTable('event_pay_shares');
         }
 
         return $this->found;
@@ -70,10 +70,10 @@ final class PayArrangementTables
     public function keptAreThere(): bool
     {
         if (! $this->keptFound) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->keptFound = $this->database->getSchemaBuilder()->hasTable('event_submitted_pay_shares');
+            $this->keptFound = $this->connections->connection()->getSchemaBuilder()->hasTable('event_submitted_pay_shares');
         }
 
         return $this->keptFound;
@@ -88,10 +88,10 @@ final class PayArrangementTables
     public function earningsAreThere(): bool
     {
         if (! $this->earningsFound) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->earningsFound = $this->database->getSchemaBuilder()->hasTable('instructor_earning_approvals');
+            $this->earningsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('instructor_earning_approvals');
         }
 
         return $this->earningsFound;
@@ -106,10 +106,10 @@ final class PayArrangementTables
     public function paymentsAreThere(): bool
     {
         if (! $this->paymentsFound) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->paymentsFound = $this->database->getSchemaBuilder()->hasTable('instructor_payment_voids');
+            $this->paymentsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('instructor_payment_voids');
         }
 
         return $this->paymentsFound;
@@ -124,10 +124,10 @@ final class PayArrangementTables
     public function questionsAreThere(): bool
     {
         if (! $this->questionsFound) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->questionsFound = $this->database->getSchemaBuilder()->hasTable('instructor_earning_questions');
+            $this->questionsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('instructor_earning_questions');
         }
 
         return $this->questionsFound;

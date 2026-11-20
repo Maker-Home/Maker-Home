@@ -23,7 +23,7 @@ use App\Support\PublicId;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,7 +74,7 @@ final readonly class BlastSending
      * @param  Dispatcher  $jobs  Queues each message's job, in the transaction that records it.
      * @param  TextHours  $hours  The decent hours.
      * @param  SettingsReader  $settings  How long a link to manage subscriptions works.
-     * @param  ConnectionInterface  $database  The transaction a message and its job are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a message and its job are written in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -88,7 +88,7 @@ final readonly class BlastSending
         private Dispatcher $jobs,
         private TextHours $hours,
         private SettingsReader $settings,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -174,7 +174,7 @@ final readonly class BlastSending
         $plugins = $channel === BlastChannel::ChatChannel ? $this->pluginIdsOf($waiting) : [];
         $reached = 0;
         foreach (array_chunk($waiting, self::CHUNK) as $chunk) {
-            $reached += $this->database->transaction(function () use ($blast, $channel, $chunk, $people, $plugins): int {
+            $reached += $this->connections->connection()->transaction(function () use ($blast, $channel, $chunk, $people, $plugins): int {
                 $done = 0;
                 foreach ($chunk as $row) {
                     $recipient = $row['recipient'];

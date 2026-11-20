@@ -28,7 +28,7 @@ use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
@@ -87,7 +87,7 @@ final readonly class SignInFlows
      * @param  Passwords  $passwords  What a password must be.
      * @param  PasswordChanges  $changes  Sets a password.
      * @param  SecondFactorStep  $secondFactor  The step after the first factor.
-     * @param  ConnectionInterface  $database  The one transaction of a press.
+     * @param  ConnectionResolverInterface  $connections  The one transaction of a press. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a link was proven.
      * @param  PublicIdGenerator  $ids  The id of each opening of a link.
      * @param  SecondFactorService  $factors  Whether a person has a second factor, read again under their lock.
@@ -108,7 +108,7 @@ final readonly class SignInFlows
         private Passwords $passwords,
         private PasswordChanges $changes,
         private SecondFactorStep $secondFactor,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private PublicIdGenerator $ids,
         private SecondFactorService $factors,
@@ -289,7 +289,7 @@ final readonly class SignInFlows
         if ($link === null || $person === null) {
             return $this->pressedAgain($request, null, LinkType::SignIn) ?? self::linkNotWorking();
         }
-        $outcome = $this->database->transaction(function () use ($link, $person, $request): ?SignInOutcome {
+        $outcome = $this->connections->connection()->transaction(function () use ($link, $person, $request): ?SignInOutcome {
             if (! $this->links->claim($link, $request->session())) {
                 return null;
             }
@@ -352,7 +352,7 @@ final readonly class SignInFlows
         $secondFactor = $this->secondFactor->linkReauthentication($link);
         $factorSetUpMeanwhile = false;
         try {
-            $outcome = $this->database->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
+            $outcome = $this->connections->connection()->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
                 if ($secondFactor === null) {
                     $this->factors->lockFor($person);
                     if ($this->factors->isSetUp($person)) {

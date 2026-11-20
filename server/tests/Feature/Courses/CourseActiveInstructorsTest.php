@@ -24,6 +24,7 @@ use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -268,7 +269,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable(DB::connection()));
+        $this->app->instance(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
         foreach ([NewlyCertified::class, CertificationGrants::class, CourseInstructorList::class] as $shared) {
             $this->app->forgetInstance($shared);
         }

@@ -12,7 +12,7 @@ use App\Models\People\Guardianship;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -29,14 +29,14 @@ use Psr\Clock\ClockInterface;
 final readonly class GuardianshipService implements Guardianships
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  PersonAges  $ages  Who is an adult by a recorded date of birth.
      * @param  Minors  $minors  Who is under 18.
      * @param  StandingPeople  $standing  Checks both people still stand, under a lock.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PersonAges $ages,
         private Minors $minors,
         private StandingPeople $standing,
@@ -87,7 +87,7 @@ final readonly class GuardianshipService implements Guardianships
             return new Refusal(RefusalCode::SameRecord, 'A person is not their own guardian.', 'The guardian and the person are one record.');
         }
 
-        return $this->database->transaction(function () use ($guardian, $person, $withoutAge): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($guardian, $person, $withoutAge): true|Refusal {
             $this->standing->hold($person, $guardian);
             if (! $this->ages->isKnownAdult($guardian)) {
                 return new Refusal(RefusalCode::GuardianNotAdult, 'A guardian must be 18 or older, by a recorded date of birth.', 'The guardian has no recorded date of birth that makes them 18 or older.');
@@ -115,7 +115,7 @@ final readonly class GuardianshipService implements Guardianships
     #[\Override]
     public function remove(Person $guardian, Person $person): bool
     {
-        return $this->database->transaction(function () use ($guardian, $person): bool {
+        return $this->connections->connection()->transaction(function () use ($guardian, $person): bool {
             $this->standing->hold($person, $guardian);
             $tie = $this->tie($guardian, $person);
             if ($tie === null) {

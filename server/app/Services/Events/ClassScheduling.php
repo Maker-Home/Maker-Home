@@ -23,7 +23,7 @@ use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An instructor of a course schedules a class of it themselves, from the member's side (docs/design.md
@@ -63,7 +63,7 @@ final readonly class ClassScheduling
     public const int MOST_DAYS_AHEAD = 365;
 
     /**
-     * @param  ConnectionInterface  $database  The one transaction scheduling runs in.
+     * @param  ConnectionResolverInterface  $connections  The one transaction scheduling runs in. Its default connection is asked at each call.
      * @param  EventBook  $events  Makes and publishes the class.
      * @param  EventInstructors  $instructors  Names its instructor.
      * @param  CourseInstructorList  $courseInstructors  The courses a person may schedule.
@@ -74,7 +74,7 @@ final readonly class ClassScheduling
      * @param  MadeLimit  $made  Counts each class made against the person's number a day.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventBook $events,
         private EventInstructors $instructors,
         private CourseInstructorList $courseInstructors,
@@ -140,7 +140,7 @@ final readonly class ClassScheduling
             return $early;
         }
         try {
-            return $this->database->transaction(function () use ($instructor, $course, $areaId, $meetings, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
+            return $this->connections->connection()->transaction(function () use ($instructor, $course, $areaId, $meetings, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
                 $event = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, new EventPlaceInput(EventPlaceType::Area, areaId: $areaId), $meetings, $allowDoubleBooking, $readsEveryEvent);
                 if ($event instanceof Refusal) {
                     return self::asSent($event);

@@ -46,6 +46,7 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
@@ -259,7 +260,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
                 DB::table('refund_orders')->whereNull('ordered_by_person_id')->update(['ordered_by_person_id' => DB::raw('person_id')]);
                 DB::statement('ALTER TABLE refund_orders ALTER COLUMN ordered_by_person_id SET NOT NULL');
             });
-            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn(DB::connection()));
+            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class)));
             $log = $this->logged();
             $orders = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->count();
 

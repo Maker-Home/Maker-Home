@@ -7,7 +7,7 @@ namespace App\Http\Middleware\SignIn;
 use App\Contracts\SignIn\SignInSessions;
 use App\Support\SignIn\TokenAddressCall;
 use Closure;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,12 +36,12 @@ final readonly class IssueInOneTransaction
     public const int DATABASE_WAIT_SECONDS = 10;
 
     /**
-     * @param  ConnectionInterface  $database  The database.
+     * @param  ConnectionResolverInterface  $connections  The database. Its default connection is asked at each call.
      * @param  TokenAddressCall  $call  What the stores found during the call.
      * @param  SignInSessions  $sessions  Ends a session.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private TokenAddressCall $call,
         private SignInSessions $sessions,
     ) {}
@@ -57,22 +57,22 @@ final readonly class IssueInOneTransaction
     public function handle(Request $request, Closure $next): Response
     {
         $this->call->take();
-        $this->database->beginTransaction();
+        $this->connections->connection()->beginTransaction();
         try {
             foreach (['statement_timeout', 'lock_timeout'] as $setting) {
-                $this->database->select('SELECT set_config(?, ?, true)', [$setting, (self::DATABASE_WAIT_SECONDS * 1000).'ms']);
+                $this->connections->connection()->select('SELECT set_config(?, ?, true)', [$setting, (self::DATABASE_WAIT_SECONDS * 1000).'ms']);
             }
             $response = $next($request);
         } catch (\Throwable $thrown) {
-            $this->database->rollBack();
+            $this->connections->connection()->rollBack();
             $this->afterwards();
 
             throw $thrown;
         }
         if ($response->isSuccessful()) {
-            $this->database->commit();
+            $this->connections->connection()->commit();
         } else {
-            $this->database->rollBack();
+            $this->connections->connection()->rollBack();
         }
 
         return $this->afterwards() ?? $response;

@@ -20,7 +20,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\People\OrientationPhotoView;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -45,7 +45,7 @@ final readonly class PersonOrientationPhotos
      * @param  \Closure(): StoredFiles  $files  Makes the file store that keeps and gives the picture, when a
      *                                          file is first asked for and never when this is made, so the
      *                                          store reads the storage plugin in use then.
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  TakenColumns  $takenColumns  Whether a photo keeps who took it and when yet.
      * @param  ClockInterface  $clock  When a picture is taken.
      * @param  KeyColumns  $keyColumns  Writes who took it: a person, or an integration key.
@@ -53,7 +53,7 @@ final readonly class PersonOrientationPhotos
      */
     public function __construct(
         private \Closure $files,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private TakenColumns $takenColumns,
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
@@ -100,7 +100,7 @@ final readonly class PersonOrientationPhotos
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($person, $picture, $takers, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $picture, $takers, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }

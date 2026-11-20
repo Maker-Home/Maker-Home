@@ -21,7 +21,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -46,7 +46,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class AttendanceSubmissions
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction it runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction it runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      * @param  Completions  $completions  Gives effect to each completion.
      * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
@@ -56,7 +56,7 @@ final readonly class AttendanceSubmissions
      * @param  ClassEnding  $ending  Records what ends with the class.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
         private Completions $completions,
         private CertificationsOnTheWay $onItsWay,
@@ -79,7 +79,7 @@ final readonly class AttendanceSubmissions
      */
     public function submit(Event $event, ActedBy $by, ?Caller $caller = null): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $by, $caller): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $by, $caller): Event|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->attendance_submitted_at !== null) {
                 return $locked;

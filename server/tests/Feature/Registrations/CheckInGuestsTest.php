@@ -25,6 +25,7 @@ use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationsMade;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -158,7 +159,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE event_check_ins DROP COLUMN guests_present');
             });
-            $this->app->instance(CheckInGuestsPresentColumn::class, new CheckInGuestsPresentColumn(DB::connection()));
+            $this->app->instance(CheckInGuestsPresentColumn::class, new CheckInGuestsPresentColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(RosterCounts::class);
             $this->app->forgetInstance(EventAnswers::class);
 

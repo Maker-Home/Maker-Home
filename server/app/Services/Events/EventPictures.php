@@ -22,7 +22,7 @@ use App\Support\Files\OpenedFile;
 use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An event's picture (docs/design.md EVT-38, EVT-15, SEC-17): kept, replaced, removed and given through the
@@ -66,13 +66,13 @@ final readonly class EventPictures
      * @param  \Closure(): StoredFiles  $files  Keeps, gives and removes the pictures, made only when a file
      *                                          is asked for, so a part that takes this as it is made never
      *                                          makes the store early.
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces a published event's change.
      * @param  EventPicturesTable  $table  Whether the table is there yet.
      */
     public function __construct(
         private \Closure $files,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private EventPicturesTable $table,
     ) {}
@@ -124,7 +124,7 @@ final readonly class EventPictures
         }
 
         try {
-            return $this->database->transaction(function () use ($event, $picture, $measured): array|Refusal {
+            return $this->connections->connection()->transaction(function () use ($event, $picture, $measured): array|Refusal {
                 $locked = self::lock($event);
                 if ($locked->canceled_at !== null) {
                     return EventBook::canceled();
@@ -154,7 +154,7 @@ final readonly class EventPictures
      */
     public function remove(Event $event): true|Refusal
     {
-        return $this->database->transaction(function () use ($event): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event): true|Refusal {
             // A canceled event's picture is still removed, so one that should not be shown can be taken down.
             $locked = self::lock($event);
             $picture = $this->recordOf($locked);

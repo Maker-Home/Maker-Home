@@ -19,6 +19,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeWorker;
 use Database\Fixtures\RecurringItemFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -185,7 +186,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(IncludedUnitsTable::class, new IncludedUnitsTable(DB::connection()));
+        $this->app->instance(IncludedUnitsTable::class, new IncludedUnitsTable($this->app->make(ConnectionResolverInterface::class)));
         $this->forgetHoldings();
         foreach ([RecurringItems::class, RecurringItemReader::class, RecurringItemDues::class, Charger::class, ChargeWorker::class] as $shared) {
             $this->app->forgetInstance($shared);

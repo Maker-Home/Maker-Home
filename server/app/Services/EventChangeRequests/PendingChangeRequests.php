@@ -11,7 +11,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Withdraws the request waiting on a class that is moved or canceled by anyone (docs/design.md EVT-11): the
@@ -25,11 +25,11 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PendingChangeRequests
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction the change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
     ) {}
 
@@ -72,7 +72,7 @@ final readonly class PendingChangeRequests
      */
     private function withdraw(Event $event, ?array $personKeys): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A waiting request is withdrawn inside the change that makes it moot.');
         }
         $withdrawn = 0;

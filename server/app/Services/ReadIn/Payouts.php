@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The payouts read from the payment companies (docs/design.md PAY-14, PAY-51, P7): each written once, with
@@ -23,11 +23,11 @@ final readonly class Payouts
     private const float LOCK_WAIT_SECONDS = 5.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each payout.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each payout. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two writes of one payout apart.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class Payouts
      */
     public function record(int $pluginKey, PaymentSettlement $settlement): ?Payout
     {
-        return $this->database->transaction(function () use ($pluginKey, $settlement): ?Payout {
+        return $this->connections->connection()->transaction(function () use ($pluginKey, $settlement): ?Payout {
             if (! $this->locks->takeForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->companyReference), self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this payout is still at work.');
             }

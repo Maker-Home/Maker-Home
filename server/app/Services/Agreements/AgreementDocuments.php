@@ -17,7 +17,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -45,12 +45,12 @@ final readonly class AgreementDocuments
     public const array VERSION_FACTS = ['id', 'public_id', 'document_id', 'number', 'title', 'body', 'body_format', 'created_at', 'sign_again_by'];
 
     /**
-     * @param  ConnectionInterface  $database  Whether a transaction is open for a lock.
+     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open for a lock. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages a person's agreements.
      * @param  SettingsReader  $settings  Which agreement events ask as the waiver.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private SettingsReader $settings,
     ) {}
@@ -130,7 +130,7 @@ final readonly class AgreementDocuments
      */
     public function lockToSign(Document $agreement): Document
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('An agreement is locked inside a transaction.');
         }
 

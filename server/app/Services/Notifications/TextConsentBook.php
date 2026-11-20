@@ -19,7 +19,7 @@ use App\Support\Notifications\TextSettings;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -56,7 +56,7 @@ final readonly class TextConsentBook implements TextConsents
     private const string UNDEFINED_TABLE = '42P01';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a write is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a write is made in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock a person's consent is written under.
      * @param  PersonRecords  $people  The person's number for messages.
      * @param  SettingsReader  $settings  The wording.
@@ -65,7 +65,7 @@ final readonly class TextConsentBook implements TextConsents
      * @param  PhoneNumbers  $numbers  Reads a number to the one form texts keep it in.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PersonRecords $people,
         private SettingsReader $settings,
@@ -103,7 +103,7 @@ final readonly class TextConsentBook implements TextConsents
     {
         $read = static fn (): ?TextConsent => TextConsent::query()->where('person_id', $person->id)->whereNull('withdrawn_at')->first();
         try {
-            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            return $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return null;
@@ -154,7 +154,7 @@ final readonly class TextConsentBook implements TextConsents
         $read = static fn (): array => array_values(TextConsent::query()->whereIn('person_id', $keys)->whereNull('withdrawn_at')->get()->all());
         try {
             /** @var list<TextConsent> $consents */
-            $consents = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $consents = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return $answers;
@@ -198,7 +198,7 @@ final readonly class TextConsentBook implements TextConsents
             return new Refusal(RefusalCode::ConsentWordingChanged, 'The wording of the consent was changed. Read it again before you agree.', 'wordingVersion is not the version of the current consent wording.', ['wordingVersion' => 'This is not the current wording\'s version.']);
         }
 
-        return $this->database->transaction(function () use ($person, $number, $wording, $wordingVersion, $place): TextConsent {
+        return $this->connections->connection()->transaction(function () use ($person, $number, $wording, $wordingVersion, $place): TextConsent {
             $this->lock($person);
             $standing = $this->standing($person);
             if ($standing !== null && $standing->phone === $number && $standing->wording_version === $wordingVersion) {
@@ -231,7 +231,7 @@ final readonly class TextConsentBook implements TextConsents
      */
     public function withdraw(Person $person, NotificationTextConsentEnding $ending): ?TextConsent
     {
-        return $this->database->transaction(function () use ($person, $ending): ?TextConsent {
+        return $this->connections->connection()->transaction(function () use ($person, $ending): ?TextConsent {
             $this->lock($person);
             $standing = $this->standing($person);
             if ($standing === null) {
@@ -258,7 +258,7 @@ final readonly class TextConsentBook implements TextConsents
             return 0;
         }
 
-        return $this->database->transaction(function () use ($number): int {
+        return $this->connections->connection()->transaction(function () use ($number): int {
             $ended = 0;
             $standing = TextConsent::query()->whereNull('withdrawn_at')->where('phone', $number)->orderBy('id')->get();
             foreach ($standing as $consent) {

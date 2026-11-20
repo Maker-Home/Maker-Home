@@ -24,7 +24,7 @@ use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\EventListings\ListingRun;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The listings of events at the places they are posted to (docs/design.md EVT-13, EVT-38, EVT-15, P6):
@@ -57,7 +57,7 @@ final readonly class EventListingBook
      * @param  EventListingContent  $content  What a listing says now.
      * @param  KeyColumns  $keyColumns  Who marked a listing posted.
      * @param  NamedLock  $locks  The lock a listing is worked under.
-     * @param  ConnectionInterface  $database  The transaction a mark is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a mark is made in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventBook $events,
@@ -68,7 +68,7 @@ final readonly class EventListingBook
         private EventListingContent $content,
         private KeyColumns $keyColumns,
         private NamedLock $locks,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -127,8 +127,8 @@ final readonly class EventListingBook
             return $this->listingsOf($head);
         }
 
-        return $this->database->transaction(function () use ($head): array {
-            if (! $this->locks->takeForTransaction(self::LOCK.'run.'.$head->id, self::LOCK_WAIT_SECONDS, $this->database)) {
+        return $this->connections->connection()->transaction(function () use ($head): array {
+            if (! $this->locks->takeForTransaction(self::LOCK.'run.'.$head->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new ListingNotPostedYet('Another run is writing the listings of this run.');
             }
             $rows = [];
@@ -178,7 +178,7 @@ final readonly class EventListingBook
      */
     public function choose(Event $event, array $choices): array
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A choice of places is written inside a transaction.');
         }
         $published = $event->published_at !== null;
@@ -355,7 +355,7 @@ final readonly class EventListingBook
      */
     public function sent(EventListing $listing, EventListingDue $done, string $digest, ?PostedEventListing $posted): void
     {
-        $this->database->transaction(function () use ($listing, $done, $digest, $posted): void {
+        $this->connections->connection()->transaction(function () use ($listing, $done, $digest, $posted): void {
             $fresh = EventListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
             $marked = ($fresh->posted_by_person_id !== null || $fresh->posted_by_integration_key_id !== null)
                 && $fresh->posted_at?->format('Y-m-d H:i:s.u') !== $listing->posted_at?->format('Y-m-d H:i:s.u');
@@ -432,7 +432,7 @@ final readonly class EventListingBook
     private function saveDirty(EventListing $listing): void
     {
         if ($listing->isDirty()) {
-            $this->database->transaction(static function () use ($listing): void {
+            $this->connections->connection()->transaction(static function () use ($listing): void {
                 $listing->save();
             });
         }
@@ -452,10 +452,10 @@ final readonly class EventListingBook
      */
     public function markPosted(EventListing $listing, ActedBy $by, ?string $address): EventListingView|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A listing is marked posted inside a transaction.');
         }
-        if (! $this->locks->takeForTransaction(self::LOCK.$listing->public_id, self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(self::LOCK.$listing->public_id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             return new Refusal(RefusalCode::Unavailable, 'This listing is being sent to its place just now. Try again shortly.', 'The listing\'s job held its lock past the wait.');
         }
         $locked = EventListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();

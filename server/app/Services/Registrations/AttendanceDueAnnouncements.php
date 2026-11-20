@@ -11,7 +11,7 @@ use App\Models\Events\Event;
 use App\Services\Audit\WorkingStore;
 use App\Services\Events\EventDays;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -35,14 +35,14 @@ final readonly class AttendanceDueAnnouncements
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each event is announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each event is announced in. Its default connection is asked at each call.
      * @param  AttendanceDue  $due  The events whose attendance is due.
      * @param  WorkingStore  $store  The claims.
      * @param  HookAnnouncer  $hooks  Announces each event.
      * @param  EventDays  $days  The moment now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AttendanceDue $due,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
@@ -82,7 +82,7 @@ final readonly class AttendanceDueAnnouncements
      */
     private function announceOnce(Event $event): bool
     {
-        return $this->database->transaction(function () use ($event): bool {
+        return $this->connections->connection()->transaction(function () use ($event): bool {
             $claimed = $this->store->statement(
                 WorkingTable::AttendanceDueAnnouncements,
                 'INSERT INTO attendance_due_announcements (event_id, announced_at, passed_over) VALUES (?, ?::timestamptz, false) ON CONFLICT DO NOTHING',

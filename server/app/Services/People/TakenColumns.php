@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether an orientation photo keeps who took it and when yet (docs/design.md MEM-13,
@@ -20,9 +20,9 @@ final class TakenColumns
     private bool $found = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether both columns are there, asked until they are found.
@@ -32,10 +32,10 @@ final class TakenColumns
     public function areThere(): bool
     {
         if (! $this->found) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The columns are asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->database->getSchemaBuilder()->hasColumns('person_orientation_photos', ['taken_by_person_id', 'taken_at']);
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasColumns('person_orientation_photos', ['taken_by_person_id', 'taken_at']);
         }
 
         return $this->found;

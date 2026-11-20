@@ -61,7 +61,7 @@ use App\Support\Registrations\RegistrationsMade;
 use App\Support\Registrations\SeatCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
@@ -123,7 +123,7 @@ final readonly class Registrations
     private const int TITLE_LENGTH = 150;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
      * @param  EventBook  $events  An event's meetings.
@@ -151,7 +151,7 @@ final readonly class Registrations
      * @param  DonationOffers  $donations  The thing to bill for a donation.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
         private RegistrationReader $reader,
         private EventBook $events,
@@ -202,7 +202,7 @@ final readonly class Registrations
     public function register(RegistrationAsk $ask): RegistrationsMade|Refusal
     {
         try {
-            return $this->database->transaction(fn (): RegistrationsMade => $this->registering($ask));
+            return $this->connections->connection()->transaction(fn (): RegistrationsMade => $this->registering($ask));
         } catch (RegistrationRefused $refused) {
             return $refused->refusal;
         }
@@ -408,7 +408,7 @@ final readonly class Registrations
     public function cancel(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $cancelLater = false, bool $byLink = false): RegistrationCanceled|Refusal
     {
         try {
-            return $this->database->transaction(fn (): RegistrationCanceled => $asAdmin
+            return $this->connections->connection()->transaction(fn (): RegistrationCanceled => $asAdmin
                 ? $this->canceling($registration, $by, true, $reason)
                 : $this->cancelingWithLater($registration, $by, $reason, $cancelLater, $byLink));
         } catch (RegistrationRefused $refused) {
@@ -440,7 +440,7 @@ final readonly class Registrations
     public function cancelForCanceledEvent(Registration $registration, ActedBy $by, string $reason): RegistrationCanceled|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
+            return $this->connections->connection()->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
                 $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
                 $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
                 if ($stored->canceled_at !== null) {
@@ -969,7 +969,7 @@ final readonly class Registrations
             return $ordering();
         }
         try {
-            return $this->database->transaction($ordering);
+            return $this->connections->connection()->transaction($ordering);
         } catch (RegistrationRefused $refused) {
             $this->log->warning('A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer', ['eventRegistrationId' => $registration->public_id, 'code' => $refused->refusal->code->value]);
 
@@ -1032,7 +1032,7 @@ final readonly class Registrations
             }
             $named = array_map(static fn (array $part): array => ['lineId' => $part['line']->public_id, 'amount' => $part['amount']], $back);
             try {
-                $order = $this->database->transaction(fn (): RefundOrder => $this->orderAndConfirm($registration, $payment, new Money($total, $payment->currency), $named, $by, $reason, true));
+                $order = $this->connections->connection()->transaction(fn (): RefundOrder => $this->orderAndConfirm($registration, $payment, new Money($total, $payment->currency), $named, $by, $reason, true));
                 $first ??= $order;
             } catch (RegistrationRefused $refused) {
                 if (! in_array($refused->refusal->code, self::CREDITED_REFUSALS, true) || $this->refunds->isDisputed($payment)) {

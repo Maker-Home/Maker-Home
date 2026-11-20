@@ -16,6 +16,7 @@ use App\Services\InstructorApplications\InstructorApplicationTables;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\People\PersonMerge;
 use App\Support\Queues\QueueDeclarations;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -123,7 +124,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE instructor_applications');
             });
-            $tables = new InstructorApplicationTables(DB::connection());
+            $tables = new InstructorApplicationTables($this->app->make(ConnectionResolverInterface::class));
             $this->app->instance(InstructorApplicationTables::class, $tables);
 
             $yours = $this->yours($course, $as);

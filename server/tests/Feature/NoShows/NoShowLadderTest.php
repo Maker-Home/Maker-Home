@@ -16,6 +16,7 @@ use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowSettling;
 use App\Support\NoShows\NoShowSettings;
 use Database\Fixtures\EventFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
@@ -98,7 +99,7 @@ final class NoShowLadderTest extends NoShowsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE no_show_announcements');
             });
-            $this->app->instance(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable(DB::connection()));
+            $this->app->instance(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(NoShowSettling::class);
             $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
             $this->assertSame(2, $this->hooksOf('noShow.recorded', $registration->public_id), 'Announced as before there were claims.');

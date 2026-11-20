@@ -27,7 +27,7 @@ use App\Support\Items\ItemPriceInput;
 use App\Support\Items\NewItem;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -65,7 +65,7 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class Items
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  SettingsReader  $settings  The organization's currency, which every price is in.
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
@@ -75,7 +75,7 @@ final readonly class Items
      * @param  HeldCertifications  $certifications  The certifications not deleted, which a row may name.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private SettingsReader $settings,
         private TaxTable $taxTable,
@@ -111,7 +111,7 @@ final readonly class Items
             return $records;
         }
 
-        return $this->database->transaction(function () use ($item, $records): Item {
+        return $this->connections->connection()->transaction(function () use ($item, $records): Item {
             $record = new Item([
                 'name' => $item->name,
                 'description' => $item->description,
@@ -157,7 +157,7 @@ final readonly class Items
             return $records;
         }
 
-        return $this->database->transaction(function () use ($item, $change, $records): Item|Refusal {
+        return $this->connections->connection()->transaction(function () use ($item, $change, $records): Item|Refusal {
             $stored = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             $ordered = $change->pictureIds === null ? null : $this->pictures->order($stored, $change->pictureIds);
             if ($ordered !== null) {

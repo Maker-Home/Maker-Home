@@ -13,7 +13,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -32,13 +32,13 @@ use Psr\Clock\ClockInterface;
 final readonly class HardwarePointing
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each act.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each act. Its default connection is asked at each call.
      * @param  PointedEvents  $pointed  The event a piece reaches now, and whether an event's window is open.
      * @param  KeyColumns  $keyColumns  Writes who pointed a piece.
      * @param  ClockInterface  $clock  The moment of a pointing.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PointedEvents $pointed,
         private KeyColumns $keyColumns,
         private ClockInterface $clock,
@@ -71,7 +71,7 @@ final readonly class HardwarePointing
      */
     public function point(Hardware $hardware, Event $event, ActedBy $by): Hardware|Refusal
     {
-        return $this->database->transaction(function () use ($hardware, $event, $by): Hardware|Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware, $event, $by): Hardware|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null) {
                 return StandardRefusals::notFound();
@@ -115,7 +115,7 @@ final readonly class HardwarePointing
      */
     public function release(Hardware $hardware, Event $event): ?Refusal
     {
-        return $this->database->transaction(function () use ($hardware, $event): ?Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware, $event): ?Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null) {
                 return StandardRefusals::notFound();

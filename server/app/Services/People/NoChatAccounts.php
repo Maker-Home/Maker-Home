@@ -8,7 +8,7 @@ use App\Contracts\People\ChatAccounts;
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
 use App\Support\People\UntiedChatAccountView;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -18,9 +18,9 @@ use Illuminate\Database\Query\Builder;
 final readonly class NoChatAccounts implements ChatAccounts
 {
     /**
-     * @param  ConnectionInterface  $database  Reads people.
+     * @param  ConnectionResolverInterface  $connections  Reads people. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * None.
@@ -52,6 +52,6 @@ final readonly class NoChatAccounts implements ChatAccounts
     #[\Override]
     public function holders(): Builder
     {
-        return $this->database->table('people')->select('id as person_id')->whereNull('id');
+        return $this->connections->connection()->table('people')->select('id as person_id')->whereNull('id');
     }
 }

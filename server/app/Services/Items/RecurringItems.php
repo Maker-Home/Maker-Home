@@ -68,7 +68,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -123,7 +123,7 @@ final readonly class RecurringItems
     private const float BILLING_LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RecurringItemReader  $reader  The holdings as they stand.
      * @param  ItemUnits  $units  The free units.
      * @param  ItemWaitlists  $waitlists  The units the waitlist asks, the offer a holder holds, and a unit offered on.
@@ -143,7 +143,7 @@ final readonly class RecurringItems
      * @param  NamedLock  $locks  The billing schedule's lock of the payer, taken by a renewal.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RecurringItemReader $reader,
         private ItemUnits $units,
         private ItemWaitlists $waitlists,
@@ -212,7 +212,7 @@ final readonly class RecurringItems
     public function take(ItemTake $take): ItemTaken|Refusal
     {
         try {
-            return $this->database->transaction(fn (): ItemTaken => $this->taking($take));
+            return $this->connections->connection()->transaction(fn (): ItemTaken => $this->taking($take));
         } catch (TakeRefused $refused) {
             return $refused->refusal;
         }
@@ -274,7 +274,7 @@ final readonly class RecurringItems
     public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge, Money $shown): ItemTaken|Refusal
     {
         try {
-            return $this->database->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge, $shown));
+            return $this->connections->connection()->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge, $shown));
         } catch (TakeRefused $refused) {
             return $refused->refusal;
         }
@@ -361,7 +361,7 @@ final readonly class RecurringItems
      */
     public function end(RecurringItem $holding): RecurringItem
     {
-        return $this->database->transaction(function () use ($holding): RecurringItem {
+        return $this->connections->connection()->transaction(function () use ($holding): RecurringItem {
             $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
             if ($stored->ending_asked_at === null && $this->reader->view($stored)->stateOn($this->days->today()) !== RecurringItemState::Ended) {
                 $stored->ending_asked_at = CarbonImmutable::instance($this->days->now());
@@ -386,7 +386,7 @@ final readonly class RecurringItems
      */
     public function confirmEmpty(ItemUnit $unit, ActedBy $by): UnitRelease|Refusal
     {
-        return $this->database->transaction(function () use ($unit, $by): UnitRelease|Refusal {
+        return $this->connections->connection()->transaction(function () use ($unit, $by): UnitRelease|Refusal {
             $item = Item::query()->whereKey($unit->item_id)->lockForUpdate()->firstOrFail();
             ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             $holding = $this->reader->holdingOfUnit($unit);
@@ -492,7 +492,7 @@ final readonly class RecurringItems
             throw new \LogicException('A holding of a service with numbered units holds one of its units, and only then.');
         }
 
-        return $this->database->transaction(function () use ($holder, $term, $unit, $startedOn, $paidThrough): RecurringItem|Refusal {
+        return $this->connections->connection()->transaction(function () use ($holder, $term, $unit, $startedOn, $paidThrough): RecurringItem|Refusal {
             Item::query()->whereKey($term->item_id)->lockForUpdate()->firstOrFail();
             if ($unit !== null) {
                 $stored = ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
@@ -535,7 +535,7 @@ final readonly class RecurringItems
      */
     public function switchToHere(RecurringItem $holding, ?string $paidThrough = null): RecurringItem
     {
-        return $this->database->transaction(function () use ($holding, $paidThrough): RecurringItem {
+        return $this->connections->connection()->transaction(function () use ($holding, $paidThrough): RecurringItem {
             $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
             if ($stored->billed_by !== MembershipBiller::Here) {
                 $recorded = $this->reader->paidThroughOf([$stored->id])[$stored->id] ?? null;

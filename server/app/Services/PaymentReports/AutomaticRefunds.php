@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 use App\Support\PaymentReports\AutomaticRefundRefused;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
@@ -40,14 +40,14 @@ final readonly class AutomaticRefunds
     private const string REASON = 'The payment could not be applied, so it is refunded.';
 
     /**
-     * @param  ConnectionInterface  $database  The savepoint the order and its confirmation are made in.
+     * @param  ConnectionResolverInterface  $connections  The savepoint the order and its confirmation are made in. Its default connection is asked at each call.
      * @param  RefundOrders  $orders  Orders and confirms the refund, and reads what of the credit is left.
      * @param  RefundOrderedByColumn  $orderedByColumn  Whether an order may name nobody as its orderer yet.
      * @param  Dispatcher  $jobs  Pushes the message to the payer again where the refund failed.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RefundOrders $orders,
         private RefundOrderedByColumn $orderedByColumn,
         private Dispatcher $jobs,
@@ -77,7 +77,7 @@ final readonly class AutomaticRefunds
             return null;
         }
         try {
-            return $this->database->transaction(function () use ($payment, $left): RefundOrder {
+            return $this->connections->connection()->transaction(function () use ($payment, $left): RefundOrder {
                 $order = $this->orders->order($payment, new Money($left, $payment->currency), null, $this->reasonOf($payment), ActedBy::system(), ofAwaitingCredit: true);
                 if ($order instanceof Refusal) {
                     throw new AutomaticRefundRefused($order);

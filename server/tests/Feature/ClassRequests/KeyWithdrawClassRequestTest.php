@@ -12,6 +12,7 @@ use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -97,7 +98,7 @@ final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE class_requests DROP COLUMN ended_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->withdraw($first, KeysAlone::headers($made), 'No room.')->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't close class requests with an integration key until the update finishes.");

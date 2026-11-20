@@ -11,6 +11,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -135,7 +136,7 @@ final class KeyBlastTest extends BlastsTestCase
                 DB::statement('ALTER TABLE blasts DROP COLUMN made_by_integration_key_id');
                 DB::statement('ALTER TABLE blasts DROP COLUMN ordered_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('POST', '/api/v1/blasts', $this->body(), KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't make blasts with an integration key until the update finishes.");

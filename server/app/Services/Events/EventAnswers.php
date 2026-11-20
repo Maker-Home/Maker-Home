@@ -64,7 +64,7 @@ use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
 use App\Support\Events\RosterTypes;
 use App\Support\PublicId;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The answers of the tags events and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
@@ -85,7 +85,7 @@ final readonly class EventAnswers
      * @param  AreaBook  $areas  The areas' names and addresses.
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  CourseBook  $courses  The courses' names.
-     * @param  ConnectionInterface  $database  Reads the last meeting of each run.
+     * @param  ConnectionResolverInterface  $connections  Reads the last meeting of each run. Its default connection is asked at each call.
      * @param  EventTermsReader  $terms  Each event's terms.
      * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
      * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
@@ -111,7 +111,7 @@ final readonly class EventAnswers
         private AreaBook $areas,
         private EventCategoryBook $categories,
         private CourseBook $courses,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventTermsReader $terms,
         private RegistrationFacts $registrations,
         private EventRules $rules,
@@ -637,12 +637,12 @@ final readonly class EventAnswers
         if ($firsts === []) {
             return [];
         }
-        $rows = $this->database->table('event_meetings')
+        $rows = $this->connections->connection()->table('event_meetings')
             ->join('events', 'events.id', '=', 'event_meetings.event_id')
             ->whereNull('events.canceled_at')
             ->whereIn('events.first_of_run_event_id', $firsts)
             ->groupBy('events.first_of_run_event_id')
-            ->select(['events.first_of_run_event_id as first', $this->database->raw('max(event_meetings.starts_at) as last_start')])
+            ->select(['events.first_of_run_event_id as first', $this->connections->connection()->raw('max(event_meetings.starts_at) as last_start')])
             ->get();
         $lastOfRepeats = [];
         foreach ($rows as $row) {
@@ -652,12 +652,12 @@ final readonly class EventAnswers
         if ($lastOfRepeats === []) {
             return [];
         }
-        $ownLast = $this->database->table('event_meetings')
+        $ownLast = $this->connections->connection()->table('event_meetings')
             ->join('events', 'events.id', '=', 'event_meetings.event_id')
             ->whereNull('events.canceled_at')
             ->whereIn('events.id', array_keys($lastOfRepeats))
             ->groupBy('events.id')
-            ->select(['events.id as first', $this->database->raw('max(event_meetings.starts_at) as last_start')])
+            ->select(['events.id as first', $this->connections->connection()->raw('max(event_meetings.starts_at) as last_start')])
             ->get();
         foreach ($ownLast as $row) {
             /** @var object{first: int, last_start: string} $row */

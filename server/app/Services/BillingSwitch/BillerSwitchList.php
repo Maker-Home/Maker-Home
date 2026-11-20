@@ -38,7 +38,7 @@ use App\Support\BillingSwitch\SwitchFacts;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\Cursor;
 
@@ -63,7 +63,7 @@ final readonly class BillerSwitchList
      * @param  LedgerReader  $ledger  Where each first charge stands.
      * @param  MembershipDays  $days  The day an invoice was raised on.
      * @param  CursorPager  $pager  Seals and opens the cursor.
-     * @param  ConnectionInterface  $database  Reads the renewal lines raised for the memberships.
+     * @param  ConnectionResolverInterface  $connections  Reads the renewal lines raised for the memberships. Its default connection is asked at each call.
      * @param  MembershipDueItems  $dueItems  Who pays for a membership.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      */
@@ -73,7 +73,7 @@ final readonly class BillerSwitchList
         private LedgerReader $ledger,
         private MembershipDays $days,
         private CursorPager $pager,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipDueItems $dueItems,
         private MembershipPlans $plans,
     ) {}
@@ -227,7 +227,7 @@ final readonly class BillerSwitchList
             $byPublicId[$one->membership->public_id] = $one->membership;
         }
         $first = [];
-        foreach ($this->database->table('invoice_lines')->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+        foreach ($this->connections->connection()->table('invoice_lines')->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
             ->where('invoice_lines.type', InvoiceLineType::MembershipTerm->value)->whereIn('invoice_lines.for_record', array_keys($byPublicId))
             ->where('invoices.type', LedgerInvoiceType::Renewal->value)->where('invoices.brought_by_import', false)
             ->orderBy('invoices.id')->get(['invoice_lines.for_record', 'invoices.public_id', 'invoices.due_on', 'invoices.raised_at']) as $line) {

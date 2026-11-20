@@ -27,7 +27,7 @@ use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -62,7 +62,7 @@ use Psr\Clock\ClockInterface;
 final readonly class RoleGrantService implements SystemAdmins
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RoleService  $roles  The roles, the lock, and whether the person acting may.
      * @param  RoleHoldings  $holdings  Who holds what now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
@@ -77,7 +77,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  IntegrationKeyService  $keys  The public id of the key that gave a role.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RoleService $roles,
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
@@ -120,7 +120,7 @@ final readonly class RoleGrantService implements SystemAdmins
             return StandardRefusals::malformed(['endsAt' => 'The end time must be in the future.'], 'endsAt is not later than now, so the role would be over before it was given.');
         }
 
-        return $this->database->transaction(function () use ($person, $role, $end, $by, $limit): RoleGrant|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $role, $end, $by, $limit): RoleGrant|Refusal {
             // The person's row before the roles' lock, the order a merge takes them in.
             $this->standing->hold($person);
             $this->roles->lock();
@@ -194,7 +194,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     public function change(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ActedBy $by, bool $changesLimit = false, ?HoldingLimit $limit = null): RoleGrant|Refusal
     {
-        return $this->database->transaction(function () use ($grant, $endsAt, $by, $changesLimit, $limit): RoleGrant|Refusal {
+        return $this->connections->connection()->transaction(function () use ($grant, $endsAt, $by, $changesLimit, $limit): RoleGrant|Refusal {
             $stored = $this->storedUnderLock($grant, $by);
             if ($stored instanceof Refusal) {
                 return $stored;
@@ -236,7 +236,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     public function end(RoleGrant $grant, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($grant, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($grant, $by): true|Refusal {
             $stored = $this->storedUnderLock($grant, $by);
             if ($stored instanceof Refusal) {
                 return $stored;
@@ -263,7 +263,7 @@ final readonly class RoleGrantService implements SystemAdmins
     #[\Override]
     public function make(Person $person): RoleGrant
     {
-        return $this->database->transaction(function () use ($person): RoleGrant {
+        return $this->connections->connection()->transaction(function () use ($person): RoleGrant {
             $this->standing->hold($person);
             $this->roles->lock();
             $role = $this->roles->firstCarrying(Permission::SystemGlobalAdmin) ?? $this->roles->create(StartingRoles::systemAdmin());

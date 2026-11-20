@@ -21,6 +21,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
 use App\Support\Queues\QueueFact;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -345,7 +346,7 @@ final class InstructorEarningQuestionsTest extends InstructorEarningQuestionsTes
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE instructor_earning_questions');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
 
             $this->ask($line, $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't ask about a line until the update finishes.");

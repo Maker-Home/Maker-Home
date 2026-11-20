@@ -26,7 +26,7 @@ use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Psr\Clock\ClockInterface;
@@ -59,7 +59,7 @@ final readonly class PaymentMethods
     public const int MOST_HANDED_OVER = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The database the methods are in.
+     * @param  ConnectionResolverInterface  $connections  The database the methods are in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each person's lock.
      * @param  Keyring  $keyring  Keeps the tokens.
      * @param  PluginRegistry  $registry  The plugins.
@@ -70,7 +70,7 @@ final readonly class PaymentMethods
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private Keyring $keyring,
         private PluginRegistry $registry,
@@ -186,7 +186,7 @@ final readonly class PaymentMethods
      */
     public function save(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
-        return $this->database->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
             $refusal = $this->refusalToSaveAt($plugin);
             if ($refusal !== null) {
@@ -211,7 +211,7 @@ final readonly class PaymentMethods
      */
     public function replace(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
-        return $this->database->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
             $refusal = $this->refusalToSaveAt($plugin);
             if ($refusal !== null) {
@@ -235,7 +235,7 @@ final readonly class PaymentMethods
      */
     public function remove(PaymentMethod $method): void
     {
-        $this->database->transaction(function () use ($method): void {
+        $this->connections->connection()->transaction(function () use ($method): void {
             $this->lockKey($method->person_id);
             $fresh = PaymentMethod::query()->whereKey($method->id)->lockForUpdate()->firstOrFail();
             if (! $fresh->isLive()) {
@@ -274,7 +274,7 @@ final readonly class PaymentMethods
             return $refusal;
         }
 
-        return $this->database->transaction(function () use ($receiving, $pairs): HandOverOrdered {
+        return $this->connections->connection()->transaction(function () use ($receiving, $pairs): HandOverOrdered {
             $byToken = $this->liveElsewhereByToken($receiving);
             $keptHere = $this->keptByToken($receiving);
             $oldGiven = array_count_values(array_map(static fn (array $pair): string => $pair['oldToken'], $pairs));
@@ -327,7 +327,7 @@ final readonly class PaymentMethods
      */
     public function settleHandOver(PaymentMethod $waiting, #[\SensitiveParameter] ?PaymentSavedMethod $held): void
     {
-        $this->database->transaction(function () use ($waiting, $held): void {
+        $this->connections->connection()->transaction(function () use ($waiting, $held): void {
             $this->lockKey($waiting->person_id);
             $fresh = PaymentMethod::query()->whereKey($waiting->id)->lockForUpdate()->firstOrFail();
             if ($fresh->saved_at !== null || $fresh->ended_at !== null) {
@@ -375,7 +375,7 @@ final readonly class PaymentMethods
             return null;
         }
 
-        return $this->database->transaction(function () use ($method, $now): PaymentMethod {
+        return $this->connections->connection()->transaction(function () use ($method, $now): PaymentMethod {
             $this->lockKey($method->person_id);
             $fresh = PaymentMethod::query()->whereKey($method->id)->lockForUpdate()->firstOrFail();
             if ($fresh->ended_at !== null) {

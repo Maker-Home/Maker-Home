@@ -9,7 +9,7 @@ use App\Enums\Integrations\ImportType;
 use App\Models\Imports\ImportedDocument;
 use App\Models\Imports\ImportLink;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one reader and writer of what an import keeps of each invoice and payment it read in full from a
@@ -34,11 +34,11 @@ final class ImportedDocuments
     private bool $seen = false;
 
     /**
-     * @param  ConnectionInterface  $database  Asks the catalogue whether the table is there.
+     * @param  ConnectionResolverInterface  $connections  Asks the catalogue whether the table is there. Its default connection is asked at each call.
      * @param  ImportLinkColumns  $columns  Which links still lead to their records.
      */
     public function __construct(
-        private readonly ConnectionInterface $database,
+        private readonly ConnectionResolverInterface $connections,
         private readonly ImportLinkColumns $columns,
     ) {}
 
@@ -50,7 +50,7 @@ final class ImportedDocuments
         if ($this->seen) {
             return true;
         }
-        $row = $this->database->selectOne("select to_regclass('imported_documents') is not null as present");
+        $row = $this->connections->connection()->selectOne("select to_regclass('imported_documents') is not null as present");
         $this->seen = is_object($row) && ($row->present ?? false) === true;
 
         return $this->seen;

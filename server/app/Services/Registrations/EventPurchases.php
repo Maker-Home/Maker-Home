@@ -38,7 +38,7 @@ use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\TypedAttendee;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
@@ -78,7 +78,7 @@ final readonly class EventPurchases
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a purchase is opened in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a purchase is opened in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering, and the price each person pays.
      * @param  EventBook  $events  An event's rules.
      * @param  AgeLineCheck  $ageLines  Whether an event asks a person's age.
@@ -96,7 +96,7 @@ final readonly class EventPurchases
      * @param  AfterTransactions  $after  Pushes it once the call's transaction has ended.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
         private EventBook $events,
         private AgeLineCheck $ageLines,
@@ -136,7 +136,7 @@ final readonly class EventPurchases
     public function start(EventPurchaseAsk $ask): StartedPurchase|Refusal
     {
         try {
-            $started = $this->database->transaction(fn (): StartedPurchase|Refusal => $this->opening($ask));
+            $started = $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal => $this->opening($ask));
         } catch (RegistrationRefused $refused) {
             $started = $refused->refusal;
         }

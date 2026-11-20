@@ -9,7 +9,7 @@ use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Services\IntegrationKeys\KeyColumns;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -30,12 +30,12 @@ final readonly class PointedEvents
     private const string COLUMN = 'hardware.pointed_event_id';
 
     /**
-     * @param  ConnectionInterface  $database  The database read.
+     * @param  ConnectionResolverInterface  $connections  The database read. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The moment asked about.
      * @param  KeyColumns  $columns  Whether the pointing's columns are there yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private KeyColumns $columns,
     ) {}
@@ -99,7 +99,7 @@ final readonly class PointedEvents
      */
     public function windowOpen(Event $event): bool
     {
-        $last = $this->database->table('event_meetings')->where('event_id', $event->id)->max('ends_at');
+        $last = $this->connections->connection()->table('event_meetings')->where('event_id', $event->id)->max('ends_at');
         if (! is_string($last)) {
             return false;
         }
@@ -118,7 +118,7 @@ final readonly class PointedEvents
         $types = array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->pointsAtAnEvent())));
         $now = CarbonImmutable::instance($this->clock->now())->utc()->format('Y-m-d H:i:s.uP');
         $reached = [];
-        $rows = $this->database->table('hardware')
+        $rows = $this->connections->connection()->table('hardware')
             ->join('events', 'events.id', '=', 'hardware.pointed_event_id')
             ->whereIn('hardware.id', $hardwareKeys)
             ->whereIn('hardware.type', $types)

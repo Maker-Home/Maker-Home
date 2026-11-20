@@ -27,7 +27,7 @@ use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\PaidSpan;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -90,7 +90,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     private const array ENDED = [Standing::Lapsed, Standing::Ended];
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The account's lock.
      * @param  Memberships  $memberships  A span's paid-through day as read now.
      * @param  MembershipStandings  $standings  Whether a membership has ended, and its facts.
@@ -99,7 +99,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * @param  float  $lockWaitSeconds  How long a write waits for another write of the same account, in seconds.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private Memberships $memberships,
         private MembershipStandings $standings,
@@ -675,7 +675,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function inTransaction(): void
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('A billing day is written inside the transaction of the paid term or the change of biller it belongs to.');
         }
     }
@@ -703,7 +703,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function present(): bool
     {
-        $row = $this->database->selectOne("select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'billing_days' and column_name = 'membership_id') as present");
+        $row = $this->connections->connection()->selectOne("select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'billing_days' and column_name = 'membership_id') as present");
 
         return is_object($row) && ($row->present ?? false) === true;
     }

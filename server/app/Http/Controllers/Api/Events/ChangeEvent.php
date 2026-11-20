@@ -15,7 +15,7 @@ use App\Services\Events\EventBook;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Change an event's facts (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-28, EVT-29): everything but its
@@ -34,7 +34,7 @@ final readonly class ChangeEvent
      * @param  EventAudiences  $audiences  Which price the caller would pay.
      * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
-     * @param  ConnectionInterface  $database  The transaction its facts and its choices are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventBook $book,
@@ -42,7 +42,7 @@ final readonly class ChangeEvent
         private EventAudiences $audiences,
         private PersonViews $views,
         private EventListingChoices $choices,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -60,7 +60,7 @@ final readonly class ChangeEvent
     {
         $caller = Caller::of($request);
         $choices = $request->listingChoices();
-        $event = $this->database->transaction(function () use ($request, $eventId, $caller, $choices): Event|Refusal {
+        $event = $this->connections->connection()->transaction(function () use ($request, $eventId, $caller, $choices): Event|Refusal {
             $locked = $choices === null ? null : $this->choices->locked($eventId);
             if ($locked !== null) {
                 $refused = $this->choices->refusal($locked, $choices);

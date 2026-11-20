@@ -31,7 +31,7 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Places a source's invoices and payments (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, D179), writing
@@ -108,7 +108,7 @@ final readonly class MoneyImport
     private const string CHANGED_SINCE = 'The source changed it after it was imported. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.';
 
     /**
-     * @param  ConnectionInterface  $database  Each record's transaction, and a dry run's savepoints.
+     * @param  ConnectionResolverInterface  $connections  Each record's transaction, and a dry run's savepoints. Its default connection is asked at each call.
      * @param  Ledger  $ledger  The ledger's writer, whose silent writer it uses.
      * @param  LedgerReader  $reader  The ledger's figures, and the organization's currency.
      * @param  ImportLinks  $links  The person each record names.
@@ -117,7 +117,7 @@ final readonly class MoneyImport
      * @param  ImportedDocuments  $documents  What is kept of each document read in full.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Ledger $ledger,
         private LedgerReader $reader,
         private ImportLinks $links,
@@ -195,7 +195,7 @@ final readonly class MoneyImport
                     return;
                 }
                 if ($payer !== null) {
-                    $this->database->transaction(fn (): bool => $this->keepRead($pluginId, $source, $ofInvoices, $ofPayments));
+                    $this->connections->connection()->transaction(fn (): bool => $this->keepRead($pluginId, $source, $ofInvoices, $ofPayments));
                 }
                 $ids = static fn (array $records, string $type): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $records), static fn (string $id): bool => isset($outlined[$type][$id])));
                 $theirInvoices = $ids($ofInvoices, ImportType::Invoices->value);
@@ -213,11 +213,11 @@ final readonly class MoneyImport
 
                 continue;
             }
-            $this->database->beginTransaction();
+            $this->connections->connection()->beginTransaction();
             try {
                 $place();
             } finally {
-                $this->database->rollBack();
+                $this->connections->connection()->rollBack();
             }
         }
         if ($outlines !== null) {
@@ -549,7 +549,7 @@ final readonly class MoneyImport
             return;
         }
         $raisedAt = $imported->raisedOn === null ? null : $this->days->momentOf($imported->raisedOn);
-        $brought = $this->database->transaction(fn (): Invoice|Refusal => $this->ledger->bringInvoice(new NewInvoice($payer, $imported->type, $imported->lines, $imported->dueOn, originKey: $key, raisedAt: $raisedAt)));
+        $brought = $this->connections->connection()->transaction(fn (): Invoice|Refusal => $this->ledger->bringInvoice(new NewInvoice($payer, $imported->type, $imported->lines, $imported->dueOn, originKey: $key, raisedAt: $raisedAt)));
         if ($brought instanceof Refusal) {
             $tally->refused($type, $reference, $brought->message);
 
@@ -638,7 +638,7 @@ final readonly class MoneyImport
             }
         }
         $payment = new NewPayment($payer, new Money($imported->amount, $imported->currency), $imported->method, $key, $imported->receivedOn, $lines, note: $imported->note, upTo: $upTo);
-        $brought = $this->database->transaction(function () use ($payment, $imported): Payment|Refusal {
+        $brought = $this->connections->connection()->transaction(function () use ($payment, $imported): Payment|Refusal {
             $brought = $this->ledger->bringPayment($payment);
             if ($brought instanceof Payment) {
                 $this->details->keep($brought, $imported->companyReference, $imported->cardLastDigits, $imported->allocations);
@@ -682,7 +682,7 @@ final readonly class MoneyImport
 
             return;
         }
-        $kept = $this->database->transaction(fn (): bool => $this->details->keep($existing, $imported->companyReference, $imported->cardLastDigits));
+        $kept = $this->connections->connection()->transaction(fn (): bool => $this->details->keep($existing, $imported->companyReference, $imported->cardLastDigits));
         $tally->count($kept ? ImportOutcome::Changed : ImportOutcome::Unchanged);
     }
 

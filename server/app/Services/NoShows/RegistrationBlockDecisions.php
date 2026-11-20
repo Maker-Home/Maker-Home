@@ -23,7 +23,7 @@ use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An admin's decisions on a block from registering for missed classes (docs/design.md EVT-21): approving
@@ -46,7 +46,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RegistrationBlockDecisions
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each decision.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each decision. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the person blocked.
      * @param  NoShowLadder  $ladder  Settles the person, and gives the step of the block's no-show.
      * @param  RegistrationBlockTerms  $terms  The days and the end an approval writes.
@@ -56,7 +56,7 @@ final readonly class RegistrationBlockDecisions
      * @param  KeyColumns  $keyColumns  Writes who decided or ended it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private NoShowLadder $ladder,
         private RegistrationBlockTerms $terms,
@@ -77,7 +77,7 @@ final readonly class RegistrationBlockDecisions
      */
     public function approve(RegistrationBlock $block, ActedBy $by): RegistrationBlock|Refusal
     {
-        return $this->database->transaction(function () use ($block, $by): RegistrationBlock|Refusal {
+        return $this->connections->connection()->transaction(function () use ($block, $by): RegistrationBlock|Refusal {
             $person = $this->hold($block);
             $waited = $this->lock($block)->state === RegistrationBlockState::Pending;
             $this->ladder->settle($person);
@@ -122,7 +122,7 @@ final readonly class RegistrationBlockDecisions
      */
     public function decline(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
-        return $this->database->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
+        return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             $person = $this->hold($block);
             $locked = $this->lock($block);
             if ($locked->state !== RegistrationBlockState::Pending) {
@@ -153,7 +153,7 @@ final readonly class RegistrationBlockDecisions
      */
     public function end(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
-        return $this->database->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
+        return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             $person = $this->hold($block);
             $locked = $this->lock($block);
             $now = CarbonImmutable::instance($this->terms->now());

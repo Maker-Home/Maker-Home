@@ -27,7 +27,7 @@ use App\Support\Queues\QueueItemState;
 use App\Support\Queues\QueueSettingNames;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Pagination\Cursor;
 use Psr\Clock\ClockInterface;
 
@@ -59,7 +59,7 @@ final readonly class QueueItems
     private const float TAKE_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two takes of one item apart.
      * @param  CursorPager  $pager  Seals and opens cursors.
      * @param  ClockInterface  $clock  The time now.
@@ -68,7 +68,7 @@ final readonly class QueueItems
      * @param  Suspensions  $suspensions  Whether a taker is suspended.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private CursorPager $pager,
         private ClockInterface $clock,
@@ -206,7 +206,7 @@ final readonly class QueueItems
      */
     public function take(QueueItemInPath $item, Person $person): QueueItemState|Refusal
     {
-        return $this->database->transaction(function () use ($item, $person): QueueItemState|Refusal {
+        return $this->connections->connection()->transaction(function () use ($item, $person): QueueItemState|Refusal {
             $this->lock($item);
             $take = $this->takeOf($item);
             if ($take !== null && $this->counts($item, $take) && $take->person_id !== $person->id) {
@@ -236,7 +236,7 @@ final readonly class QueueItems
      */
     public function release(QueueItemInPath $item, Person $person): true|Refusal
     {
-        return $this->database->transaction(function () use ($item, $person): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($item, $person): true|Refusal {
             $this->lock($item);
             $take = $this->takeOf($item);
             if ($take === null || ! $this->counts($item, $take)) {
@@ -262,7 +262,7 @@ final readonly class QueueItems
      */
     public function addNote(QueueItemInPath $item, Person $person, string $text): QueueItemState
     {
-        return $this->database->transaction(function () use ($item, $person, $text): QueueItemState {
+        return $this->connections->connection()->transaction(function () use ($item, $person, $text): QueueItemState {
             new QueueItemNote([
                 'queue_key' => $item->queue->declaration->key,
                 'record_type' => $item->fact->type,

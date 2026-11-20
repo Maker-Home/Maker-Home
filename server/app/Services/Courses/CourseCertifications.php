@@ -23,7 +23,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccess;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -57,7 +57,7 @@ final readonly class CourseCertifications
     public const int MOST_GRANTED = 25;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a making or a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a making or a change runs in. Its default connection is asked at each call.
      * @param  Courses  $courses  Makes and changes the course.
      * @param  Certifications  $certifications  Sets which course grants each.
      * @param  CertificationReferences  $references  Each certification named, reached and taken for update.
@@ -66,7 +66,7 @@ final readonly class CourseCertifications
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Courses $courses,
         private Certifications $certifications,
         private CertificationReferences $references,
@@ -87,7 +87,7 @@ final readonly class CourseCertifications
      */
     public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
     {
-        return $this->database->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds): Course|Refusal {
             $choice = $this->choose($caller, null, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -116,7 +116,7 @@ final readonly class CourseCertifications
      */
     public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
     {
-        return $this->database->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds): Course|Refusal {
             $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -147,7 +147,7 @@ final readonly class CourseCertifications
         if ($deleted !== [] || count($keys) > self::MOST_REQUIRED || array_intersect($keys, $this->grantedKeys($course)) !== []) {
             throw new \LogicException('A course requires at most '.self::MOST_REQUIRED.' certifications in use, none it grants.');
         }
-        $this->database->transaction(fn (): null => $this->set($course, new CourseCertificationChoice(null, [], [], $keys)));
+        $this->connections->connection()->transaction(fn (): null => $this->set($course, new CourseCertificationChoice(null, [], [], $keys)));
     }
 
     /**

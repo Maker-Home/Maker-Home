@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Database;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -26,11 +26,11 @@ final readonly class BulkEnd
     public const int CHUNK = 500;
 
     /**
-     * @param  ConnectionInterface  $database  Holds each chunk's transaction and each row's savepoint.
+     * @param  ConnectionResolverInterface  $connections  Holds each chunk's transaction and each row's savepoint. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a refused row is logged.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
     ) {}
 
@@ -77,7 +77,7 @@ final readonly class BulkEnd
             }
             $after = $keys[count($keys) - 1];
             try {
-                $chunk = $this->database->transaction(function () use ($open, $keys, $end, $afterChunk): BulkEndResult {
+                $chunk = $this->connections->connection()->transaction(function () use ($open, $keys, $end, $afterChunk): BulkEndResult {
                     $ended = [];
                     $chunk = $this->each($open()->whereKey($keys)->orderBy('id')->lockForUpdate()->get(), static function (Model $row) use ($end, &$ended): void {
                         $end($row);
@@ -114,7 +114,7 @@ final readonly class BulkEnd
         $refused = [];
         foreach ($rows as $row) {
             try {
-                $this->database->transaction(static function () use ($row, $end): void {
+                $this->connections->connection()->transaction(static function () use ($row, $end): void {
                     $end($row);
                 });
                 $ended++;

@@ -20,7 +20,7 @@ use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -48,7 +48,7 @@ final readonly class DiscountCodes
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  SettingsReader  $settings  The organization's currency.
@@ -58,7 +58,7 @@ final readonly class DiscountCodes
      * @param  ClockInterface  $clock  When a code is ended.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -104,7 +104,7 @@ final readonly class DiscountCodes
             return $refusal;
         }
 
-        return $this->database->transaction(function () use ($code): DiscountCode|Refusal {
+        return $this->connections->connection()->transaction(function () use ($code): DiscountCode|Refusal {
             $person = null;
             if ($code->forPersonId !== null) {
                 $person = $this->person($code->forPersonId);
@@ -113,7 +113,7 @@ final readonly class DiscountCodes
                 }
             }
             $kept = self::normalized($code->code);
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->database)) {
+            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another request making the same discount code did not finish in time.');
             }
             if (DiscountCode::query()->where('code', $kept)->exists()) {
@@ -150,7 +150,7 @@ final readonly class DiscountCodes
      */
     public function change(DiscountCode $code, DiscountCodeChange $change): DiscountCode|Refusal
     {
-        return $this->database->transaction(function () use ($code, $change): DiscountCode|Refusal {
+        return $this->connections->connection()->transaction(function () use ($code, $change): DiscountCode|Refusal {
             $stored = DiscountCode::query()->whereKey($code->id)->lockForUpdate()->firstOrFail();
             if ($change->words !== null) {
                 $stored->words = $change->words;

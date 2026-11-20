@@ -18,7 +18,7 @@ use App\Support\People\PostalAddress;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -51,7 +51,7 @@ final readonly class PersonRecordService implements PersonRecords
     private const array EMERGENCY_CONTACT_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
      * @param  ClockInterface  $clock  When an address is confirmed.
@@ -60,7 +60,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  StatedAgeColumn  $statedAgeColumn  Whether a person keeps the age they stated yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PeopleAnnouncements $hooks,
         private StandingPeople $standing,
         private ClockInterface $clock,
@@ -77,7 +77,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function create(NewPerson $details): Person
     {
-        return $this->database->transaction(function () use ($details): Person {
+        return $this->connections->connection()->transaction(function () use ($details): Person {
             $person = new Person(['date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
             $this->fillNames($person, $details->legalName, $details->displayName, null);
             $this->fillPostalAddress($person, $details->postalAddress);
@@ -171,7 +171,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function changeDetails(Person $person, DetailsChange $change): Person|Refusal
     {
-        return $this->database->transaction(function () use ($person, $change): Person|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $change): Person|Refusal {
             $this->standing->hold($person);
             $person->refresh();
             if ($this->changesLockedName($person, $change->legalName)) {
@@ -244,7 +244,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function confirmEmail(Person $person, string $address): bool
     {
-        return $this->database->transaction(function () use ($person, $address): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $address): bool {
             $this->standing->hold($person);
             $point = $this->messagePoint($person, ContactPointType::Email);
             if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
@@ -270,7 +270,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function confirmPhone(Person $person, string $number): bool
     {
-        return $this->database->transaction(function () use ($person, $number): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $number): bool {
             $this->standing->hold($person);
             $point = $this->messagePoint($person, ContactPointType::Phone);
             if ($point === null || $point->value !== $number) {
@@ -298,7 +298,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function setLegalName(Person $person, string $legalName): Person|Refusal
     {
-        return $this->database->transaction(function () use ($person, $legalName): Person|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $legalName): Person|Refusal {
             $this->standing->hold($person);
             $person->refresh();
             if ($this->changesLockedName($person, $legalName)) {
@@ -324,7 +324,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function correctLegalName(Person $person, string $legalName, ?string $reason, ?PublicId $by): Person|Refusal
     {
-        return $this->database->transaction(function () use ($person, $legalName, $reason, $by): Person|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $legalName, $reason, $by): Person|Refusal {
             $this->standing->hold($person);
             $person->refresh();
             $kept = $this->reasonColumn->isThere();
@@ -391,7 +391,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function giveDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool
     {
-        return $this->database->transaction(function () use ($person, $dateOfBirth): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $dateOfBirth): bool {
             $this->standing->hold($person);
             $person->refresh();
             if ($person->date_of_birth !== null) {
@@ -471,7 +471,7 @@ final readonly class PersonRecordService implements PersonRecords
      */
     private function correct(Person $person, string $column, string $field, ?string $value): Person
     {
-        return $this->database->transaction(function () use ($person, $column, $field, $value): Person {
+        return $this->connections->connection()->transaction(function () use ($person, $column, $field, $value): Person {
             $this->standing->hold($person);
             $person->refresh();
             $person->setAttribute($column, $value);

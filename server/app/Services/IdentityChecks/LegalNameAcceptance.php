@@ -13,7 +13,7 @@ use App\Services\People\StandingPeople;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An ID check that accepts the legal name (docs/design.md MEM-13, MEM-18): whoever checks a person's
@@ -29,13 +29,13 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class LegalNameAcceptance
 {
     /**
-     * @param  ConnectionInterface  $database  The one transaction of the name and the check.
+     * @param  ConnectionResolverInterface  $connections  The one transaction of the name and the check. Its default connection is asked at each call.
      * @param  PersonRecords  $people  Writes the legal name.
      * @param  IdentityChecks  $checks  Records the check.
      * @param  StandingPeople  $standing  Holds the person's row first.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PersonRecords $people,
         private IdentityChecks $checks,
         private StandingPeople $standing,
@@ -56,7 +56,7 @@ final readonly class LegalNameAcceptance
      */
     public function record(Person $person, IdentityDocumentType $type, ActedBy $checkedBy, ?string $legalName): IdentityCheck|Refusal
     {
-        return $this->database->transaction(function () use ($person, $type, $checkedBy, $legalName): IdentityCheck|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $type, $checkedBy, $legalName): IdentityCheck|Refusal {
             $this->standing->hold($person);
             if ($legalName !== null && $this->people->setLegalName($person, $legalName) instanceof Refusal) {
                 return LegalNameLocks::checkRefused();

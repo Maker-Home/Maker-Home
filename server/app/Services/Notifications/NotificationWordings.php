@@ -17,7 +17,7 @@ use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * A notification's wording and its shared places, as an admin left them (docs/design.md NTF-1, SLK-5,
@@ -44,13 +44,13 @@ final readonly class NotificationWordings
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  MessageTransports  $transports  The transports a shared place may be at.
      * @param  NamedLock  $locks  Takes one change of a notification at a time.
      * @param  WordingVersionColumn  $column  Whether the wording is kept by version yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MessageTransports $transports,
         private NamedLock $locks,
         private WordingVersionColumn $column,
@@ -252,9 +252,9 @@ final readonly class NotificationWordings
             $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
         }
 
-        return $this->database->transaction(function () use ($entry, $wordings, $places, $placeRows): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($entry, $wordings, $places, $placeRows): true|Refusal {
             // Before any row is read, so a second change waits and then finds the row the first one made.
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->database)) {
+            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 return new Refusal(RefusalCode::Unavailable, 'Another change of this notification is still being saved. Try again shortly.', 'Another change of the notification held it for longer than the wait.');
             }
             foreach ($wordings as $wording) {

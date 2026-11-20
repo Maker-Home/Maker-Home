@@ -12,6 +12,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Badges\NewPhoneNoticeColumn;
 use App\Services\Registrations\CheckInCredentialTypeColumn;
 use App\Services\Registrations\ClassPasses;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Badges\PhoneKey;
 
@@ -41,8 +42,8 @@ final class CheckInColumnsPendingTest extends AttendanceTestCase
         DB::beginTransaction();
         try {
             $this->withoutColumns(['ALTER TABLE event_check_ins DROP COLUMN credential_type', 'ALTER TABLE idempotency_keys DROP COLUMN answered_reaches']);
-            $this->app->instance(CheckInCredentialTypeColumn::class, new CheckInCredentialTypeColumn(DB::connection()));
-            $this->app->instance(AnsweredReachesColumn::class, new AnsweredReachesColumn(DB::connection()));
+            $this->app->instance(CheckInCredentialTypeColumn::class, new CheckInCredentialTypeColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->app->instance(AnsweredReachesColumn::class, new AnsweredReachesColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(IdempotencyKeyStore::class);
 
             $first = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', $call, $headers)->assertStatus(201)
@@ -65,7 +66,7 @@ final class CheckInColumnsPendingTest extends AttendanceTestCase
         DB::beginTransaction();
         try {
             $this->withoutColumns(['ALTER TABLE badge_enrollment_uses DROP COLUMN new_phone_notice_owed']);
-            $enrollments = $this->app->make(BadgeEnrollments::class, ['noticeColumn' => new NewPhoneNoticeColumn(DB::connection())]);
+            $enrollments = $this->app->make(BadgeEnrollments::class, ['noticeColumn' => new NewPhoneNoticeColumn($this->app->make(ConnectionResolverInterface::class))]);
 
             $this->assertTrue($enrollments->claimUse($enrollment->id, $now->modify('-3 seconds'), $now, false), 'The first accepted code tells the notice, whoever took it.');
             $this->assertFalse($enrollments->claimUse($enrollment->id, $now->modify('-2 seconds'), $now));

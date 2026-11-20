@@ -21,7 +21,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\ChatAccountTie;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, R206, R212, R243, INT-15). A
@@ -52,12 +52,12 @@ final readonly class ChatAccountService implements ChatAccounts
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $standing  Holds the person tied, who must still stand.
      * @param  NamedLock  $locks  Holds an account at a transport while it is tied.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $standing,
         private NamedLock $locks,
     ) {}
@@ -192,7 +192,7 @@ final readonly class ChatAccountService implements ChatAccounts
      */
     public function untieMatch(Person $person, int $pluginRecordId): bool
     {
-        return $this->database->transaction(function () use ($person, $pluginRecordId): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $pluginRecordId): bool {
             $tied = ChatAccount::query()->where('person_id', $person->id)->where('plugin_id', $pluginRecordId)->lockForUpdate()->first();
             if ($tied === null || $tied->tied_by !== TiedBy::Match) {
                 return false;
@@ -224,9 +224,9 @@ final readonly class ChatAccountService implements ChatAccounts
             return new Refusal(RefusalCode::ChatTransportWindingDown, "The {$plugin->name()} plugin is being wound down, or was in use and is now off, and takes no new chat account.", "A transport that is {$plugin->state->value} after it was in use takes on nothing new (INT-15, R212), and a tie is new work.");
         }
 
-        return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountTie|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountTie|Refusal {
             $this->standing->hold($person);
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$recordId.':'.$account, self::LOCK_WAIT_SECONDS, $this->database)) {
+            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$recordId.':'.$account, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another tie of this chat account did not finish in time.');
             }
             $holder = ChatAccount::query()->where('plugin_id', $recordId)->where('account', $account)->lockForUpdate()->first();
@@ -269,7 +269,7 @@ final readonly class ChatAccountService implements ChatAccounts
     #[\Override]
     public function untieMatches(Person $person): int
     {
-        return $this->database->transaction(function () use ($person): int {
+        return $this->connections->connection()->transaction(function () use ($person): int {
             $untied = 0;
             foreach (ChatAccount::query()->where('person_id', $person->id)->where('tied_by', TiedBy::Match->value)->orderBy('id')->lockForUpdate()->get() as $match) {
                 $match->delete();
@@ -290,7 +290,7 @@ final readonly class ChatAccountService implements ChatAccounts
     #[\Override]
     public function untieImported(Person $person, string $account): int
     {
-        return $this->database->transaction(function () use ($person, $account): int {
+        return $this->connections->connection()->transaction(function () use ($person, $account): int {
             $untied = 0;
             foreach (ChatAccount::query()->where('person_id', $person->id)->where('account', $account)->where('tied_by', TiedBy::Import->value)->orderBy('id')->lockForUpdate()->get() as $tie) {
                 $tie->delete();
@@ -316,7 +316,7 @@ final readonly class ChatAccountService implements ChatAccounts
             return false;
         }
 
-        return $this->database->transaction(function () use ($person, $recordId): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $recordId): bool {
             $tied = ChatAccount::query()->where('person_id', $person->id)->where('plugin_id', $recordId)->lockForUpdate()->first();
             if ($tied === null) {
                 return false;

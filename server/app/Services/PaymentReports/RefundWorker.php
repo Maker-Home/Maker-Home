@@ -36,7 +36,7 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -71,7 +71,7 @@ final readonly class RefundWorker
     public const string BY_HAND_DETAIL = 'settledByHand';
 
     /**
-     * @param  ConnectionInterface  $database  The two short transactions.
+     * @param  ConnectionResolverInterface  $connections  The two short transactions. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each refund's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  RefundOrders  $orders  The orders and the payer's lock.
@@ -84,7 +84,7 @@ final readonly class RefundWorker
      * @param  AutomaticRefunds  $atOnce  Which orders were made at once, and what follows when one fails.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PluginRegistry $registry,
         private RefundOrders $orders,
@@ -117,7 +117,7 @@ final readonly class RefundWorker
      */
     public function carryOut(string $refundOrderId): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A refund is carried out outside any transaction.');
         }
         $lock = self::lockOf($refundOrderId);
@@ -175,7 +175,7 @@ final readonly class RefundWorker
      */
     public function settleByHand(RefundOrder $order, ?string $companyReference, ?string $givenBackOn): RefundOrder|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A refund is settled by hand inside the operation\'s transaction.');
         }
         if (($companyReference === null) !== ($givenBackOn === null)) {
@@ -223,7 +223,7 @@ final readonly class RefundWorker
         if ($payments === null) {
             return;
         }
-        $sending = $this->database->transaction(function () use ($order): bool {
+        $sending = $this->connections->connection()->transaction(function () use ($order): bool {
             $fresh = $this->fresh($order);
             if (! $fresh->state->isUnderWay()) {
                 return false;
@@ -255,7 +255,7 @@ final readonly class RefundWorker
 
             return;
         }
-        $this->database->transaction(function () use ($order, $answer): void {
+        $this->connections->connection()->transaction(function () use ($order, $answer): void {
             $this->lockPayer($order);
             $fresh = $this->fresh($order);
             if (! $fresh->state->isUnderWay()) {

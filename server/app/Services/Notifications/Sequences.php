@@ -20,7 +20,7 @@ use App\Support\Notifications\SequenceStepChannels;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Container\Container;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -75,7 +75,7 @@ final readonly class Sequences
      * @param  NamedLock  $locks  The lock a run holds.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
-     * @param  ConnectionInterface  $database  Whether a start is made inside a transaction.
+     * @param  ConnectionResolverInterface  $connections  Whether a start is made inside a transaction. Its default connection is asked at each call.
      * @param  MessageDelivery  $delivery  Settles a message of a step left waiting for nothing.
      */
     public function __construct(
@@ -91,7 +91,7 @@ final readonly class Sequences
         private NamedLock $locks,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MessageDelivery $delivery,
     ) {}
 
@@ -107,7 +107,7 @@ final readonly class Sequences
      */
     public function start(string $key, PublicId $subjectId): bool
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException("The sequence {$key} is started in the transaction that changes the record it is about.");
         }
         if ($this->sequences->find($key) === null) {

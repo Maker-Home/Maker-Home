@@ -37,7 +37,7 @@ use App\Support\Purchases\PurchaseSubject;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -61,7 +61,7 @@ final readonly class MembershipJoins
     private const int ADULT_YEARS = 18;
 
     /**
-     * @param  ConnectionInterface  $database  The join's own transaction.
+     * @param  ConnectionResolverInterface  $connections  The join's own transaction. Its default connection is asked at each call.
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  MembershipPurchaseType  $type  What joining refuses.
      * @param  Agreements  $agreements  What joining asks to be signed.
@@ -75,7 +75,7 @@ final readonly class MembershipJoins
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private MembershipPurchaseType $type,
         private Agreements $agreements,
@@ -134,7 +134,7 @@ final readonly class MembershipJoins
             return StandardRefusals::notFound();
         }
         try {
-            return $this->database->transaction(fn (): StartedPurchase|Refusal|RefusalResponse => $this->opening($plan, $buyer, $visitor, $callerAddress, $replacing, $buyerSignedIn, $buyerDateOfBirth));
+            return $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal|RefusalResponse => $this->opening($plan, $buyer, $visitor, $callerAddress, $replacing, $buyerSignedIn, $buyerDateOfBirth));
         } catch (JoiningRefused $refused) {
             return $refused->refusal;
         }

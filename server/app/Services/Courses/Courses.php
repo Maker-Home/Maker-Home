@@ -35,7 +35,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -71,7 +71,7 @@ final readonly class Courses implements CourseBook
     private const array PRICE_FIELDS = ['member_price' => 'memberPrice', 'nonmember_price' => 'nonmemberPrice', 'materials_fee' => 'materialsFee'];
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
@@ -86,7 +86,7 @@ final readonly class Courses implements CourseBook
      * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private SettingsReader $settings,
         private AgeLineCheck $ageLines,
@@ -132,7 +132,7 @@ final readonly class Courses implements CourseBook
 
         $access ??= EventAccess::starting();
 
-        return $this->database->transaction(function () use ($course, $lines, $categoryKeys, $access): Course {
+        return $this->connections->connection()->transaction(function () use ($course, $lines, $categoryKeys, $access): Course {
             $record = new Course([
                 'name' => $course->name,
                 'description' => $course->description,
@@ -199,7 +199,7 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
             $needed = $this->neededPriceCleared($stored, $change);
@@ -299,7 +299,7 @@ final readonly class Courses implements CourseBook
      */
     public function retire(Course $course): Course
     {
-        return $this->database->transaction(function () use ($course): Course {
+        return $this->connections->connection()->transaction(function () use ($course): Course {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             if ($stored->retired_at === null) {
                 $stored->retired_at = CarbonImmutable::instance($this->clock->now());

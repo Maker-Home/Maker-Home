@@ -32,7 +32,7 @@ use App\Support\TeachingOffers\TeachingOfferAcceptance;
 use App\Support\TeachingOffers\TeachingOfferInput;
 use App\Support\TeachingOffers\TeachingOfferRefused;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -63,7 +63,7 @@ final readonly class TeachingOffers
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  TeachingOfferReader  $reader  The offers there already.
      * @param  TeacherNeeds  $needs  Whether the course or the class needs a teacher.
      * @param  Courses  $courses  Finds a course by its id.
@@ -77,7 +77,7 @@ final readonly class TeachingOffers
      * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private TeachingOfferReader $reader,
         private TeacherNeeds $needs,
         private Courses $courses,
@@ -138,7 +138,7 @@ final readonly class TeachingOffers
                 : new Refusal(RefusalCode::TeacherNotNeeded, "You can't offer to teach this class. It has an instructor, or it has started.", 'The class is not a coming class with no instructor.', ['eventId' => 'Needs no teacher now.']);
         }
         try {
-            return $this->database->transaction(function () use ($person, $input, $course, $event): TeachingOffer|Refusal {
+            return $this->connections->connection()->transaction(function () use ($person, $input, $course, $event): TeachingOffer|Refusal {
                 $this->lockPerson($person->id);
                 if ($this->reader->openFor($person->id, $course->id, $event?->id) !== null) {
                     return self::alreadyOffered($event !== null);
@@ -198,7 +198,7 @@ final readonly class TeachingOffers
             return StandardRefusals::malformed([$acceptance->sent[0] => 'An offer for a class is accepted as it is.'], 'An offer for a class takes no start, end or area.');
         }
         try {
-            return $this->database->transaction(function () use ($offer, $by, $acceptance, $readsEveryEvent): TeachingOffer|Refusal {
+            return $this->connections->connection()->transaction(function () use ($offer, $by, $acceptance, $readsEveryEvent): TeachingOffer|Refusal {
                 $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
                 if ($locked->ended_as !== null) {
                     return self::ended($locked);
@@ -252,7 +252,7 @@ final readonly class TeachingOffers
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($offer, $by): TeachingOffer {
+        return $this->connections->connection()->transaction(function () use ($offer, $by): TeachingOffer {
             $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return $locked;
@@ -274,7 +274,7 @@ final readonly class TeachingOffers
      */
     public function decline(TeachingOffer $offer, ActedBy $by, string $reason): TeachingOffer|Refusal
     {
-        return $this->database->transaction(function () use ($offer, $by, $reason): TeachingOffer|Refusal {
+        return $this->connections->connection()->transaction(function () use ($offer, $by, $reason): TeachingOffer|Refusal {
             $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return self::ended($locked, 'decline');
@@ -348,7 +348,7 @@ final readonly class TeachingOffers
      */
     private function lockPerson(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s offers to teach did not finish in time.');
         }
     }

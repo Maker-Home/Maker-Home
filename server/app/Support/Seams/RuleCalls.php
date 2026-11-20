@@ -12,7 +12,7 @@ use App\Contracts\Pricing\TaxVerdict;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -41,11 +41,11 @@ final readonly class RuleCalls
 {
     /**
      * @param  LoggerInterface  $log  Where a rule's fault is written.
-     * @param  ConnectionInterface  $database  The connection each rule is given a transaction of its own on.
+     * @param  ConnectionResolverInterface  $connections  The connection each rule is given a transaction of its own on. Its default connection is asked at each call.
      */
     public function __construct(
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -90,8 +90,8 @@ final readonly class RuleCalls
      */
     private function ask(string $rule, \Closure $call): PriceVerdict|TaxVerdict|null
     {
-        $before = $this->database->transactionLevel();
-        $this->database->beginTransaction();
+        $before = $this->connections->connection()->transactionLevel();
+        $this->connections->connection()->beginTransaction();
         try {
             $verdict = $call();
         } catch (\Throwable $fault) {
@@ -100,7 +100,7 @@ final readonly class RuleCalls
 
             return null;
         }
-        $left = $this->database->transactionLevel();
+        $left = $this->connections->connection()->transactionLevel();
         $this->rollBackTo($before);
         if ($left !== $before + 1) {
             $this->log->error('A pricing rule left a transaction open or closed one it did not open, and its price is denied', ['rule' => $rule, 'levelFound' => $before + 1, 'levelLeft' => $left]);
@@ -123,8 +123,8 @@ final readonly class RuleCalls
      */
     private function rollBackTo(int $level): void
     {
-        while ($this->database->transactionLevel() > $level) {
-            $this->database->rollBack();
+        while ($this->connections->connection()->transactionLevel() > $level) {
+            $this->connections->connection()->rollBack();
         }
     }
 }

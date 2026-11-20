@@ -15,7 +15,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\RegisteredClientSecret;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -48,7 +48,7 @@ final readonly class ClientService
     private const string PERSONAL_ACCESS_LOCK = 'signIn.personalAccessClient';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each secret.
      * @param  CursorPager  $pager  Pages the list.
      * @param  NamedLock  $locks  The lock on the personal tokens' client.
@@ -56,7 +56,7 @@ final readonly class ClientService
      * @param  IntegrationKeyService  $keys  Revokes the keys of a client removed.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RandomSource $random,
         private CursorPager $pager,
         private NamedLock $locks,
@@ -72,7 +72,7 @@ final readonly class ClientService
      */
     public function register(string $name, array $returnAddresses): RegisteredClientSecret
     {
-        return $this->database->transaction(function () use ($name, $returnAddresses): RegisteredClientSecret {
+        return $this->connections->connection()->transaction(function () use ($name, $returnAddresses): RegisteredClientSecret {
             $secret = $this->newSecret();
 
             return new RegisteredClientSecret($this->saveRegistered(null, $secret, $name, $returnAddresses), $secret);
@@ -98,7 +98,7 @@ final readonly class ClientService
             throw new \LogicException('A client with a given id and secret is registered only in development and in a test run.');
         }
 
-        return $this->database->transaction(function () use ($id, $secret, $name, $returnAddresses): RegisteredClientSecret {
+        return $this->connections->connection()->transaction(function () use ($id, $secret, $name, $returnAddresses): RegisteredClientSecret {
             $known = $this->find($id->value);
             if ($known === null) {
                 return new RegisteredClientSecret($this->saveRegistered($id, $secret, $name, $returnAddresses), $secret);
@@ -188,7 +188,7 @@ final readonly class ClientService
      */
     public function change(Client $client, ?string $name, ?array $returnAddresses): Client
     {
-        return $this->database->transaction(static function () use ($client, $name, $returnAddresses): Client {
+        return $this->connections->connection()->transaction(static function () use ($client, $name, $returnAddresses): Client {
             if ($name !== null) {
                 $client->name = $name;
             }
@@ -213,7 +213,7 @@ final readonly class ClientService
      */
     public function remove(Client $client): void
     {
-        $this->database->transaction(function () use ($client): void {
+        $this->connections->connection()->transaction(function () use ($client): void {
             Client::query()->whereKey($client->getKey())->lockForUpdate()->first();
             $client->revoked = true;
             $client->save();
@@ -238,7 +238,7 @@ final readonly class ClientService
             return $found;
         }
 
-        return $this->database->transaction(function (): Client {
+        return $this->connections->connection()->transaction(function (): Client {
             if (! $this->locks->takeForTransaction(self::PERSONAL_ACCESS_LOCK, 10.0)) {
                 throw new \RuntimeException('The lock on the personal tokens\' client was not given in time.');
             }

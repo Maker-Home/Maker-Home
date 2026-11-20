@@ -28,7 +28,7 @@ use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SignInPages\SignInInProgress;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Session\SessionManager;
 use Psr\Clock\ClockInterface;
 
@@ -58,7 +58,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     public const int SIGN_IN_WAITS_SECONDS = 600;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a sign-in is finished in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a sign-in is finished in. Its default connection is asked at each call.
      * @param  PersonRecords  $people  Finds the person of a sign-in in progress.
      * @param  SignInAccounts  $accounts  Whether they may sign in.
      * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
@@ -72,7 +72,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PersonRecords $people,
         private SignInAccounts $accounts,
         private SecondFactorStates $factors,
@@ -238,7 +238,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
             return $person;
         }
 
-        return $this->database->transaction(function () use ($person, $signIn, $secondFactor, $device, $address): SignInSession|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $signIn, $secondFactor, $device, $address): SignInSession|Refusal {
             $this->factorChanges->lockFor($person);
             if (! $this->factors->isSetUp($person)) {
                 return self::ranOut();

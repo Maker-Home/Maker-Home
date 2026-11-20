@@ -17,7 +17,7 @@ use App\Services\Events\EventDays;
 use App\Services\Registrations\AttendanceReader;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Settling the ladder of the people a class's no-shows changed for (docs/design.md EVT-21), as the job
@@ -37,7 +37,7 @@ final readonly class NoShowSettling
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each person.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each person. Its default connection is asked at each call.
      * @param  NoShowLadder  $ladder  Settles them, and says which no-shows count at which step.
      * @param  AttendanceReader  $attendance  Which registrations of the class are no-shows.
      * @param  HookAnnouncer  $hooks  Announces each no-show that counts.
@@ -48,7 +48,7 @@ final readonly class NoShowSettling
      * @param  EventDays  $days  The moment a claim is written.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NoShowLadder $ladder,
         private AttendanceReader $attendance,
         private HookAnnouncer $hooks,
@@ -86,7 +86,7 @@ final readonly class NoShowSettling
         }
         ksort($byPerson);
         foreach ($byPerson as $personKey => $theirs) {
-            $this->database->transaction(function () use ($personKey, $theirs, $event): void {
+            $this->connections->connection()->transaction(function () use ($personKey, $theirs, $event): void {
                 $person = Person::query()->whereKey($personKey)->first();
                 if ($person === null) {
                     return;

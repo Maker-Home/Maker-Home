@@ -30,6 +30,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -203,7 +204,7 @@ final class SystemRefundTest extends AttendanceTestCase
             $this->app->make(MigrationWindow::class)->during(function (): void {
                 $this->oldSchema();
             });
-            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn(DB::connection()));
+            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class)));
 
             $this->cancelEvent($registration, null);
 
@@ -217,7 +218,7 @@ final class SystemRefundTest extends AttendanceTestCase
 
     public function test_the_guard_keeps_a_yes_and_asks_again_after_a_no(): void
     {
-        $kept = new RefundOrderedByColumn(DB::connection());
+        $kept = new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class));
         $this->assertTrue($kept->allowsNull());
         DB::beginTransaction();
         try {
@@ -225,7 +226,7 @@ final class SystemRefundTest extends AttendanceTestCase
             $window->during(function (): void {
                 $this->oldSchema();
             });
-            $asked = new RefundOrderedByColumn(DB::connection());
+            $asked = new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class));
 
             $this->assertTrue($kept->allowsNull(), 'A yes is kept, since a migration is never taken back.');
             $this->assertFalse($asked->allowsNull());

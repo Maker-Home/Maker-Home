@@ -49,7 +49,7 @@ use App\Support\PaymentReports\RefundSource;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -96,7 +96,7 @@ final readonly class RefundOrders
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transactions.
+     * @param  ConnectionResolverInterface  $connections  The transactions. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each payer's ledger lock.
      * @param  LedgerReader  $ledger  What a payment paid of each line.
      * @param  PluginRegistry  $registry  The plugin that took the payment.
@@ -115,7 +115,7 @@ final readonly class RefundOrders
      * @param  RefundCreditOnFailureColumn  $creditOnFailureColumn  Whether an order keeps whether its money becomes credit where it fails yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private LedgerReader $ledger,
         private PluginRegistry $registry,
@@ -270,7 +270,7 @@ final readonly class RefundOrders
             throw new \LogicException('A refund of the credit awaiting a decision alone names no line, no credit and moves no paid-through day.');
         }
 
-        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit, $ofAwaitingCredit, $creditOnFailure): RefundOrder|Refusal {
+        return $this->connections->connection()->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit, $ofAwaitingCredit, $creditOnFailure): RefundOrder|Refusal {
             if (! $this->lockPayersOf($payment)) {
                 return StandardRefusals::notFound();
             }
@@ -364,7 +364,7 @@ final readonly class RefundOrders
         }
         $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
-        return $this->database->transaction(function () use ($order, $by, $payment): RefundOrder|Refusal {
+        return $this->connections->connection()->transaction(function () use ($order, $by, $payment): RefundOrder|Refusal {
             if (! $this->lockPayersOf($payment)) {
                 return StandardRefusals::notFound();
             }

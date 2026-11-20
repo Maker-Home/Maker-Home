@@ -15,7 +15,7 @@ use App\Services\RateLimits\SecurityEvents;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\IpAddress;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
@@ -71,7 +71,7 @@ final readonly class KeyAddresses
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How many days an address is remembered.
      * @param  LoggerInterface  $log  Where a new address is written.
-     * @param  ConnectionInterface  $database  The one transaction of a new address's row and its event.
+     * @param  ConnectionResolverInterface  $connections  The one transaction of a new address's row and its event. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Puts the new addresses of one key one after another.
      */
     public function __construct(
@@ -80,7 +80,7 @@ final readonly class KeyAddresses
         private ClockInterface $clock,
         private SettingsReader $settings,
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
     ) {}
 
@@ -105,7 +105,7 @@ final readonly class KeyAddresses
         $at = $now->format(self::MOMENT_FORMAT);
         $remembered = $now->startOfDay()->subDays(max(1, $this->settings->integer(IntegrationKeySettings::ADDRESS_KEEP_DAYS)))->format('Y-m-d');
         try {
-            $seen = $this->database->transaction(function () use ($key, $address, $day, $at, $remembered): KeyAddressSeen {
+            $seen = $this->connections->connection()->transaction(function () use ($key, $address, $day, $at, $remembered): KeyAddressSeen {
                 if ($this->addOne($key, $address, $day, $at)) {
                     return KeyAddressSeen::Known;
                 }
@@ -122,7 +122,7 @@ final readonly class KeyAddresses
                 }
                 // Another new address of the key, written in a transaction not yet committed, is not seen
                 // here: held one after the other, the later reads the earlier's row once it commits.
-                if (! $this->locks->takeForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->database)) {
+                if (! $this->locks->takeForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                     $this->log->warning('A new address of an integration key was judged while another was still being judged', ['integrationKeyId' => $key->public_id, 'address' => $address]);
                 }
                 $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);

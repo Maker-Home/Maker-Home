@@ -22,7 +22,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\Sequences;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -46,7 +46,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The follow-up's transaction.
+     * @param  ConnectionResolverInterface  $connections  The follow-up's transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The payer's lock.
      * @param  RecoveryReader  $reader  The open case of a thing, and what its lines owe.
      * @param  HookAnnouncer  $hooks  Announces a case opened.
@@ -56,7 +56,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private RecoveryReader $reader,
         private HookAnnouncer $hooks,
@@ -82,7 +82,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
     #[\Override]
     public function open(RecoveryOpening $opening): string|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A case is opened inside the transaction of the outcome it follows.');
         }
         $payer = Person::query()->where('public_id', $opening->payerPersonId)->first();

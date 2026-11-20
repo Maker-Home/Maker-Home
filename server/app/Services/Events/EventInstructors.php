@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -40,7 +40,7 @@ final readonly class EventInstructors implements Teaching
     private const string MOMENT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      * @param  CourseInstructorList  $courseInstructors  Who is on a course's list of instructors.
      * @param  CourseBook  $courses  The course's name, for a refusal.
@@ -48,7 +48,7 @@ final readonly class EventInstructors implements Teaching
      * @param  SettingsReader  $settings  How many days after a class's last meeting its instructors' reach ends.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
         private CourseInstructorList $courseInstructors,
         private CourseBook $courses,
@@ -71,7 +71,7 @@ final readonly class EventInstructors implements Teaching
      */
     public function set(Event $event, array $people): true|Refusal
     {
-        return $this->database->transaction(function () use ($event, $people): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $people): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
                 return EventBook::canceled();
@@ -120,7 +120,7 @@ final readonly class EventInstructors implements Teaching
      */
     public function add(Event $event, Person $person): true|Refusal
     {
-        return $this->database->transaction(function () use ($event, $person): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $person): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
                 return EventBook::canceled();
@@ -172,7 +172,7 @@ final readonly class EventInstructors implements Teaching
      */
     public function nameOnNew(array $events, array $personKeys): void
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('People are named on new events inside a transaction.');
         }
         foreach ($events as $event) {
@@ -347,7 +347,7 @@ final readonly class EventInstructors implements Teaching
         $now = $at->format(self::MOMENT);
         $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->daysAfterEnd()))->utc()->format(self::MOMENT);
 
-        return $this->database->table('event_instructors')
+        return $this->connections->connection()->table('event_instructors')
             ->join('events', 'events.id', '=', 'event_instructors.event_id')
             ->where('event_instructors.person_id', $personKey)
             // A private event is never published, and counts as any other does; a draft counts for nothing.

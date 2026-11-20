@@ -17,7 +17,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
@@ -41,7 +41,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
         // The guard keeps the pauses for the life of a process, and a worker gets a new Context for each job.
         $this->app->bind(CheckoutPauses::class, static fn (Application $app): CheckoutPauses => new CheckoutPauses(
             $app->make(ClockInterface::class),
-            $app->make(ConnectionInterface::class),
+            $app->make(ConnectionResolverInterface::class),
             $app->make(ActorContext::class),
             static fn (): ContextRepository => $app->make(ContextRepository::class),
         ));

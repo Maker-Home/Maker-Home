@@ -22,7 +22,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
 use App\Support\NoShows\NoShowSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The ladder of no-shows (docs/design.md EVT-21), worked out and never stored (P6). A registration is a
@@ -42,7 +42,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class NoShowLadder implements NoShows
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a person is settled in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a person is settled in. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the person settled.
      * @param  AttendanceReader  $attendance  Which registrations are no-shows.
      * @param  EventBook  $events  Each event's meetings.
@@ -52,7 +52,7 @@ final readonly class NoShowLadder implements NoShows
      * @param  NoShowsTable  $table  Whether the no-shows' records are there yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private AttendanceReader $attendance,
         private EventBook $events,
@@ -146,7 +146,7 @@ final readonly class NoShowLadder implements NoShows
         if (! $this->table->isThere()) {
             return;
         }
-        $this->database->transaction(function () use ($person): void {
+        $this->connections->connection()->transaction(function () use ($person): void {
             $this->people->hold($person);
             $ladder = $this->of([$person])[$person->id];
             $calling = [];

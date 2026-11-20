@@ -24,7 +24,7 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -52,7 +52,7 @@ final readonly class MethodCheckoutWorker
     private const int CHUNK = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The short transactions.
+     * @param  ConnectionResolverInterface  $connections  The short transactions. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each checkout's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  Saves the method, and the plugin a record names.
@@ -65,7 +65,7 @@ final readonly class MethodCheckoutWorker
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PluginRegistry $registry,
         private PaymentMethods $methods,
@@ -98,7 +98,7 @@ final readonly class MethodCheckoutWorker
      */
     public function carryOut(string $checkoutId): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A checkout is carried out outside any transaction.');
         }
         $lock = self::lockOf($checkoutId);
@@ -160,7 +160,7 @@ final readonly class MethodCheckoutWorker
 
             return;
         }
-        $this->database->transaction(function () use ($checkout): void {
+        $this->connections->connection()->transaction(function () use ($checkout): void {
             $fresh = Checkout::query()->whereKey($checkout->id)->lockForUpdate()->firstOrFail();
             $fresh->sent_at = CarbonImmutable::instance($this->clock->now());
             $fresh->save();
@@ -176,7 +176,7 @@ final readonly class MethodCheckoutWorker
 
             return;
         }
-        $this->database->transaction(function () use ($checkout, $answer, $installed): void {
+        $this->connections->connection()->transaction(function () use ($checkout, $answer, $installed): void {
             $fresh = Checkout::query()->whereKey($checkout->id)->lockForUpdate()->firstOrFail();
             if ($fresh->settled_at !== null) {
                 return;
@@ -188,7 +188,7 @@ final readonly class MethodCheckoutWorker
                 $payer = Person::query()->whereKey($fresh->person_id)->firstOrFail();
                 try {
                     // A savepoint of its own, so a save that throws leaves the checkout's own write standing.
-                    $made = $this->database->transaction(fn (): PaymentMethod|Refusal => $fresh->method_saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $installed, $saved) : $this->methods->save($payer, $installed, $saved));
+                    $made = $this->connections->connection()->transaction(fn (): PaymentMethod|Refusal => $fresh->method_saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $installed, $saved) : $this->methods->save($payer, $installed, $saved));
                 } catch (\Throwable $thrown) {
                     $this->log->error('The method a checkout entered could not be saved, and its removal at the company is ordered', ['checkoutId' => $fresh->public_id, 'thrown' => $thrown::class]);
                     $made = new Refusal(RefusalCode::Unavailable, 'The method could not be saved.', $thrown::class);

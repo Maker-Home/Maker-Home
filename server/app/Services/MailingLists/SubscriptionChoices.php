@@ -14,7 +14,7 @@ use App\Models\MailingLists\MessageAddress;
 use App\Models\People\Person;
 use App\Support\MailingLists\MailingListChoice;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The mailing lists as an address's owner sees them and chooses them (docs/design.md MSG-5, MIG-25): on the
@@ -36,13 +36,13 @@ final readonly class SubscriptionChoices
      * @param  MailingListBook  $lists  The lists in use.
      * @param  ListSubscriptions  $subscriptions  Who is sent what, and the acts that change it.
      * @param  MailingListRecipients  $recipients  The people an address is for, and the sets they are in.
-     * @param  ConnectionInterface  $database  The one transaction of a call's choices.
+     * @param  ConnectionResolverInterface  $connections  The one transaction of a call's choices. Its default connection is asked at each call.
      */
     public function __construct(
         private MailingListBook $lists,
         private ListSubscriptions $subscriptions,
         private MailingListRecipients $recipients,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -89,7 +89,7 @@ final readonly class SubscriptionChoices
     public function choose(MessageAddress $address, array $subscribed, bool $everyListLeft, ListSubscriptionWay $chose, ListUnsubscribeWay $left, ?array $people = null, ?int $blastId = null): array|Refusal
     {
         $people ??= $this->recipients->peopleAt($address);
-        $refused = $this->database->transaction(function () use ($address, $subscribed, $everyListLeft, $chose, $left, $people, $blastId): ?Refusal {
+        $refused = $this->connections->connection()->transaction(function () use ($address, $subscribed, $everyListLeft, $chose, $left, $people, $blastId): ?Refusal {
             if ($everyListLeft) {
                 $this->subscriptions->unsubscribe($address, null, $left, false, $blastId);
 
@@ -134,7 +134,7 @@ final readonly class SubscriptionChoices
      */
     public function chooseOne(MessageAddress $address, MailingList $list, bool $wanted, ListSubscriptionWay $chose, ListUnsubscribeWay $left, array $people): MailingListChoice|Refusal
     {
-        return $this->database->transaction(function () use ($address, $list, $wanted, $chose, $left, $people): MailingListChoice|Refusal {
+        return $this->connections->connection()->transaction(function () use ($address, $list, $wanted, $chose, $left, $people): MailingListChoice|Refusal {
             foreach ($this->of($address, $people) as $choice) {
                 if ($choice->list->is($list)) {
                     $refused = $this->apply($address, $choice, $wanted, $chose, $left, $people);

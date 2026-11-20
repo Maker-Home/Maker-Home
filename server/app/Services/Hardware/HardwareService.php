@@ -35,7 +35,7 @@ use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -87,7 +87,7 @@ final readonly class HardwareService
     private const string ANY_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id)';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each act.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each act. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each set-up code.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
@@ -98,7 +98,7 @@ final readonly class HardwareService
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RandomSource $random,
         private ClockInterface $clock,
         private CursorPager $pager,
@@ -126,7 +126,7 @@ final readonly class HardwareService
      */
     public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null, ?array $credentialTypes = null): SetUpStarted|Refusal
     {
-        return $this->database->transaction(function () use ($name, $type, $by, $location, $credentialTypes): SetUpStarted|Refusal {
+        return $this->connections->connection()->transaction(function () use ($name, $type, $by, $location, $credentialTypes): SetUpStarted|Refusal {
             if ($credentialTypes !== null && ! $this->credentialTypesColumn->isThere()) {
                 return self::credentialTypesPending();
             }
@@ -169,7 +169,7 @@ final readonly class HardwareService
      */
     public function addKnown(string $name, HardwareType $type, #[\SensitiveParameter] KeyText $text, Person $by, ?array $credentialTypes = null): HardwareKeyMade
     {
-        return $this->database->transaction(function () use ($name, $type, $text, $by, $credentialTypes): HardwareKeyMade {
+        return $this->connections->connection()->transaction(function () use ($name, $type, $text, $by, $credentialTypes): HardwareKeyMade {
             $hardware = new Hardware([
                 'name' => $name,
                 'type' => $type->value,
@@ -227,7 +227,7 @@ final readonly class HardwareService
      */
     public function startSetUp(Hardware $hardware, ActedBy $by): SetUpStarted|Refusal
     {
-        return $this->database->transaction(function () use ($hardware, $by): SetUpStarted|Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware, $by): SetUpStarted|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
@@ -267,7 +267,7 @@ final readonly class HardwareService
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($found, $fingerprint): HardwareKeyMade|Refusal {
+        return $this->connections->connection()->transaction(function () use ($found, $fingerprint): HardwareKeyMade|Refusal {
             $locked = $this->locked($found);
             $now = $this->now();
             if ($locked === null || $locked->retired_at !== null || $locked->set_up_fingerprint === null
@@ -299,7 +299,7 @@ final readonly class HardwareService
      */
     public function revokeKey(Hardware $hardware): Hardware|Refusal
     {
-        return $this->database->transaction(function () use ($hardware): Hardware|Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware): Hardware|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null) {
                 return StandardRefusals::notFound();
@@ -320,7 +320,7 @@ final readonly class HardwareService
      */
     public function retire(Hardware $hardware): Hardware|Refusal
     {
-        return $this->database->transaction(function () use ($hardware): Hardware|Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware): Hardware|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null) {
                 return StandardRefusals::notFound();
@@ -682,7 +682,7 @@ final readonly class HardwareService
      */
     private function act(Hardware $hardware, \Closure $change): Hardware|Refusal
     {
-        return $this->database->transaction(function () use ($hardware, $change): Hardware|Refusal {
+        return $this->connections->connection()->transaction(function () use ($hardware, $change): Hardware|Refusal {
             $locked = $this->locked($hardware);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();

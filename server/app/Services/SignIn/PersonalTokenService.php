@@ -22,7 +22,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\MadePersonalToken;
 use App\Support\SignIn\SignInSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -44,7 +44,7 @@ use Psr\Clock\ClockInterface;
 final readonly class PersonalTokenService
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a token lasts.
      * @param  ClientService  $clients  The client personal tokens are issued through.
@@ -54,7 +54,7 @@ final readonly class PersonalTokenService
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
         private ClientService $clients,
@@ -83,7 +83,7 @@ final readonly class PersonalTokenService
         }
         $values = array_map(static fn (TokenScope $scope): string => $scope->value, $scopes);
 
-        return $this->database->transaction(function () use ($person, $name, $address, $kept, $values): MadePersonalToken {
+        return $this->connections->connection()->transaction(function () use ($person, $name, $address, $kept, $values): MadePersonalToken {
             $this->clients->personalAccessClient();
             $session = new SignInSession([
                 'person_id' => $person->id,
@@ -180,7 +180,7 @@ final readonly class PersonalTokenService
      */
     public function revoke(Person $person, SignInSession $token, ?PublicId $byPersonId): void
     {
-        $this->database->transaction(function () use ($person, $token, $byPersonId): void {
+        $this->connections->connection()->transaction(function () use ($person, $token, $byPersonId): void {
             $this->sessions->end($token, SignInSessionEnd::Revoked);
             $this->hooks->announce(HookName::PersonalTokenRevoked, [
                 'personId' => $person->public_id,

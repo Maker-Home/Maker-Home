@@ -15,7 +15,7 @@ use App\Support\Api\PageRequest;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -32,14 +32,14 @@ use Psr\Log\LoggerInterface;
 final readonly class IdentityChecks
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages a person's checks.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that a check was recorded, by its id.
      * @param  KeyColumns  $keyColumns  Writes who looked at it: an admin, or an integration key.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -55,7 +55,7 @@ final readonly class IdentityChecks
      */
     public function record(Person $person, IdentityDocumentType $type, ActedBy $checkedBy): IdentityCheck
     {
-        return $this->database->transaction(function () use ($person, $type, $checkedBy): IdentityCheck {
+        return $this->connections->connection()->transaction(function () use ($person, $type, $checkedBy): IdentityCheck {
             $check = new IdentityCheck([
                 'person_id' => $person->id,
                 'document_type' => $type,

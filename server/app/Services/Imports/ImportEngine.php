@@ -34,7 +34,7 @@ use App\Support\Imports\SourceRefused;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -120,7 +120,7 @@ final readonly class ImportEngine
     public const int UNAVAILABLE_WAIT_SECONDS = 5;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a dry run rolls back.
+     * @param  ConnectionResolverInterface  $connections  The transaction a dry run rolls back. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Sets the import as the actor.
      * @param  NamedLock  $locks  The run lock.
      * @param  ImportRuns  $runs  The runs.
@@ -141,7 +141,7 @@ final readonly class ImportEngine
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private NamedLock $locks,
         private ImportRuns $runs,
@@ -246,11 +246,11 @@ final readonly class ImportEngine
             $time = new ImportTimeLimit($this->clock, $began, $this->runs->runSeconds(), $this->runs->callSeconds());
             [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups] = $this->read($run, $plugin, $plugin->recordId, $source, $time);
             if ($run->dryRun) {
-                $this->database->beginTransaction();
+                $this->connections->connection()->beginTransaction();
                 try {
                     $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $tally);
                 } finally {
-                    $this->database->rollBack();
+                    $this->connections->connection()->rollBack();
                 }
             } else {
                 $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $tally);

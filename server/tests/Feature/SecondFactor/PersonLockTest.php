@@ -29,6 +29,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Tests\Support\SecondFactor\ClearedBetween;
@@ -178,7 +179,7 @@ final class PersonLockTest extends SecondFactorTestCase
             $this->settings,
             $this->app->make(SecurityEvents::class),
             $this->app->make(ClockInterface::class),
-            $this->app->make(ConnectionInterface::class),
+            $this->app->make(ConnectionResolverInterface::class),
         );
         $this->assertInstanceOf(Guess::class, $wrong->guess($person));
 

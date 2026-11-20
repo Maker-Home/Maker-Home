@@ -27,7 +27,7 @@ use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\ReauthenticationOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
@@ -89,7 +89,7 @@ final readonly class Reauthenticating
     private const string WRONG_PASSWORD = 'That is not your password.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a link's reauthentication is given in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a link's reauthentication is given in. Its default connection is asked at each call.
      * @param  Reauthentications  $reauthentications  Finds and gives the reauthentication.
      * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
      * @param  PasswordChecks  $passwords  Checks a password, counting and slowing guesses.
@@ -106,7 +106,7 @@ final readonly class Reauthenticating
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong second-factor answers still runs.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Reauthentications $reauthentications,
         private SignInAccounts $accounts,
         private PasswordChecks $passwords,
@@ -368,7 +368,7 @@ final readonly class Reauthenticating
             return ReauthenticationOutcome::onTo(self::secondFactorNeeded(), $step);
         }
         $session = $request->session();
-        $given = $this->database->transaction(fn (): Reauthentication|Refusal|null => $this->links->claim($link, $session) ? $this->reauthentications->give($reauthentication, $browser, SignInFactor::EmailedLink) : null);
+        $given = $this->connections->connection()->transaction(fn (): Reauthentication|Refusal|null => $this->links->claim($link, $session) ? $this->reauthentications->give($reauthentication, $browser, SignInFactor::EmailedLink) : null);
         OpenedLink::forget($session);
         if ($given instanceof Reauthentication) {
             return $this->givenIn($request, $given);

@@ -15,7 +15,7 @@ use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -59,14 +59,14 @@ final readonly class PluginGuard
      * @param  PluginFaults  $faults  Records each fault.
      * @param  SettingsReader  $settings  How long a call may take.
      * @param  ClockInterface  $clock  Times each call.
-     * @param  ConnectionInterface  $database  The transaction each call is given a savepoint in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each call is given a savepoint in. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private PluginFaults $faults,
         private SettingsReader $settings,
         private ClockInterface $clock,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
     ) {}
 
@@ -92,11 +92,11 @@ final readonly class PluginGuard
     public function call(InstalledPlugin $plugin, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS, bool $keepLateAnswer = false): mixed
     {
         $limit = $this->settings->integer($limitSetting);
-        $savepoint = $this->database->transactionLevel() > 0;
+        $savepoint = $this->connections->connection()->transactionLevel() > 0;
         if ($savepoint) {
-            $this->database->beginTransaction();
+            $this->connections->connection()->beginTransaction();
         }
-        $level = $this->database->transactionLevel();
+        $level = $this->connections->connection()->transactionLevel();
         $started = $this->clock->now();
         try {
             $answer = $call();
@@ -116,8 +116,8 @@ final readonly class PluginGuard
         if (! $answer instanceof Refusal && ! $allowed($answer)) {
             return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);
         }
-        if ($savepoint && $this->database->transactionLevel() === $level) {
-            $this->database->commit();
+        if ($savepoint && $this->connections->connection()->transactionLevel() === $level) {
+            $this->connections->connection()->commit();
         }
         if (! str_ends_with($action, self::MAKE)) {
             $this->log->info('Plugin called', [
@@ -181,8 +181,8 @@ final readonly class PluginGuard
      */
     private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?int $savepointLevel): Refusal
     {
-        while ($savepointLevel !== null && $this->database->transactionLevel() >= $savepointLevel) {
-            $this->database->rollBack();
+        while ($savepointLevel !== null && $this->connections->connection()->transactionLevel() >= $savepointLevel) {
+            $this->connections->connection()->rollBack();
         }
         $this->faults->record($plugin, $action, $type, $summary);
 

@@ -25,7 +25,7 @@ use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -68,7 +68,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     public const string LINK_DEVICE = 'Single-purpose link';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a link is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a link is made in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long each type lives, and its token's life.
      * @param  RandomSource  $random  The secrets.
@@ -81,7 +81,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      * @param  LoggerInterface  $log  Notes each link made and exchanged, by its id.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
         private RandomSource $random,
@@ -114,7 +114,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
             return new Refusal(RefusalCode::NotFound, 'There is nothing to send this link for.', 'The record is not there, or no longer stands for a link of this type.');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
-        $link = $this->database->transaction(function () use ($type, $recordId, $subject, $secret): SinglePurposeLink {
+        $link = $this->connections->connection()->transaction(function () use ($type, $recordId, $subject, $secret): SinglePurposeLink {
             $link = new SinglePurposeLink([
                 'type' => $type,
                 'subject' => $recordId,
@@ -142,7 +142,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      */
     public function exchange(#[\SensitiveParameter] string $secret, string $callerAddress): ExchangedLink|Refusal
     {
-        return $this->database->transaction(function () use ($secret, $callerAddress): ExchangedLink|Refusal {
+        return $this->connections->connection()->transaction(function () use ($secret, $callerAddress): ExchangedLink|Refusal {
             $link = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->lockForUpdate()->first();
             if ($link === null || ! $this->works($link)) {
                 return self::refused();
@@ -198,7 +198,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      */
     public function recordOfSecret(SinglePurposeLinkType $type, #[\SensitiveParameter] string $secret): ?string
     {
-        return $this->database->transaction(function () use ($type, $secret): ?string {
+        return $this->connections->connection()->transaction(function () use ($type, $secret): ?string {
             $link = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->where('type', $type->value)->lockForUpdate()->first();
 
             return $link === null || ! $this->works($link) ? null : $link->subject;

@@ -21,7 +21,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -47,14 +47,14 @@ use Psr\Clock\ClockInterface;
 final readonly class MailingListBook
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PeopleSets  $sets  The sets a computed list may name.
      * @param  ClockInterface  $clock  The time a list is retired.
      * @param  PermissionAnswer  $permissions  Whether a caller reads every list.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private PeopleSets $sets,
         private ClockInterface $clock,
@@ -98,7 +98,7 @@ final readonly class MailingListBook
      */
     public function change(MailingList $list, MailingListChange $change): MailingList|Refusal
     {
-        return $this->database->transaction(function () use ($list, $change): MailingList|Refusal {
+        return $this->connections->connection()->transaction(function () use ($list, $change): MailingList|Refusal {
             $locked = MailingList::query()->whereKey($list->id)->lockForUpdate()->firstOrFail();
             if ($change->takeIntoCharge) {
                 $locked->in_charge = MailingListCharge::System;
@@ -235,7 +235,7 @@ final readonly class MailingListBook
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($writing, $charge): MailingList {
+        return $this->connections->connection()->transaction(function () use ($writing, $charge): MailingList {
             $list = new MailingList([
                 'name' => $writing->name,
                 'description' => $writing->description,

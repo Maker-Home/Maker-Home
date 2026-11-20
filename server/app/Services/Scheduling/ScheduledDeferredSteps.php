@@ -19,7 +19,7 @@ use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 
@@ -45,7 +45,7 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
     /**
      * @param  ScheduledJobs  $jobs  Makes the row.
      * @param  ActorContext  $actors  Who is acting.
-     * @param  ConnectionInterface  $database  The row's transaction.
+     * @param  ConnectionResolverInterface  $connections  The row's transaction. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now, the row's time.
      * @param  Repository  $context  Laravel's Context, which holds the command run's request id.
      * @param  MigrationCatalogue  $catalogue  Where the migration's file is.
@@ -56,7 +56,7 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
     public function __construct(
         private ScheduledJobs $jobs,
         private ActorContext $actors,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private Repository $context,
         private MigrationCatalogue $catalogue,
@@ -90,7 +90,7 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
         if ($waiting !== null) {
             return ["The deferred steps of {$migration} are already scheduled: the scheduler's next tick runs them in the background (scheduled job {$waiting->public_id}). mh db status shows how they went."];
         }
-        $write = fn (): ScheduledJob|Refusal => $this->database->transaction(fn (): ScheduledJob|Refusal => $this->jobs->schedule(
+        $write = fn (): ScheduledJob|Refusal => $this->connections->connection()->transaction(fn (): ScheduledJob|Refusal => $this->jobs->schedule(
             RunDeferredSteps::key(),
             Schedule::Once,
             CarbonImmutable::instance($this->clock->now())->utc()->toDateTimeImmutable(),

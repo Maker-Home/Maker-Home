@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
@@ -48,13 +48,13 @@ use Psr\Clock\ClockInterface;
 final readonly class ListSubscriptions
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a request runs out.
      * @param  HookAnnouncer  $hooks  Announces each subscription and unsubscribe.
      * @param  SettingsReader  $settings  How long a sign-up's link lives.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private HookAnnouncer $hooks,
         private SettingsReader $settings,
@@ -75,7 +75,7 @@ final readonly class ListSubscriptions
             return $found;
         }
         try {
-            return $this->database->transaction(static function () use ($lower): MessageAddress {
+            return $this->connections->connection()->transaction(static function () use ($lower): MessageAddress {
                 $made = new MessageAddress(['address' => $lower]);
                 $made->save();
 
@@ -154,7 +154,7 @@ final readonly class ListSubscriptions
      */
     public function request(MailingList $list, MessageAddress $address): ListSubscriptionRequest
     {
-        return $this->database->transaction(function () use ($list, $address): ListSubscriptionRequest {
+        return $this->connections->connection()->transaction(function () use ($list, $address): ListSubscriptionRequest {
             $this->lock($address);
             $waiting = ListSubscriptionRequest::query()->where('mailing_list_id', $list->id)->where('message_address_id', $address->id)
                 ->whereNull('confirmed_at')->where('expires_at', '>', $this->now())->orderByDesc('id')->first();
@@ -199,7 +199,7 @@ final readonly class ListSubscriptions
      */
     public function confirm(ListSubscriptionRequest $request): ListSubscription|Refusal
     {
-        return $this->database->transaction(function () use ($request): ListSubscription|Refusal {
+        return $this->connections->connection()->transaction(function () use ($request): ListSubscription|Refusal {
             $address = MessageAddress::query()->whereKey($request->message_address_id)->firstOrFail();
             $this->lock($address);
             $locked = ListSubscriptionRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
@@ -228,7 +228,7 @@ final readonly class ListSubscriptions
      */
     public function subscribe(MailingList $list, MessageAddress $address, ListSubscriptionWay $way, bool $inSet = false): bool
     {
-        return $this->database->transaction(function () use ($list, $address, $way, $inSet): bool {
+        return $this->connections->connection()->transaction(function () use ($list, $address, $way, $inSet): bool {
             $this->lock($address);
             if ($this->isOn($list, $address, $inSet) || ($list->type === MailingListType::Computed && ! $inSet)) {
                 return false;
@@ -252,7 +252,7 @@ final readonly class ListSubscriptions
      */
     public function unsubscribe(MessageAddress $address, ?MailingList $list, ListUnsubscribeWay $way, bool $inSet = false, ?int $blastId = null): bool
     {
-        return $this->database->transaction(function () use ($address, $list, $way, $inSet, $blastId): bool {
+        return $this->connections->connection()->transaction(function () use ($address, $list, $way, $inSet, $blastId): bool {
             $this->lock($address);
             $changes = $list === null ? ! $this->unsubscribedFromEveryList($address) : $this->isOn($list, $address, $inSet);
             if (! $changes) {

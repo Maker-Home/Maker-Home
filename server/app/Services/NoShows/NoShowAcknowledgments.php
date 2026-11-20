@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -23,13 +23,13 @@ use Psr\Log\LoggerInterface;
 final readonly class NoShowAcknowledgments
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction it is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction it is written in. Its default connection is asked at each call.
      * @param  NoShows  $noShows  Where the no-show stands on the ladder.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NoShows $noShows,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -45,7 +45,7 @@ final readonly class NoShowAcknowledgments
      */
     public function acknowledge(Registration $registration, Person $by): Registration|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $by): Registration|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $by): Registration|Refusal {
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
             if ($locked->no_show_acknowledged_at !== null) {
                 return $locked;

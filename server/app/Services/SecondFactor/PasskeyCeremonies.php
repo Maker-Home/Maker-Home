@@ -7,7 +7,7 @@ namespace App\Services\SecondFactor;
 use App\Models\People\Person;
 use App\Support\SecondFactor\PasskeyCeremony;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passkeys\Support\WebAuthn;
 use Webauthn\PublicKeyCredentialCreationOptions;
@@ -39,11 +39,11 @@ final readonly class PasskeyCeremonies
 
     /**
      * @param  Repository  $cache  The cache every server process shares.
-     * @param  ConnectionInterface  $database  Whose transaction a claim must not be in.
+     * @param  ConnectionResolverInterface  $connections  Whose transaction a claim must not be in. Its default connection is asked at each call.
      */
     public function __construct(
         private Repository $cache,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -75,7 +75,7 @@ final readonly class PasskeyCeremonies
      */
     public function take(string $kept, string $class, Person $person): ?object
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A passkey ceremony is taken back outside any transaction: check first, then open the transaction.');
         }
         $hash = hash('sha256', $kept);

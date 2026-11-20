@@ -17,7 +17,7 @@ use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The demand for each course over a span of days (docs/design.md REP-10, REP-1, REP-2): for each course
@@ -93,11 +93,11 @@ final readonly class CourseDemandReport implements ReportDefinition
 
     /**
      * @param  MembershipDays  $days  Where the span starts.
-     * @param  ConnectionInterface  $database  Reads the rows.
+     * @param  ConnectionResolverInterface  $connections  Reads the rows. Its default connection is asked at each call.
      */
     public function __construct(
         private MembershipDays $days,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -267,7 +267,7 @@ final readonly class CourseDemandReport implements ReportDefinition
         $from = $this->days->momentOf(CarbonImmutable::parse($query->from)->subDay()->format('Y-m-d'))->format(self::MOMENT_FORMAT);
         $at = $query->atText();
         $rows = [];
-        foreach ($this->database->select(self::ROWS, [$from, $at, $at, $at, $from, $at, $limit + 1]) as $row) {
+        foreach ($this->connections->connection()->select(self::ROWS, [$from, $at, $at, $at, $from, $at, $limit + 1]) as $row) {
             /** @var object{name: string, classes: int|string, full_classes: int|string, median_hours: float|int|string|null, waiting: int|string, missed: int|string, requests: int|string} $row */
             $rows[] = new ReportRowValues(null, [
                 'course' => $row->name,

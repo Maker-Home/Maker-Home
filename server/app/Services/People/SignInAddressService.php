@@ -24,7 +24,7 @@ use App\Support\People\PeopleSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -58,7 +58,7 @@ final readonly class SignInAddressService implements SignInAddresses
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
@@ -69,7 +69,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PeopleAnnouncements $hooks,
         private ClockInterface $clock,
         private NamedLock $locks,
@@ -146,7 +146,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome
     {
-        return $this->database->transaction(fn (): SignInAddressOutcome => $this->change($person, $address, null, $signInSessionId));
+        return $this->connections->connection()->transaction(fn (): SignInAddressOutcome => $this->change($person, $address, null, $signInSessionId));
     }
 
     /**
@@ -161,7 +161,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function giveFirst(Person $person, string $address): SignInAddressOutcome
     {
-        return $this->database->transaction(function () use ($person, $address): SignInAddressOutcome {
+        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressOutcome {
             if ($this->of($person) !== null) {
                 throw new \LogicException('Only a person with no sign-in address is given a first one.');
             }
@@ -181,7 +181,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function giveUnconfirmed(Person $person, string $address): SignInAddressOutcome
     {
-        return $this->database->transaction(function () use ($person, $address): SignInAddressOutcome {
+        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressOutcome {
             if ($this->of($person)?->confirmed_at !== null) {
                 throw new \LogicException('Only a person whose sign-in address nobody confirmed is given one so.');
             }
@@ -201,7 +201,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function confirm(Person $person, string $address): bool
     {
-        return $this->database->transaction(function () use ($person, $address): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $address): bool {
             $this->standing->hold($person);
             $point = ContactPoint::query()->where('person_id', $person->id)->where('for_sign_in', true)->lockForUpdate()->first();
             if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
@@ -227,7 +227,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function undoOwn(Person $person, SignInAddressChange $change): SignInAddressOutcome|Refusal
     {
-        return $this->database->transaction(function () use ($person, $change): SignInAddressOutcome|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $change): SignInAddressOutcome|Refusal {
             $this->standing->hold($person);
             $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->lockForUpdate()->first();
             $previous = $change->previous_address;
@@ -284,7 +284,7 @@ final readonly class SignInAddressService implements SignInAddresses
             );
         }
 
-        return $this->database->transaction(function () use ($person, $idTypeSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
+        return $this->connections->connection()->transaction(function () use ($person, $idTypeSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
             $this->standing->hold($person, ...($seenBy->person === null ? [] : [$seenBy->person]));
             $check = new SignInAddressCheck([
                 'person_id' => $person->id,
@@ -317,7 +317,7 @@ final readonly class SignInAddressService implements SignInAddresses
             throw new \LogicException('A sign-in address is changed for a person only after their own ID was seen.');
         }
 
-        return $this->database->transaction(function () use ($person, $address, $check): SignInAddressOutcome|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $address, $check): SignInAddressOutcome|Refusal {
             $this->standing->hold($person);
             $stored = SignInAddressCheck::query()->whereKey($check->id)->lockForUpdate()->first();
             if ($stored === null || $stored->used_at !== null || SignInAddressChange::query()->where('sign_in_address_check_id', $check->id)->exists()) {
@@ -354,7 +354,7 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function releaseForMerge(ContactPoint $released, ContactPoint $chosen, Person $kept): SignInAddressChange
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('A sign-in address is released only inside the merge\'s transaction.');
         }
         $released->for_sign_in = false;
@@ -381,7 +381,7 @@ final readonly class SignInAddressService implements SignInAddresses
     private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null, bool $confirms = true): SignInAddressOutcome
     {
         $this->standing->hold($person);
-        if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this sign-in address did not finish in time.');
         }
         $old = $this->of($person);

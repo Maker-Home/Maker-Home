@@ -27,7 +27,7 @@ use App\Support\Certifications\HoldingRecord;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -59,7 +59,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class CertificationHoldings
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  MembershipDays  $days  The organization's today and the moment now.
      * @param  CertificationStandings  $standings  Where a holding stands.
@@ -71,7 +71,7 @@ final readonly class CertificationHoldings
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private CertificationStandings $standings,
@@ -111,7 +111,7 @@ final readonly class CertificationHoldings
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->database->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $today, $now): CertificationHolding|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $today, $now): CertificationHolding|Refusal {
             // Read again under a shared lock: a set of what it carries takes the row for update, so a grant
             // sent with a set is judged by the set.
             $certification = Certification::query()->whereKey($certification->id)->sharedLock()->first() ?? $certification;
@@ -203,7 +203,7 @@ final readonly class CertificationHoldings
     {
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->database->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool|Refusal {
             $locked = Certification::query()->whereKey($certification->id)->lockForUpdate()->first() ?? $certification;
             if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->exists()) {
                 return false;
@@ -314,7 +314,7 @@ final readonly class CertificationHoldings
     {
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->database->transaction(function () use ($holding, $by, $reason, $now): CertificationHolding {
+        return $this->connections->connection()->transaction(function () use ($holding, $by, $reason, $now): CertificationHolding {
             $locked = CertificationHolding::query()->whereKey($holding->id)->lockForUpdate()->first() ?? throw new \LogicException('A holding is never removed.');
             if ($locked->revoked_at !== null) {
                 return $locked;
@@ -473,9 +473,9 @@ final readonly class CertificationHoldings
             ->whereColumn('certification_holdings.certification_id', 'required.certification_id')
             ->whereExists(static fn (QueryBuilder $grants): QueryBuilder => $grants->selectRaw('1')->from('certification_grants')->whereColumn('certification_grants.certification_holding_id', 'certification_holdings.id'))
             ->whereRaw($condition, $bindings);
-        $lacking = $this->database->table(Certifications::requiredToEnter()->toBase(), 'required')->selectRaw('1')->whereNotExists($counting);
+        $lacking = $this->connections->connection()->table(Certifications::requiredToEnter()->toBase(), 'required')->selectRaw('1')->whereNotExists($counting);
 
-        return $this->database->table('people', 'holder')->select('holder.id')->whereNotExists($lacking);
+        return $this->connections->connection()->table('people', 'holder')->select('holder.id')->whereNotExists($lacking);
     }
 
     /**

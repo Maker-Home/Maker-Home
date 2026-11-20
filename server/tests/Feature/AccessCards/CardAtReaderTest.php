@@ -24,6 +24,7 @@ use App\Services\Hardware\HardwareService;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -289,7 +290,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE hardware DROP COLUMN credential_types');
             });
-            $this->app->instance(CredentialTypesColumn::class, new CredentialTypesColumn(DB::connection()));
+            $this->app->instance(CredentialTypesColumn::class, new CredentialTypesColumn($this->app->make(ConnectionResolverInterface::class)));
             foreach ([HardwareService::class, AccessCheck::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }

@@ -24,7 +24,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -56,7 +56,7 @@ use Psr\Log\LoggerInterface;
 final readonly class PaymentReportTaker implements PaymentReports
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a kept report is taken again in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a kept report is taken again in. Its default connection is asked at each call.
      * @param  KeptPaymentReports  $kept  The reports that matched no charge.
      * @param  Disputes  $disputes  The disputes.
      * @param  PaymentMethods  $methods  The saved methods.
@@ -67,7 +67,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      * @param  MembershipDays  $days  The organization's days, which a refund made at the company counts on.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private KeptPaymentReports $kept,
         private Disputes $disputes,
         private PaymentMethods $methods,
@@ -124,7 +124,7 @@ final readonly class PaymentReportTaker implements PaymentReports
                 if ($plugin === null) {
                     continue;
                 }
-                $taken = $this->database->transaction(function () use ($plugin, $row): bool {
+                $taken = $this->connections->connection()->transaction(function () use ($plugin, $row): bool {
                     if (! $this->take($plugin, $row['report'])) {
                         return false;
                     }

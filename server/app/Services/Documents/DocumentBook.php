@@ -36,7 +36,7 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Closure;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -74,7 +74,7 @@ final readonly class DocumentBook
     private const int SCAN_LIMIT = 2000;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Documents the lists.
      * @param  PeopleSets  $sets  The sets an audience may name.
      * @param  DocumentFiles  $files  Removes a retired document's files, and lists a document's files for a version.
@@ -92,7 +92,7 @@ final readonly class DocumentBook
      * @param  AuditReader  $trail  Whether a document was ever for a set of people.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private PeopleSets $sets,
         private DocumentFiles $files,
@@ -128,7 +128,7 @@ final readonly class DocumentBook
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($writing, $audience, $inMenu, $by): Document {
+        return $this->connections->connection()->transaction(function () use ($writing, $audience, $inMenu, $by): Document {
             $document = new Document(['retired_at' => null]);
             if ($this->versions->keptOnDocument()) {
                 $document->fill(['audience_set' => $audience?->key->value, 'audience_record' => $audience?->recordId, 'in_menu' => $inMenu]);
@@ -167,7 +167,7 @@ final readonly class DocumentBook
      */
     public function publish(Document $document, DocumentWriting $writing, ?int $fromVersion, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->database->transaction(function () use ($document, $writing, $fromVersion, $by, $signAgainBy, $caller): DocumentVersion|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $writing, $fromVersion, $by, $signAgainBy, $caller): DocumentVersion|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -221,7 +221,7 @@ final readonly class DocumentBook
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($document, $change, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $change, $caller): Document|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -263,7 +263,7 @@ final readonly class DocumentBook
      */
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
-        return $this->database->transaction(function () use ($document, $by, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $by, $caller): Document|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -314,7 +314,7 @@ final readonly class DocumentBook
             return new Refusal(RefusalCode::Unavailable, 'You can\'t require signing until the update finishes.', 'The migration that keeps whether a document must be signed has not run.');
         }
 
-        return $this->database->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $fromVersion, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $fromVersion, $caller): Document|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MembersAgreementManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -368,7 +368,7 @@ final readonly class DocumentBook
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
-        return $this->database->transaction(function () use ($document, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $caller): Document|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MembersAgreementManage);
             if ($locked instanceof Refusal) {
                 return $locked;

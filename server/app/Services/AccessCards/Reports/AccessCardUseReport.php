@@ -17,7 +17,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * How much the access card is still used, over a period (docs/design.md ACC-22, ACC-13, REP-4): for each
@@ -59,11 +59,11 @@ final readonly class AccessCardUseReport implements WholeReport
 
     /**
      * @param  MembershipDays  $days  Where the period starts.
-     * @param  ConnectionInterface  $database  Reads the rows.
+     * @param  ConnectionResolverInterface  $connections  Reads the rows. Its default connection is asked at each call.
      */
     public function __construct(
         private MembershipDays $days,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -223,7 +223,7 @@ final readonly class AccessCardUseReport implements WholeReport
     {
         $from = $this->days->startOf($query->from)->format(self::MOMENT_FORMAT);
         $rows = [];
-        foreach ($this->database->select(self::ROWS, [AccessCredentialType::AccessCard->value, $from, $query->atText(), $limit + 1]) as $row) {
+        foreach ($this->connections->connection()->select(self::ROWS, [AccessCredentialType::AccessCard->value, $from, $query->atText(), $limit + 1]) as $row) {
             /** @var object{name: string, card_entries: int|string, entries: int|string} $row */
             $card = (int) $row->card_entries;
             $entries = (int) $row->entries;

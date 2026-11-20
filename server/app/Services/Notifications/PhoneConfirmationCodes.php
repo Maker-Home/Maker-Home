@@ -9,7 +9,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Notifications\PhoneConfirmationSettings;
 use App\Support\Notifications\StandingPhoneCode;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -33,11 +33,11 @@ final readonly class PhoneConfirmationCodes
 
     /**
      * @param  WorkingStore  $store  Writes and reads the table.
-     * @param  ConnectionInterface  $database  Whether a transaction is open.
+     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
      */
     public function __construct(
         private WorkingStore $store,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -114,7 +114,7 @@ final readonly class PhoneConfirmationCodes
      */
     public function countAnswer(int $personKey, \DateTimeInterface $now): ?StandingPhoneCode
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('An answer to a phone code is counted outside any transaction, so the count stands when the call is refused.');
         }
         $rows = $this->store->write(WorkingTable::PhoneConfirmationCodes, static fn (Builder $table): array => $table->getConnection()->select(

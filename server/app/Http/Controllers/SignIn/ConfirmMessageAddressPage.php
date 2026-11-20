@@ -16,7 +16,7 @@ use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,7 +37,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAccounts  $accounts  The person it names.
      * @param  PersonRecords  $people  Confirms the address.
@@ -46,7 +46,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private PersonRecords $people,
@@ -85,7 +85,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
         }
         $address = $link->new_address;
         try {
-            $confirmed = $this->database->transaction(function () use ($link, $session, $person, $address): bool {
+            $confirmed = $this->connections->connection()->transaction(function () use ($link, $session, $person, $address): bool {
                 if (! $this->links->claim($link, $session)) {
                     return false;
                 }

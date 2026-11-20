@@ -23,7 +23,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\RecordGone;
 use App\Support\People\AgeOnRecord;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Signatures, and whether a person is current (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
@@ -49,7 +49,7 @@ final readonly class AgreementSignatures implements Agreements
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  Whether the caller's transaction is open.
+     * @param  ConnectionResolverInterface  $connections  Whether the caller's transaction is open. Its default connection is asked at each call.
      * @param  AgreementDocuments  $book  The agreements, their versions and their lock.
      * @param  Guardianships  $guardianships  Who answers for a child.
      * @param  Minors  $minors  Whether a person is under 18 at a moment, the one place it is decided.
@@ -60,7 +60,7 @@ final readonly class AgreementSignatures implements Agreements
      * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AgreementDocuments $book,
         private Guardianships $guardianships,
         private Minors $minors,
@@ -344,7 +344,7 @@ final readonly class AgreementSignatures implements Agreements
     #[\Override]
     public function record(SignatureToRecord $signature): AgreementSignature|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A signature is recorded inside the transaction of the change it belongs to.');
         }
         $this->standing->hold($signature->person, ...($signature->guardian === null ? [] : [$signature->guardian]));

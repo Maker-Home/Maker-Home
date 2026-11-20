@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Closure;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,9 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class KeepsOwnTransactions
 {
     /**
-     * @param  ConnectionInterface  $database  The database whose transaction must not be open.
+     * @param  ConnectionResolverInterface  $connections  The database whose transaction must not be open. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * Whether a route declares that its operation keeps its own transactions.
@@ -50,7 +50,7 @@ final readonly class KeepsOwnTransactions
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('An operation that keeps its own transactions is reached with one open.');
         }
 

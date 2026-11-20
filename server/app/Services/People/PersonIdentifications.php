@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -33,12 +33,12 @@ use Psr\Clock\ClockInterface;
 final readonly class PersonIdentifications
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction the scan runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the scan runs in. Its default connection is asked at each call.
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  ClockInterface  $clock  The moment of the scan.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CredentialScan $scan,
         private ClockInterface $clock,
     ) {}
@@ -51,7 +51,7 @@ final readonly class PersonIdentifications
      */
     public function personOf(#[\SensitiveParameter] string $presented): Person|Refusal
     {
-        return $this->database->transaction(function () use ($presented): Person|Refusal {
+        return $this->connections->connection()->transaction(function () use ($presented): Person|Refusal {
             $scanned = $this->scan->scan($presented, $this->clock->now(), false, [AccessCredentialType::Badge]);
             if ($scanned->person === null || $scanned->type !== AccessCredentialType::Badge) {
                 return self::notAccepted(CredentialNotAcceptedReason::CredentialUnknown);

@@ -14,7 +14,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The tax table (docs/design.md PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a type
@@ -48,12 +48,12 @@ final readonly class TaxTable
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  NamedLock  $locks  The locks a class is made and a type first placed under.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipDays $days,
         private NamedLock $locks,
     ) {}
@@ -139,7 +139,7 @@ final readonly class TaxTable
             return StandardRefusals::malformed(['advisedBy' => 'A class is taxed on somebody\'s advice: say whose.']);
         }
 
-        return $this->database->transaction(function () use ($key, $name, $taxed, $advisedBy): TaxClass|Refusal {
+        return $this->connections->connection()->transaction(function () use ($key, $name, $taxed, $advisedBy): TaxClass|Refusal {
             $this->lock(self::CLASS_LOCK_PREFIX.$key);
             $class = TaxClass::query()->where('key', $key)->lockForUpdate()->first() ?? new TaxClass(['key' => $key]);
             if ($taxed && (! $class->exists || ! $this->chargesSomething($class))) {
@@ -169,7 +169,7 @@ final readonly class TaxTable
      */
     public function putTypeInClass(InvoiceLineType $type, ?TaxClass $class, ?string $advisedBy): LineTypeTaxClass|Refusal
     {
-        return $this->database->transaction(function () use ($type, $class, $advisedBy): LineTypeTaxClass|Refusal {
+        return $this->connections->connection()->transaction(function () use ($type, $class, $advisedBy): LineTypeTaxClass|Refusal {
             $this->lock(self::TYPE_LOCK_PREFIX.$type->value);
             $locked = $class === null ? null : TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($locked !== null && $locked->taxed && $advisedBy === null) {
@@ -206,7 +206,7 @@ final readonly class TaxTable
      */
     public function setApart(?string $classKey, ?string $advisedBy, \Closure $write): object
     {
-        return $this->database->transaction(static function () use ($classKey, $advisedBy, $write): object {
+        return $this->connections->connection()->transaction(static function () use ($classKey, $advisedBy, $write): object {
             $class = $classKey === null ? null : TaxClass::query()->where('key', $classKey)->lockForUpdate()->first();
             if ($classKey !== null && $class === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'There is no tax class with that key.', 'taxClassKey names no tax class; set the class first.', ['taxClassKey' => 'No class has this key.']);
@@ -234,7 +234,7 @@ final readonly class TaxTable
      */
     public function addRate(TaxClass $class, string $name, int $rateMillionths, string $startsOn): Tax|Refusal
     {
-        return $this->database->transaction(function () use ($class, $name, $rateMillionths, $startsOn): Tax|Refusal {
+        return $this->connections->connection()->transaction(function () use ($class, $name, $rateMillionths, $startsOn): Tax|Refusal {
             TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($startsOn < $this->days->today()) {
                 return StandardRefusals::malformed(['startsOn' => 'A rate starts today or later: a price already worked out never changes.']);
@@ -324,7 +324,7 @@ final readonly class TaxTable
      */
     private function lock(string $name): void
     {
-        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another request changing the same part of the tax table did not finish in time.');
         }
     }

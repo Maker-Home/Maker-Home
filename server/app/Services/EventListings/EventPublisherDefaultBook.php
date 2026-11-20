@@ -8,7 +8,7 @@ use App\Enums\Events\EventType;
 use App\Models\EventListings\EventPublisherDefault;
 use App\Models\Integrations\PluginRecord;
 use App\Support\EventListings\EventListingPlace;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The default of each place an event is posted to, by type of event (docs/design.md EVT-38, P6): the one
@@ -20,11 +20,11 @@ final readonly class EventPublisherDefaultBook
 {
     /**
      * @param  EventPublisherDefaultsTable  $table  Whether the table is there yet.
-     * @param  ConnectionInterface  $database  The transaction a change is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change is written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventPublisherDefaultsTable $table,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -83,7 +83,7 @@ final readonly class EventPublisherDefaultBook
     public function set(EventListingPlace $place, array $posted): void
     {
         $recordId = $place->plugin->recordId ?? throw new \LogicException('A place is a plugin on record.');
-        $this->database->transaction(function () use ($recordId, $posted): void {
+        $this->connections->connection()->transaction(function () use ($recordId, $posted): void {
             // The plugin's row is held first, so two settings at once are written one after the other.
             PluginRecord::query()->whereKey($recordId)->lockForUpdate()->first();
             foreach (EventType::cases() as $type) {

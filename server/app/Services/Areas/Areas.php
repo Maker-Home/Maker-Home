@@ -21,7 +21,7 @@ use App\Support\Areas\AreaTreeSql;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -52,14 +52,14 @@ final readonly class Areas
     private const float TREE_LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  NamedLock  $locks  The lock on the tree.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
         private NamedLock $locks,
@@ -90,7 +90,7 @@ final readonly class Areas
      */
     public function create(string $name, ?Area $parent, ?PostalAddress $address): Area|Refusal
     {
-        return $this->database->transaction(function () use ($name, $parent, $address): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($name, $parent, $address): Area|Refusal {
             if ($parent !== null) {
                 $this->lockTree();
                 if (count($parent->chain()->areas) + 1 > Area::MOST_LEVELS) {
@@ -124,7 +124,7 @@ final readonly class Areas
     public function change(Area $area, AreaChange $change): Area|Refusal
     {
         if ($change->changesParent) {
-            return $this->database->transaction(function () use ($area, $change): Area|Refusal {
+            return $this->connections->connection()->transaction(function () use ($area, $change): Area|Refusal {
                 $this->lockTree();
 
                 return $this->act($area, fn (Area $locked): Area|Refusal => $this->moved($locked, $change));
@@ -183,7 +183,7 @@ final readonly class Areas
      */
     public function retire(Area $area): Area|Refusal
     {
-        return $this->database->transaction(function () use ($area): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($area): Area|Refusal {
             $stored = $this->locked($area->id) ?? throw new \LogicException('An area is never deleted.');
             if ($stored->retired_at !== null) {
                 return $stored;
@@ -255,7 +255,7 @@ final readonly class Areas
         }
 
         /** @var list<object{id: int|string}> $rows */
-        $rows = $this->database->select(AreaTreeSql::insideByPublicIds(count($publicIds)), $publicIds);
+        $rows = $this->connections->connection()->select(AreaTreeSql::insideByPublicIds(count($publicIds)), $publicIds);
 
         return array_map(static fn (object $row): int => (int) $row->id, $rows);
     }
@@ -349,7 +349,7 @@ final readonly class Areas
                 return self::parentNotAllowed();
             }
             /** @var list<object{levels: int|string|null}> $rows */
-            $rows = $this->database->select(AreaTreeSql::levelsBelow(), [$locked->id]);
+            $rows = $this->connections->connection()->select(AreaTreeSql::levelsBelow(), [$locked->id]);
             $below = (int) ($rows[0]->levels ?? 1);
             if (count($chain->areas) + $below > Area::MOST_LEVELS) {
                 return self::parentNotAllowed();
@@ -368,7 +368,7 @@ final readonly class Areas
      */
     private function act(Area $area, \Closure $change): Area|Refusal
     {
-        return $this->database->transaction(function () use ($area, $change): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($area, $change): Area|Refusal {
             $locked = $this->locked($area->id);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();

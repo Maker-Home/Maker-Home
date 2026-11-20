@@ -30,7 +30,7 @@ use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -80,7 +80,7 @@ final readonly class EventsSearchSource implements SearchSource
      * @param  CourseBook  $courses  The courses' names.
      * @param  AreaBook  $areas  The areas' names.
      * @param  EventCategoryBook  $categories  The categories' names.
-     * @param  ConnectionInterface  $database  The links of courses to categories.
+     * @param  ConnectionResolverInterface  $connections  The links of courses to categories. Its default connection is asked at each call.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -92,7 +92,7 @@ final readonly class EventsSearchSource implements SearchSource
         private CourseBook $courses,
         private AreaBook $areas,
         private EventCategoryBook $categories,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -183,7 +183,7 @@ final readonly class EventsSearchSource implements SearchSource
 
                 break;
             case self::COURSE_CATEGORY_LINK_TYPE:
-                $events->whereIn('course_id', $this->database->table('course_category_links')->select('course_id')->where('public_id', $record->publicId));
+                $events->whereIn('course_id', $this->connections->connection()->table('course_category_links')->select('course_id')->where('public_id', $record->publicId));
 
                 break;
             case self::AREA_TYPE:
@@ -201,7 +201,7 @@ final readonly class EventsSearchSource implements SearchSource
                 }
                 $events->where(function (Builder $named) use ($category): void {
                     $named->whereIn('id', EventCategoryLink::query()->select('event_id')->where('event_category_id', $category->key))
-                        ->orWhereIn('course_id', $this->database->table('course_category_links')->select('course_id')->where('event_category_id', $category->key));
+                        ->orWhereIn('course_id', $this->connections->connection()->table('course_category_links')->select('course_id')->where('event_category_id', $category->key));
                 });
 
                 break;

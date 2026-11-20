@@ -16,7 +16,7 @@ use App\Support\CheckoutGuard\CountedSource;
 use App\Support\CheckoutGuard\SourceTotals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 
@@ -46,12 +46,12 @@ final readonly class CheckoutAttemptCounts
 
     /**
      * @param  WorkingStore  $store  Writes the working tables.
-     * @param  ConnectionInterface  $database  Whose transaction a write refuses, and the transaction of an outcome.
+     * @param  ConnectionResolverInterface  $connections  Whose transaction a write refuses, and the transaction of an outcome. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the sources over a number.
      */
     public function __construct(
         private WorkingStore $store,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
     ) {}
 
@@ -105,7 +105,7 @@ final readonly class CheckoutAttemptCounts
         $moment = self::stamp($at->utc());
         $declined = $paid ? 0 : 1;
 
-        return $this->read(fn (): bool => $this->database->transaction(function () use ($attemptId, $sources, $minute, $moment, $declined): bool {
+        return $this->read(fn (): bool => $this->connections->connection()->transaction(function () use ($attemptId, $sources, $minute, $moment, $declined): bool {
             if (! $this->take(CheckoutGuardClaimType::Outcome, $attemptId, $moment)) {
                 return false;
             }
@@ -256,7 +256,7 @@ final readonly class CheckoutAttemptCounts
      */
     private function outsideTransactions(): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A checkout count or claim is written outside any transaction, so it stands whatever becomes of the call.');
         }
     }

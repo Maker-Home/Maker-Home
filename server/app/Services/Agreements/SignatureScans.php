@@ -16,7 +16,7 @@ use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The scan of a signature on paper (docs/design.md AGR-2, AGR-7, SEC-17): a PDF, a JPEG or a PNG, kept
@@ -38,11 +38,11 @@ final readonly class SignatureScans
 
     /**
      * @param  StoredFiles  $files  Keeps and gives the scan.
-     * @param  ConnectionInterface  $database  The transaction a scan is kept in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a scan is kept in. Its default connection is asked at each call.
      */
     public function __construct(
         private StoredFiles $files,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -74,7 +74,7 @@ final readonly class SignatureScans
      */
     public function set(AgreementSignature $signature, \SplFileObject $scan): StoredFile|FileRefused|Refusal
     {
-        return $this->database->transaction(function () use ($signature, $scan): StoredFile|FileRefused|Refusal {
+        return $this->connections->connection()->transaction(function () use ($signature, $scan): StoredFile|FileRefused|Refusal {
             $locked = AgreementSignature::query()->whereKey($signature->id)->lockForUpdate()->first();
             if ($locked === null) {
                 return StandardRefusals::notFound();

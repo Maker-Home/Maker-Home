@@ -14,6 +14,7 @@ use App\Services\Courses\Courses;
 use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Registrations\EventWalkInCodeColumns;
 use App\Support\Certifications\CertificationFacts;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
@@ -46,7 +47,7 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
                 DB::statement('ALTER TABLE event_registrations DROP COLUMN event_walk_in_code_id');
                 DB::statement('ALTER TABLE event_purchases DROP COLUMN event_walk_in_code_id');
             });
-            $this->app->instance(EventWalkInCodeColumns::class, new EventWalkInCodeColumns(DB::connection()));
+            $this->app->instance(EventWalkInCodeColumns::class, new EventWalkInCodeColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$memberAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
             $this->answered($registered, 201, 'a member by saved method');

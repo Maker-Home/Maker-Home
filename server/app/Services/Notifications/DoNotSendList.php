@@ -8,7 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\DoNotSendAddress;
 use App\Models\Notifications\Message;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Expression;
 
 /**
@@ -20,9 +20,9 @@ use Illuminate\Database\Query\Expression;
 final readonly class DoNotSendList implements DoNotSend
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a listing is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a listing is written in. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * Why an address is on the list; null when it is not.
@@ -68,7 +68,7 @@ final readonly class DoNotSendList implements DoNotSend
      */
     public function add(string $address, NotWorkingReason $reason, ?Message $message): bool
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('An address is put on the do-not-send list inside the transaction of the report that put it there.');
         }
         if ($this->reasonFor($address) !== null) {
@@ -89,7 +89,7 @@ final readonly class DoNotSendList implements DoNotSend
     #[\Override]
     public function liftForUsedLink(string $address): bool
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('An address is taken off the do-not-send list inside the transaction that uses the link.');
         }
 
@@ -106,7 +106,7 @@ final readonly class DoNotSendList implements DoNotSend
     #[\Override]
     public function liftForConfirmedNumber(string $number): bool
     {
-        if ($this->database->transactionLevel() < 1) {
+        if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('A number is taken off the do-not-send list inside the transaction that confirms it.');
         }
 

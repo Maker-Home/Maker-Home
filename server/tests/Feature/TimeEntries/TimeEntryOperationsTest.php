@@ -21,6 +21,7 @@ use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Support\Api\PageRequest;
 use App\Support\Events\EventsSettings;
 use App\Support\People\PersonMerge;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -320,7 +321,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_time_entries');
             });
-            $ending = new TimeEntryClassEnding(new TimeEntriesTable(DB::connection()), $this->app->make(TimeEntries::class));
+            $ending = new TimeEntryClassEnding(new TimeEntriesTable($this->app->make(ConnectionResolverInterface::class)), $this->app->make(TimeEntries::class));
 
             $ending->ending($locked, new \DateTimeImmutable);
             $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');

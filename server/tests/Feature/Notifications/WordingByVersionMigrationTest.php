@@ -16,6 +16,7 @@ use App\Support\Notifications\Wording;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -112,7 +113,7 @@ final class WordingByVersionMigrationTest extends TestCase
                 DB::statement('ALTER TABLE notification_wordings ADD COLUMN channel text');
                 DB::statement('ALTER TABLE notification_wordings DROP COLUMN version');
             });
-            $wordings = $this->app->make(NotificationWordings::class, ['column' => new WordingVersionColumn(DB::connection())]);
+            $wordings = $this->app->make(NotificationWordings::class, ['column' => new WordingVersionColumn($this->app->make(ConnectionResolverInterface::class))]);
 
             $this->assertEquals($entry->defaultWording(WordingVersion::Long), $wordings->wordingOf($entry, WordingVersion::Long));
             $this->assertEquals([$entry->defaultWording(WordingVersion::Long), $entry->defaultWording(WordingVersion::Short)], $wordings->wordingsOf($entry));

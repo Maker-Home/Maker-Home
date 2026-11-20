@@ -10,7 +10,7 @@ use App\Models\CalendarFeeds\CalendarFeed;
 use App\Models\People\Person;
 use App\Support\CalendarFeeds\CalendarFeedSecret;
 use App\Support\CalendarFeeds\MadeCalendarFeed;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -31,13 +31,13 @@ final readonly class CalendarFeeds
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The person's lock while their address is made.
      * @param  RandomSource  $random  The secret.
      * @param  LoggerInterface  $log  Says that an address was made, by the feed's id.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private RandomSource $random,
         private LoggerInterface $log,
@@ -52,7 +52,7 @@ final readonly class CalendarFeeds
      */
     public function make(Person $person): MadeCalendarFeed
     {
-        return $this->database->transaction(function () use ($person): MadeCalendarFeed {
+        return $this->connections->connection()->transaction(function () use ($person): MadeCalendarFeed {
             if (! $this->locks->takeForTransaction('calendarFeeds.person.'.$person->id, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another address of this person\'s calendar feed is still being made.');
             }

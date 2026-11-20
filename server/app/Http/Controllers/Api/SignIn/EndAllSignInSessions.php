@@ -9,7 +9,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 use App\Support\Api\Caller;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
@@ -24,12 +24,12 @@ final readonly class EndAllSignInSessions
     /**
      * @param  SignInSessions  $sessions  The sessions.
      * @param  BadgeEnrollments  $enrollments  Revokes the person's phones.
-     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      */
     public function __construct(
         private SignInSessions $sessions,
         private BadgeEnrollments $enrollments,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class EndAllSignInSessions
     public function __invoke(Request $request, Person $personId): null
     {
         $reason = Caller::of($request)->personId?->value === $personId->public_id ? SignInSessionEnd::SignedOutEverywhere : SignInSessionEnd::EndedByAdmin;
-        $this->database->transaction(function () use ($personId, $reason): void {
+        $this->connections->connection()->transaction(function () use ($personId, $reason): void {
             $this->sessions->endBrowserSessionsOf($personId, $reason);
             $this->enrollments->revokeEveryOf($personId);
         });

@@ -21,7 +21,7 @@ use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -49,7 +49,7 @@ final readonly class Completions
     public const string FIELD = 'certificationIds';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      * @param  ClassCertifications  $certifications  What a course grants and refreshes, and the grant.
      * @param  HookAnnouncer  $hooks  Announces a completion that takes effect.
@@ -57,7 +57,7 @@ final readonly class Completions
      * @param  ResponsiblePerson  $responsible  The maker of a key that marks, whose own registration it is refused.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
         private ClassCertifications $certifications,
         private HookAnnouncer $hooks,
@@ -80,7 +80,7 @@ final readonly class Completions
      */
     public function set(Registration $registration, ?array $certificationIds, ActedBy $by, bool $asManager): Registration|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $certificationIds, $by, $asManager): Registration|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $certificationIds, $by, $asManager): Registration|Refusal {
             $event = CheckIns::lockedEvent($registration->event_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
             $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
@@ -145,7 +145,7 @@ final readonly class Completions
      */
     public function clear(Registration $registration, ActedBy $by, bool $asManager): Registration|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $by, $asManager): Registration|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $by, $asManager): Registration|Refusal {
             $event = CheckIns::lockedEvent($registration->event_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
             $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);

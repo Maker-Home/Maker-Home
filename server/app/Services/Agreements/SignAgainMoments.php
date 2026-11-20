@@ -15,7 +15,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -54,7 +54,7 @@ final readonly class SignAgainMoments
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each moment is announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  AgreementSignatures  $signatures  Who is asked, and by which day.
      * @param  AgreementAnnouncementsTable  $table  Whether the claims' table is there yet.
      * @param  WorkingStore  $store  The claims.
@@ -62,7 +62,7 @@ final readonly class SignAgainMoments
      * @param  MembershipDays  $days  The time now and the organization's today.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AgreementSignatures $signatures,
         private AgreementAnnouncementsTable $table,
         private WorkingStore $store,
@@ -137,7 +137,7 @@ final readonly class SignAgainMoments
      */
     private function announceOnce(Person $person, Document $agreement, string $signAgainBy, int $versionNumber, string $moment): bool
     {
-        return $this->database->transaction(function () use ($person, $agreement, $signAgainBy, $versionNumber, $moment): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $agreement, $signAgainBy, $versionNumber, $moment): bool {
             $claimed = $this->store->statement(
                 WorkingTable::AgreementAnnouncements,
                 'INSERT INTO agreement_announcements (person_id, document_id, sign_again_by, moment, announced_at) VALUES (?, ?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING',

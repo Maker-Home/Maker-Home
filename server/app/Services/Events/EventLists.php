@@ -23,7 +23,7 @@ use App\Support\Events\CalendarFilter;
 use App\Support\Events\ManagedFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -46,7 +46,7 @@ final readonly class EventLists
     private const string MOMENT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The records.
+     * @param  ConnectionResolverInterface  $connections  The records. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  EventBook  $book  The events a page names.
      * @param  EventDays  $days  The organization's days.
@@ -57,7 +57,7 @@ final readonly class EventLists
      * @param  TeacherNeeds  $needs  The classes that need a teacher.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private EventBook $book,
         private EventDays $days,
@@ -90,7 +90,7 @@ final readonly class EventLists
         $until = $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
         $audiences = $members || ! self::filtersUnseen($filter) ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
-        $inner = $this->database->table('events')
+        $inner = $this->connections->connection()->table('events')
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereNotNull('events.published_at')
             ->where('events.private', false)
@@ -147,7 +147,7 @@ final readonly class EventLists
                 $later->from('event_meetings as unended_meetings')->whereColumn('unended_meetings.event_id', 'events.id')->where('unended_meetings.ends_at', '>', $now);
             });
         }
-        $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw('min(event_meetings.starts_at) as first_start')]);
+        $inner->groupBy('events.id')->select(['events.id as event_id', $this->connections->connection()->raw('min(event_meetings.starts_at) as first_start')]);
 
         return $this->paged($inner, $request);
     }
@@ -184,7 +184,7 @@ final readonly class EventLists
         if ($inner === null) {
             return Neighbors::none();
         }
-        $row = $this->firstStarts($this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id')->where('events.id', $event->id))->first();
+        $row = $this->firstStarts($this->connections->connection()->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id')->where('events.id', $event->id))->first();
         if (! $row instanceof \stdClass) {
             return Neighbors::none();
         }
@@ -212,7 +212,7 @@ final readonly class EventLists
      */
     private function managedEvents(ManagedFilter $filter): ?QueryBuilder
     {
-        $inner = $this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
+        $inner = $this->connections->connection()->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
         match ($filter->state) {
             null => null,
             EventState::Draft => $inner->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false),
@@ -275,7 +275,7 @@ final readonly class EventLists
      */
     private function firstStarts(QueryBuilder $inner): QueryBuilder
     {
-        return $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
+        return $inner->groupBy('events.id')->select(['events.id as event_id', $this->connections->connection()->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
     }
 
     /**

@@ -21,7 +21,7 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Purchases\PurchaseFacts;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the buyer sets them
@@ -49,7 +49,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PurchasePrices
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each setter.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each setter. Its default connection is asked at each call.
      * @param  Purchases  $purchases  The purchase, its checks and its lines.
      * @param  PriceQuotes  $prices  Prices the lines.
      * @param  DiscountRedemptions  $redemptions  Finds a code and claims its use.
@@ -57,7 +57,7 @@ final readonly class PurchasePrices
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private PriceQuotes $prices,
         private DiscountRedemptions $redemptions,
@@ -101,7 +101,7 @@ final readonly class PurchasePrices
      */
     public function setCode(Purchase $purchase, string $typed): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase, $typed): PurchaseView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($purchase, $typed): PurchaseView|Refusal {
             $locked = $this->purchases->locked($purchase);
             $refused = $this->purchases->refusalToPayFirst($locked);
             if ($refused !== null) {
@@ -128,7 +128,7 @@ final readonly class PurchasePrices
      */
     public function clearCode(Purchase $purchase): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($purchase): PurchaseView|Refusal {
             $locked = $this->purchases->locked($purchase);
             $refused = $this->purchases->refusalToPayFirst($locked);
             if ($refused !== null) {
@@ -161,7 +161,7 @@ final readonly class PurchasePrices
      */
     public function setDonation(Purchase $purchase, string $itemPriceId, ?Money $amount): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase, $itemPriceId, $amount): PurchaseView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($purchase, $itemPriceId, $amount): PurchaseView|Refusal {
             $locked = $this->purchases->locked($purchase);
             $refused = $this->purchases->refusalToPayFirst($locked);
             if ($refused !== null) {
@@ -191,7 +191,7 @@ final readonly class PurchasePrices
      */
     public function clearDonation(Purchase $purchase): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($purchase): PurchaseView|Refusal {
             $locked = $this->purchases->locked($purchase);
             $refused = $this->purchases->refusalToPayFirst($locked);
             if ($refused !== null) {
@@ -247,7 +247,7 @@ final readonly class PurchasePrices
      */
     public function claim(Purchase $purchase): ?Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A purchase claims its code in the transaction that orders its charge.');
         }
         $order = self::orderOf($purchase);

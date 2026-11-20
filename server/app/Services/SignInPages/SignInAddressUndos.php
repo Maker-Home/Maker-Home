@@ -23,7 +23,7 @@ use App\Support\SignInPages\SignInPagesSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -57,7 +57,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SignInAddressUndos
 {
     /**
-     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  SignInLinks  $links  Uses the links up.
      * @param  SignInAccounts  $accounts  The person the link names.
      * @param  SignInAddresses  $signInAddresses  Puts the old address back.
@@ -69,7 +69,7 @@ final readonly class SignInAddressUndos
      * @param  BadgeEnrollments  $enrollments  Revokes the person's phones.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private SignInAddresses $signInAddresses,
@@ -174,7 +174,7 @@ final readonly class SignInAddressUndos
         }
 
         try {
-            return $this->database->transaction(function () use ($link, $pressedIn): bool {
+            return $this->connections->connection()->transaction(function () use ($link, $pressedIn): bool {
                 $person = $this->accounts->byKey($link->person_id);
                 $change = SignInAddressChange::query()->whereKey($link->sign_in_address_change_id)->first();
                 if ($person === null || $change === null || $change->person_id !== $person->id || ! $this->links->claim($link, $pressedIn)) {

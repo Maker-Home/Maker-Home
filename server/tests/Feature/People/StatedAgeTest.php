@@ -13,6 +13,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\People\StatedAgeColumn;
 use App\Support\People\NewPerson;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -87,7 +88,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE people DROP COLUMN stated_age');
             });
-            $this->app->instance(StatedAgeColumn::class, new StatedAgeColumn(DB::connection()));
+            $this->app->instance(StatedAgeColumn::class, new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonRecords::class);
 
             $this->state($person, 'adult', $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
@@ -100,7 +101,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
 
     public function test_the_guard_keeps_a_yes_and_asks_again_after_a_no(): void
     {
-        $kept = new StatedAgeColumn(DB::connection());
+        $kept = new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class));
         $this->assertTrue($kept->isThere());
         DB::beginTransaction();
         try {
@@ -108,7 +109,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
             $window->during(static function (): void {
                 DB::statement('ALTER TABLE people DROP COLUMN stated_age');
             });
-            $asked = new StatedAgeColumn(DB::connection());
+            $asked = new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class));
 
             $this->assertTrue($kept->isThere(), 'A yes is kept, since a migration is never taken back.');
             $this->assertFalse($asked->isThere());

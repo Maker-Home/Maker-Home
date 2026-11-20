@@ -8,7 +8,7 @@ use App\Http\Resources\Billing\BillingRenewalByInvoice;
 use App\Models\Billing\InvoiceRenewal;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Which memberships renew by invoice (docs/design.md MIG-27, PAY-13): a member who pays by cash, by check
@@ -19,9 +19,9 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RenewalsByInvoice
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a change is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change is written in. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * Whether a membership renews by invoice now.
@@ -66,7 +66,7 @@ final readonly class RenewalsByInvoice
      */
     public function change(Membership $membership, bool $byInvoice): bool
     {
-        return $this->database->transaction(function () use ($membership, $byInvoice): bool {
+        return $this->connections->connection()->transaction(function () use ($membership, $byInvoice): bool {
             Membership::query()->whereKey($membership->id)->lockForUpdate()->first();
             if ($this->renewsByInvoice($membership) === $byInvoice) {
                 return false;

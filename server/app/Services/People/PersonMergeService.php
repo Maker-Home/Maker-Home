@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
@@ -36,7 +36,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PersonMergeService implements PersonMerger
 {
     /**
-     * @param  ConnectionInterface  $database  The merge's transaction.
+     * @param  ConnectionResolverInterface  $connections  The merge's transaction. Its default connection is asked at each call.
      * @param  PersonReferenceHolders  $holders  Every part's references to people.
      * @param  SignInAddresses  $signIns  Each person's sign-in address.
      * @param  PeopleAnnouncements  $hooks  Announces the merge.
@@ -45,7 +45,7 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PersonReferenceHolders $holders,
         private SignInAddresses $signIns,
         private PeopleAnnouncements $hooks,
@@ -85,7 +85,7 @@ final readonly class PersonMergeService implements PersonMerger
             }
         }
 
-        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf, $by, $actedBy): Person|Refusal {
+        return $this->connections->connection()->transaction(function () use ($kept, $merged, $keepSignInOf, $by, $actedBy): Person|Refusal {
             $standing = Person::query()->whereKey([$kept->id, $merged->id])->whereNull('merged_into_person_id')
                 ->orderBy('id')->lockForUpdate()->pluck('id')->all();
             if (count($standing) !== 2) {

@@ -13,7 +13,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Support\Memberships\MembershipFacts;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
@@ -57,7 +57,7 @@ final readonly class MembershipAnnouncements
     private const string OLD_KEY_PREFIX = 'day:';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each announcement.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each announcement. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
      * @param  StandingService  $standings  The facts of each membership, and the holder's other standing.
@@ -65,7 +65,7 @@ final readonly class MembershipAnnouncements
      * @param  LoggerInterface  $log  Where a membership that fails is reported.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private StandingService $standings,
@@ -85,7 +85,7 @@ final readonly class MembershipAnnouncements
      */
     public function announceOnce(Membership $membership, HookName $hook, string $day, string $follows, Person $holder): bool
     {
-        return $this->database->transaction(function () use ($membership, $hook, $day, $follows, $holder): bool {
+        return $this->connections->connection()->transaction(function () use ($membership, $hook, $day, $follows, $holder): bool {
             $claimed = $this->store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $table): int => $table->insertOrIgnore([
                 'membership_id' => $membership->id,
                 'hook' => $hook->value,

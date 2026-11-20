@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -26,13 +26,13 @@ use Psr\Log\LoggerInterface;
 final readonly class EventHolds
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a hold is let go in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a hold is let go in. Its default connection is asked at each call.
      * @param  Purchases  $purchases  What stands open, a purchase as read, and its cancel.
      * @param  CursorPager  $pager  Pages the list.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private CursorPager $pager,
         private LoggerInterface $log,
@@ -95,7 +95,7 @@ final readonly class EventHolds
      */
     public function letGo(Event $event, Purchase $purchase): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($event, $purchase): PurchaseView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $purchase): PurchaseView|Refusal {
             Event::query()->whereKey($event->id)->lockForUpdate()->first();
             $canceled = $this->purchases->cancel($purchase);
             if (! $canceled instanceof Refusal) {

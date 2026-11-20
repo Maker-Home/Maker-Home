@@ -10,6 +10,7 @@ use App\Services\Events\EventInstructors;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayTimedClasses;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -81,13 +82,13 @@ final class TimedClassesTest extends InstructorPayTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_pay_shares, event_pay_arrangements, course_pay_arrangements');
             });
-            $reader = new PayArrangementReader(new PayArrangementTables(DB::connection()), $this->app->make(EventInstructors::class));
+            $reader = new PayArrangementReader(new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)), $this->app->make(EventInstructors::class));
 
             $this->assertFalse((new PayTimedClasses($reader))->isTimed($event));
             $this->assertNull($reader->ofEvents([$event])[$event->id]->type);
             $course = $this->courseOf($event);
             $this->assertNull($reader->ofCourses([$course])[$course->id]->type);
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             $this->managed($event, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.sharesEqual', true);
             $this->course($this->courseOf($event), $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null);
         } finally {

@@ -17,6 +17,7 @@ use App\Services\Billing\MembershipTermPaid;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipService;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -177,7 +178,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
                 DB::statement('ALTER TABLE memberships DROP COLUMN assigned_by_integration_key_id');
                 DB::statement('ALTER TABLE memberships DROP COLUMN canceled_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->forgetMemberships();
 
             $this->assign($holder, true, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')

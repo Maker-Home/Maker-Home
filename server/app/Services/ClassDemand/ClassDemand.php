@@ -17,7 +17,7 @@ use App\Services\Events\EventDays;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\ClassDemand\ClassDemandSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -53,7 +53,7 @@ final readonly class ClassDemand
      * @param  CertificationHoldings  $holdings  The day today, as the certifications count it.
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The threshold, how many classes are looked at, and whether expiring holders count.
-     * @param  ConnectionInterface  $database  Reads the numbers.
+     * @param  ConnectionResolverInterface  $connections  Reads the numbers. Its default connection is asked at each call.
      * @param  TeachingOfferTables  $offers  Whether the offers to teach are kept yet.
      */
     public function __construct(
@@ -62,7 +62,7 @@ final readonly class ClassDemand
         private CertificationHoldings $holdings,
         private EventDays $days,
         private SettingsReader $settings,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private TeachingOfferTables $offers,
     ) {}
 
@@ -201,11 +201,11 @@ final readonly class ClassDemand
      */
     private function demand(?array $keys): QueryBuilder
     {
-        $figures = $this->database->table($this->figures($keys), 'figures')->select('figures.*')
+        $figures = $this->connections->connection()->table($this->figures($keys), 'figures')->select('figures.*')
             ->selectRaw('(figures.total >= ? AND NOT figures.coming) AS needs_teacher', [$this->settings->integer(ClassDemandSettings::THRESHOLD)])
             ->selectRaw('(figures.recent_classes_waiting >= ?) AS not_meeting_demand', [$this->settings->integer(ClassDemandSettings::CLASSES_WAITING)]);
 
-        return $this->database->table($figures, 'demand')->select('demand.*');
+        return $this->connections->connection()->table($figures, 'demand')->select('demand.*');
     }
 
     /**
@@ -215,13 +215,13 @@ final readonly class ClassDemand
      */
     private function figures(?array $keys): QueryBuilder
     {
-        $wanted = $this->database->table($this->requests()->select('class_requests.person_id')->union($this->expiring()->select('certification_holdings.person_id')), 'wanted')->selectRaw('count(*)');
+        $wanted = $this->connections->connection()->table($this->requests()->select('class_requests.person_id')->union($this->expiring()->select('certification_holdings.person_id')), 'wanted')->selectRaw('count(*)');
         $weekdays = $this->requests()->selectRaw(self::countsOf('weekdays', count(Weekday::cases())), self::bindings(Weekday::cases()));
         $times = $this->requests()->selectRaw(self::countsOf('times_of_day', count(TimeOfDay::cases())), self::bindings(TimeOfDay::cases()));
-        $waitlist = $this->database->table('event_waitlist_entries')->selectRaw('count(*)')->whereNull('event_waitlist_entries.ended_at')
+        $waitlist = $this->connections->connection()->table('event_waitlist_entries')->selectRaw('count(*)')->whereNull('event_waitlist_entries.ended_at')
             ->whereIn('event_waitlist_entries.event_id', $this->coming()->select('events.id'));
 
-        return $this->database->table('courses')
+        return $this->connections->connection()->table('courses')
             ->select('courses.id', 'courses.public_id', 'courses.name', 'courses.retired_at')
             ->selectSub($this->coming()->selectRaw('count(*) > 0'), 'coming')
             ->selectSub($this->requests()->selectRaw('count(*)'), 'request_count')
@@ -234,7 +234,7 @@ final readonly class ClassDemand
             ->addSelect('recent.recent_class_count', 'recent.recent_classes_waiting', 'recent.last_taught_at')
             ->when(
                 $this->offers->areThere(),
-                fn (QueryBuilder $counted): QueryBuilder => $counted->selectSub($this->database->table('teaching_offers')->selectRaw('count(*)')
+                fn (QueryBuilder $counted): QueryBuilder => $counted->selectSub($this->connections->connection()->table('teaching_offers')->selectRaw('count(*)')
                     ->whereColumn('teaching_offers.course_id', 'courses.id')->whereNull('teaching_offers.event_id')->whereNull('teaching_offers.ended_at'), 'open_offer_count'),
                 static fn (QueryBuilder $none): QueryBuilder => $none->selectRaw('0 AS open_offer_count'),
             )
@@ -247,7 +247,7 @@ final readonly class ClassDemand
      */
     private function requests(): QueryBuilder
     {
-        return $this->database->table('class_requests')->whereColumn('class_requests.course_id', 'courses.id')->whereNull('class_requests.ended_at');
+        return $this->connections->connection()->table('class_requests')->whereColumn('class_requests.course_id', 'courses.id')->whereNull('class_requests.ended_at');
     }
 
     /**
@@ -261,7 +261,7 @@ final readonly class ClassDemand
         [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
         [$expired, $expiredBindings] = $this->standings->condition(CertificationState::Expired, $today);
 
-        return $this->database->table('certification_holdings')
+        return $this->connections->connection()->table('certification_holdings')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereColumn('certifications.refresher_course_id', 'courses.id')
             ->whereNull('certifications.retired_at')
@@ -285,7 +285,7 @@ final readonly class ClassDemand
     private function recent(): QueryBuilder
     {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
-        $last = $this->database->table('events')
+        $last = $this->connections->connection()->table('events')
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereColumn('events.course_id', 'courses.id')
             ->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
@@ -295,7 +295,7 @@ final readonly class ClassDemand
             ->orderByRaw('min(event_meetings.starts_at) DESC')->orderByDesc('events.id')
             ->limit($this->settings->integer(ClassDemandSettings::CLASSES));
 
-        return $this->database->table($last, 'last_classes')
+        return $this->connections->connection()->table($last, 'last_classes')
             ->selectRaw('count(*) AS recent_class_count')
             ->selectRaw('count(*) FILTER (WHERE EXISTS (SELECT 1 FROM event_waitlist_entries waiting WHERE waiting.event_id = last_classes.id AND waiting.created_at <= last_classes.first_start AND (waiting.ended_at IS NULL OR waiting.ended_at > last_classes.first_start))) AS recent_classes_waiting')
             ->selectRaw('max(last_classes.first_start) AS last_taught_at');

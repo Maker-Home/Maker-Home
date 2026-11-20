@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\SignInPages\KeyAttemptSettings;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
@@ -71,7 +71,7 @@ final readonly class KeyAttemptLimits
      * @param  IntegrationKeyService  $keys  Finds the key a call came through.
      * @param  KeyAddresses  $addresses  Whether the key is established at the call's connection address.
      * @param  LoggerInterface  $log  Where a key over a number is reported.
-     * @param  ConnectionInterface  $database  Whose transactions a count is never made inside.
+     * @param  ConnectionResolverInterface  $connections  Whose transactions a count is never made inside. Its default connection is asked at each call.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -82,7 +82,7 @@ final readonly class KeyAttemptLimits
         private IntegrationKeyService $keys,
         private KeyAddresses $addresses,
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -174,7 +174,7 @@ final readonly class KeyAttemptLimits
         if ($keyId === null) {
             return null;
         }
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A key\'s count is made outside any transaction, which could take it back: count first, then open the transaction.');
         }
         $limiterKey = self::limiterKey($what, $keyId);

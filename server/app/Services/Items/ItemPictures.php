@@ -17,7 +17,7 @@ use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Items\PictureRefused;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An item's pictures (docs/design.md SVC-1, POR-20, SEC-17): kept, ordered, removed and given through the
@@ -52,11 +52,11 @@ final readonly class ItemPictures
 
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the pictures.
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      */
     public function __construct(
         private StoredFiles $files,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -98,7 +98,7 @@ final readonly class ItemPictures
         }
 
         try {
-            return $this->database->transaction(function () use ($item, $picture, $measured): array|Refusal {
+            return $this->connections->connection()->transaction(function () use ($item, $picture, $measured): array|Refusal {
                 self::lock($item);
                 $count = ItemPicture::query()->where('item_id', $item->id)->count();
                 if ($count >= self::MOST) {
@@ -130,7 +130,7 @@ final readonly class ItemPictures
      */
     public function remove(Item $item, ItemPicture $picture): bool
     {
-        return $this->database->transaction(function () use ($item, $picture): bool {
+        return $this->connections->connection()->transaction(function () use ($item, $picture): bool {
             self::lock($item);
             $stored = ItemPicture::query()->whereKey($picture->id)->where('item_id', $item->id)->lockForUpdate()->first();
             if ($stored === null) {

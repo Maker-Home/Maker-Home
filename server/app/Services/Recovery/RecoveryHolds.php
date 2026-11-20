@@ -12,7 +12,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Notifications\Sequences;
 use App\Support\ActedBy;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +33,7 @@ final readonly class RecoveryHolds
     private const float LOCK_WAIT_SECONDS = 5.0;
 
     /**
-     * @param  ConnectionInterface  $database  The caller's transaction.
+     * @param  ConnectionResolverInterface  $connections  The caller's transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The case's lock.
      * @param  RecoveryReader  $reader  Where the case stands, and its hold.
      * @param  Sequences  $sequences  Starts the sequence again on a release.
@@ -42,7 +42,7 @@ final readonly class RecoveryHolds
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private RecoveryReader $reader,
         private Sequences $sequences,
@@ -158,7 +158,7 @@ final readonly class RecoveryHolds
      */
     public function lock(RecoveryCase $case): void
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A case is changed inside a transaction.');
         }
         if (! $this->locks->takeForTransaction(self::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {

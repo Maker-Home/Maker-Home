@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportView;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -54,7 +54,7 @@ final readonly class ReportExports
      * @param  StoredFiles  $files  Keeps a download's file.
      * @param  ReportEngine  $engine  The caller's row and key.
      * @param  PermissionAnswer  $permissions  Whether a caller holds the permission to export personal data.
-     * @param  ConnectionInterface  $database  The transaction an export is recorded in.
+     * @param  ConnectionResolverInterface  $connections  The transaction an export is recorded in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces each export.
      * @param  ReportDefinitions  $definitions  The name of an export's report.
      */
@@ -63,7 +63,7 @@ final readonly class ReportExports
         private StoredFiles $files,
         private ReportEngine $engine,
         private PermissionAnswer $permissions,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private ReportDefinitions $definitions,
     ) {}
@@ -132,7 +132,7 @@ final readonly class ReportExports
      */
     public function recordScheduled(ReportDefinition $definition, ReportSchedule $schedule, string $day, ActedBy $maker, KeptReportRun $run, int $rowCount, int $peopleCount, string $sentTo): void
     {
-        $this->database->transaction(function () use ($definition, $schedule, $day, $maker, $run, $rowCount, $peopleCount, $sentTo): void {
+        $this->connections->connection()->transaction(function () use ($definition, $schedule, $day, $maker, $run, $rowCount, $peopleCount, $sentTo): void {
             if (Export::query()->where('report_schedule', $schedule->public_id)->where('schedule_day', $day)->exists()) {
                 return;
             }
@@ -189,7 +189,7 @@ final readonly class ReportExports
             ->chunkById(200, function (Collection $exports) use (&$removed): void {
                 foreach ($exports as $export) {
                     if ($this->files->of(self::PURPOSE, $export) !== []) {
-                        $removed += $this->database->transaction(fn (): int => $this->files->removeAllOf(self::PURPOSE, $export));
+                        $removed += $this->connections->connection()->transaction(fn (): int => $this->files->removeAllOf(self::PURPOSE, $export));
                     }
                 }
             });

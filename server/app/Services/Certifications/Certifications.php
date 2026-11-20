@@ -30,7 +30,7 @@ use App\Support\Certifications\CertificationFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -61,7 +61,7 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class Certifications
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
      * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
@@ -71,7 +71,7 @@ final readonly class Certifications
      * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private IdentityCheckColumn $identityCheckColumn,
@@ -91,7 +91,7 @@ final readonly class Certifications
         $withColumn = $this->identityCheckColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->database->transaction(static function () use ($facts, $withColumn, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(static function () use ($facts, $withColumn, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -146,7 +146,7 @@ final readonly class Certifications
         $withColumn = $this->identityCheckColumn->isThere();
         $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
-        return $this->database->transaction(function () use ($certification, $change, $today, $withColumn, $sendsGuarded, $by): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withColumn, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
                 $this->roles->lock();
             }
@@ -225,7 +225,7 @@ final readonly class Certifications
      */
     public function delete(Certification $certification): Certification|Refusal
     {
-        return $this->database->transaction(function () use ($certification): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification): Certification|Refusal {
             $locked = $this->locked($certification->id) ?? throw new \LogicException('A certification is never removed.');
             if ($locked->retired_at === null && (ToolCertification::query()->where('certification_id', $locked->id)->whereIn('tool_id', Tool::query()->whereNull('retired_at')->select('id'))->exists() || AreaCertification::query()->where('certification_id', $locked->id)->whereIn('area_id', Area::query()->whereNull('retired_at')->select('id'))->exists())) {
                 return new Refusal(
@@ -461,10 +461,10 @@ final readonly class Certifications
      */
     private function includedWithItems(int $key): bool
     {
-        if (! $this->database instanceof Connection) {
+        if (! $this->connections->connection() instanceof Connection) {
             throw new \LogicException('The included units are asked about through one of Laravel\'s connections.');
         }
-        if (! $this->database->getSchemaBuilder()->hasColumn('item_included_units', 'certification_id')) {
+        if (! $this->connections->connection()->getSchemaBuilder()->hasColumn('item_included_units', 'certification_id')) {
             return false;
         }
 

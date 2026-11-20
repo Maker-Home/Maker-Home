@@ -53,7 +53,7 @@ use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
@@ -86,7 +86,7 @@ final readonly class Purchases
     public const int MOST_AGREEMENTS = 25;
 
     /**
-     * @param  ConnectionInterface  $database  Whether the caller's transaction is open.
+     * @param  ConnectionResolverInterface  $connections  Whether the caller's transaction is open. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The locks of the bounds on open purchases.
      * @param  PriceQuotes  $prices  Prices what a purchase bills.
      * @param  LedgerReader  $ledger  The organization's currency, and what a purchase's invoice owes.
@@ -103,7 +103,7 @@ final readonly class Purchases
      * @param  PurchaseRefunds  $refunds  Where the money of one unfulfilled is.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PriceQuotes $prices,
         private LedgerReader $ledger,
@@ -178,7 +178,7 @@ final readonly class Purchases
      */
     public function open(NewPurchase $new): StartedPurchase|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A purchase is opened inside the transaction of the operation that makes it.');
         }
         if (! $this->types->has($new->type)) {
@@ -608,7 +608,7 @@ final readonly class Purchases
      */
     public function keepPrice(Purchase $purchase, array $lines, ?int $discountCodeId): void
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A purchase\'s price is kept inside the transaction that priced it.');
         }
         $stored = [];

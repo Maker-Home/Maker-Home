@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\People\LegalNameChangeReasonColumn;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -164,7 +165,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE people DROP COLUMN legal_name_change_reason');
             });
-            $this->app->instance(LegalNameChangeReasonColumn::class, new LegalNameChangeReasonColumn(DB::connection()));
+            $this->app->instance(LegalNameChangeReasonColumn::class, new LegalNameChangeReasonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonRecords::class);
             $this->app->forgetInstance(SetPersonLegalName::class);
 

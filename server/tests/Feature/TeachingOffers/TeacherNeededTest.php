@@ -24,6 +24,7 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\TeachingOffers\TeachingOfferSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -155,7 +156,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE teaching_offers');
             });
-            $this->app->instance(TeachingOfferTables::class, new TeachingOfferTables(DB::connection()));
+            $this->app->instance(TeachingOfferTables::class, new TeachingOfferTables($this->app->make(ConnectionResolverInterface::class)));
 
             $demand = $this->demandOf($course, $admin);
             $this->assertSame(0, $demand['openOfferCount']);
@@ -196,7 +197,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE teacher_needed_announcements, teaching_offers');
             });
-            $tables = new TeachingOfferTables(DB::connection());
+            $tables = new TeachingOfferTables($this->app->make(ConnectionResolverInterface::class));
             $this->app->instance(TeachingOfferTables::class, $tables);
             $this->app->forgetInstance(TeacherNeededAnnouncements::class);
 

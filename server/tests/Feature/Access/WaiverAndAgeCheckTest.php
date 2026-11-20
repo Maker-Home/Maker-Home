@@ -38,6 +38,7 @@ use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\WaiverFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -171,7 +172,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
             $window->during(static function (): void {
                 DB::statement('ALTER TABLE access_records DROP COLUMN waiver_not_asked');
             });
-            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn(DB::connection()));
+            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn($this->app->make(ConnectionResolverInterface::class)));
             // A route keeps the controller it made, so each is made again and asks the column afresh, as a new process would.
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 $route->flushController();
@@ -182,7 +183,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
             $this->assertSame(1, DB::table('access_records')->where('person_id', $person->id)->count(), 'Recorded without the column.');
         } finally {
             DB::rollBack();
-            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn(DB::connection()));
+            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn($this->app->make(ConnectionResolverInterface::class)));
         }
     }
 

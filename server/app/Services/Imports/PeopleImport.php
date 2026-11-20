@@ -30,7 +30,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Places a source's people and the households they name (docs/design.md MIG-2, MIG-3, MIG-25), writing
@@ -70,7 +70,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PeopleImport
 {
     /**
-     * @param  ConnectionInterface  $database  Each record's transaction.
+     * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
      * @param  PersonRecords  $people  Makes and changes people.
      * @param  Households  $households  Makes households and adds people to them.
      * @param  SignInAddresses  $signIns  A person's sign-in address, and the first one the import gives.
@@ -81,7 +81,7 @@ final readonly class PeopleImport
      * @param  ImportedChatAccounts  $chatAccounts  Ties the chat account a record names.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PersonRecords $people,
         private Households $households,
         private SignInAddresses $signIns,
@@ -141,7 +141,7 @@ final readonly class PeopleImport
         }
 
         try {
-            $outcome = $this->database->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
+            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
                 if ($person === null) {
                     $made = $this->people->create(new NewPerson(
                         legalName: $imported->name,
@@ -302,7 +302,7 @@ final readonly class PeopleImport
                     continue;
                 }
                 try {
-                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($pluginId, $reference, $plan, $lastRound));
+                    [$outcome, $waits] = $this->connections->connection()->transaction(fn (): array => $this->settleHousehold($pluginId, $reference, $plan, $lastRound));
                 } catch (RecordRefused $refused) {
                     // What the first round kept stays kept and counted; the step refused now is listed beside it.
                     $outcomes[$reference] = ['outcome' => $outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, 'waits' => false, 'why' => $refused->refusal->message];

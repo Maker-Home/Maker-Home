@@ -16,7 +16,7 @@ use App\Services\Events\EventDays;
 use App\Support\TeachingOffers\TeachingOfferSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -39,7 +39,7 @@ final readonly class TeacherNeededAnnouncements
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each announcement is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each announcement is made in. Its default connection is asked at each call.
      * @param  TeacherNeeds  $needs  What needs a teacher now.
      * @param  WorkingStore  $store  The claims.
      * @param  HookAnnouncer  $hooks  Announces each.
@@ -49,7 +49,7 @@ final readonly class TeacherNeededAnnouncements
      * @param  TeachingOfferTables  $tables  Whether the claims are kept yet, made with the offers.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private TeacherNeeds $needs,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
@@ -118,7 +118,7 @@ final readonly class TeacherNeededAnnouncements
      */
     private function claim(string $column, int $key, ?Event $event = null): bool
     {
-        return $this->database->transaction(function () use ($column, $key, $event): bool {
+        return $this->connections->connection()->transaction(function () use ($column, $key, $event): bool {
             $claimed = $this->store->statement(
                 WorkingTable::TeacherNeededAnnouncements,
                 "INSERT INTO teacher_needed_announcements ({$column}, announced_at, warned_at) VALUES (?, ?::timestamptz, NULL) ON CONFLICT DO NOTHING",
@@ -145,7 +145,7 @@ final readonly class TeacherNeededAnnouncements
      */
     private function warn(Event $event): bool
     {
-        return $this->database->transaction(function () use ($event): bool {
+        return $this->connections->connection()->transaction(function () use ($event): bool {
             $warned = $this->store->statement(
                 WorkingTable::TeacherNeededAnnouncements,
                 'UPDATE teacher_needed_announcements SET warned_at = ?::timestamptz WHERE event_id = ? AND warned_at IS NULL',

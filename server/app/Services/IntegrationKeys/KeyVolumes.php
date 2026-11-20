@@ -11,7 +11,7 @@ use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
@@ -53,7 +53,7 @@ final readonly class KeyVolumes
     public const int CATCH_UP_DAYS = 7;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each alert.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each alert. Its default connection is asked at each call.
      * @param  KeyAddresses  $addresses  The calls of each key and day.
      * @param  IntegrationKeyService  $keys  Names each key.
      * @param  SecurityEvents  $events  Counts the alert.
@@ -61,7 +61,7 @@ final readonly class KeyVolumes
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private KeyAddresses $addresses,
         private IntegrationKeyService $keys,
         private SecurityEvents $events,
@@ -174,7 +174,7 @@ final readonly class KeyVolumes
         }
         $on = $day->format('Y-m-d');
         try {
-            $claimed = $this->database->transaction(function () use ($key, $on): bool {
+            $claimed = $this->connections->connection()->transaction(function () use ($key, $on): bool {
                 $claimed = $this->store->statement(
                     WorkingTable::KeyActivity,
                     'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at, volume_alerted_on) VALUES (?, NULL, NULL, ?) '

@@ -17,7 +17,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * An admin's excuse of a no-show (docs/design.md EVT-21): who excused it, when and why, kept on the
@@ -31,7 +31,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class NoShowExcuses
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the registration's person.
      * @param  AttendanceReader  $attendance  Whether the registration is a no-show.
      * @param  NoShowLadder  $ladder  Settles the person.
@@ -41,7 +41,7 @@ final readonly class NoShowExcuses
      * @param  KeyColumns  $keyColumns  Writes who excused it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private AttendanceReader $attendance,
         private NoShowLadder $ladder,
@@ -63,7 +63,7 @@ final readonly class NoShowExcuses
      */
     public function excuse(Registration $registration, ActedBy $by, string $reason): Registration|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $by, $reason): Registration|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $by, $reason): Registration|Refusal {
             [$person, $locked] = $this->hold($registration);
             if (($this->attendance->of([$locked])[$locked->id] ?? null)?->attendance !== Attendance::NoShow) {
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t excuse this registration, because it isn\'t a no-show.', 'The registration is not a no-show.');
@@ -90,7 +90,7 @@ final readonly class NoShowExcuses
      */
     public function clear(Registration $registration): Registration
     {
-        return $this->database->transaction(function () use ($registration): Registration {
+        return $this->connections->connection()->transaction(function () use ($registration): Registration {
             [$person, $locked] = $this->hold($registration);
             if ($locked->no_show_excused_at === null) {
                 return $locked;

@@ -26,7 +26,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class CheckIns
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction each change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now and the organization's days.
      * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
      * @param  HookAnnouncer  $hooks  Announces a check-in.
@@ -62,7 +62,7 @@ final readonly class CheckIns
      * @param  Dispatcher  $jobs  Pushes the settling of a no-show's ladder after attendance is submitted.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
         private RegistrationChecks $checks,
         private HookAnnouncer $hooks,
@@ -90,7 +90,7 @@ final readonly class CheckIns
      */
     public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
     {
-        return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned, $allowEarly): EventCheckIn|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned, $allowEarly): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
@@ -141,7 +141,7 @@ final readonly class CheckIns
      */
     public function change(EventCheckIn $checkIn, ?bool $late, ?bool $leftEarly, ?int $guestsPresent, bool $asManager): EventCheckIn|Refusal
     {
-        return $this->database->transaction(function () use ($checkIn, $late, $leftEarly, $guestsPresent, $asManager): EventCheckIn|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkIn, $late, $leftEarly, $guestsPresent, $asManager): EventCheckIn|Refusal {
             $event = self::lockedEvent($checkIn->instructedEventKey());
             $registration = $this->locked($this->registrationOf($checkIn));
             $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->firstOrFail();
@@ -181,7 +181,7 @@ final readonly class CheckIns
      */
     public function remove(EventCheckIn $checkIn, bool $asManager): true|Refusal
     {
-        return $this->database->transaction(function () use ($checkIn, $asManager): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkIn, $asManager): true|Refusal {
             $event = self::lockedEvent($checkIn->instructedEventKey());
             $registration = $this->locked($this->registrationOf($checkIn));
             $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
@@ -214,7 +214,7 @@ final readonly class CheckIns
      */
     public function markNoShow(Registration $registration, EventMeeting $meeting, bool $asManager): true|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
@@ -240,7 +240,7 @@ final readonly class CheckIns
      */
     public function clearNoShow(Registration $registration, EventMeeting $meeting, bool $asManager): true|Refusal
     {
-        return $this->database->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
             $submitted = self::submittedRefusal($event, $asManager);
@@ -269,7 +269,7 @@ final readonly class CheckIns
      */
     public function followSignature(Person $person): int
     {
-        return $this->database->transaction(function () use ($person): int {
+        return $this->connections->connection()->transaction(function () use ($person): int {
             $waitingOf = Registration::query()->where('person_id', $person->id)->whereIn('id', EventCheckIn::query()->whereNull('checked_in_at')->select('event_registration_id'));
             $events = Event::query()->whereIn('id', (clone $waitingOf)->select('event_id'))->orderBy('id')->sharedLock()->get()->keyBy('id')->all();
             $registrations = $waitingOf->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();

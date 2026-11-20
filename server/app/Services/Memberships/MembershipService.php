@@ -46,7 +46,7 @@ use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Cursor;
@@ -90,7 +90,7 @@ final readonly class MembershipService implements Memberships
     private const string SPAN_END = 'coalesce((select corrections.paid_through from membership_period_corrections corrections where corrections.membership_period_id = spans.id order by corrections.id desc limit 1), spans.paid_through)';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who is acting, which tells the import apart.
      * @param  StandingPeople  $people  Checks the people a write names still stand, under a lock.
      * @param  Households  $households  The household a person is in, and who is in one.
@@ -116,7 +116,7 @@ final readonly class MembershipService implements Memberships
      * @param  GraceExtensionViews  $graceExtensions  The admins' extensions of grace in force, as the answer gives them.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private StandingPeople $people,
         private Households $households,
@@ -156,7 +156,7 @@ final readonly class MembershipService implements Memberships
         }
         $payer = $facts->payer ?? ($facts->household === null ? $facts->holder : $this->households->payer($facts->household));
 
-        return $this->database->transaction(function () use ($facts, $payer): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($facts, $payer): Membership|Refusal {
             $this->people->hold($facts->holder, $payer);
             $refusal = $this->householdRefusal($this->sharedPlan($facts->plan), $facts->household, $facts->holder);
             if ($refusal !== null) {
@@ -185,7 +185,7 @@ final readonly class MembershipService implements Memberships
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
 
-        return $this->database->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, ...self::acting($by));
             $this->holdHousehold($household);
             $refusal = $this->assigningRefusal($holder, $plan, $household);
@@ -225,7 +225,7 @@ final readonly class MembershipService implements Memberships
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
         $payer = $household === null ? $holder : $this->households->payer($household);
         try {
-            return $this->database->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
+            return $this->connections->connection()->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
                 // People, then the household, then the payer's ledger lock in the raise: the order a change
                 // of a household's payer keeps too (HouseholdService::changePayer()).
                 $this->people->hold($holder, $payer, ...self::acting($by));
@@ -328,7 +328,7 @@ final readonly class MembershipService implements Memberships
             return StandardRefusals::malformed(['endsOn' => 'A membership is ended from yesterday on: its last day is yesterday or later.']);
         }
 
-        return $this->database->transaction(function () use ($membership, $asked, $endsOn, $reason, $by, $today): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $asked, $endsOn, $reason, $by, $today): Membership|Refusal {
             // The people first, then the membership, the order a merge takes them in.
             $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
             $holder = Person::query()->whereKey($holderId)->firstOrFail();
@@ -378,7 +378,7 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function cancel(Membership $membership, ActedBy $by): Membership|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $by): Membership|Refusal {
             [$stored, $holder] = $this->heldForCancellation($membership, $by);
             $refusal = $this->cancellationRefusal($stored, true);
             if ($refusal !== null || $stored->canceled_at !== null) {
@@ -413,7 +413,7 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function reactivate(Membership $membership, ActedBy $by): Membership|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $by): Membership|Refusal {
             [$stored] = $this->heldForCancellation($membership, $by);
             $refusal = $this->cancellationRefusal($stored, false);
             if ($refusal !== null || $stored->canceled_at === null) {
@@ -554,7 +554,7 @@ final readonly class MembershipService implements Memberships
             return StandardRefusals::malformed(['endsOn' => 'The import ends a membership on a day before today.']);
         }
 
-        return $this->database->transaction(function () use ($membership, $endsOn, $writer): Membership|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $endsOn, $writer): Membership|Refusal {
             $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
             $refusal = $this->guard($stored, $writer);
             if ($refusal !== null) {
@@ -587,7 +587,7 @@ final readonly class MembershipService implements Memberships
         $writer = $this->writerOf($writer);
         $source = $writer->periodSource();
 
-        return $this->database->transaction(function () use ($membership, $startsOn, $paidThrough, $writer, $source): MembershipPeriod|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $startsOn, $paidThrough, $writer, $source): MembershipPeriod|Refusal {
             $refusal = $this->guard($this->shared($membership), $writer);
             if ($refusal !== null) {
                 return $refusal;
@@ -617,7 +617,7 @@ final readonly class MembershipService implements Memberships
         $writer = $this->writerOf($writer);
         $source = $writer->periodSource();
 
-        return $this->database->transaction(function () use ($period, $paidThrough, $writer, $source): MembershipPeriodCorrection|Refusal {
+        return $this->connections->connection()->transaction(function () use ($period, $paidThrough, $writer, $source): MembershipPeriodCorrection|Refusal {
             $refusal = $this->guard(Membership::query()->whereKey($period->membership_id)->sharedLock()->firstOrFail(), $writer);
             if ($refusal !== null) {
                 return $refusal;
@@ -658,7 +658,7 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function changeBiller(Membership $membership, MembershipBiller $to, ?string $reason = null): true
     {
-        return $this->database->transaction(function () use ($membership, $to, $reason): true {
+        return $this->connections->connection()->transaction(function () use ($membership, $to, $reason): true {
             $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
             if ($stored->billed_by !== $to) {
                 $stored->billed_by = $to;

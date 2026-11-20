@@ -49,7 +49,7 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -86,7 +86,7 @@ final readonly class Checkouts
     public const string SAVING_DESCRIPTION = 'Saving a payment method';
 
     /**
-     * @param  ConnectionInterface  $database  The writes.
+     * @param  ConnectionResolverInterface  $connections  The writes. Its default connection is asked at each call.
      * @param  CheckoutGuard  $guard  Whether a checkout may start.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  LedgerReader  $ledger  What each line owes, and the currency.
@@ -108,7 +108,7 @@ final readonly class Checkouts
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CheckoutGuard $guard,
         private PluginRegistry $registry,
         private LedgerReader $ledger,
@@ -179,7 +179,7 @@ final readonly class Checkouts
      */
     public function begin(CheckoutBeginning $beginning): StartedCheckout|Refusal
     {
-        return $this->database->transaction(function () use ($beginning): StartedCheckout|Refusal {
+        return $this->connections->connection()->transaction(function () use ($beginning): StartedCheckout|Refusal {
             if ($beginning->returnAddress !== null && $beginning->cancelAddress !== null) {
                 $addresses = $this->returns->refusalOf($beginning->returnAddress, $beginning->cancelAddress);
                 if ($addresses !== null) {
@@ -263,7 +263,7 @@ final readonly class Checkouts
             return $refused;
         }
 
-        return $this->database->transaction(function () use ($checkout, $entry): CheckoutView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkout, $entry): CheckoutView|Refusal {
             $fresh = $this->locked($checkout);
             if ($fresh->completed_at !== null) {
                 return $this->view($fresh);
@@ -325,7 +325,7 @@ final readonly class Checkouts
      */
     public function retry(Checkout $checkout, ?string $challengeAnswer): CheckoutView|Refusal
     {
-        return $this->database->transaction(function () use ($checkout, $challengeAnswer): CheckoutView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkout, $challengeAnswer): CheckoutView|Refusal {
             $fresh = $this->locked($checkout);
             if ($this->stateOf($fresh) !== CheckoutsState::Failed) {
                 return new Refusal(RefusalCode::NotFailed, 'Only a payment that was declined is tried again.', 'The checkout has not failed, so it is not begun again.');

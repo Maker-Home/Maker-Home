@@ -17,7 +17,7 @@ use App\Support\ActedBy;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Recovery\RecoveryRetryKeys;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -46,7 +46,7 @@ final readonly class RecoveryRetries
     public const string DESCRIPTION = 'Overdue payment';
 
     /**
-     * @param  ConnectionInterface  $database  The transactions the schedule's retries are ordered in.
+     * @param  ConnectionResolverInterface  $connections  The transactions the schedule's retries are ordered in. Its default connection is asked at each call.
      * @param  RecoveryReader  $reader  Where each case stands, and its lines.
      * @param  Charger  $charger  Orders the charge.
      * @param  RecoveryMoments  $moments  Announces a case recovered.
@@ -55,7 +55,7 @@ final readonly class RecoveryRetries
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RecoveryReader $reader,
         private Charger $charger,
         private RecoveryMoments $moments,
@@ -109,7 +109,7 @@ final readonly class RecoveryRetries
                 if ($this->announcements->was($case->public_id, $moment)) {
                     continue;
                 }
-                $charge = $this->database->transaction(fn (): Charge|Refusal|null => $this->announcements->claim($case->public_id, $moment, $this->clock->now())
+                $charge = $this->connections->connection()->transaction(fn (): Charge|Refusal|null => $this->announcements->claim($case->public_id, $moment, $this->clock->now())
                     ? $this->order($case, RecoveryRetryKeys::onDay($case->public_id, $day), null)
                     : null);
                 if ($charge === null) {

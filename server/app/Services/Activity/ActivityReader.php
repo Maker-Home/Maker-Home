@@ -23,7 +23,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Pagination\Cursor;
 use Psr\Log\LoggerInterface;
 
@@ -70,7 +70,7 @@ final readonly class ActivityReader
      * @param  PermissionAnswer  $permissions  Whether the caller holds a type's permission for the person.
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  CursorPager  $cursors  Seals and opens the cursor.
-     * @param  ConnectionInterface  $database  The connection each source is asked under a savepoint of.
+     * @param  ConnectionResolverInterface  $connections  The connection each source is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a source's fault is written.
      * @param  AuditPath  $audit  Records the reading of a person whose look-up is recorded.
      */
@@ -79,7 +79,7 @@ final readonly class ActivityReader
         private PermissionAnswer $permissions,
         private ReauthenticationVerifier $reauthentications,
         private CursorPager $cursors,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
         private AuditPath $audit,
     ) {}
@@ -198,8 +198,8 @@ final readonly class ActivityReader
      */
     private function linesOf(ActivitySource $source, Person $person, ActivityBound $bound, int $limit): array
     {
-        $before = $this->database->transactionLevel();
-        $this->database->beginTransaction();
+        $before = $this->connections->connection()->transactionLevel();
+        $this->connections->connection()->beginTransaction();
         try {
             $lines = $source->lines($person, $bound, $limit);
         } catch (\Throwable $fault) {
@@ -221,8 +221,8 @@ final readonly class ActivityReader
      */
     private function rollBackTo(int $level): void
     {
-        while ($this->database->transactionLevel() > $level) {
-            $this->database->rollBack();
+        while ($this->connections->connection()->transactionLevel() > $level) {
+            $this->connections->connection()->rollBack();
         }
     }
 

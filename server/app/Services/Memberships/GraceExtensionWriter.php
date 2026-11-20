@@ -14,7 +14,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
 final readonly class GraceExtensionWriter
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each write.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
      * @param  MembershipStandings  $standings  Whether the membership has ended.
      * @param  GraceExtensionService  $extensions  The newest row.
      * @param  MembershipDays  $days  Today.
@@ -39,7 +39,7 @@ final readonly class GraceExtensionWriter
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipStandings $standings,
         private GraceExtensionService $extensions,
         private MembershipDays $days,
@@ -63,7 +63,7 @@ final readonly class GraceExtensionWriter
      */
     public function extend(Membership $membership, ActedBy $by, string $until, string $reason): GraceExtension|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $by, $until, $reason): GraceExtension|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $by, $until, $reason): GraceExtension|Refusal {
             $stored = $this->held($membership, $by, true);
             if ($stored instanceof Refusal) {
                 return $stored;
@@ -88,7 +88,7 @@ final readonly class GraceExtensionWriter
      */
     public function clear(Membership $membership, ActedBy $by): GraceExtension|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $by): GraceExtension|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $by): GraceExtension|Refusal {
             $stored = $this->held($membership, $by, false);
             if ($stored instanceof Refusal) {
                 return $stored;

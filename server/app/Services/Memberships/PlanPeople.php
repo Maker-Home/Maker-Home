@@ -28,7 +28,7 @@ use App\Support\People\AgeBand;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The other people on a plan that covers more than one person (docs/design.md MEM-2, D124, D271, D273,
@@ -52,7 +52,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class PlanPeople
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  MembershipService  $memberships  Holds the membership, and lets it cover the household.
      * @param  Households  $households  The household and its places.
      * @param  PersonRecords  $people  Makes a child's record.
@@ -70,7 +70,7 @@ final readonly class PlanPeople
      * @param  IntegrationKeyService  $integrationKeys  The maker of an integration key that acts, whose own address a key may not give.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipService $memberships,
         private Households $households,
         private PersonRecords $people,
@@ -115,7 +115,7 @@ final readonly class PlanPeople
             return StandardRefusals::malformed(['email' => 'An adult is invited by their email address.'], 'An adult is invited, and an invitation goes to an email address.');
         }
 
-        return $this->database->transaction(function () use ($membership, $ask, $by, $child): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $ask, $by, $child): true|Refusal {
             $held = $this->memberships->heldForPeople($membership, $by->person, true);
             if ($held instanceof Refusal) {
                 return $held;
@@ -157,7 +157,7 @@ final readonly class PlanPeople
      */
     public function remove(Membership $membership, Person $person, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $person, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $person, $by): true|Refusal {
             $held = $this->memberships->heldForPeople($membership, $by->person, false);
             if ($held instanceof Refusal) {
                 return $held;
@@ -199,7 +199,7 @@ final readonly class PlanPeople
      */
     public function sendSetUpLink(Membership $membership, Person $person, ?string $email, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $person, $email, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $person, $email, $by): true|Refusal {
             $held = $this->memberships->heldForPeople($membership, $by->person, true);
             if ($held instanceof Refusal) {
                 return $held;

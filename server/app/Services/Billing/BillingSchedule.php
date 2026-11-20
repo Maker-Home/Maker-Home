@@ -34,7 +34,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 use App\Support\Seams\DueItemSources;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -69,7 +69,7 @@ final readonly class BillingSchedule
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The run's transaction.
+     * @param  ConnectionResolverInterface  $connections  The run's transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The payer's lock while their account is billed.
      * @param  DueItemSources  $sources  The parts that bill something.
      * @param  PriceQuotes  $quotes  Prices what fell due.
@@ -84,7 +84,7 @@ final readonly class BillingSchedule
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private DueItemSources $sources,
         private PriceQuotes $quotes,
@@ -182,7 +182,7 @@ final readonly class BillingSchedule
     public function run(Person $payer, string $onDay, ?ActedBy $orderedBy = null): BillingRun|Refusal
     {
         try {
-            return $this->database->transaction(fn (): BillingRun|Refusal => $this->billing($payer, $onDay, $orderedBy));
+            return $this->connections->connection()->transaction(fn (): BillingRun|Refusal => $this->billing($payer, $onDay, $orderedBy));
         } catch (RenewalNotRaised $notRaised) {
             $this->rows->write($onDay, $payer, BillingRunOutcome::NotInvoiced, null, null, $notRaised->refusal->message);
             $this->log->warning('What fell due was not invoiced', ['payerPersonId' => $payer->public_id, 'onDay' => $onDay, 'code' => $notRaised->refusal->code->value]);

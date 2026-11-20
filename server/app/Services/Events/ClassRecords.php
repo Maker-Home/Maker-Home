@@ -10,7 +10,7 @@ use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Support\EventGround\CourseFacts;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -35,10 +35,10 @@ final readonly class ClassRecords
     public const int BATCH = 100;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a batch runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a batch runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The time now, the moment recorded.
      */
-    public function __construct(private ConnectionInterface $database, private EventDays $days) {}
+    public function __construct(private ConnectionResolverInterface $connections, private EventDays $days) {}
 
     /**
      * Record every class of a course that is over or canceled and has no record yet, from the course as it
@@ -51,7 +51,7 @@ final readonly class ClassRecords
      */
     public function recordOverOf(CourseFacts $course): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded inside a transaction.');
         }
         $recorded = 0;
@@ -72,7 +72,7 @@ final readonly class ClassRecords
      */
     public function recordSomeOver(CourseBook $courses): int
     {
-        return $this->database->transaction(function () use ($courses): int {
+        return $this->connections->connection()->transaction(function () use ($courses): int {
             $classes = $this->unrecordedOver()->orderBy('id')->limit(self::BATCH)->lockForUpdate()->get()->all();
             $facts = $courses->byKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
             $recorded = 0;
@@ -98,7 +98,7 @@ final readonly class ClassRecords
      */
     public function record(Event $class, CourseFacts $course): bool
     {
-        if ($class->course_id !== $course->key || $this->database->transactionLevel() === 0) {
+        if ($class->course_id !== $course->key || $this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded from its own course, inside a transaction.');
         }
         if ($class->recorded_at !== null || ($class->canceled_at === null && ! $this->over($class))) {
@@ -142,7 +142,7 @@ final readonly class ClassRecords
     private function over(Event $class): bool
     {
         $now = CarbonImmutable::instance($this->days->now())->format('Y-m-d H:i:s.uP');
-        $meetings = $this->database->table('event_meetings')->where('event_id', $class->id);
+        $meetings = $this->connections->connection()->table('event_meetings')->where('event_id', $class->id);
 
         return (clone $meetings)->exists() && ! $meetings->where('ends_at', '>', $now)->exists();
     }

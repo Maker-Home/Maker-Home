@@ -17,7 +17,7 @@ use App\Support\SecondFactor\SecondFactorSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -56,7 +56,7 @@ final readonly class WrongAnswers
      * @param  SettingsReader  $settings  How many answers cost nothing.
      * @param  SecurityEvents  $events  Writes a refusal.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  Whose transaction a count must not be in.
+     * @param  ConnectionResolverInterface  $connections  Whose transaction a count must not be in. Its default connection is asked at each call.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -64,7 +64,7 @@ final readonly class WrongAnswers
         private SettingsReader $settings,
         private SecurityEvents $events,
         private ClockInterface $clock,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -196,7 +196,7 @@ final readonly class WrongAnswers
      */
     private function outsideTransaction(): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A second-factor answer is counted outside any transaction (R97): check first, then open the transaction.');
         }
     }

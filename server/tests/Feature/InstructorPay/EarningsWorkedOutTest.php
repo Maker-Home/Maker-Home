@@ -37,6 +37,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Agreements\TestAgreements;
@@ -301,7 +302,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE instructor_earning_questions, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ([InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }
@@ -333,7 +334,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE instructor_earning_questions, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }
@@ -344,7 +345,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function () use ($added): void {
                 $added->up();
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }

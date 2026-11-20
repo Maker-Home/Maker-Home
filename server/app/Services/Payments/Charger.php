@@ -27,7 +27,7 @@ use App\Support\Payments\PaymentsQueue;
 use App\Support\Payments\PurchaseChargeOrder;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -58,7 +58,7 @@ use Psr\Log\LoggerInterface;
 final readonly class Charger
 {
     /**
-     * @param  ConnectionInterface  $database  The ordering transaction.
+     * @param  ConnectionResolverInterface  $connections  The ordering transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each payer's lock.
      * @param  LedgerReader  $ledger  What each line owes, and the currency.
      * @param  BilledElsewhere  $billedElsewhere  Who bills what each line is for.
@@ -72,7 +72,7 @@ final readonly class Charger
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private LedgerReader $ledger,
         private BilledElsewhere $billedElsewhere,
@@ -243,7 +243,7 @@ final readonly class Charger
      */
     public function chargePurchase(PurchaseChargeOrder $order): Charge|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
         }
         $before = $order->payer !== null ? $this->guardPayer($order->payer, $order->originKey) : Charge::query()->where('origin_key', $order->originKey)->first();
@@ -304,7 +304,7 @@ final readonly class Charger
      */
     private function guardPayer(Person $payer, ?string $originKey): Charge|Refusal|null
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
         }
         if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {

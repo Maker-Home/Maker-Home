@@ -15,7 +15,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The resumptions of renewals that a term given back held (docs/design.md PAY-6, PAY-10, R567): the one
@@ -31,13 +31,13 @@ final readonly class RenewalResumptions implements PersonReferenceHolder
     private const array RESUMED = [RenewalHoldReason::TermRefunded, RenewalHoldReason::TermVoided];
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a resumption is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a resumption is written in. Its default connection is asked at each call.
      * @param  RenewalHolds  $holds  Whether a term given back holds the membership now.
      * @param  MembershipDays  $days  Today.
      * @param  KeyColumns  $keyColumns  Writes who resumed it.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RenewalHolds $holds,
         private MembershipDays $days,
         private KeyColumns $keyColumns,
@@ -52,7 +52,7 @@ final readonly class RenewalResumptions implements PersonReferenceHolder
      */
     public function resume(Membership $membership, ActedBy $by): bool
     {
-        return $this->database->transaction(function () use ($membership, $by): bool {
+        return $this->connections->connection()->transaction(function () use ($membership, $by): bool {
             Membership::query()->whereKey($membership->id)->lockForUpdate()->first();
             $held = array_filter($this->holds->heldFor($membership, $this->days->today()), static fn (RenewalHoldReason $reason): bool => in_array($reason, self::RESUMED, true));
             if ($held === []) {

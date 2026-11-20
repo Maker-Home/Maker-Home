@@ -9,6 +9,7 @@ use App\Models\Billing\InvoiceRenewal;
 use App\Models\Payments\Charge;
 use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -153,7 +154,7 @@ final class BillingOperationsTest extends BillingTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE charges DROP COLUMN ordered_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't charge accounts with an integration key until the update finishes.");

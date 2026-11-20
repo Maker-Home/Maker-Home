@@ -13,7 +13,7 @@ use App\Enums\LogContextKey;
 use App\Models\CheckoutGuard\CheckoutPause;
 use App\Support\Audit\Actor;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
@@ -50,14 +50,14 @@ final readonly class CheckoutPauses
 
     /**
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  The transaction of a pause the guard makes, and an admin's savepoint.
+     * @param  ConnectionResolverInterface  $connections  The transaction of a pause the guard makes, and an admin's savepoint. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who acts for a pause the guard makes: the system.
      * @param  \Closure(): Repository  $context  Laravel's Context as it stands now, which holds the request id the
      *                                           system's pause is recorded under.
      */
     public function __construct(
         private ClockInterface $clock,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private \Closure $context,
     ) {}
@@ -104,7 +104,7 @@ final readonly class CheckoutPauses
             return $holding;
         }
         try {
-            return $this->database->transaction(function () use ($reason): CheckoutPause {
+            return $this->connections->connection()->transaction(function () use ($reason): CheckoutPause {
                 $pause = new CheckoutPause([
                     'cause' => CheckoutGuardPauseCause::ByHand,
                     'reason' => $reason,
@@ -138,7 +138,7 @@ final readonly class CheckoutPauses
         if ($cause === CheckoutGuardPauseCause::ByHand) {
             throw new \LogicException('The guard pauses checkout for a cause of its own.');
         }
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('The guard pauses checkout outside any transaction, so the pause stands whatever becomes of the call.');
         }
         $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
@@ -150,7 +150,7 @@ final readonly class CheckoutPauses
             cause: self::SYSTEM_CAUSE,
         );
         try {
-            return $this->actors->actingAs($system, fn (): ?CheckoutPause => $this->database->transaction(function () use ($cause, $reason): ?CheckoutPause {
+            return $this->actors->actingAs($system, fn (): ?CheckoutPause => $this->connections->connection()->transaction(function () use ($cause, $reason): ?CheckoutPause {
                 if (CheckoutPause::query()->whereNull('resumed_at')->exists()) {
                     return null;
                 }

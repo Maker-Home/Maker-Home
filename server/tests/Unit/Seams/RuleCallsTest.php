@@ -18,6 +18,7 @@ use App\Support\Ledger\PriceAdjustment;
 use App\Support\Memberships\Money;
 use App\Support\Seams\RuleCalls;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
@@ -59,7 +60,9 @@ final class RuleCallsTest extends TestCase
             $this->calls[] = 'commit';
             $this->level--;
         });
-        $this->app->instance(ConnectionInterface::class, $database);
+        $connections = $this->createStub(ConnectionResolverInterface::class);
+        $connections->method('connection')->willReturn($database);
+        $this->app->when(RuleCalls::class)->needs(ConnectionResolverInterface::class)->give(static fn (): ConnectionResolverInterface => $connections);
     }
 
     public function test_a_rule_that_answers_is_passed_through(): void

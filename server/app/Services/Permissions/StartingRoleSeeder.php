@@ -10,7 +10,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\StartingRoles;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,13 +30,13 @@ final readonly class StartingRoleSeeder
     public const string CAUSE = 'install:startingRoles';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction the roles are made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the roles are made in. Its default connection is asked at each call.
      * @param  RoleService  $roles  Makes each role.
      * @param  ActorContext  $actors  Sets the system as the actor.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RoleService $roles,
         private ActorContext $actors,
         private LoggerInterface $log,
@@ -51,7 +51,7 @@ final readonly class StartingRoleSeeder
     {
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
 
-        return $this->actors->actingAs($system, fn (): int => $this->database->transaction(function (): int {
+        return $this->actors->actingAs($system, fn (): int => $this->connections->connection()->transaction(function (): int {
             $this->roles->lock();
             if ($this->roles->anyEverMade()) {
                 return 0;

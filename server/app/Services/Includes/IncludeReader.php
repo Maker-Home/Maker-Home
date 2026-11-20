@@ -15,7 +15,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Includes\Included;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -42,14 +42,14 @@ final readonly class IncludeReader
      * @param  RecordIncludes  $includes  Every read's includes.
      * @param  PermissionAnswer  $permissions  Whether the caller holds an include's permission for the record.
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
-     * @param  ConnectionInterface  $database  The connection each include is asked under a savepoint of.
+     * @param  ConnectionResolverInterface  $connections  The connection each include is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where an include's fault is written.
      */
     public function __construct(
         private RecordIncludes $includes,
         private PermissionAnswer $permissions,
         private ReauthenticationVerifier $reauthentications,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
     ) {}
 
@@ -117,8 +117,8 @@ final readonly class IncludeReader
      */
     private function given(RecordInclude $include, object $record, Caller $caller): ?object
     {
-        $before = $this->database->transactionLevel();
-        $this->database->beginTransaction();
+        $before = $this->connections->connection()->transactionLevel();
+        $this->connections->connection()->beginTransaction();
         try {
             $given = $include->give($record, $caller);
         } catch (\Throwable $fault) {
@@ -144,8 +144,8 @@ final readonly class IncludeReader
      */
     private function rollBackTo(int $level): void
     {
-        while ($this->database->transactionLevel() > $level) {
-            $this->database->rollBack();
+        while ($this->connections->connection()->transactionLevel() > $level) {
+            $this->connections->connection()->rollBack();
         }
     }
 }

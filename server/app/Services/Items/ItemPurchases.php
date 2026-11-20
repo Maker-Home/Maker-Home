@@ -25,7 +25,7 @@ use App\Support\Purchases\NewPurchase;
 use App\Support\Purchases\PurchaseSubject;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
 final readonly class ItemPurchases
 {
     /**
-     * @param  ConnectionInterface  $database  The start's own transaction.
+     * @param  ConnectionResolverInterface  $connections  The start's own transaction. Its default connection is asked at each call.
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  RecurringItems  $recurringItems  The days and the cost of a price's first part.
      * @param  PaymentMethods  $methods  Whether a buyer signed in has a saved method, which they keep.
@@ -53,7 +53,7 @@ final readonly class ItemPurchases
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private RecurringItems $recurringItems,
         private PaymentMethods $methods,
@@ -111,7 +111,7 @@ final readonly class ItemPurchases
             return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
         try {
-            return $this->database->transaction(fn (): StartedPurchase|Refusal => $this->opening($item, $price, $amount, $buyer, $name, $email, $callerAddress, $replacing));
+            return $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal => $this->opening($item, $price, $amount, $buyer, $name, $email, $callerAddress, $replacing));
         } catch (ItemPurchaseRefused $refused) {
             return $refused->refusal;
         }

@@ -23,7 +23,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -89,7 +89,7 @@ final readonly class IncomingWebhookWorker
      * @param  PluginRegistry  $registry  Finds the plugin and hands over its receiver.
      * @param  IncomingWebhookRows  $rows  The webhook queue.
      * @param  NamedLock  $locks  The work lock.
-     * @param  ConnectionInterface  $database  The transaction each call is processed in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each call is processed in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes the record's next job.
      * @param  ClockInterface  $clock  Times the walk.
      * @param  LoggerInterface  $log  The log.
@@ -101,7 +101,7 @@ final readonly class IncomingWebhookWorker
         private PluginRegistry $registry,
         private IncomingWebhookRows $rows,
         private NamedLock $locks,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Dispatcher $jobs,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -314,7 +314,7 @@ final readonly class IncomingWebhookWorker
         $locked = $this->locks->takeForSession($lock, self::OUTAGE_WAIT_SECONDS);
         $first = false;
         try {
-            $row = $this->database->transaction(function () use ($plugin, $row, $why, $locked, &$first): IncomingWebhookRow {
+            $row = $this->connections->connection()->transaction(function () use ($plugin, $row, $why, $locked, &$first): IncomingWebhookRow {
                 $tried = $this->rows->markUnreached($row, $why);
                 $first = $tried->askTries === self::ASK_BACK_TRIES && (! $locked || ! $this->rows->othersWaitForTheirSender($tried->pluginRecordId, self::ASK_BACK_TRIES, $tried->id));
                 $this->jobs->dispatch((new WorkIncomingWebhooks($plugin->id->value, (string) $tried->recordKey))->delay(self::dueAt($tried)));
@@ -408,19 +408,19 @@ final readonly class IncomingWebhookWorker
         if ($row->body === null) {
             return new Refusal(RefusalCode::Unexpected, 'The call\'s body was not kept.', 'A proven call keeps its body.');
         }
-        $this->database->beginTransaction();
+        $this->connections->connection()->beginTransaction();
         try {
             $outcome = $receiver->process($row->call());
             $handed = $outcome instanceof Refusal ? $outcome : $this->reports->hand($plugin, $outcome);
             if ($handed instanceof Refusal) {
-                $this->database->rollBack();
+                $this->connections->connection()->rollBack();
 
                 return $handed;
             }
             $this->rows->markProcessed($row);
-            $this->database->commit();
+            $this->connections->connection()->commit();
         } catch (\Throwable $thrown) {
-            $this->database->rollBack();
+            $this->connections->connection()->rollBack();
 
             throw $thrown;
         }

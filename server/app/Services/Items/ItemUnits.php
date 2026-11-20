@@ -13,7 +13,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,14 +33,14 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class ItemUnits
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  UnitOccupancy  $occupancy  Which units are held.
      * @param  MembershipDays  $days  The moment a unit is retired.
      * @param  ItemWaitlists  $waitlists  Offers a unit added.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private UnitOccupancy $occupancy,
         private MembershipDays $days,
@@ -63,7 +63,7 @@ final readonly class ItemUnits
             return new Refusal(RefusalCode::ItemNotNumbered, 'This service hands out no numbered units.', 'The service was made with numbered false, which never changes.');
         }
 
-        return $this->database->transaction(function () use ($item, $number, $location): ItemUnit|Refusal {
+        return $this->connections->connection()->transaction(function () use ($item, $number, $location): ItemUnit|Refusal {
             $locked = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             if ($this->numberTaken($item->id, $number, null)) {
                 return self::numberTakenRefusal($number);
@@ -88,7 +88,7 @@ final readonly class ItemUnits
      */
     public function change(ItemUnit $unit, ?string $number, ?string $location): ItemUnit|Refusal
     {
-        return $this->database->transaction(function () use ($unit, $number, $location): ItemUnit|Refusal {
+        return $this->connections->connection()->transaction(function () use ($unit, $number, $location): ItemUnit|Refusal {
             Item::query()->whereKey($unit->item_id)->lockForUpdate()->firstOrFail();
             $stored = ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             if ($number !== null && ! $stored->isRetired() && $this->numberTaken($stored->item_id, $number, $stored->id)) {
@@ -112,7 +112,7 @@ final readonly class ItemUnits
      */
     public function retire(ItemUnit $unit): ItemUnit|Refusal
     {
-        return $this->database->transaction(function () use ($unit): ItemUnit|Refusal {
+        return $this->connections->connection()->transaction(function () use ($unit): ItemUnit|Refusal {
             $stored = ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             if (! $stored->isRetired()) {
                 if ($this->occupancy->heldOf([$stored]) !== []) {

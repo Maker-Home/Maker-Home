@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Enums\Catalogue\Permission;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentSigningColumns;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -92,7 +93,7 @@ final class DocumentSigningPendingTest extends SignedDocumentsTestCase
      */
     private function guardedAgain(): void
     {
-        $this->app->instance(DocumentSigningColumns::class, new DocumentSigningColumns(DB::connection()));
+        $this->app->instance(DocumentSigningColumns::class, new DocumentSigningColumns($this->app->make(ConnectionResolverInterface::class)));
     }
 
     /**

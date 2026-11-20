@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginStore;
 use App\Models\Integrations\PluginStoreEntry;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The plugins' own stores (docs/design.md INT-6): the one place their entries are read and written. A
@@ -25,11 +25,11 @@ final readonly class PluginStores
 
     /**
      * @param  Keyring  $keyring  Encrypts and decrypts the secrets.
-     * @param  ConnectionInterface  $database  The transaction a write outside any is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a write outside any is made in. Its default connection is asked at each call.
      */
     public function __construct(
         private Keyring $keyring,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -186,12 +186,12 @@ final readonly class PluginStores
      */
     private function inTransaction(\Closure $write): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             $write();
 
             return;
         }
-        $this->database->transaction($write);
+        $this->connections->connection()->transaction($write);
     }
 
     /**

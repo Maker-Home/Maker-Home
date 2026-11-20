@@ -12,7 +12,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 final readonly class PasswordChanges
 {
     /**
-     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  Passwords  $passwords  Sets the password.
      * @param  SignInSessions  $sessions  Ends the other sessions.
      * @param  HookAnnouncer  $hooks  Announces the change.
@@ -40,7 +40,7 @@ final readonly class PasswordChanges
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Passwords $passwords,
         private SignInSessions $sessions,
         private HookAnnouncer $hooks,
@@ -59,7 +59,7 @@ final readonly class PasswordChanges
      */
     public function change(Person $person, #[\SensitiveParameter] string $password, ?SignInSession $kept, Request $madeIn): void
     {
-        $this->database->transaction(function () use ($person, $password, $kept, $madeIn): void {
+        $this->connections->connection()->transaction(function () use ($person, $password, $kept, $madeIn): void {
             $hadOne = $this->passwords->has($person);
             $address = $this->signInAddresses->of($person)?->value;
             $wasKnown = $address !== null && $this->known->hasSignedInAs($madeIn, $address);

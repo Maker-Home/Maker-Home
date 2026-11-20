@@ -34,7 +34,7 @@ use App\Support\Registrations\EventWalkInCodeStanding;
 use App\Support\Registrations\MadeEventWalkInCode;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -62,7 +62,7 @@ final readonly class EventWalkInCodes
     public const int SECRET_BYTES = 32;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a code is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a code is made in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the event, asked again under the event's lock.
      * @param  Suspensions  $suspensions  Whether its maker is suspended.
      * @param  Purchases  $purchases  Where a purchase that names a code stands.
@@ -76,7 +76,7 @@ final readonly class EventWalkInCodes
      * @param  EventWalkInCodeColumns  $columns  Whether a purchase and a registration name their code yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private Suspensions $suspensions,
         private Purchases $purchases,
@@ -123,7 +123,7 @@ final readonly class EventWalkInCodes
      */
     public function make(Event $event, Person $by): MadeEventWalkInCode|Refusal
     {
-        return $this->database->transaction(function () use ($event, $by): MadeEventWalkInCode|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $by): MadeEventWalkInCode|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             // Asked again under the lock, so a person taken off the event meanwhile makes nothing.
             if (! $this->teaching->teachesEvent($by->id, $locked->id)) {

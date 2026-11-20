@@ -16,7 +16,7 @@ use App\Support\Api\VerifiedIntegrationKey;
 use App\Support\IntegrationKeys\StatedClient;
 use App\Support\PublicId;
 use App\Support\System\AlertHandler;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -77,7 +77,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
      * @param  KeyAddresses  $addresses  Counts the call against its address.
      * @param  SecurityEvents  $events  Reports a first-party frontend's key that outlived its maker.
      * @param  LoggerInterface  $log  Where a first-party frontend's key alerts.
-     * @param  ConnectionInterface  $database  The transaction a claim to report is taken in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a claim to report is taken in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Puts two claims to report one key one after the other.
      */
     public function __construct(
@@ -87,7 +87,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
         private KeyAddresses $addresses,
         private SecurityEvents $events,
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
     ) {}
 
@@ -153,8 +153,8 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
 
             return;
         }
-        $claimed = $this->database->transaction(function () use ($key, $claim): bool {
-            if (! $this->locks->takeForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->database)) {
+        $claimed = $this->connections->connection()->transaction(function () use ($key, $claim): bool {
+            if (! $this->locks->takeForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->connections->connection())) {
                 return false;
             }
             foreach ($this->events->aboutKeys([SecurityEventType::MarkedKeyOutlivesMaker], [$key->public_id], self::MAKERS_READ) as $reported) {

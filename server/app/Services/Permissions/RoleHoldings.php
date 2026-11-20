@@ -21,7 +21,7 @@ use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Permissions\PersonHoldings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
@@ -61,13 +61,13 @@ final readonly class RoleHoldings implements RoleGivings
      * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
      * @param  LoggerInterface  $log  Where a stored permission the catalogue no longer holds is reported.
      * @param  HeldCertificationSources  $certifications  The holdings of certifications that count, and what each gives.
-     * @param  ConnectionInterface  $database  The savepoint the read of both runs under inside a transaction.
+     * @param  ConnectionResolverInterface  $connections  The savepoint the read of both runs under inside a transaction. Its default connection is asked at each call.
      */
     public function __construct(
         private ClockInterface $clock,
         private LoggerInterface $log,
         private HeldCertificationSources $certifications,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -189,11 +189,11 @@ final readonly class RoleHoldings implements RoleGivings
         $rows = null;
         if ($probe !== null) {
             $both = (clone $grants)->selectRaw('NULL::bigint AS holding_key, NULL::bigint AS certification_key')
-                ->unionAll($this->database->table($probe, 'held')->selectRaw('NULL, NULL, NULL, NULL, NULL, held.holding_key, held.certification_key'));
+                ->unionAll($this->connections->connection()->table($probe, 'held')->selectRaw('NULL, NULL, NULL, NULL, NULL, held.holding_key, held.certification_key'));
             $read = static fn (): array => $both->get()->all();
             try {
                 // Inside a transaction a failed statement would abort it, so the read has a savepoint.
-                $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+                $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
             } catch (QueryException $exception) {
                 if (! $this->certifications->isPendingMigration($exception)) {
                     throw $exception;

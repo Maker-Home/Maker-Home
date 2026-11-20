@@ -32,6 +32,7 @@ use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -278,7 +279,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE recovery_holds DROP COLUMN released_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't hold recovery cases with an integration key until the update finishes.");

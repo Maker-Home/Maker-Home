@@ -13,6 +13,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
@@ -62,7 +63,7 @@ final class WrongPasswordsTest extends TestCase
             $this->known,
             $this->heldGuesses,
             $this->app->make(ClockInterface::class),
-            $this->app->make(ConnectionInterface::class),
+            $this->app->make(ConnectionResolverInterface::class),
             $this->fingerprints,
         );
     }
@@ -202,8 +203,10 @@ final class WrongPasswordsTest extends TestCase
     {
         $database = $this->createStub(ConnectionInterface::class);
         $database->method('transactionLevel')->willReturn(1);
+        $connections = $this->createStub(ConnectionResolverInterface::class);
+        $connections->method('connection')->willReturn($database);
         $cache = new Repository(new ArrayStore);
-        $wrongPasswords = new WrongPasswords(new RateLimiter($cache), $cache, new StaticSettings, $this->known, $this->heldGuesses, $this->app->make(ClockInterface::class), $database, $this->fingerprints);
+        $wrongPasswords = new WrongPasswords(new RateLimiter($cache), $cache, new StaticSettings, $this->known, $this->heldGuesses, $this->app->make(ClockInterface::class), $connections, $this->fingerprints);
 
         $this->expectException(\LogicException::class);
         $wrongPasswords->guess(self::browser('192.0.2.7'), self::ADDRESS);

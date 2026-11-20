@@ -768,6 +768,48 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $checker->checkText("require __DIR__.'/../vendor/autoload.php';", 'referenceFrontend/app/Sample.php'));
     }
 
+    public function test_no_class_of_the_server_keeps_a_database_connection_in_a_property(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\Events;
+            use Illuminate\Database\Connection;
+            use Illuminate\Database\ConnectionInterface;
+            use Illuminate\Database\ConnectionResolverInterface;
+            final class Sample
+            {
+                /** The connection, kept. */
+                private ?Connection $kept = null;
+
+                /**
+                 * @param  ConnectionInterface  $database  The connection, kept.
+                 * @param  ConnectionResolverInterface  $connections  The database, asked at each call.
+                 */
+                public function __construct(
+                    private readonly ConnectionInterface $database,
+                    private readonly ConnectionResolverInterface $connections,
+                ) {}
+
+                /**
+                 * A connection given for one call, not kept.
+                 *
+                 * @param  ConnectionInterface  $connection  The connection.
+                 */
+                public function count(ConnectionInterface $connection): int
+                {
+                    return $connection->table('people')->count();
+                }
+            }
+            PHP;
+        $found = ['keptConnection', 'keptConnection'];
+
+        $this->assertSame($found, $this->rules('server/app/Services/Events/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/app/Http/Middleware/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/database/fixtures/Samples/Sample.php', $code));
+    }
+
     /**
      * What a sample breaks, in the order found.
      *

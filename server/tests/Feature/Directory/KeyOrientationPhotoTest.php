@@ -14,6 +14,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\PersonOrientationPhotos;
 use App\Support\IntegrationKeys\MadeKey;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -115,7 +116,7 @@ final class KeyOrientationPhotoTest extends DirectoryTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE person_orientation_photos DROP COLUMN taken_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonOrientationPhotos::class);
 
             $this->setPhoto($person, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

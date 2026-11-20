@@ -20,7 +20,7 @@ use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The files attached to documents (docs/design.md CNT-1, CNT-3; decision 51 of the plan): the one place a
@@ -47,13 +47,13 @@ final readonly class DocumentFiles
     public const int MAX_BYTES = 20_000_000;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  StoredFiles  $files  Keeps, gives and removes the stored files.
      * @param  DocumentVersions  $versions  Writes the version each change of a file makes.
      * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StoredFiles $files,
         private DocumentVersions $versions,
         private DocumentLocks $locks,
@@ -100,7 +100,7 @@ final readonly class DocumentFiles
      */
     public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ActedBy $by, ?Caller $caller): array|FileRefused|Refusal
     {
-        return $this->database->transaction(function () use ($document, $name, $content, $by, $caller): array|FileRefused|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $name, $content, $by, $caller): array|FileRefused|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -144,7 +144,7 @@ final readonly class DocumentFiles
      */
     public function remove(Document $document, DocumentFile $file, ActedBy $by, ?Caller $caller): true|Refusal
     {
-        return $this->database->transaction(function () use ($document, $file, $by, $caller): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $file, $by, $caller): true|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -173,7 +173,7 @@ final readonly class DocumentFiles
      */
     public function removeAllOf(Document $document): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A document\'s files are removed inside the change that retires it.');
         }
         foreach (DocumentFile::query()->where('document_id', $document->id)->orderBy('id')->lockForUpdate()->get() as $file) {

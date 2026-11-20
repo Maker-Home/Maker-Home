@@ -16,6 +16,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
@@ -140,7 +141,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE agreement_signatures DROP COLUMN signed_by_guardian_not_on_record');
             });
-            $signatures = $this->app->make(AgreementSignatures::class, ['notOnRecord' => new GuardianNotOnRecordColumn(DB::connection())]);
+            $signatures = $this->app->make(AgreementSignatures::class, ['notOnRecord' => new GuardianNotOnRecordColumn($this->app->make(ConnectionResolverInterface::class))]);
 
             $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $adult, $adult->display_name, AgreementSigningPlace::Portal)));
             $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));

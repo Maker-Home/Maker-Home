@@ -14,6 +14,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -154,7 +155,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE household_members DROP COLUMN added_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The households, made before, keep the columns they found; new ones ask again, as after a deploy.
             $this->app->forgetInstance(Households::class);
 

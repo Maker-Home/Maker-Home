@@ -39,11 +39,9 @@ final class CheckoutGuardUnreadableTest extends CheckoutGuardTestCase
 
     public function test_while_the_counts_cannot_be_read_public_checkout_is_paused_and_a_payer_is_refused_as_unavailable(): void
     {
-        $connection = DB::connection(self::UNREADABLE);
-        $this->assertInstanceOf(Connection::class, $connection);
         $this->app->instance(CheckoutAttemptCounts::class, new CheckoutAttemptCounts(
             new WorkingStore(new NamedConnectionResolver($this->app->make(ConnectionResolverInterface::class), self::UNREADABLE)),
-            $connection,
+            new NamedConnectionResolver($this->app->make(ConnectionResolverInterface::class), self::UNREADABLE),
             $this->app->make(CursorPager::class),
         ));
         $this->app->forgetInstance(CheckoutGuard::class);

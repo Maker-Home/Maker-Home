@@ -41,7 +41,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -100,7 +100,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * @param  PluginRegistry  $registry  The storage plugins.
      * @param  SettingsReader  $settings  Which plugin new files go to.
-     * @param  ConnectionInterface  $database  The change's transaction.
+     * @param  ConnectionResolverInterface  $connections  The change's transaction. Its default connection is asked at each call.
      * @param  Keyring  $keyring  Keeps each file's own key.
      * @param  RandomSource  $random  Each file's key and name.
      * @param  FilePurposes  $purposes  What files are kept for.
@@ -111,7 +111,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     public function __construct(
         private PluginRegistry $registry,
         private SettingsReader $settings,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Keyring $keyring,
         private RandomSource $random,
         private FilePurposes $purposes,
@@ -755,11 +755,11 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     private function connection(): Connection
     {
-        if (! $this->database instanceof Connection) {
+        if (! $this->connections->connection() instanceof Connection) {
             throw new \LogicException('Stored files need one of Laravel\'s connections.');
         }
 
-        return $this->database;
+        return $this->connections->connection();
     }
 
     /**

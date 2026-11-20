@@ -14,7 +14,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 
@@ -42,12 +42,12 @@ final readonly class NotificationPreferenceBook
     private const string UNDEFINED_TABLE = '42P01';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a choice is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a choice is written in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock a person's choices are written under.
      * @param  TextConsents  $consents  Whether the person may be texted.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private TextConsents $consents,
     ) {}
@@ -66,7 +66,7 @@ final readonly class NotificationPreferenceBook
     {
         $read = static fn (): ?NotificationPreference => NotificationPreference::query()->where('person_id', $person->id)->where('notification_key', $entry->key)->first();
         try {
-            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            return $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return null;
@@ -88,7 +88,7 @@ final readonly class NotificationPreferenceBook
     {
         $read = static fn (): Collection => NotificationPreference::query()->where('person_id', $person->id)->get();
         try {
-            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return [];
@@ -135,7 +135,7 @@ final readonly class NotificationPreferenceBook
             return new Refusal(RefusalCode::ConsentNeeded, 'Agree to texts at your confirmed number before you choose them.', 'The person holds no consent to texts at a confirmed number.', ['channels' => 'Texts need consent first.']);
         }
 
-        return $this->database->transaction(function () use ($person, $entry, $channels): NotificationPreference {
+        return $this->connections->connection()->transaction(function () use ($person, $entry, $channels): NotificationPreference {
             if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of the person\'s notification choices held its lock.');
             }

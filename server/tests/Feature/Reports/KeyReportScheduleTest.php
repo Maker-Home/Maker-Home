@@ -24,6 +24,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -173,7 +174,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE report_schedules DROP COLUMN made_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->create($sample, $place, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $byPerson = (string) $this->create($sample, $place, [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');

@@ -19,7 +19,7 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class PlanService
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  Households  $households  Who is in a household a plan covers.
@@ -46,7 +46,7 @@ final readonly class PlanService
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private Households $households,
@@ -67,7 +67,7 @@ final readonly class PlanService
             return $refusal;
         }
 
-        return $this->database->transaction(function () use ($plan): Plan {
+        return $this->connections->connection()->transaction(function () use ($plan): Plan {
             $record = new Plan([
                 'name' => $plan->name,
                 'price_amount' => $plan->price->amount,
@@ -104,7 +104,7 @@ final readonly class PlanService
             }
         }
 
-        return $this->database->transaction(function () use ($plan, $change): Plan|Refusal {
+        return $this->connections->connection()->transaction(function () use ($plan, $change): Plan|Refusal {
             $stored = Plan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
             if ($change->peopleCovered !== null && $change->peopleCovered < $stored->people_covered) {
                 $largest = $this->largestHouseholdCovered($stored);

@@ -20,7 +20,7 @@ use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Appeals of no-shows (docs/design.md EVT-22): a person, their guardian, or the link the no-show's notice
@@ -37,7 +37,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class NoShowAppeals
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the registration's person.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
      * @param  NoShowAppealStandings  $standings  When appeals of it close, and an appeal's status.
@@ -48,7 +48,7 @@ final readonly class NoShowAppeals
      * @param  KeyColumns  $keyColumns  Writes who declined it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private NoShowLadder $ladder,
         private NoShowAppealStandings $standings,
@@ -77,7 +77,7 @@ final readonly class NoShowAppeals
             return new Refusal(RefusalCode::Unavailable, 'You can\'t appeal a missed class yet. Please try again later.', 'The migration of the appeals of no-shows is pending.');
         }
 
-        return $this->database->transaction(function () use ($registration, $reason): NoShowAppeal|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $reason): NoShowAppeal|Refusal {
             [$person, $locked] = $this->hold($registration);
             $noShow = $this->noShowOf($person, $locked);
             if ($noShow === null) {
@@ -119,7 +119,7 @@ final readonly class NoShowAppeals
      */
     public function decline(NoShowAppeal $appeal, ActedBy $by, string $reason): NoShowAppeal|Refusal
     {
-        return $this->database->transaction(function () use ($appeal, $by, $reason): NoShowAppeal|Refusal {
+        return $this->connections->connection()->transaction(function () use ($appeal, $by, $reason): NoShowAppeal|Refusal {
             [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail());
             $locked = NoShowAppeal::query()->whereKey($appeal->id)->lockForUpdate()->firstOrFail();
             if ($this->statusOf($locked, $person, $registration) !== NoShowAppealStatus::Pending) {

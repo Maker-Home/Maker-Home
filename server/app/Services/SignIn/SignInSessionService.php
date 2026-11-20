@@ -27,7 +27,7 @@ use App\Support\SignIn\SignInSessionTypes;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -63,7 +63,7 @@ final readonly class SignInSessionService implements SignInSessions
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  The limits.
      * @param  Suspensions  $suspensions  Whether a person is suspended.
@@ -76,7 +76,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  BulkEnd  $bulkEnd  Ends everyone's, a session at a time.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
         private Suspensions $suspensions,
@@ -128,7 +128,7 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function start(Person $person, SignInFactor $factor, string $device, string $address): SignInSession
     {
-        return $this->database->transaction(function () use ($person, $factor, $device, $address): SignInSession {
+        return $this->connections->connection()->transaction(function () use ($person, $factor, $device, $address): SignInSession {
             $session = new SignInSession([
                 'person_id' => $person->id,
                 'type' => SignInSessionType::Browser,
@@ -170,7 +170,7 @@ final readonly class SignInSessionService implements SignInSessions
             throw new \LogicException('No factor is ever proven in a session of this type (API-18, API-19).');
         }
 
-        return $this->database->transaction(function () use ($session, $factor): SignInSession {
+        return $this->connections->connection()->transaction(function () use ($session, $factor): SignInSession {
             $this->touch($session);
             $session->setAttribute($factor->column(), $this->now());
             $session->save();
@@ -412,7 +412,7 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function end(SignInSession $session, SignInSessionEnd $reason): void
     {
-        $this->database->transaction(function () use ($session, $reason): void {
+        $this->connections->connection()->transaction(function () use ($session, $reason): void {
             $stored = SignInSession::query()->whereKey($session->id)->lockForUpdate()->first();
             if ($stored === null || $stored->ended_at !== null) {
                 return;
@@ -466,7 +466,7 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function revokeEveryToken(): int
     {
-        return $this->database->transaction(function (): int {
+        return $this->connections->connection()->transaction(function (): int {
             $revoked = 0;
             foreach ([WorkingTable::OauthAccessTokens, WorkingTable::OauthRefreshTokens, WorkingTable::OauthAuthCodes] as $table) {
                 $revoked += $this->working->write($table, static fn (QueryBuilder $rows): int => $rows->where('revoked', false)->update(['revoked' => true]));
@@ -507,7 +507,7 @@ final readonly class SignInSessionService implements SignInSessions
      */
     private function endAll(Builder $query, SignInSessionEnd $reason): int
     {
-        return $this->database->transaction(function () use ($query, $reason): int {
+        return $this->connections->connection()->transaction(function () use ($query, $reason): int {
             $publicIds = [];
             foreach ($query->orderBy('id')->lockForUpdate()->get() as $session) {
                 $this->endOne($session, $reason);

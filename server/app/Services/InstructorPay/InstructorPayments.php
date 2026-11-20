@@ -16,7 +16,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one writer of the payments to instructors and of their voids (docs/design.md INS-6, P6, P7). The
@@ -43,12 +43,12 @@ final readonly class InstructorPayments
     public const string NOT_PAYABLE = 'You can only record a payment for approved lines of this instructor that are not paid yet.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each act runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  KeyColumns  $keyColumns  Writes who did an act.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PayArrangementTables $tables,
         private KeyColumns $keyColumns,
     ) {}
@@ -75,7 +75,7 @@ final readonly class InstructorPayments
             return self::pending('record payments to instructors');
         }
 
-        return $this->database->transaction(function () use ($instructor, $earningIds, $method, $reference, $paidOn, $note, $by): InstructorPayment|Refusal {
+        return $this->connections->connection()->transaction(function () use ($instructor, $earningIds, $method, $reference, $paidOn, $note, $by): InstructorPayment|Refusal {
             $lines = array_values(InstructorEarning::query()->whereIn('public_id', $earningIds)->orderBy('id')->lockForUpdate()->get()->all());
             $byId = [];
             foreach ($lines as $line) {
@@ -149,7 +149,7 @@ final readonly class InstructorPayments
             return self::pending('void payments to instructors');
         }
 
-        return $this->database->transaction(function () use ($payment, $reason, $by): InstructorPaymentVoid|Refusal {
+        return $this->connections->connection()->transaction(function () use ($payment, $reason, $by): InstructorPaymentVoid|Refusal {
             $locked = InstructorPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if (InstructorPaymentVoid::query()->where('instructor_payment_id', $locked->id)->exists()) {
                 return new Refusal(RefusalCode::PaymentVoided, 'This payment is voided already.', 'The payment has a void.');

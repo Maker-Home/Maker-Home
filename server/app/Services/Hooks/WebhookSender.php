@@ -15,7 +15,7 @@ use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -47,7 +47,7 @@ final readonly class WebhookSender
      * @param  OutboundHttp  $http  Calls the address.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
-     * @param  ConnectionInterface  $database  The transaction a delivery and its export are recorded in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a delivery and its export are recorded in. Its default connection is asked at each call.
      * @param  AuditPath  $audit  Records the export.
      */
     public function __construct(
@@ -56,7 +56,7 @@ final readonly class WebhookSender
         private OutboundHttp $http,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AuditPath $audit,
     ) {}
 
@@ -112,7 +112,7 @@ final readonly class WebhookSender
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
-            $this->database->transaction(function () use ($delivery, $status, $subscription, $sent): void {
+            $this->connections->connection()->transaction(function () use ($delivery, $status, $subscription, $sent): void {
                 $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
                 if ($subscription->carries_personal_data) {
                     $this->audit->recordExport($subscription, self::peopleIn($sent), $subscription->address, [

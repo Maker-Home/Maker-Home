@@ -26,6 +26,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\RegistrationFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Once;
@@ -328,7 +329,7 @@ final class EventPictureTest extends EventsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_pictures');
             });
-            $this->app->instance(EventPicturesTable::class, new EventPicturesTable(DB::connection()));
+            $this->app->instance(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('event.picture');
@@ -336,7 +337,7 @@ final class EventPictureTest extends EventsTestCase
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();
-            $this->app->instance(EventPicturesTable::class, new EventPicturesTable(DB::connection()));
+            $this->app->instance(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
         }
     }
 

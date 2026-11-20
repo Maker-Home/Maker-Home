@@ -53,7 +53,7 @@ use App\Support\Purchases\PlacingFailed;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -131,7 +131,7 @@ final readonly class ChargeWorker
     private const array RECURRING_ORIGINS = [PaymentsChargeOrigin::Renewal, PaymentsChargeOrigin::RecoveryRetry];
 
     /**
-     * @param  ConnectionInterface  $database  The two short transactions.
+     * @param  ConnectionResolverInterface  $connections  The two short transactions. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Each charge's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The tokens.
@@ -153,7 +153,7 @@ final readonly class ChargeWorker
      * @param  AutomaticRefunds  $refunds  Orders at once the refund of what a payment could not apply.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private PluginRegistry $registry,
         private PaymentMethods $methods,
@@ -198,7 +198,7 @@ final readonly class ChargeWorker
      */
     public function carryOut(string $chargeId, int $putBacks = 0): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A charge is carried out outside any transaction.');
         }
         $lock = self::lockOf($chargeId);
@@ -260,7 +260,7 @@ final readonly class ChargeWorker
      */
     public function settleByHand(Charge $charge, ?string $companyReference, ?string $takenOn): Charge|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A charge is settled by hand inside the operation\'s transaction.');
         }
         if (($companyReference === null) !== ($takenOn === null)) {
@@ -335,7 +335,7 @@ final readonly class ChargeWorker
     private function succeededByHand(Charge $charge, PaymentCharge $answer): void
     {
         try {
-            $this->database->transaction(function () use ($charge, $answer): void {
+            $this->connections->connection()->transaction(function () use ($charge, $answer): void {
                 $this->succeeded($charge, $answer, PurchasePlacing::TRIES, true);
             });
         } catch (PaidLineHandlerFailed $failed) {
@@ -368,11 +368,11 @@ final readonly class ChargeWorker
      */
     public function tellAgain(string $chargeId): bool
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A charge\'s follow-up is told again in a transaction of its own.');
         }
 
-        return $this->database->transaction(function () use ($chargeId): bool {
+        return $this->connections->connection()->transaction(function () use ($chargeId): bool {
             if (! $this->locks->takeForTransaction(self::lockOf($chargeId), self::LOCK_WAIT_SECONDS)) {
                 return false;
             }
@@ -396,7 +396,7 @@ final readonly class ChargeWorker
     private function send(Charge $charge, int $putBacks): void
     {
         if ($charge->payer_present && $this->pastLife($charge)) {
-            $this->database->transaction(function () use ($charge): void {
+            $this->connections->connection()->transaction(function () use ($charge): void {
                 $fresh = $this->fresh($charge);
                 if ($fresh->state === PaymentsChargeState::Ordered) {
                     $this->drop($fresh, PaymentsDropReason::PastLife);
@@ -409,7 +409,7 @@ final readonly class ChargeWorker
         if ($payments === null) {
             return;
         }
-        $sending = $this->database->transaction(function () use ($charge): bool {
+        $sending = $this->connections->connection()->transaction(function () use ($charge): bool {
             $this->lockPayer($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state !== PaymentsChargeState::Ordered) {
@@ -509,7 +509,7 @@ final readonly class ChargeWorker
         if ($again === null) {
             return;
         }
-        $sending = $this->database->transaction(function () use ($charge): bool {
+        $sending = $this->connections->connection()->transaction(function () use ($charge): bool {
             $this->lockPayer($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state !== PaymentsChargeState::Sending) {
@@ -648,7 +648,7 @@ final readonly class ChargeWorker
      */
     private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved, int $try, bool $placeNothing = false): void
     {
-        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved, $try, $placeNothing): void {
+        $this->connections->connection()->transaction(function () use ($charge, $answer, $putBacks, $saved, $try, $placeNothing): void {
             if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
@@ -766,7 +766,7 @@ final readonly class ChargeWorker
             $this->saveEntered($charge, $payer, $saved);
         }
         try {
-            $this->database->transaction(function () use ($charge): void {
+            $this->connections->connection()->transaction(function () use ($charge): void {
                 $this->tell($charge);
             });
         } catch (\Throwable $thrown) {

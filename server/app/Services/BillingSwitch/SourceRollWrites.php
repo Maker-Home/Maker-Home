@@ -31,7 +31,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -78,7 +78,7 @@ final readonly class SourceRollWrites
      * @param  MembershipImport  $imports  The import's plan map.
      * @param  MembershipPlans  $plans  The plan a membership is on now.
      * @param  PersonRecords  $people  A person's email address.
-     * @param  ConnectionInterface  $database  The transaction a link is made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a link is made in. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  The log.
      * @param  RuntimeEnvironment  $environment  Whether this is production by name, the only site where the setting that turns writing on is read.
      * @param  SettingsReader  $settings  Whether writing is turned on.
@@ -95,7 +95,7 @@ final readonly class SourceRollWrites
         private MembershipImport $imports,
         private MembershipPlans $plans,
         private PersonRecords $people,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
         private RuntimeEnvironment $environment,
         private SettingsReader $settings,
@@ -358,7 +358,7 @@ final readonly class SourceRollWrites
     private function linkPerson(InstalledPlugin $source, Person $person, RollWritten $written): void
     {
         $pluginId = (int) $source->recordId;
-        $this->database->transaction(function () use ($pluginId, $person, $written, $source): void {
+        $this->connections->connection()->transaction(function () use ($pluginId, $person, $written, $source): void {
             $other = $this->links->find($pluginId, ImportLinkType::Person, $written->sourcePersonId);
             if ($other !== null && $other->person_id !== $person->id) {
                 $this->log->warning('The source\'s record written for a person is linked to another person here, so it was not linked', ['plugin' => $source->name(), 'personId' => $person->public_id]);

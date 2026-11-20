@@ -34,7 +34,7 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -79,7 +79,7 @@ final readonly class PurchasePlacing
     public const string NOT_CREATED = 'What was bought could not be created.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction and its savepoints.
+     * @param  ConnectionResolverInterface  $connections  The transaction and its savepoints. Its default connection is asked at each call.
      * @param  Purchases  $purchases  The purchases.
      * @param  PurchaseDetailsStore  $details  What was typed.
      * @param  PurchaseTypes  $types  Each type's part.
@@ -94,7 +94,7 @@ final readonly class PurchasePlacing
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private PurchaseDetailsStore $details,
         private PurchaseTypes $types,
@@ -160,7 +160,7 @@ final readonly class PurchasePlacing
      */
     public function placeForCharge(Charge $charge, int $try, bool $last, bool $placeNothing = false): ?bool
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A purchase is placed inside the transaction that records its charge.');
         }
         $found = $this->purchaseOfCharge($charge);
@@ -216,7 +216,7 @@ final readonly class PurchasePlacing
     public function completeFree(Purchase $purchase): PurchaseView|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+            return $this->connections->connection()->transaction(function () use ($purchase): PurchaseView|Refusal {
                 if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
                     $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
                 }
@@ -313,7 +313,7 @@ final readonly class PurchasePlacing
     private function tryPlacing(PurchaseFacts $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseNotGiven
     {
         try {
-            return $this->database->transaction(function () use ($facts, $charge): Person|PurchaseNotGiven {
+            return $this->connections->connection()->transaction(function () use ($facts, $charge): Person|PurchaseNotGiven {
                 $placed = $this->types->of($facts->purchase->type)->place($facts);
                 if ($placed instanceof PurchaseNotGiven) {
                     return $placed;

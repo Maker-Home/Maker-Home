@@ -9,6 +9,7 @@ use App\Enums\Memberships\MembershipBiller;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\BillerReasonColumn;
 use App\Services\Memberships\MembershipService;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Billing\MembershipTermDays;
@@ -33,7 +34,7 @@ final class BillerReasonColumnTest extends BillingSwitchTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE memberships DROP COLUMN biller_reason');
             });
-            $this->app->instance(BillerReasonColumn::class, new BillerReasonColumn(DB::connection()));
+            $this->app->instance(BillerReasonColumn::class, new BillerReasonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(MembershipService::class);
             $this->app->forgetInstance(Memberships::class);
 

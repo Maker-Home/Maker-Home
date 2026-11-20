@@ -26,7 +26,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\InstructorApplications\InstructorApplicationRefused;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -55,7 +55,7 @@ final readonly class InstructorApplications
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  InstructorApplicationReader  $reader  The applications there already.
      * @param  Courses  $courses  Finds a course by its id.
      * @param  CourseInstructorList  $courseInstructors  Whether the person is on a course's list of instructors.
@@ -68,7 +68,7 @@ final readonly class InstructorApplications
      * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private InstructorApplicationReader $reader,
         private Courses $courses,
         private CourseInstructorList $courseInstructors,
@@ -96,7 +96,7 @@ final readonly class InstructorApplications
     public function apply(Person $person, string $courseId, string $note, ?Refusal $notMember): InstructorApplication|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($person, $courseId, $note, $notMember): InstructorApplication|Refusal {
+            return $this->connections->connection()->transaction(function () use ($person, $courseId, $note, $notMember): InstructorApplication|Refusal {
                 $this->lockPerson($person->id);
                 $course = $this->courses->record($courseId);
                 $refusal = $this->applyRefusal(
@@ -199,7 +199,7 @@ final readonly class InstructorApplications
     public function accept(InstructorApplication $application, ActedBy $by, Caller $caller): InstructorApplication|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($application, $by, $caller): InstructorApplication|Refusal {
+            return $this->connections->connection()->transaction(function () use ($application, $by, $caller): InstructorApplication|Refusal {
                 $locked = InstructorApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
                 if ($locked->ended_as !== null) {
                     return self::ended($locked, 'accept');
@@ -230,7 +230,7 @@ final readonly class InstructorApplications
      */
     public function decline(InstructorApplication $application, ActedBy $by, string $reason): InstructorApplication|Refusal
     {
-        return $this->database->transaction(function () use ($application, $by, $reason): InstructorApplication|Refusal {
+        return $this->connections->connection()->transaction(function () use ($application, $by, $reason): InstructorApplication|Refusal {
             $locked = InstructorApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return self::ended($locked, 'decline');
@@ -257,7 +257,7 @@ final readonly class InstructorApplications
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($application, $by): InstructorApplication {
+        return $this->connections->connection()->transaction(function () use ($application, $by): InstructorApplication {
             $locked = InstructorApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return $locked;
@@ -347,7 +347,7 @@ final readonly class InstructorApplications
      */
     private function lockPerson(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->database)) {
+        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s instructor applications did not finish in time.');
         }
     }

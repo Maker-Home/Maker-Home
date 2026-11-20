@@ -8,7 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Models\IntegrationKeys\IntegrationKey;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -26,14 +26,14 @@ use Psr\Clock\ClockInterface;
 final readonly class QuietKeyAnnouncements
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each announcement.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each announcement. Its default connection is asked at each call.
      * @param  IntegrationKeyService  $keys  The keys expected to call.
      * @param  KeyHealth  $health  Quiet, the stamps and the claims.
      * @param  HookAnnouncer  $hooks  Announces.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private HookAnnouncer $hooks,
@@ -77,7 +77,7 @@ final readonly class QuietKeyAnnouncements
      */
     private function answerClaim(IntegrationKey $key, CarbonImmutable $now): bool
     {
-        return $this->database->transaction(function () use ($key, $now): bool {
+        return $this->connections->connection()->transaction(function () use ($key, $now): bool {
             $claimedAt = $this->health->quietAnnouncedAt($key);
             if ($claimedAt === null) {
                 return false;
@@ -112,7 +112,7 @@ final readonly class QuietKeyAnnouncements
      */
     private function announceQuiet(IntegrationKey $key, CarbonImmutable $now, ?CarbonImmutable $lastUsedAt): bool
     {
-        return $this->database->transaction(function () use ($key, $now, $lastUsedAt): bool {
+        return $this->connections->connection()->transaction(function () use ($key, $now, $lastUsedAt): bool {
             if (! $this->health->claimQuiet($key, $now)) {
                 return false;
             }

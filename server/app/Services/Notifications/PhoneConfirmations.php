@@ -30,7 +30,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,7 +74,7 @@ final readonly class PhoneConfirmations
      * @param  RandomSource  $random  Makes the code.
      * @param  PublicIdGenerator  $ids  The id of each code.
      * @param  Dispatcher  $jobs  Pushes the job that texts a code.
-     * @param  ConnectionInterface  $database  The transaction a right answer is written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a right answer is written in. Its default connection is asked at each call.
      * @param  PhoneNumbers  $numbers  Reads the number on record to E.164, the one form texts keep it in.
      * @param  SettingsReader  $settings  A code's life and the organization's name.
      * @param  ClockInterface  $clock  The time now.
@@ -92,7 +92,7 @@ final readonly class PhoneConfirmations
         private RandomSource $random,
         private PublicIdGenerator $ids,
         private Dispatcher $jobs,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PhoneNumbers $numbers,
         private SettingsReader $settings,
         private ClockInterface $clock,
@@ -238,7 +238,7 @@ final readonly class PhoneConfirmations
                 : new Refusal(RefusalCode::PhoneCodeWrong, 'That is not the code we texted. Check it and try again.', 'code is not the code texted to the number.', ['code' => 'This is not the code texted to the number.']);
         }
 
-        return $this->database->transaction(function () use ($person, $point, $number, $counted, $now): PhoneConfirmationState|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $point, $number, $counted, $now): PhoneConfirmationState|Refusal {
             if (! $this->codes->useUp($counted->rowKey, $now)) {
                 // Another right answer used it first: this one was right too, so its count is taken back.
                 $this->codes->takeBack($counted->rowKey);

@@ -10,6 +10,7 @@ use App\Models\Items\UnitRelease;
 use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Items\RecurringItems;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -89,7 +90,7 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE unit_releases DROP COLUMN confirmed_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(RecurringItems::class);
 
             $this->confirm($unit, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

@@ -14,6 +14,7 @@ use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Audit\MigrationWindow;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -145,7 +146,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_time_entries');
             });
-            $removal = new TimeEntryMeetingRemoval(new TimeEntriesTable(DB::connection()));
+            $removal = new TimeEntryMeetingRemoval(new TimeEntriesTable($this->app->make(ConnectionResolverInterface::class)));
 
             $removal->removing($first->id);
             $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');

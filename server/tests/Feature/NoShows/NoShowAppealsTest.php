@@ -23,6 +23,7 @@ use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -278,7 +279,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE no_show_appeals');
             });
-            $this->app->instance(NoShowAppealsTable::class, new NoShowAppealsTable(DB::connection()));
+            $this->app->instance(NoShowAppealsTable::class, new NoShowAppealsTable($this->app->make(ConnectionResolverInterface::class)));
 
             $this->appeal($other, $theirs)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->readAppeal($appeal->public_id, $reader)->assertStatus(404);

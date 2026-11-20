@@ -22,7 +22,7 @@ use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\LedgerMovement;
 use App\Support\Ledger\OwedLine;
 use App\Support\Ledger\RefundShares;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -57,12 +57,12 @@ final readonly class LedgerPeriods
     public const string CREDIT_WORDS = 'Credit';
 
     /**
-     * @param  ConnectionInterface  $database  The database the rows are in.
+     * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LedgerReader  $reader  What each line came to at a moment.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipDays $days,
         private LedgerReader $reader,
     ) {}
@@ -141,7 +141,7 @@ final readonly class LedgerPeriods
             $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::CreditSpent, $from->payer_person_id, $from->from_payment_id, $from->id);
         }
         // What an invoice's own line that gives back paid of it is named to the person the invoice belongs to (MEM-2).
-        $whose = FiguresQuery::whose($this->database, array_values(array_unique(array_map(static fn (PaymentAllocation $allocation): int => (int) $lines->get($allocation->invoice_line_id)?->invoice_id, $lineSpent->all()))));
+        $whose = FiguresQuery::whose($this->connections->connection(), array_values(array_unique(array_map(static fn (PaymentAllocation $allocation): int => (int) $lines->get($allocation->invoice_line_id)?->invoice_id, $lineSpent->all()))));
         foreach ($lineSpent as $allocation) {
             $invoice = $invoices->get($lines->get($allocation->invoice_line_id)?->invoice_id);
             if (! $invoice instanceof Invoice) {
@@ -257,13 +257,13 @@ final readonly class LedgerPeriods
             }
         };
 
-        $add($this->database->table('payments')->whereBetween('received_on', [$from, $to])
+        $add($this->connections->connection()->table('payments')->whereBetween('received_on', [$from, $to])
             ->selectRaw("to_char(received_on, 'YYYY-MM') as month, currency, sum(amount) as amount")
             ->groupByRaw('1, 2')->get(), 'received');
 
-        $lines = $this->database->table('refund_lines')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
-        $credits = $this->database->table('refund_credits')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
-        $add($this->database->table('refunds')
+        $lines = $this->connections->connection()->table('refund_lines')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
+        $credits = $this->connections->connection()->table('refund_credits')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
+        $add($this->connections->connection()->table('refunds')
             ->join('payments', 'payments.id', '=', 'refunds.payment_id')
             ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
             ->leftJoinSub($lines, 'refunded_lines', 'refunded_lines.refund_id', '=', 'refunds.id')
@@ -276,7 +276,7 @@ final readonly class LedgerPeriods
                 .' sum(refunds.unapplied_amount + coalesce(refunded_lines.amount, 0) + coalesce(refunded_credits.amount, 0)) as amount', $monthBounds)
             ->groupByRaw('1, 2')->get(), 'refunded');
 
-        $add($this->database->table('credit_payouts')
+        $add($this->connections->connection()->table('credit_payouts')
             ->join('credit_payout_orders', 'credit_payout_orders.id', '=', 'credit_payouts.credit_payout_order_id')
             ->where('credit_payouts.created_at', '>', $after)->where('credit_payouts.created_at', '<=', $until)
             ->selectRaw('(select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where credit_payouts.created_at < bounds.ends order by bounds.ends limit 1) as month,'
@@ -326,12 +326,12 @@ final readonly class LedgerPeriods
                 }
                 $invoices = [];
                 $keys = array_values(array_unique(array_intersect_key($invoiceOf, $owing)));
-                foreach ($this->database->table('invoices')->whereIn('id', $keys)->select(['invoices.id', 'invoices.payer_person_id', 'invoices.currency', 'invoices.due_on'])->get() as $invoice) {
+                foreach ($this->connections->connection()->table('invoices')->whereIn('id', $keys)->select(['invoices.id', 'invoices.payer_person_id', 'invoices.currency', 'invoices.due_on'])->get() as $invoice) {
                     $invoices[(int) $invoice->id] = $invoice;
                 }
                 // Whose each is now (MEM-2): one paid since by its payer then stays theirs, so the day's debt is
                 // named to them and not to a household's later payer.
-                $whose = FiguresQuery::whose($this->database, $keys);
+                $whose = FiguresQuery::whose($this->connections->connection(), $keys);
                 foreach ($owing as $lineKey => $figure) {
                     $invoice = $invoices[$invoiceOf[$lineKey]] ?? null;
                     if ($invoice !== null) {

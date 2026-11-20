@@ -20,7 +20,7 @@ use App\Support\Directory\ListingChoices;
 use App\Support\Directory\ShownEntry;
 use App\Support\Directory\ShownField;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -49,7 +49,7 @@ final readonly class DirectoryListings
     public const int SCAN_LIMIT = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  MembershipStandings  $standings  Who stands in good standing or grace now.
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
@@ -58,7 +58,7 @@ final readonly class DirectoryListings
      *                          walks past it with fewer.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipStandings $standings,
         private PersonAges $ages,
         private PersonPhotos $photos,
@@ -95,7 +95,7 @@ final readonly class DirectoryListings
      */
     public function choose(Person $person, ListingChoices $choices): ListingChoices|Refusal
     {
-        return $this->database->transaction(function () use ($person, $choices): ListingChoices|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $choices): ListingChoices|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }

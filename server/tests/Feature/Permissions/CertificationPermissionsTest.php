@@ -36,6 +36,7 @@ use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\PermissionHolding;
 use Database\Fixtures\AreaFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Permissions\GivenToRoles;
@@ -364,6 +365,6 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
      */
     private function sources(?MemoryLogger $log = null): CertificationSources
     {
-        return new CertificationSources($this->app->make(CertificationStandings::class), $this->app->make(MembershipDays::class), DB::connection(), $log ?? new MemoryLogger);
+        return new CertificationSources($this->app->make(CertificationStandings::class), $this->app->make(MembershipDays::class), $this->app->make(ConnectionResolverInterface::class), $log ?? new MemoryLogger);
     }
 }

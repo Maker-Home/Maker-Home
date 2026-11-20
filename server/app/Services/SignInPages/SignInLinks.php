@@ -25,7 +25,7 @@ use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -65,7 +65,7 @@ final readonly class SignInLinks
     public const int SECOND_PRESS_SECONDS = 10;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long each type lives.
      * @param  RandomSource  $random  The secrets.
@@ -75,7 +75,7 @@ final readonly class SignInLinks
      * @param  BulkEnd  $bulkEnd  Uses up everyone's, a link at a time.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
         private RandomSource $random,
@@ -121,7 +121,7 @@ final readonly class SignInLinks
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
 
-        return $this->database->transaction(function () use ($person, $type, $reauthentication, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
+        return $this->connections->connection()->transaction(function () use ($person, $type, $reauthentication, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
             $link = new SignInLink([
                 'person_id' => $person->id,
                 'type' => $type,
@@ -230,7 +230,7 @@ final readonly class SignInLinks
      */
     public function claim(SignInLink $link, ?Session $pressedIn = null): bool
     {
-        return $this->database->transaction(function () use ($link, $pressedIn): bool {
+        return $this->connections->connection()->transaction(function () use ($link, $pressedIn): bool {
             $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->first();
             if ($stored === null || ! $this->isUsable($stored)) {
                 return false;
@@ -259,7 +259,7 @@ final readonly class SignInLinks
      */
     public function recordStarted(SignInLink $link, SignInSession $session, string $wentTo): void
     {
-        $this->database->transaction(function () use ($link, $session, $wentTo): void {
+        $this->connections->connection()->transaction(function () use ($link, $session, $wentTo): void {
             $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->firstOrFail();
             $stored->started_sign_in_session_id = $session->id;
             $stored->went_to = $wentTo;
@@ -277,7 +277,7 @@ final readonly class SignInLinks
      */
     public function endPressNote(SignInLink $link): void
     {
-        $this->database->transaction(function () use ($link): void {
+        $this->connections->connection()->transaction(function () use ($link): void {
             $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->firstOrFail();
             $stored->started_sign_in_session_id = null;
             $stored->went_to = null;
@@ -317,7 +317,7 @@ final readonly class SignInLinks
      */
     public function useUpUnusedOf(Person $person, LinkType ...$left): int
     {
-        return $this->database->transaction(function () use ($person, $left): int {
+        return $this->connections->connection()->transaction(function () use ($person, $left): int {
             $links = SignInLink::query()->where('person_id', $person->id);
             if ($left !== []) {
                 $links->whereNotIn('type', array_map(static fn (LinkType $type): string => $type->value, $left));

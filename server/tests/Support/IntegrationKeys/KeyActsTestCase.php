@@ -29,6 +29,7 @@ use Database\Fixtures\CallerFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -262,7 +263,7 @@ abstract class KeyActsTestCase extends ApiTestCase
             $this->app->make(MigrationWindow::class)->during(static function () use ($table, $column): void {
                 DB::statement("ALTER TABLE {$table} DROP COLUMN {$column}");
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }

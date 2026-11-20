@@ -15,6 +15,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\PaymentAnswers;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -160,7 +161,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
                 DB::statement('ALTER TABLE refunds DROP COLUMN made_by_integration_key_id');
                 DB::statement('ALTER TABLE invoices DROP COLUMN raised_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The ledger, made before, keeps the columns it found; a new one asks again, as after a deploy.
             $this->app->forgetInstance(Ledger::class);
             $this->app->forgetInstance(PaymentAnswers::class);

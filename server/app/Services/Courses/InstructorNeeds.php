@@ -7,7 +7,7 @@ namespace App\Services\Courses;
 use App\Contracts\SettingsReader;
 use App\Models\Courses\Course;
 use App\Support\Courses\CourseSettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -24,12 +24,12 @@ final readonly class InstructorNeeds
     /**
      * @param  CourseInstructorCheck  $instructors  How many people are active for a course.
      * @param  SettingsReader  $settings  How few active instructors a course needs more at.
-     * @param  ConnectionInterface  $database  Reads the answer.
+     * @param  ConnectionResolverInterface  $connections  Reads the answer. Its default connection is asked at each call.
      */
     public function __construct(
         private CourseInstructorCheck $instructors,
         private SettingsReader $settings,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -76,13 +76,13 @@ final readonly class InstructorNeeds
      */
     private function needs(?array $keys): QueryBuilder
     {
-        $counted = $this->database->table('courses')->select('courses.id', 'courses.retired_at')
+        $counted = $this->connections->connection()->table('courses')->select('courses.id', 'courses.retired_at')
             ->selectSub($this->instructors->activeCount(), 'active_count')
             ->when($keys !== null, static fn (QueryBuilder $some): QueryBuilder => $some->whereIn('courses.id', $keys ?? []));
 
-        $judged = $this->database->table($counted, 'counted')->select('counted.id')
+        $judged = $this->connections->connection()->table($counted, 'counted')->select('counted.id')
             ->selectRaw('(counted.retired_at IS NULL AND counted.active_count <= ?) AS needs_more_instructors', [$this->settings->integer(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD)]);
 
-        return $this->database->table($judged, 'needs')->select('needs.*');
+        return $this->connections->connection()->table($judged, 'needs')->select('needs.*');
     }
 }

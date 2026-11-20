@@ -16,6 +16,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationFacts;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -119,7 +120,7 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE certifications DROP COLUMN requires_id_check');
             });
-            $this->app->instance(IdentityCheckColumn::class, new IdentityCheckColumn(DB::connection()));
+            $this->app->instance(IdentityCheckColumn::class, new IdentityCheckColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(Certifications::class);
             $certifications = $this->app->make(Certifications::class);
 

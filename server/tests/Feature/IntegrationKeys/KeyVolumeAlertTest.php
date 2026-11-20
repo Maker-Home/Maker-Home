@@ -27,7 +27,7 @@ use App\Support\Queues\QueueFact;
 use App\Support\SettingDeclarations;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -306,7 +306,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
             $this->app->make(ClockInterface::class),
             $this->app->make(SettingsReader::class),
             $this->app->make(LoggerInterface::class),
-            $this->app->make(ConnectionInterface::class),
+            $this->app->make(ConnectionResolverInterface::class),
             $this->app->make(NamedLock::class),
         );
 

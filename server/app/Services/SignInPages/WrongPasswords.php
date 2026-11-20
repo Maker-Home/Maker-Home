@@ -12,7 +12,7 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
@@ -65,7 +65,7 @@ final readonly class WrongPasswords
      * @param  KnownBrowsers  $known  Whether the browser has signed in with the address before, and its mark.
      * @param  HeldGuesses  $heldGuesses  Writes a guess held.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  Whether a transaction is open.
+     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
      * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      */
     public function __construct(
@@ -75,7 +75,7 @@ final readonly class WrongPasswords
         private KnownBrowsers $known,
         private HeldGuesses $heldGuesses,
         private ClockInterface $clock,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private AddressFingerprints $fingerprints,
     ) {}
 
@@ -254,7 +254,7 @@ final readonly class WrongPasswords
      */
     private function outsideTransaction(): void
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A guess is counted outside any transaction, so no rollback takes the count back.');
         }
     }

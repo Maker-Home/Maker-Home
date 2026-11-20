@@ -27,7 +27,7 @@ use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueuePosting;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -54,7 +54,7 @@ final readonly class QueueSettings
     private const float STARTING_LOCK_WAIT_SECONDS = 30.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  QueueDeclarations  $declarations  The declared queues.
      * @param  RoleHoldings  $roles  Which roles are in use.
      * @param  MessageTransports  $transports  The transports a shared place may be at.
@@ -65,7 +65,7 @@ final readonly class QueueSettings
      * @param  CountedQueueItems  $counted  Records them as told.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private QueueDeclarations $declarations,
         private RoleHoldings $roles,
         private MessageTransports $transports,
@@ -203,7 +203,7 @@ final readonly class QueueSettings
             $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
         }
 
-        $this->database->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
+        $this->connections->connection()->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
             $record = $this->recordFor($queue->declaration, $posting->mode ?? self::startingMode($queue->declaration));
             $before = $this->eachItemPlaces($this->of($queue->declaration));
             if ($posting !== null && $record->posting_mode !== $posting->mode) {
@@ -268,7 +268,7 @@ final readonly class QueueSettings
      */
     public function makeStarting(): int
     {
-        return $this->database->transaction(function (): int {
+        return $this->connections->connection()->transaction(function (): int {
             if (! $this->locks->takeForTransaction(self::STARTING_LOCK, self::STARTING_LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another process making the starting queues held the lock past the wait.');
             }

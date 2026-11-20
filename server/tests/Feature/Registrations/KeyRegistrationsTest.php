@@ -23,6 +23,7 @@ use App\Support\Events\EventsForMembers;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -205,7 +206,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE event_registrations DROP COLUMN registered_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->register($event, [...$body, 'personId' => $first->public_id], $this->as($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't register people with an integration key until the update finishes.");

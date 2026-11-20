@@ -22,7 +22,7 @@ use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
@@ -69,7 +69,7 @@ final readonly class SignIns
      * @param  SignInAddresses  $signInAddresses  The address a browser signs in with, to know it again.
      * @param  KnownBrowsers  $known  What a browser has signed in as.
      * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
-     * @param  ConnectionInterface  $database  The transaction a session is started and announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a session is started and announced in. Its default connection is asked at each call.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -79,7 +79,7 @@ final readonly class SignIns
         private SignInAddresses $signInAddresses,
         private KnownBrowsers $known,
         private HookAnnouncer $hooks,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -114,7 +114,7 @@ final readonly class SignIns
             return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
         SignInInProgress::forget($request->session());
-        $session = $this->database->transaction(function () use ($request, $person, $factor): SignInSession {
+        $session = $this->connections->connection()->transaction(function () use ($request, $person, $factor): SignInSession {
             $session = $this->sessions->start($person, $factor, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
             $this->signIn($request, $session);
 
@@ -155,7 +155,7 @@ final readonly class SignIns
     public function developmentSignIn(Request $request, Person $person): SignInOutcome
     {
         SignInInProgress::forget($request->session());
-        $this->database->transaction(function () use ($request, $person): void {
+        $this->connections->connection()->transaction(function () use ($request, $person): void {
             $session = $this->sessions->start($person, SignInFactor::Password, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
             $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
         });
@@ -184,7 +184,7 @@ final readonly class SignIns
             return;
         }
         if (! $this->known->hasSignedInAs($request, $address)) {
-            $this->database->transaction(function () use ($session): void {
+            $this->connections->connection()->transaction(function () use ($session): void {
                 $this->hooks->announce(HookName::SignInNewDevice, ['personId' => $session->signedInPerson()->public_id]);
             });
         }

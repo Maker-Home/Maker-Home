@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\PeopleSets\PeopleSetChoice;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -131,7 +132,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
      */
     private function freshProcess(): void
     {
-        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn(DB::connection()));
+        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         (new \ReflectionProperty(DocumentVersion::class, 'keepsAudience'))->setValue(null, false);
     }
 
@@ -140,7 +141,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
      */
     private function guardedAgain(): void
     {
-        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn(DB::connection()));
+        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         $this->app->make(DocumentInMenuColumn::class)->isThere();
     }
 }

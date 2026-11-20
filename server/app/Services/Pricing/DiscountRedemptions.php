@@ -18,7 +18,7 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -62,14 +62,14 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     public const int CLAIMS_SHOWN = 200;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a claim must be made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a claim must be made in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a claim is released.
      * @param  PersonRecords  $people  Finds a payer who stands.
      * @param  ClaimingOrders  $orders  Whether each claim's order is live.
      * @param  CursorPager  $pager  Pages a code's claims.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private PersonRecords $people,
         private ClaimingOrders $orders,
@@ -114,7 +114,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     {
         $query = DiscountCode::query()->whereKey($codeKey);
         if ($lock) {
-            if ($this->database->transactionLevel() === 0) {
+            if ($this->connections->connection()->transactionLevel() === 0) {
                 throw new \LogicException('A discount code is locked inside the transaction that relies on it.');
             }
             $query->lockForUpdate();
@@ -301,7 +301,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      */
     public function claim(string $typed, ?Person $payer, ClaimingOrder $order, string $day): DiscountRedemption|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A discount code is claimed in the transaction that orders the charge.');
         }
         $code = DiscountCode::query()->where('code', DiscountCodes::normalized($typed))->lockForUpdate()->first();
@@ -335,7 +335,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      */
     public function release(ClaimingOrder $order): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A claim is released in the transaction that records its order\'s end.');
         }
         $released = 0;
@@ -362,7 +362,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      */
     public function releaseOthers(ClaimingOrder $order, ?int $keptCodeId): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A claim is released in the transaction that orders its order\'s charge.');
         }
         $query = DiscountRedemption::query()->where('order_type', $order->type->value)->where('order_reference', $order->reference)->whereNull('released_at');
@@ -390,7 +390,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      */
     public function givePayer(ClaimingOrder $order, Person $payer): int
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A claim is given its payer in the transaction that completes its order.');
         }
         $given = 0;
@@ -413,7 +413,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      */
     public function releaseClaim(DiscountRedemption $claim): DiscountRedemption
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A claim is released in a transaction.');
         }
         $stored = DiscountRedemption::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();

@@ -19,7 +19,7 @@ use App\Support\People\ProfileFieldChange;
 use App\Support\People\ProfileFieldValueToSet;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -40,12 +40,12 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class ProfileFields
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
     ) {}
@@ -64,7 +64,7 @@ final readonly class ProfileFields
             return self::adminFieldInDirectory();
         }
 
-        return $this->database->transaction(function () use ($field): ProfileField|Refusal {
+        return $this->connections->connection()->transaction(function () use ($field): ProfileField|Refusal {
             if (ProfileField::query()->where('key', $field->key)->exists()) {
                 return StandardRefusals::malformed(['key' => 'A field has this key already, or had it before it was deleted.']);
             }
@@ -94,7 +94,7 @@ final readonly class ProfileFields
      */
     public function change(ProfileField $field, ProfileFieldChange $change): ProfileField|Refusal
     {
-        return $this->database->transaction(function () use ($field, $change): ProfileField|Refusal {
+        return $this->connections->connection()->transaction(function () use ($field, $change): ProfileField|Refusal {
             $stored = ProfileField::query()->whereKey($field->id)->lockForUpdate()->firstOrFail();
             if ($change->name !== null) {
                 $stored->name = $change->name;
@@ -130,7 +130,7 @@ final readonly class ProfileFields
      */
     public function retire(ProfileField $field): int
     {
-        return $this->database->transaction(function () use ($field): int {
+        return $this->connections->connection()->transaction(function () use ($field): int {
             $stored = ProfileField::query()->whereKey($field->id)->lockForUpdate()->firstOrFail();
             if ($stored->retired_at === null) {
                 $stored->retired_at = CarbonImmutable::instance($this->days->now());
@@ -214,7 +214,7 @@ final readonly class ProfileFields
      */
     public function set(Person $person, array $values, array $seen): true|Refusal
     {
-        return $this->database->transaction(function () use ($person, $values, $seen): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $values, $seen): true|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }

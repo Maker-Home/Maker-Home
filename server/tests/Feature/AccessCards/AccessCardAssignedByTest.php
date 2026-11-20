@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 use App\Services\AccessCards\AssignedByColumn;
 use App\Services\Audit\MigrationWindow;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,7 +66,7 @@ final class AccessCardAssignedByTest extends AccessCardsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE access_cards DROP COLUMN assigned_by_person_id');
             });
-            $this->app->instance(AssignedByColumn::class, new AssignedByColumn(DB::connection()));
+            $this->app->instance(AssignedByColumn::class, new AssignedByColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(AccessCards::class);
 
             $card = $this->cardOf($person, assignedBy: $assigner);

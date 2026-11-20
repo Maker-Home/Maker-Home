@@ -17,7 +17,7 @@ use App\Support\ActedBy;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one writer of what instructors earned and of the treasurer's approvals (docs/design.md INS-4,
@@ -48,13 +48,13 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class InstructorEarnings
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction each act runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  EarningFigures  $figures  What each instructor of a class earned, as it stands.
      * @param  KeyColumns  $keyColumns  Writes who approved a line and who made one by hand.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PayArrangementTables $tables,
         private EarningFigures $figures,
         private KeyColumns $keyColumns,
@@ -88,7 +88,7 @@ final readonly class InstructorEarnings
             return 0;
         }
 
-        return $this->database->transaction(function () use ($eventId): int {
+        return $this->connections->connection()->transaction(function () use ($eventId): int {
             $event = Event::query()->where('public_id', $eventId)->lockForUpdate()->first();
             if (! $event instanceof Event || $event->attendance_submitted_at === null) {
                 return 0;
@@ -109,7 +109,7 @@ final readonly class InstructorEarnings
      */
     public function approve(InstructorEarning $earning, ActedBy $by): InstructorEarning
     {
-        return $this->database->transaction(function () use ($earning, $by): InstructorEarning {
+        return $this->connections->connection()->transaction(function () use ($earning, $by): InstructorEarning {
             Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
             $locked = InstructorEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (! InstructorEarningApproval::query()->where('instructor_earning_id', $locked->id)->exists()) {
@@ -139,7 +139,7 @@ final readonly class InstructorEarnings
      */
     public function correct(InstructorEarning $earning, Money $figure, string $reason, ActedBy $by): InstructorEarning
     {
-        return $this->database->transaction(function () use ($earning, $figure, $reason, $by): InstructorEarning {
+        return $this->connections->connection()->transaction(function () use ($earning, $figure, $reason, $by): InstructorEarning {
             $event = Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
             if ($event->attendance_submitted_at !== null) {
                 $this->workOut($event);

@@ -14,6 +14,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -227,7 +228,7 @@ final class KeyInstructorEarningTest extends InstructorEarningQuestionsTestCase
                 DB::statement('ALTER TABLE instructor_earning_approvals DROP COLUMN approved_by_integration_key_id');
                 DB::statement('ALTER TABLE instructor_earnings DROP COLUMN made_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->approve($line, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't approve instructor pay with an integration key until the update finishes.");

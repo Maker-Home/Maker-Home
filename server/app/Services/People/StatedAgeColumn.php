@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a person keeps the age they stated yet (docs/design.md AGR-8, MEM-22), by
@@ -20,9 +20,9 @@ final class StatedAgeColumn
     private bool $found = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether the column is there, asked until it is found.
@@ -32,10 +32,10 @@ final class StatedAgeColumn
     public function isThere(): bool
     {
         if (! $this->found) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The column is asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->database->getSchemaBuilder()->hasColumn('people', 'stated_age');
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasColumn('people', 'stated_age');
         }
 
         return $this->found;

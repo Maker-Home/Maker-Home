@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether the columns that keep a key as who did an act are there yet (docs/design.md
@@ -24,9 +24,9 @@ final class KeyColumns
     private array $found = [];
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether a column is there, asked until it is found.
@@ -38,14 +38,14 @@ final class KeyColumns
     public function isThere(string $column): bool
     {
         if (! isset($this->found[$column])) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('A column is asked about through one of Laravel\'s connections.');
             }
             $parts = explode('.', $column);
             if (count($parts) !== 2) {
                 throw new \LogicException('A column is named with its table.');
             }
-            if ($this->database->getSchemaBuilder()->hasColumn($parts[0], $parts[1])) {
+            if ($this->connections->connection()->getSchemaBuilder()->hasColumn($parts[0], $parts[1])) {
                 $this->found[$column] = true;
             }
         }

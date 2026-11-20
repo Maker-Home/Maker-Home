@@ -24,7 +24,7 @@ use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\StoppedSource;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -69,13 +69,13 @@ final class CertificationSources implements HeldCertificationSources
     /**
      * @param  CertificationStandings  $standings  The condition of a holding that counts.
      * @param  MembershipDays  $days  The organization's today.
-     * @param  ConnectionInterface  $database  The savepoint a read inside a transaction runs under.
+     * @param  ConnectionResolverInterface  $connections  The savepoint a read inside a transaction runs under. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a limit or a permission that gives nothing is reported.
      */
     public function __construct(
         private readonly CertificationStandings $standings,
         private readonly MembershipDays $days,
-        private readonly ConnectionInterface $database,
+        private readonly ConnectionResolverInterface $connections,
         private readonly LoggerInterface $log,
     ) {}
 
@@ -582,7 +582,7 @@ final class CertificationSources implements HeldCertificationSources
             return null;
         }
         try {
-            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            return $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if (! $this->isPendingMigration($exception)) {
                 throw $exception;

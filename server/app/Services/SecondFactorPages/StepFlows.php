@@ -25,7 +25,7 @@ use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
@@ -71,7 +71,7 @@ final readonly class StepFlows
      * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAccounts  $accounts  The person a link names, while they may sign in.
-     * @param  ConnectionInterface  $database  The one transaction a sign-in is finished in.
+     * @param  ConnectionResolverInterface  $connections  The one transaction a sign-in is finished in. Its default connection is asked at each call.
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
     public function __construct(
@@ -81,7 +81,7 @@ final readonly class StepFlows
         private SignInPresses $presses,
         private SignInLinks $links,
         private SignInAccounts $accounts,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private WrongAnswers $wrongAnswers,
     ) {}
 
@@ -219,7 +219,7 @@ final readonly class StepFlows
             return StepOutcome::wrong($checked, SecondFactorPagesAddresses::SIGN_IN_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
         $device = $this->signIns->deviceOf($request);
-        $session = $this->database->transaction(function () use ($request, $signIn, $way, $device, $from): SignInSession|Refusal {
+        $session = $this->connections->connection()->transaction(function () use ($request, $signIn, $way, $device, $from): SignInSession|Refusal {
             $session = $this->step->finishSignIn($signIn, $way->signInFactor(), $device, $from);
             if (! $session instanceof Refusal) {
                 $this->signIns->signIn($request, $session);

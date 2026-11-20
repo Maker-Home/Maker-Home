@@ -19,7 +19,7 @@ use App\Support\Areas\AreaTreeSql;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -39,13 +39,13 @@ use Psr\Clock\ClockInterface;
 final readonly class Tools
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
@@ -59,7 +59,7 @@ final readonly class Tools
      */
     public function create(string $name, ?Area $area): Tool
     {
-        return $this->database->transaction(static function () use ($name, $area): Tool {
+        return $this->connections->connection()->transaction(static function () use ($name, $area): Tool {
             $tool = new Tool([
                 'name' => $name,
                 'area_id' => $area?->id,
@@ -141,7 +141,7 @@ final readonly class Tools
      */
     public function retire(Tool $tool): Tool|Refusal
     {
-        return $this->database->transaction(function () use ($tool): Tool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($tool): Tool|Refusal {
             $stored = $this->locked($tool->id) ?? throw new \LogicException('A tool is never deleted.');
             if ($stored->retired_at !== null) {
                 return $stored;
@@ -262,7 +262,7 @@ final readonly class Tools
      */
     private function act(Tool $tool, \Closure $change): Tool|Refusal
     {
-        return $this->database->transaction(function () use ($tool, $change): Tool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($tool, $change): Tool|Refusal {
             $locked = $this->locked($tool->id);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();

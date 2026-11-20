@@ -12,7 +12,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -36,13 +36,13 @@ final readonly class InstructorEarningQuestions
     public const string ALREADY_QUESTIONED = 'You already asked about this line. You can ask again once the treasurer answers.';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each act runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  PayArrangementTables  $tables  Whether the table is there yet.
      * @param  KeyColumns  $keyColumns  Writes who answered.
      * @param  ClockInterface  $clock  When an answer is given.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PayArrangementTables $tables,
         private KeyColumns $keyColumns,
         private ClockInterface $clock,
@@ -63,7 +63,7 @@ final readonly class InstructorEarningQuestions
             return new Refusal(RefusalCode::Unavailable, "You can't ask about a line until the update finishes.", 'The migration that adds the questions on lines of earnings has not run.');
         }
 
-        return $this->database->transaction(static function () use ($earning, $by, $note): InstructorEarningQuestion|Refusal {
+        return $this->connections->connection()->transaction(static function () use ($earning, $by, $note): InstructorEarningQuestion|Refusal {
             InstructorEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (InstructorEarningQuestion::query()->where('instructor_earning_id', $earning->id)->whereNull('answered_at')->exists()) {
                 return new Refusal(RefusalCode::AlreadyQuestioned, self::ALREADY_QUESTIONED, 'The line has a question without an answer.');
@@ -89,7 +89,7 @@ final readonly class InstructorEarningQuestions
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($earning, $answer, $by): InstructorEarningQuestion|Refusal {
+        return $this->connections->connection()->transaction(function () use ($earning, $answer, $by): InstructorEarningQuestion|Refusal {
             $question = InstructorEarningQuestion::query()->where('instructor_earning_id', $earning->id)->whereNull('answered_at')->lockForUpdate()->first();
             if (! $question instanceof InstructorEarningQuestion) {
                 return StandardRefusals::notFound();

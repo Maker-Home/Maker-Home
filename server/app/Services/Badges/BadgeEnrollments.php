@@ -22,7 +22,7 @@ use App\Support\Database\BulkEndResult;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -58,7 +58,7 @@ final readonly class BadgeEnrollments
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The person's and the key's locks while enrolling.
      * @param  SettingsReader  $settings  The limit of enrollments.
      * @param  HookAnnouncer  $hooks  Announces each enrollment.
@@ -70,7 +70,7 @@ final readonly class BadgeEnrollments
      * @param  BulkEnd  $bulkEnd  Revokes everyone's, an enrollment at a time.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private SettingsReader $settings,
         private HookAnnouncer $hooks,
@@ -96,7 +96,7 @@ final readonly class BadgeEnrollments
      */
     public function enroll(Person $person, string $publicKey, ?string $name): BadgeEnrollment|Refusal
     {
-        return $this->database->transaction(function () use ($person, $publicKey, $name): BadgeEnrollment|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $publicKey, $name): BadgeEnrollment|Refusal {
             $this->lock('badgeEnrollments.person.'.$person->id);
             $this->lock('badgeEnrollments.publicKey.'.$publicKey);
             if (BadgeEnrollment::query()->where('public_key', $publicKey)->exists()) {
@@ -170,7 +170,7 @@ final readonly class BadgeEnrollments
      */
     public function revoke(BadgeEnrollment $enrollment): BadgeEnrollment
     {
-        return $this->database->transaction(function () use ($enrollment): BadgeEnrollment {
+        return $this->connections->connection()->transaction(function () use ($enrollment): BadgeEnrollment {
             $locked = BadgeEnrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
             if ($locked->revoked_at === null) {
                 $this->markRevoked($locked);
@@ -190,7 +190,7 @@ final readonly class BadgeEnrollments
      */
     public function revokeEveryOf(Person $person): int
     {
-        return $this->database->transaction(function () use ($person): int {
+        return $this->connections->connection()->transaction(function () use ($person): int {
             $revoked = 0;
             foreach (BadgeEnrollment::query()->where('person_id', $person->id)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get() as $enrollment) {
                 $this->markRevoked($enrollment);

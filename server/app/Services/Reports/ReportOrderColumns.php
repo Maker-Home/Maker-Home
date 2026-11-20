@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a saved view keeps its order and whether it is shared, and whether a run and
@@ -21,9 +21,9 @@ final class ReportOrderColumns
     private bool $found = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether the columns are there, asked until they are found.
@@ -33,10 +33,10 @@ final class ReportOrderColumns
     public function areThere(): bool
     {
         if (! $this->found) {
-            if (! $this->database instanceof Connection) {
+            if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The columns are asked about through one of Laravel\'s connections.');
             }
-            $schema = $this->database->getSchemaBuilder();
+            $schema = $this->connections->connection()->getSchemaBuilder();
             $this->found = $schema->hasColumn('saved_views', 'shared') && $schema->hasColumn('report_runs', 'sort') && $schema->hasColumn('report_schedules', 'sort');
         }
 

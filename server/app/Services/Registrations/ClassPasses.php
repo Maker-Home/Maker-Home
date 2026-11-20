@@ -12,7 +12,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Registrations\ClassPassText;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -37,14 +37,14 @@ use Psr\Log\LoggerInterface;
 final readonly class ClassPasses
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each pass's text.
      * @param  ClockInterface  $clock  The time now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the pass production refuses.
      * @param  LoggerInterface  $log  Says that a pass was issued or replaced, by its id.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RandomSource $random,
         private ClockInterface $clock,
         private RuntimeEnvironment $environment,
@@ -73,7 +73,7 @@ final readonly class ClassPasses
     public function issue(Registration $registration): ClassPassText
     {
         $text = ClassPassText::made($this->random);
-        $this->database->transaction(fn (): ClassPass => $this->saveNew($registration, $text));
+        $this->connections->connection()->transaction(fn (): ClassPass => $this->saveNew($registration, $text));
 
         return $text;
     }
@@ -92,7 +92,7 @@ final readonly class ClassPasses
     public function reissue(Registration $registration, int $upTo): ClassPassText
     {
         $text = ClassPassText::made($this->random);
-        $this->database->transaction(function () use ($registration, $upTo, $text): void {
+        $this->connections->connection()->transaction(function () use ($registration, $upTo, $text): void {
             $now = CarbonImmutable::instance($this->clock->now())->utc();
             $working = ClassPass::query()->where('event_registration_id', $registration->id)->where('id', '<=', $upTo)
                 ->whereNull('replaced_at')->orderBy('id')->lockForUpdate()->get();
@@ -123,7 +123,7 @@ final readonly class ClassPasses
             throw new \LogicException('A class pass with a given text is issued only in development and in a test run.');
         }
 
-        return $this->database->transaction(fn (): ClassPass => $this->saveNew($registration, $text));
+        return $this->connections->connection()->transaction(fn (): ClassPass => $this->saveNew($registration, $text));
     }
 
     /**

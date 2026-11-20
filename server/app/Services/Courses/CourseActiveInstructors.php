@@ -7,7 +7,7 @@ namespace App\Services\Courses;
 use App\Contracts\Certifications\NewlyCertified;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseActiveInstructor;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Who is active for each course (docs/design.md CERT-11): a row for a course and a person, chosen from the
@@ -24,11 +24,11 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class CourseActiveInstructors implements NewlyCertified
 {
     /**
-     * @param  ConnectionInterface  $database  Reads which of some people have a row, in one statement.
+     * @param  ConnectionResolverInterface  $connections  Reads which of some people have a row, in one statement. Its default connection is asked at each call.
      * @param  CourseActiveInstructorsTable  $table  Whether the table is there yet.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CourseActiveInstructorsTable $table,
     ) {}
 
@@ -97,7 +97,7 @@ final readonly class CourseActiveInstructors implements NewlyCertified
             return array_values(array_unique($personKeys));
         }
 
-        return array_values(array_map(intval(...), $this->database->table('course_active_instructors')
+        return array_values(array_map(intval(...), $this->connections->connection()->table('course_active_instructors')
             ->where('course_id', $courseKey)
             ->whereIn('person_id', array_values(array_unique($personKeys)))
             ->orderBy('person_id')

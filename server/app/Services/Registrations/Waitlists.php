@@ -29,7 +29,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 final readonly class Waitlists
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of joining, as registering asks them.
      * @param  WaitlistReader  $reader  Where each place stands.
      * @param  SeatsTaken  $seats  The seats taken but the waitlist's.
@@ -66,7 +66,7 @@ final readonly class Waitlists
      * @param  KeyColumns  $keyColumns  Writes who ended a place, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
         private WaitlistReader $reader,
         private SeatsTaken $seats,
@@ -126,7 +126,7 @@ final readonly class Waitlists
     private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress): EventWaitlistEntry|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($event, $person, $address, $quantity, $callerAddress): EventWaitlistEntry|Refusal {
+            return $this->connections->connection()->transaction(function () use ($event, $person, $address, $quantity, $callerAddress): EventWaitlistEntry|Refusal {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 $standing = EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')
                     ->where($person !== null ? 'person_id' : 'address', $person !== null ? $person->id : $address)->first();
@@ -187,7 +187,7 @@ final readonly class Waitlists
      */
     public function leave(EventWaitlistEntry $entry, ActedBy $by): EventWaitlistEntry
     {
-        return $this->database->transaction(function () use ($entry, $by): EventWaitlistEntry {
+        return $this->connections->connection()->transaction(function () use ($entry, $by): EventWaitlistEntry {
             $event = Event::query()->whereKey($entry->event_id)->lockForUpdate()->firstOrFail();
             $locked = EventWaitlistEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_at !== null) {
@@ -330,7 +330,7 @@ final readonly class Waitlists
      */
     public function run(Event $event): void
     {
-        $this->database->transaction(function () use ($event): void {
+        $this->connections->connection()->transaction(function () use ($event): void {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $now = $this->days->now();
             $entries = EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')->whereNotNull('offer_expires_at')->orderBy('id')->lockForUpdate()->get();

@@ -18,7 +18,7 @@ use App\Support\Items\RecurringItemSettings;
 use App\Support\Items\RecurringItemView;
 use App\Support\Memberships\MembershipFacts;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The moments of holdings of extra items that a day brings (docs/design.md SVC-5, SVC-6, SVC-8), each
@@ -43,7 +43,7 @@ final readonly class RecurringItemMoments
     private const string ENDED = 'ended';
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each moment is announced in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  RecurringItemReader  $reader  The holdings read whole.
      * @param  WorkingStore  $store  Which moments were announced.
      * @param  HookAnnouncer  $hooks  Announces each.
@@ -52,7 +52,7 @@ final readonly class RecurringItemMoments
      * @param  MembershipDays  $days  The moment now.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private RecurringItemReader $reader,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
@@ -114,7 +114,7 @@ final readonly class RecurringItemMoments
      */
     private function announceOnce(RecurringItemView $view, string $moment): bool
     {
-        return $this->database->transaction(function () use ($view, $moment): bool {
+        return $this->connections->connection()->transaction(function () use ($view, $moment): bool {
             $claimed = $this->store->statement(
                 WorkingTable::ItemAnnouncements,
                 'INSERT INTO item_announcements (recurring_item_id, moment, paid_through, announced_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',

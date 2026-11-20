@@ -9,7 +9,7 @@ use App\Jobs\Hooks\RunHookListener;
 use App\Support\Hooks\HookListeners;
 use App\Support\Hooks\HookQueue;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 final readonly class HookFanOut
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction it runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction it runs in. Its default connection is asked at each call.
      * @param  HookOutbox  $outbox  The hooks.
      * @param  HookListeners  $listeners  Who listens for each hook.
      * @param  WebhookSubscriptions  $subscriptions  The outgoing subscriptions.
@@ -33,7 +33,7 @@ final readonly class HookFanOut
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private HookOutbox $outbox,
         private HookListeners $listeners,
         private WebhookSubscriptions $subscriptions,
@@ -52,7 +52,7 @@ final readonly class HookFanOut
      */
     public function fanOut(string $hookId): void
     {
-        $this->database->transaction(function () use ($hookId): void {
+        $this->connections->connection()->transaction(function () use ($hookId): void {
             $held = $this->outbox->lockForFanOut($hookId);
             if ($held === null) {
                 return;

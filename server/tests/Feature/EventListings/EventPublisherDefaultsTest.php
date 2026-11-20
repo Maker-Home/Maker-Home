@@ -13,6 +13,7 @@ use App\Services\EventListings\EventPublisherDefaultsTable;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -179,6 +180,6 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(EventPublisherDefaultsTable::class, new EventPublisherDefaultsTable(DB::connection()));
+        $this->app->instance(EventPublisherDefaultsTable::class, new EventPublisherDefaultsTable($this->app->make(ConnectionResolverInterface::class)));
     }
 }

@@ -23,7 +23,7 @@ use App\Support\People\AgeBand;
 use App\Support\People\PeopleSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -61,7 +61,7 @@ final readonly class AgeBandNotices
      * @param  PersonAges  $ages  Ages, bands and today.
      * @param  Guardianships  $guardianships  Each person's guardians.
      * @param  WorkingStore  $store  The claims.
-     * @param  ConnectionInterface  $database  The transaction a claim and its job are written in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a claim and its job are written in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes each notice's job.
      * @param  ClockInterface  $clock  The moment a claim is made.
      * @param  SettingsReader  $settings  How many days ahead.
@@ -71,7 +71,7 @@ final readonly class AgeBandNotices
         private PersonAges $ages,
         private Guardianships $guardianships,
         private WorkingStore $store,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Dispatcher $jobs,
         private ClockInterface $clock,
         private SettingsReader $settings,
@@ -226,7 +226,7 @@ final readonly class AgeBandNotices
      */
     private function once(string $personId, int $turns): int
     {
-        return $this->database->transaction(function () use ($personId, $turns): int {
+        return $this->connections->connection()->transaction(function () use ($personId, $turns): int {
             $claimed = $this->store->statement(
                 WorkingTable::AgeBandAnnouncements,
                 'INSERT INTO age_band_announcements (subject_id, turns, announced_at) VALUES (?, ?, ?::timestamptz) ON CONFLICT (subject_id, turns) DO NOTHING',

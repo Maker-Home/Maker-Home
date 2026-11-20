@@ -12,7 +12,7 @@ use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\MessageState;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,14 +30,14 @@ use Psr\Log\LoggerInterface;
 final readonly class DeliveryReportService implements DeliveryReports
 {
     /**
-     * @param  ConnectionInterface  $database  The report's transaction.
+     * @param  ConnectionResolverInterface  $connections  The report's transaction. Its default connection is asked at each call.
      * @param  MessageRecords  $records  The messages.
      * @param  DoNotSendList  $doNotSend  The do-not-send list.
      * @param  HookAnnouncer  $hooks  Announces what happened to the message.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MessageRecords $records,
         private DoNotSendList $doNotSend,
         private HookAnnouncer $hooks,
@@ -52,7 +52,7 @@ final readonly class DeliveryReportService implements DeliveryReports
     #[\Override]
     public function record(DeliveryReport $report): true
     {
-        return $this->database->transaction(function () use ($report): true {
+        return $this->connections->connection()->transaction(function () use ($report): true {
             $complained = $report->type === DeliveryReportType::Complained;
             $state = $complained ? MessageState::Complained : MessageState::Bounced;
             $message = $this->records->lockByOutsideMessageId($report->outsideMessageId);

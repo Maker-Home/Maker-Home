@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\TaughtEventReader;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -216,7 +217,7 @@ final class InstructorOwnPayTest extends InstructorEarningQuestionsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE event_submitted_pay_arrangements, event_submitted_pay_shares');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
 
             $this->assertSame([], $this->taughtOf($teacher, $as, $year));
         } finally {

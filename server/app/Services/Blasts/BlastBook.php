@@ -26,7 +26,7 @@ use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
 final readonly class BlastBook
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction each write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the blasts.
      * @param  ClockInterface  $clock  The time of each moment of a send.
      * @param  MailingListBook  $lists  The lists a blast names.
@@ -54,7 +54,7 @@ final readonly class BlastBook
      * @param  KeyColumns  $keyColumns  Writes who made a blast and who ordered its send, the integration key's columns once they are there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
         private MailingListBook $lists,
@@ -81,7 +81,7 @@ final readonly class BlastBook
             return $places;
         }
 
-        return $this->database->transaction(function () use ($writing, $maker, $lists, $places): Blast {
+        return $this->connections->connection()->transaction(function () use ($writing, $maker, $lists, $places): Blast {
             $blast = new Blast([
                 'name' => $writing->name,
                 'subject' => $writing->longVersion?->subject,
@@ -124,7 +124,7 @@ final readonly class BlastBook
             return $places;
         }
 
-        return $this->database->transaction(function () use ($blast, $change, $lists, $places): Blast|Refusal {
+        return $this->connections->connection()->transaction(function () use ($blast, $change, $lists, $places): Blast|Refusal {
             $locked = $this->lock($blast);
             if ($locked->status() !== BlastStatus::Draft) {
                 return self::alreadySent();
@@ -171,7 +171,7 @@ final readonly class BlastBook
             return new Refusal(RefusalCode::AlreadySent, 'A message of this blast was sent, a test among them, so it is kept on record.', 'The blast has a message on record, so it is not removed.');
         }
 
-        return $this->database->transaction(function () use ($blast): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($blast): true|Refusal {
             $locked = $this->lock($blast);
             if ($locked->started_at !== null) {
                 return self::alreadySent();
@@ -203,7 +203,7 @@ final readonly class BlastBook
      */
     public function orderSend(Blast $blast, CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $judge): Blast|Refusal
     {
-        return $this->database->transaction(function () use ($blast, $sendAt, $orderedBy, $judge): Blast|Refusal {
+        return $this->connections->connection()->transaction(function () use ($blast, $sendAt, $orderedBy, $judge): Blast|Refusal {
             $locked = $this->lock($blast);
             if ($locked->started_at !== null) {
                 return self::alreadySent();
@@ -231,7 +231,7 @@ final readonly class BlastBook
      */
     public function cancelSend(Blast $blast): Blast|Refusal
     {
-        return $this->database->transaction(function () use ($blast): Blast|Refusal {
+        return $this->connections->connection()->transaction(function () use ($blast): Blast|Refusal {
             $locked = $this->lock($blast);
             $status = $locked->status();
             if ($status === BlastStatus::Sent) {
@@ -261,7 +261,7 @@ final readonly class BlastBook
      */
     public function start(Blast $blast, \Closure $work): bool
     {
-        return $this->database->transaction(function () use ($blast, $work): bool {
+        return $this->connections->connection()->transaction(function () use ($blast, $work): bool {
             $locked = $this->lock($blast);
             if ($locked->status() !== BlastStatus::Scheduled || $locked->send_at === null || $locked->send_at->greaterThan($this->now())) {
                 return false;
@@ -284,7 +284,7 @@ final readonly class BlastBook
      */
     public function finish(Blast $blast, \Closure $done): bool
     {
-        return $this->database->transaction(function () use ($blast, $done): bool {
+        return $this->connections->connection()->transaction(function () use ($blast, $done): bool {
             $locked = $this->lock($blast);
             if ($locked->status() !== BlastStatus::Sending || ! $done($locked)) {
                 return false;

@@ -51,7 +51,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -127,7 +127,7 @@ final readonly class Ledger
     private const string AWAITING_REASON = 'A payment that could not be applied as it was ordered, awaiting a decision.';
 
     /**
-     * @param  ConnectionInterface  $database  The database the rows are in.
+     * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who acts: an import run, or anyone else.
      * @param  LedgerReader  $reader  What the rows come to.
      * @param  PaidLineHandlers  $handlers  What follows a paid line of each type.
@@ -144,7 +144,7 @@ final readonly class Ledger
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private LedgerReader $reader,
         private PaidLineHandlers $handlers,
@@ -252,7 +252,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $reason): Payment {
+            return $this->connections->connection()->transaction(function () use ($payment, $reason): Payment {
                 $this->lock($payment->payer);
                 $existing = $this->existingPayment($payment);
 
@@ -297,7 +297,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($invoice, $payer, $amount, $method, $receivedOn, $note, $recordedBy): Payment|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $payer, $amount, $method, $receivedOn, $note, $recordedBy): Payment|Refusal {
                 $this->lock($payer);
                 // Read again under the lock: a change of the household's payer takes this lock before it
                 // commits, so what is read now stands until the payment is written (MEM-2).
@@ -344,7 +344,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($refund, $payer): Refund|Refusal {
+            return $this->connections->connection()->transaction(function () use ($refund, $payer): Refund|Refusal {
                 // Every payer of each line it gives back of, then every ledger lock, in key order, as a void
                 // and a change of plan take them, so none of them gives the same money back meanwhile.
                 $this->lockPayersOf(array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $refund->parts), [$payer->id]);
@@ -436,7 +436,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo, $tell): Refund {
+            return $this->connections->connection()->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo, $tell): Refund {
                 // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
                 // a change of plan take them, so none of them gives the same money back meanwhile.
                 $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
@@ -559,7 +559,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $amount, $givenBackOn, $reason, $disputeKey, $by, $lines): Refund|Refusal {
+            return $this->connections->connection()->transaction(function () use ($payment, $payer, $amount, $givenBackOn, $reason, $disputeKey, $by, $lines): Refund|Refusal {
                 $paid = array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid);
                 // With lines named, every payer of the payment's lines too, as the refund itself takes them,
                 // so what is left of each line is read where no void or refund of it can overlap.
@@ -607,7 +607,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $reason, $by): CreditRelease|Refusal|null {
+            return $this->connections->connection()->transaction(function () use ($payment, $payer, $reason, $by): CreditRelease|Refusal|null {
                 $this->lock($payer);
                 $awaiting = array_values(array_filter($this->reader->creditsOf($payment), static fn (array $credit): bool => $credit['awaiting']));
                 if ($awaiting === []) {
@@ -731,7 +731,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($invoice, $line, $amount, $from, $reason, $by, $payer): InvoiceAdjustment|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $line, $amount, $from, $reason, $by, $payer): InvoiceAdjustment|Refusal {
                 $this->lockPayersOf([$line], [$payer->id]);
                 $figures = $this->reader->figures([$line->id])[$line->id];
                 $refusal = $this->adjustmentRefusal($figures, LedgerAdjustmentType::Void, $amount, $invoice->currency);
@@ -800,7 +800,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($line, $type, $amountOf, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal|null {
+            return $this->connections->connection()->transaction(function () use ($line, $type, $amountOf, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal|null {
                 // A household's invoice is paid by its present payer, and what a void gives back goes to each
                 // who paid it: every one of them is locked, in the order of their keys, so an adjustment and a
                 // payment of it never overlap.
@@ -869,7 +869,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
                 // Every row first, then every ledger lock, each in key order, as every other write takes them.
                 $this->lockPayersOf([], array_values(array_map(static fn (Person $payer): int => $payer->id, $payers)));
                 $lines = $this->reader->linesOf($invoice);
@@ -931,7 +931,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payer, $amount, $reason): Credit {
+            return $this->connections->connection()->transaction(function () use ($payer, $amount, $reason): Credit {
                 $this->lock($payer);
 
                 return $this->credit($payer, $amount->amount, $reason, awaitingDecision: false, silent: false);
@@ -963,7 +963,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($invoice, $payer): int|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $payer): int|Refusal {
                 $this->lock($payer);
                 if ($this->reader->billedAtSource($invoice)) {
                     return self::billedAtSourceRefusal();
@@ -972,7 +972,7 @@ final readonly class Ledger
                 $spent = 0;
                 foreach ($this->reader->creditsToSpend($payer) as ['credit' => $credit, 'left' => $left]) {
                     try {
-                        $spent += $this->database->transaction(function () use ($lines, $left, $credit): int {
+                        $spent += $this->connections->connection()->transaction(function () use ($lines, $left, $credit): int {
                             $before = $this->paidInFullOf($lines);
                             $paid = $this->allocate($lines, $left, ['credit_id' => $credit->id]);
                             $this->runPaidInFull($lines, $before, null);
@@ -1020,7 +1020,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payer, $amount, $method, $note, $orderedBy): CreditPayoutOrder|Refusal {
+            return $this->connections->connection()->transaction(function () use ($payer, $amount, $method, $note, $orderedBy): CreditPayoutOrder|Refusal {
                 $this->lock($payer);
                 $refusal = $this->creditRefusal($payer, $amount);
                 if ($refusal !== null) {
@@ -1058,7 +1058,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($order, $confirmedBy, $payer): CreditPayout|Refusal {
+            return $this->connections->connection()->transaction(function () use ($order, $confirmedBy, $payer): CreditPayout|Refusal {
                 $this->lock($payer);
                 $existing = $this->reader->payoutOf($order);
                 if ($existing !== null) {
@@ -1163,7 +1163,7 @@ final readonly class Ledger
         $givenBack = $this->linesGivenBack($invoice);
 
         try {
-            return $this->database->transaction(function () use ($invoice, $silent, $givenBack): Invoice|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $silent, $givenBack): Invoice|Refusal {
                 $this->lockPayersOf(array_values(array_map(static fn (array $named): InvoiceLine => $named['line'], $givenBack)), [$invoice->payer->id]);
                 if ($invoice->originKey !== null) {
                     $existing = Invoice::query()->where('origin_key', $invoice->originKey)->first();
@@ -1180,7 +1180,7 @@ final readonly class Ledger
                     return $refusal;
                 }
                 try {
-                    return $this->database->transaction(fn (): Invoice => $this->invoiceRows($invoice, $silent, true));
+                    return $this->connections->connection()->transaction(fn (): Invoice => $this->invoiceRows($invoice, $silent, true));
                 } catch (PaidLineHandlerFailed $failed) {
                     $givesBack = array_filter($invoice->lines, static fn (PricedLine $line): bool => $line->total()->amount < 0);
                     if ($givesBack === []) {
@@ -1188,7 +1188,7 @@ final readonly class Ledger
                     }
                     $this->log->error('A handler of a line paid in full threw; the invoice\'s lines that give back are kept as credit', ['payerPersonId' => $invoice->payer->public_id, 'failure' => $failed->getMessage()]);
 
-                    return $this->database->transaction(fn (): Invoice => $this->invoiceRows($invoice, $silent, false));
+                    return $this->connections->connection()->transaction(fn (): Invoice => $this->invoiceRows($invoice, $silent, false));
                 }
             });
         } catch (PayerNoLongerStands) {
@@ -1338,7 +1338,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $silent): Payment {
+            return $this->connections->connection()->transaction(function () use ($payment, $silent): Payment {
                 $this->standing($payment->payer->id, true);
                 $this->lock($payment->payer);
                 $existing = $this->existingPayment($payment);
@@ -1347,7 +1347,7 @@ final readonly class Ledger
                 }
                 $this->checkLines($payment, $silent);
                 try {
-                    return $this->database->transaction(fn (): Payment => $this->pay($payment, $silent));
+                    return $this->connections->connection()->transaction(fn (): Payment => $this->pay($payment, $silent));
                 } catch (PaidLineHandlerFailed $failed) {
                     if ($payment->handlerFaultThrows) {
                         // The caller rolls its whole transaction back and tries again (PAY-24).

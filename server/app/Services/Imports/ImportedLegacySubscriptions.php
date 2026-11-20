@@ -16,7 +16,7 @@ use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
 use App\Support\Integrations\InstalledPlugin;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
@@ -45,14 +45,14 @@ final readonly class ImportedLegacySubscriptions
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  Each record's transaction.
+     * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
      * @param  PluginRegistry  $registry  The payment plugins in use.
      * @param  ImportLinks  $links  The person a record is linked to.
      * @param  LegacySubscriptions  $subscriptions  Finds, makes and brings up to date the subscriptions.
      * @param  NamedLock  $locks  Each person's lock while a subscription is linked to them.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private PluginRegistry $registry,
         private ImportLinks $links,
         private LegacySubscriptions $subscriptions,
@@ -123,7 +123,7 @@ final readonly class ImportedLegacySubscriptions
         }
         $reference = (string) $imported->subscriptionReference;
         try {
-            $outcome = $this->database->transaction(function () use ($pluginKey, $person, $reference, $payerEmail): ImportOutcome|string {
+            $outcome = $this->connections->connection()->transaction(function () use ($pluginKey, $person, $reference, $payerEmail): ImportOutcome|string {
                 if (! $this->locks->takeForTransaction(LegacySubscriptions::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
                     return 'Its legacy subscription is not recorded: a payment for the same person was being matched past the wait. The next run records it.';
                 }

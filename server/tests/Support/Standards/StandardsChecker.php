@@ -97,6 +97,11 @@ use PhpParser\ParserFactory;
  *   and `TokenChoice` asks `CheckScope::admits()` (docs/design.md API-18, API-24): a service that offers or
  *   gives what an operation would ask asks `TokenChoice::admits()`, which reads a narrowed personal token's
  *   choice too, so no scope test leaves the choice out. The tests are exempt.
+ * - `keptConnection`: no class under the server's `app/` keeps a database connection in a property, a
+ *   promoted parameter of its constructor included: no property typed `ConnectionInterface`, `Connection`
+ *   or a connection class that extends it. It keeps a `ConnectionResolverInterface` and asks it for the
+ *   connection at each call, since one instance can outlive the connection it was given when the process
+ *   moves to another database. A connection given as a method's argument is not kept and is allowed.
  */
 final class StandardsChecker
 {
@@ -234,6 +239,9 @@ final class StandardsChecker
             array_push($findings, ...$visitor->findings());
             if (self::isProductFree($relative)) {
                 array_push($findings, ...$this->productWordsInCode($statements, $relative));
+            }
+            if (str_starts_with($relative, 'server/app/')) {
+                array_push($findings, ...self::keptConnections($statements, $relative));
             }
             $traits = [...$traits, ...$visitor->traits()];
             array_push($traitUsers, ...$visitor->traitUsers());
@@ -605,5 +613,52 @@ final class StandardsChecker
         }
 
         return $files;
+    }
+
+    /**
+     * Each property of a class or a trait, a promoted parameter of its constructor included, whose type
+     * names a database connection: the rule `keptConnection`.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function keptConnections(array $statements, string $relative): array
+    {
+        $findings = [];
+        $finder = new NodeFinder;
+        foreach ($finder->findInstanceOf($statements, Node\Stmt\ClassLike::class) as $class) {
+            $types = [];
+            foreach ($class->getProperties() as $property) {
+                $types[] = [$property->type, '$'.$property->props[0]->name->toString()];
+            }
+            foreach ($class->getMethod('__construct')->params ?? [] as $parameter) {
+                if ($parameter->flags !== 0 && $parameter->var instanceof Node\Expr\Variable && is_string($parameter->var->name)) {
+                    $types[] = [$parameter->type, '$'.$parameter->var->name];
+                }
+            }
+            foreach ($types as [$type, $name]) {
+                $connection = $type === null ? null : $finder->findFirst([$type], static fn (Node $node): bool => $node instanceof Node\Name && self::isConnection($node->toString()));
+                if ($connection instanceof Node\Name) {
+                    $findings[] = new Finding($relative, (string) $class->name, 'keptConnection', $name.' keeps a '.$connection->toString().'; the class keeps a ConnectionResolverInterface and asks it for the connection at each call');
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Whether a type's name is a database connection: Laravel's connection interface, its connection class
+     * or a class that extends it.
+     *
+     * @param  string  $type  The type's resolved name.
+     */
+    private static function isConnection(string $type): bool
+    {
+        $connections = ['Illuminate\Database\ConnectionInterface', 'Illuminate\Database\Connection', 'Illuminate\Database\PostgresConnection'];
+
+        return in_array(ltrim($type, '\\'), $connections, true)
+            || (class_exists($type) && is_subclass_of($type, 'Illuminate\Database\ConnectionInterface'));
     }
 }

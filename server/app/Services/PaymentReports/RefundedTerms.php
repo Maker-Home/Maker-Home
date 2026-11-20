@@ -9,7 +9,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Memberships\Membership;
 use App\Services\Billing\GivenBackTerms;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
@@ -29,9 +29,9 @@ final readonly class RefundedTerms
     private const string UNDEFINED_COLUMN = '42703';
 
     /**
-     * @param  ConnectionInterface  $database  The read.
+     * @param  ConnectionResolverInterface  $connections  The read. Its default connection is asked at each call.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * The lines of the terms given back so of each of some memberships, in one read, each with its term's
@@ -52,7 +52,7 @@ final readonly class RefundedTerms
         foreach ($memberships as $membership) {
             $keys[$membership->public_id] = $membership->id;
         }
-        $read = fn (): array => $this->database->table('refund_orders')
+        $read = fn (): array => $this->connections->connection()->table('refund_orders')
             ->join('refund_order_lines', 'refund_order_lines.refund_order_id', '=', 'refund_orders.id')
             ->join('invoice_lines', 'invoice_lines.id', '=', 'refund_order_lines.invoice_line_id')
             ->where('refund_orders.state', PaymentReportsRefundState::Succeeded->value)
@@ -64,7 +64,7 @@ final readonly class RefundedTerms
             ->orderBy('refund_order_lines.id')
             ->get(['invoice_lines.id', 'invoice_lines.for_record', 'invoice_lines.term_starts_on', 'invoice_lines.term_ends_on'])->all();
         try {
-            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_COLUMN) {
                 return [];
@@ -98,7 +98,7 @@ final readonly class RefundedTerms
         if ($lineKeys === []) {
             return [];
         }
-        $read = fn (): array => $this->database->table('refund_orders')
+        $read = fn (): array => $this->connections->connection()->table('refund_orders')
             ->join('refund_order_lines', 'refund_order_lines.refund_order_id', '=', 'refund_orders.id')
             ->where('refund_orders.state', PaymentReportsRefundState::Succeeded->value)
             ->where('refund_orders.moves_paid_through_back', true)
@@ -106,7 +106,7 @@ final readonly class RefundedTerms
             ->whereNotNull('refund_orders.settled_at')
             ->get(['refund_order_lines.invoice_line_id', 'refund_orders.settled_at'])->all();
         try {
-            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+            $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_COLUMN) {
                 return [];

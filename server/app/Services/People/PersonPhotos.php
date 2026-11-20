@@ -16,7 +16,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * A person's one photo (docs/design.md MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
@@ -50,11 +50,11 @@ final readonly class PersonPhotos
 
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      */
     public function __construct(
         private StoredFiles $files,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -91,7 +91,7 @@ final readonly class PersonPhotos
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($person, $picture): StoredFile|FileRefused|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $picture): StoredFile|FileRefused|Refusal {
             if (! $this->locked($person)) {
                 return StandardRefusals::notFound();
             }
@@ -128,7 +128,7 @@ final readonly class PersonPhotos
      */
     public function remove(Person $person): bool
     {
-        return $this->database->transaction(function () use ($person): bool {
+        return $this->connections->connection()->transaction(function () use ($person): bool {
             if (! $this->locked($person)) {
                 return false;
             }

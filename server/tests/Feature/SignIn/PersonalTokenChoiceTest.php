@@ -18,6 +18,7 @@ use App\Services\SignIn\PersonalTokenScopes;
 use App\Services\SignIn\PersonalTokenScopesColumn;
 use App\Services\SignIn\PersonalTokenService;
 use App\Support\ActedBy;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
@@ -255,7 +256,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE sign_in_sessions DROP COLUMN scopes');
             });
-            $this->app->instance(PersonalTokenScopesColumn::class, new PersonalTokenScopesColumn(DB::connection()));
+            $this->app->instance(PersonalTokenScopesColumn::class, new PersonalTokenScopesColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonalTokenService::class);
             $this->app->forgetInstance(PersonalTokenScopes::class);
 

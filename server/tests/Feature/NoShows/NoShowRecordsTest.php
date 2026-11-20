@@ -18,6 +18,7 @@ use App\Support\NoShows\NoShowSettings;
 use App\Support\People\PersonMerge;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -104,7 +105,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
                 DB::statement('DROP TABLE registration_blocks');
                 DB::statement('ALTER TABLE event_registrations DROP COLUMN no_show_acknowledged_at, DROP COLUMN no_show_acknowledged_by_person_id, DROP COLUMN no_show_excused_at, DROP COLUMN no_show_excused_by_person_id, DROP COLUMN no_show_excuse_reason');
             });
-            $this->app->instance(NoShowsTable::class, new NoShowsTable(DB::connection()));
+            $this->app->instance(NoShowsTable::class, new NoShowsTable($this->app->make(ConnectionResolverInterface::class)));
             foreach ([NoShows::class, RegistrationBlocks::class, NoShowSettling::class, NoShowReferenceHolder::class] as $holdsTable) {
                 $this->app->forgetInstance($holdsTable);
             }

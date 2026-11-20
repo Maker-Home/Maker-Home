@@ -15,7 +15,7 @@ use App\Models\SignInPages\Password;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Hashing\Hasher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * People's passwords (docs/design.md SEC-20, SEC-16, R28): the one place a password is set and checked,
@@ -55,7 +55,7 @@ final readonly class Passwords
     public const int SUGGESTED_LENGTH = 15;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  Hasher  $hasher  Laravel's hasher.
      * @param  SettingsReader  $settings  The least lengths.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
@@ -64,7 +64,7 @@ final readonly class Passwords
      * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Hasher $hasher,
         private SettingsReader $settings,
         private SecondFactorStates $secondFactors,
@@ -181,7 +181,7 @@ final readonly class Passwords
      */
     public function forget(Person $person): bool
     {
-        return $this->database->transaction(static function () use ($person): bool {
+        return $this->connections->connection()->transaction(static function () use ($person): bool {
             $stored = Password::query()->where('person_id', $person->id)->lockForUpdate()->first();
             $stored?->delete();
 
@@ -199,7 +199,7 @@ final readonly class Passwords
     private function rehash(Password $stored, #[\SensitiveParameter] string $password): void
     {
         $hash = $this->hasher->make($password);
-        $this->database->transaction(static function () use ($stored, $hash): void {
+        $this->connections->connection()->transaction(static function () use ($stored, $hash): void {
             $stored->hash = $hash;
             $stored->timestamps = false;
             $stored->save();
@@ -217,7 +217,7 @@ final readonly class Passwords
     {
         $hash = $this->hasher->make($password);
 
-        return $this->database->transaction(static function () use ($person, $hash): Password {
+        return $this->connections->connection()->transaction(static function () use ($person, $hash): Password {
             $stored = Password::query()->where('person_id', $person->id)->lockForUpdate()->first() ?? new Password(['person_id' => $person->id]);
             $stored->hash = $hash;
             $stored->save();

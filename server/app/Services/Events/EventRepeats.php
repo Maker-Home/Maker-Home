@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventPictureRefused;
 use App\Support\Events\MeetingSpan;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Repeating an event as one act (docs/design.md EVT-15; decision 10 of the plan): up to 52 events, each an
@@ -42,7 +42,7 @@ final readonly class EventRepeats
     public const int MOST_WEEKS = 8;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction the repeats are made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the repeats are made in. Its default connection is asked at each call.
      * @param  EventBook  $book  The events.
      * @param  EventDays  $days  The organization's calendar.
      * @param  AreaBook  $areas  Whether the area is retired.
@@ -52,7 +52,7 @@ final readonly class EventRepeats
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventBook $book,
         private EventDays $days,
         private AreaBook $areas,
@@ -119,7 +119,7 @@ final readonly class EventRepeats
         }
 
         try {
-            return $this->database->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
+            return $this->connections->connection()->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
                 // Read under the event's lock, so a change to who teaches it lands before or after the repeats.
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 $teachers = $this->instructors->carriedToRepeats($locked);

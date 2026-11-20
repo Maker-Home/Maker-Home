@@ -29,7 +29,7 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
@@ -60,7 +60,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     private const int DAY = 86_400;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a confirmation and a person's own ask run in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a confirmation and a person's own ask run in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
      * @param  PersonRecords  $people  Finds the person a job names.
@@ -77,7 +77,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  LoggerInterface  $log  Where an ask past the number is logged.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
         private PersonRecords $people,
@@ -139,7 +139,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
                 return $over;
             }
         }
-        $this->database->transaction(function () use ($person, $address, $session): void {
+        $this->connections->connection()->transaction(function () use ($person, $address, $session): void {
             $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
             if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
                 $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkType' => LinkType::SignInAddress->value]);
@@ -219,7 +219,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      */
     private function confirmed(SignInLink $link, string $address, ?Session $pressedIn): bool
     {
-        return $this->database->transaction(function () use ($link, $address, $pressedIn): bool {
+        return $this->connections->connection()->transaction(function () use ($link, $address, $pressedIn): bool {
             $person = $this->accounts->byKey($link->person_id);
             $session = $link->sign_in_session_id === null ? null : $this->sessions->findByRowKey($link->sign_in_session_id);
             if ($link->sign_in_address_check_id === null && $link->sign_in_session_id !== null

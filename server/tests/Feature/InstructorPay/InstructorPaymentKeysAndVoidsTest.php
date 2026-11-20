@@ -17,6 +17,7 @@ use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -203,7 +204,7 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE instructor_payment_voids, instructor_payment_lines, instructor_payments');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
 
             $this->record($teacher, [$line], $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't record payments to instructors until the update finishes.");

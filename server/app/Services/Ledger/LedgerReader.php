@@ -55,7 +55,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -78,7 +78,7 @@ final readonly class LedgerReader
     private const string IMPORTED_INVOICE_KEY = '/^import:([^:]+):invoice:/';
 
     /**
-     * @param  ConnectionInterface  $database  The database the rows are in.
+     * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
      * @param  SettingsReader  $settings  The organization's currency.
@@ -86,7 +86,7 @@ final readonly class LedgerReader
      * @param  PayerLegalNames  $legalNames  The payer's legal name an invoice or a payment keeps.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private MembershipDays $days,
         private CursorPager $pager,
         private SettingsReader $settings,
@@ -235,7 +235,7 @@ final readonly class LedgerReader
             return [];
         }
         $figures = [];
-        foreach (FiguresQuery::lineFigures($this->database, $lineKeys, $at)->get() as $row) {
+        foreach (FiguresQuery::lineFigures($this->connections->connection(), $lineKeys, $at)->get() as $row) {
             $figures[(int) $row->id] = new LineFigures(
                 (int) $row->total,
                 (int) $row->tax,
@@ -268,9 +268,9 @@ final readonly class LedgerReader
         if ($lineKeys === []) {
             return [];
         }
-        $lastOwing = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 'o')
+        $lastOwing = $this->connections->connection()->table(FiguresQuery::owedSteps($this->connections->connection(), $lineKeys), 'o')
             ->selectRaw('o.line_id, max(o.at) filter (where o.owed > 0) as last_owing')->groupBy('o.line_id');
-        $rows = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 'j')
+        $rows = $this->connections->connection()->table(FiguresQuery::owedSteps($this->connections->connection(), $lineKeys), 'j')
             ->joinSub($lastOwing, 'lo', 'lo.line_id', '=', 'j.line_id')
             ->where('j.owed', '=', 0)
             ->whereRaw('(lo.last_owing is null or j.at > lo.last_owing)')
@@ -305,12 +305,12 @@ final readonly class LedgerReader
             $values[] = '(?::integer, ?::bigint, ?::timestamptz)';
             array_push($bindings, $position, $lineKey, $at->format('Y-m-d H:i:s.uP'));
         }
-        $latest = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 's')
+        $latest = $this->connections->connection()->table(FiguresQuery::owedSteps($this->connections->connection(), $lineKeys), 's')
             ->whereColumn('s.line_id', '=', 'a.line_id')->whereColumn('s.at', '<=', 'a.at')
             ->orderByDesc('s.at')->limit(1)->select('s.owed');
         $owed = array_fill(0, count($asked), 0);
         $pairs = static fn (QueryBuilder $query): QueryBuilder => $query->fromRaw('(values '.implode(', ', $values).') as v(position, line_id, at)', $bindings);
-        foreach ($this->database->table($pairs, 'a')->leftJoinLateral($latest, 'latest')->selectRaw('a.position, coalesce(latest.owed, 0) as owed')->get() as $row) {
+        foreach ($this->connections->connection()->table($pairs, 'a')->leftJoinLateral($latest, 'latest')->selectRaw('a.position, coalesce(latest.owed, 0) as owed')->get() as $row) {
             $owed[(int) $row->position] = (int) $row->owed;
         }
 
@@ -405,7 +405,7 @@ final readonly class LedgerReader
     {
         $lines = $this->linesOf($invoice);
         $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
-        $figured = FiguresQuery::invoiceFigures($this->database, $keys)->where('invoices.id', $invoice->id)
+        $figured = FiguresQuery::invoiceFigures($this->connections->connection(), $keys)->where('invoices.id', $invoice->id)
             ->selectRaw(PresentPayer::whoseInvoice('figures.owed').' as whose')->first();
         $payer = $figured === null ? null : Person::query()->whereKey((int) $figured->whose)->first();
         if ($figured === null || $payer === null) {
@@ -623,9 +623,9 @@ final readonly class LedgerReader
         $today = $this->days->today();
         $owed = 0;
         $overdue = 0;
-        $lines = $this->database->table('invoice_lines')->select('invoice_lines.id')
+        $lines = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')
             ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id]);
-        foreach (FiguresQuery::invoiceFigures($this->database, $lines)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
+        foreach (FiguresQuery::invoiceFigures($this->connections->connection(), $lines)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
             $owing = (int) $row->owed;
             $owed += $owing;
             if ((string) $row->due_on < $today) {
@@ -733,11 +733,11 @@ final readonly class LedgerReader
      */
     public function owingLinesAfter(array $types, int $afterKey, int $limit): array
     {
-        $keys = $this->database->table('invoice_lines')->select('invoice_lines.id')
+        $keys = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')
             ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.brought_by_import', false)
             ->whereIn('invoice_lines.type', array_map(static fn (InvoiceLineType $type): string => $type->value, $types))
             ->where('invoice_lines.amount', '>', 0)->where('invoice_lines.id', '>', $afterKey);
-        $owing = $this->database->table(FiguresQuery::lineFigures($this->database, $keys), 'f')->where('f.owed', '>', 0)->orderBy('f.id')->limit($limit)->pluck('f.id')->all();
+        $owing = $this->connections->connection()->table(FiguresQuery::lineFigures($this->connections->connection(), $keys), 'f')->where('f.owed', '>', 0)->orderBy('f.id')->limit($limit)->pluck('f.id')->all();
 
         return array_values(InvoiceLine::query()->whereIn('id', $owing)->orderBy('id')->get()->all());
     }
@@ -835,12 +835,12 @@ final readonly class LedgerReader
     private function figuredInvoices(?Person $payer): QueryBuilder
     {
         if ($payer === null) {
-            return FiguresQuery::invoiceFigures($this->database);
+            return FiguresQuery::invoiceFigures($this->connections->connection());
         }
         $candidates = $this->payerCandidates($payer);
-        $payerLines = $this->database->table('invoice_lines')->select('invoice_lines.id')->whereIn('invoice_lines.invoice_id', $candidates);
+        $payerLines = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')->whereIn('invoice_lines.invoice_id', $candidates);
 
-        return FiguresQuery::invoiceFigures($this->database, $payerLines)
+        return FiguresQuery::invoiceFigures($this->connections->connection(), $payerLines)
             ->whereIn('invoices.id', $candidates)->whereRaw(PresentPayer::whoseInvoice('figures.owed').' = ?', [$payer->id]);
     }
 
@@ -853,13 +853,13 @@ final readonly class LedgerReader
      */
     private function payerCandidates(Person $payer): QueryBuilder
     {
-        $paidBy = $this->database->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
+        $paidBy = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
             ->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')->where('payments.payer_person_id', $payer->id)->select('invoice_lines.invoice_id');
-        $spentBy = $this->database->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
+        $spentBy = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
             ->join('credits', 'credits.id', '=', 'payment_allocations.credit_id')->where('credits.payer_person_id', $payer->id)->select('invoice_lines.invoice_id');
-        $owed = $this->database->table('invoices')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->select('invoices.id');
+        $owed = $this->connections->connection()->table('invoices')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->select('invoices.id');
 
-        return $this->database->table('invoices')->where('invoices.payer_person_id', $payer->id)->select('invoices.id')
+        return $this->connections->connection()->table('invoices')->where('invoices.payer_person_id', $payer->id)->select('invoices.id')
             ->union($owed)->union($paidBy)->union($spentBy);
     }
 
@@ -904,9 +904,9 @@ final readonly class LedgerReader
         if ($publicIds === []) {
             return [];
         }
-        $lineKeys = $this->database->table('invoice_lines')->select('invoice_lines.id')
+        $lineKeys = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')
             ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereIn('invoices.public_id', $publicIds);
-        $rows = FiguresQuery::invoiceFigures($this->database, $lineKeys)->whereIn('invoices.public_id', $publicIds)
+        $rows = FiguresQuery::invoiceFigures($this->connections->connection(), $lineKeys)->whereIn('invoices.public_id', $publicIds)
             ->addSelect(['invoices.public_id', 'invoices.currency', 'invoices.raised_at', 'figures.total'])
             ->selectRaw(PresentPayer::whoseInvoice('figures.owed').' as present_payer')->get()->all();
         $payers = Person::query()->whereIn('id', array_map(static fn (object $row): int => (int) $row->present_payer, $rows))->get()->keyBy('id');

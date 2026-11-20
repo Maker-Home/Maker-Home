@@ -36,7 +36,7 @@ use App\Support\Settings\StoredSecret;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Passkeys\Actions\DeletePasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
@@ -108,7 +108,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     private const int CODE_USED_SECONDS = 180;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  Keyring  $keyring  Encrypts and decrypts the apps' secrets.
      * @param  RandomSource  $random  Each secret and recovery code.
      * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
@@ -128,7 +128,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  ResponsiblePerson  $responsible  Whether a reset is of the resetter's own, or a key's maker's.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Keyring $keyring,
         private RandomSource $random,
         private TwoFactorAuthenticationProvider $codes,
@@ -296,7 +296,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         }
         $this->wrong->right($guess);
 
-        return $this->database->transaction(function () use ($person, $name, $secret, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $name, $secret, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
             $this->lock($person->id);
             if ($hadSecondFactor === false && $this->isSetUp($person)) {
                 return self::reauthenticationNoLongerCounts();
@@ -358,7 +358,7 @@ final readonly class SecondFactorService implements SecondFactorStates
             return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
         }
         try {
-            return $this->database->transaction(function () use ($person, $name, $credential, $options, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
+            return $this->connections->connection()->transaction(function () use ($person, $name, $credential, $options, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
                 $this->lock($person->id);
                 if ($hadSecondFactor === false && $this->isSetUp($person)) {
                     return self::reauthenticationNoLongerCounts();
@@ -386,7 +386,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function removeAuthenticator(Authenticator $authenticator): void
     {
-        $this->database->transaction(function () use ($authenticator): void {
+        $this->connections->connection()->transaction(function () use ($authenticator): void {
             $this->lock($authenticator->person_id);
             $still = Authenticator::query()->whereKey($authenticator->id)->lockForUpdate()->first();
             if ($still === null) {
@@ -405,7 +405,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function removePasskey(Passkey $passkey): void
     {
-        $this->database->transaction(function () use ($passkey): void {
+        $this->connections->connection()->transaction(function () use ($passkey): void {
             $this->lock($passkey->person_id);
             $still = Passkey::query()->whereKey($passkey->id)->lockForUpdate()->first();
             if ($still === null) {
@@ -426,7 +426,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function newRecoveryCodes(Person $person): array
     {
-        return $this->database->transaction(function () use ($person): array {
+        return $this->connections->connection()->transaction(function () use ($person): array {
             $this->lock($person->id);
             if (! $this->isSetUp($person)) {
                 throw new \LogicException('Recovery codes are given only to a person with a second factor.');
@@ -447,7 +447,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function ownRecoveryCodes(Person $person): array|Refusal
     {
-        return $this->database->transaction(function () use ($person): array|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person): array|Refusal {
             $this->lock($person->id);
 
             return $this->recoveryCodesRefusal($person) ?? $this->replaceRecoveryCodes($person);
@@ -493,7 +493,7 @@ final readonly class SecondFactorService implements SecondFactorStates
             );
         }
 
-        return $this->database->transaction(function () use ($person): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person): true|Refusal {
             $this->lock($person->id);
             if (! $this->isSetUp($person)) {
                 return new Refusal(
@@ -519,7 +519,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function resetFromCommandLine(Person $person): bool
     {
-        return $this->database->transaction(function () use ($person): bool {
+        return $this->connections->connection()->transaction(function () use ($person): bool {
             $this->lock($person->id);
             if (! $this->isSetUp($person)) {
                 return false;
@@ -580,7 +580,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         $fingerprint = self::fingerprint($code);
 
-        return $this->database->transaction(function () use ($person, $fingerprint): bool {
+        return $this->connections->connection()->transaction(function () use ($person, $fingerprint): bool {
             if (! $this->isSetUp($person)) {
                 return false;
             }
@@ -669,7 +669,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function lockFor(Person $person): void
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('The person\'s lock on their factors is taken inside a transaction.');
         }
         $this->lock($person->id);

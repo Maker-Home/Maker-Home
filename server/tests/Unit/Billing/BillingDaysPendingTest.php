@@ -17,6 +17,7 @@ use App\Support\CarbonClock;
 use App\Support\People\PersonMerge;
 use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
@@ -73,12 +74,15 @@ final class BillingDaysPendingTest extends TestCase
      */
     private function billingDays(ConnectionInterface $connection): BillingDays
     {
+        $connections = $this->createStub(ConnectionResolverInterface::class);
+        $connections->method('connection')->willReturn($connection);
+
         return new BillingDays(
-            $connection,
+            $connections,
             $this->createStub(NamedLock::class),
             $this->createStub(Memberships::class),
             $this->createStub(MembershipStandings::class),
-            new StandingPeople($connection),
+            new StandingPeople($connections),
             new MembershipDays(new CarbonClock, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'Etc/UTC'])),
         );
     }

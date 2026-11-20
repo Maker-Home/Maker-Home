@@ -16,6 +16,7 @@ use App\Support\ActedBy;
 use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -117,7 +118,7 @@ final class OrientationPhotoTakenByTest extends DirectoryTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE person_orientation_photos DROP COLUMN taken_by_person_id, DROP COLUMN taken_at');
             });
-            $this->app->instance(TakenColumns::class, new TakenColumns(DB::connection()));
+            $this->app->instance(TakenColumns::class, new TakenColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonOrientationPhotos::class);
 
             $this->kept($person, $taker);

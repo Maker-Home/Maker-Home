@@ -29,6 +29,7 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
@@ -274,7 +275,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN sent_to_person_id');
             });
-            $holder = new SignatureRequestReferenceHolder(new SentToPersonColumn(DB::connection()));
+            $holder = new SignatureRequestReferenceHolder(new SentToPersonColumn($this->app->make(ConnectionResolverInterface::class)));
             $holder->moveReferences(new PersonMerge($at['teacher'], $teacherKept, null));
             $this->assertSame($teacherKept->id, (int) DB::table('signature_requests')->where('public_id', (string) $made->json('id'))->value('made_by_person_id'), 'The maker moves as before.');
         } finally {
@@ -325,7 +326,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN sent_to_person_id');
             });
-            $this->app->instance(SentToPersonColumn::class, new SentToPersonColumn(DB::connection()));
+            $this->app->instance(SentToPersonColumn::class, new SentToPersonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(SignatureRequestEmails::class);
 
             $this->answered($this->email($at['checkInId'], $at['as']), 503, 'the email way before the migration')->assertJsonPath('error.code', 'unavailable');

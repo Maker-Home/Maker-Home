@@ -18,7 +18,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AreaCertifications;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Areas\AreaChain;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What the access decision reads of certifications (docs/design.md CERT-2, CERT-6, ACC-2 step 7, P6), in
@@ -30,12 +30,12 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class AccessCertificationReader implements AccessCertifications
 {
     /**
-     * @param  ConnectionInterface  $database  Reads what is attached inside each area.
+     * @param  ConnectionResolverInterface  $connections  Reads what is attached inside each area. Its default connection is asked at each call.
      * @param  CertificationHoldings  $holdings  The last grant of each holding, and where it stands.
      * @param  MembershipDays  $days  The organization's day of a moment.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CertificationHoldings $holdings,
         private MembershipDays $days,
     ) {}
@@ -60,7 +60,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
                 $required[$row->area_id][] = $row->certification_id;
             }
             $marks = implode(', ', array_fill(0, count($areaKeys), '?'));
-            $rows = $this->database->select(
+            $rows = $this->connections->connection()->select(
                 "WITH RECURSIVE down(root, id) AS (SELECT id, id FROM areas WHERE id IN ({$marks}) UNION SELECT down.root, a.id FROM areas a JOIN down ON a.parent_id = down.id WHERE a.retired_at IS NULL) "
                 .'SELECT down.root AS root, ac.certification_id AS certification FROM down JOIN area_certifications ac ON ac.area_id = down.id '
                 .'UNION SELECT down.root, tc.certification_id FROM down JOIN tools t ON t.area_id = down.id AND t.retired_at IS NULL JOIN tool_certifications tc ON tc.tool_id = t.id',

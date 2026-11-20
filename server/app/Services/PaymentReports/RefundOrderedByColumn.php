@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a refund order may name nobody as its orderer yet (docs/design.md PAY-10,
@@ -19,9 +19,9 @@ final class RefundOrderedByColumn
     private bool $nullable = false;
 
     /**
-     * @param  ConnectionInterface  $database  The database asked.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
      */
-    public function __construct(private readonly ConnectionInterface $database) {}
+    public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
      * Whether `refund_orders.ordered_by_person_id` takes null, asked until it does.
@@ -29,7 +29,7 @@ final class RefundOrderedByColumn
     public function allowsNull(): bool
     {
         if (! $this->nullable) {
-            $this->nullable = $this->database->selectOne(
+            $this->nullable = $this->connections->connection()->selectOne(
                 "SELECT 1 AS found FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'refund_orders' AND column_name = 'ordered_by_person_id' AND is_nullable = 'YES'",
             ) !== null;
         }

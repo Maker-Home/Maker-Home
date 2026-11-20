@@ -14,7 +14,7 @@ use App\Support\Hooks\HookQueue;
 use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 final readonly class OutboxHookAnnouncer implements HookAnnouncer
 {
     /**
-     * @param  ConnectionInterface  $database  The connection whose transaction the hook joins.
+     * @param  ConnectionResolverInterface  $connections  The connection whose transaction the hook joins. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who is acting, and the request it came from.
      * @param  PublicIdGenerator  $ids  Makes the hook's id.
      * @param  ClockInterface  $clock  When it happened.
@@ -43,7 +43,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
@@ -67,7 +67,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
     #[\Override]
     public function announce(HookName $hook, array $about, array $changedFields = []): void
     {
-        if ($this->database->transactionLevel() === 0) {
+        if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException("The hook {$hook->value} is announced outside a transaction: a hook is written with its change.");
         }
         $actor = $this->actors->current();

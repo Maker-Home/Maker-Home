@@ -15,6 +15,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\HoldingUses;
 use App\Support\Permissions\HoldingRef;
 use App\Support\PublicIdGenerator;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Audit\AuditedThing;
@@ -133,7 +134,7 @@ final class RoleUsesTest extends PermissionsTestCase
      */
     private function freshUses(): HoldingUses
     {
-        return new HoldingUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), DB::connection());
+        return new HoldingUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), $this->app->make(ConnectionResolverInterface::class));
     }
 
     /**

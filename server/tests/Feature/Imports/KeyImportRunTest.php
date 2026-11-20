@@ -17,6 +17,7 @@ use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -139,7 +140,7 @@ final class KeyImportRunTest extends ImportsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE import_runs DROP COLUMN started_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(ImportRuns::class);
             $runs = $this->rows('import_runs');
 

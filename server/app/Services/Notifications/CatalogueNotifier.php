@@ -22,7 +22,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Notifications\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -52,7 +52,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  MessageRecords  $records  Finds a test send's message.
      * @param  PublicIdGenerator  $ids  The origin of a test send.
      * @param  Container  $container  Makes a notification's reason check.
-     * @param  ConnectionInterface  $database  Whether a transaction is open.
+     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -62,7 +62,7 @@ final readonly class CatalogueNotifier implements Notifier
         private MessageRecords $records,
         private PublicIdGenerator $ids,
         private Container $container,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
     ) {}
 
@@ -187,7 +187,7 @@ final readonly class CatalogueNotifier implements Notifier
      */
     private function notification(string $key, NotificationTarget $target, string $origin): CatalogueNotification
     {
-        if ($this->database->transactionLevel() > 0) {
+        if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException("The notification {$key} is sent outside any transaction, since a transport is called before the send returns.");
         }
         $entry = $this->catalogue->find($key) ?? throw new \LogicException("No notification has the key {$key}.");

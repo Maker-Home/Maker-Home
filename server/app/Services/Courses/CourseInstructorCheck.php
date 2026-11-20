@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationStandings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -34,13 +34,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     /**
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that count, and today.
      * @param  CertificationStandings  $standings  The rule of a holding that counts, as a condition of a query.
-     * @param  ConnectionInterface  $database  The courses a person teaches, read in one statement.
+     * @param  ConnectionResolverInterface  $connections  The courses a person teaches, read in one statement. Its default connection is asked at each call.
      * @param  CourseActiveInstructorsTable  $table  Whether who is active for each course is kept yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationStandings $standings,
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private CourseActiveInstructorsTable $table,
     ) {}
 
@@ -78,7 +78,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     #[\Override]
     public function activeInstructorsOf(int $courseKey): array
     {
-        $query = $this->active($this->database->table('courses')
+        $query = $this->active($this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('courses.id', $courseKey));
@@ -93,7 +93,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      */
     public function activeCount(): QueryBuilder
     {
-        return $this->active($this->database->table('certification_holdings')
+        return $this->active($this->connections->connection()->table('certification_holdings')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereColumn('certification_holdings.certification_id', 'courses.instructor_certification_id'))
             ->selectRaw('count(DISTINCT certification_holdings.person_id)');
@@ -179,7 +179,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
         $today = $this->holdings->today();
         [$counting, $countingBindings] = $this->standings->countingCondition($today);
 
-        return $this->database->table('courses')
+        return $this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereNull('courses.retired_at')
@@ -228,7 +228,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
         $today = $this->holdings->today();
         [$counting, $countingBindings] = $this->standings->countingCondition($today);
 
-        return $this->database->table('courses')
+        return $this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $personKey)

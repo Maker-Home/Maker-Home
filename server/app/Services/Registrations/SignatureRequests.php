@@ -49,7 +49,7 @@ use App\Support\Registrations\MadeSignatureRequest;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\WaitingCheckIn;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
@@ -80,7 +80,7 @@ final readonly class SignatureRequests
     public const int SECRET_BYTES = 32;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a request is made and signed in.
+     * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
      * @param  RoleHoldings  $holdings  Whether its maker checks people in to every class by a role.
      * @param  Suspensions  $suspensions  Whether its maker is suspended.
@@ -102,7 +102,7 @@ final readonly class SignatureRequests
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
@@ -203,7 +203,7 @@ final readonly class SignatureRequests
      */
     public function makeCode(EventCheckIn $checkIn, ActedBy $by): MadeSignatureRequest|Refusal
     {
-        return $this->database->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
             $waiting = $this->waitingUnderLock($checkIn, $by);
             if ($waiting instanceof Refusal) {
                 return $waiting;
@@ -287,7 +287,7 @@ final readonly class SignatureRequests
      */
     public function makePersonCode(Person $person, Document $agreement, ActedBy $by): MadeSignatureRequest|Refusal
     {
-        return $this->database->transaction(function () use ($person, $agreement, $by): MadeSignatureRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $agreement, $by): MadeSignatureRequest|Refusal {
             $refused = $this->personUnderLock($person, $agreement, $by);
             if ($refused !== null) {
                 return $refused;
@@ -416,7 +416,7 @@ final readonly class SignatureRequests
      */
     public function sign(SignatureRequest $request, string $documentId, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
     {
-        return $this->database->transaction(function () use ($request, $documentId, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($request, $documentId, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
             $locked = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestStatus::Open) {
                 return self::refused();

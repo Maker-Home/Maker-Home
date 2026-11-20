@@ -68,7 +68,7 @@ use App\Support\Payments\ChargeOrder;
 use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -114,7 +114,7 @@ final readonly class MembershipPlanChanges
     private const int MOST_REASON_CHARACTERS = 500;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Locks the people a write names.
      * @param  StandingService  $standings  The membership's own standing and its facts.
      * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
@@ -135,7 +135,7 @@ final readonly class MembershipPlanChanges
      * @param  PresentTerms  $terms  The present term's line, what it stands at, and the term it pays for.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private StandingService $standings,
         private MembershipPlans $plans,
@@ -217,7 +217,7 @@ final readonly class MembershipPlanChanges
     public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Money $shown, ActedBy $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
     {
         try {
-            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $shown, $by, $mayMoveDown, $anyPlan));
+            return $this->connections->connection()->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $shown, $by, $mayMoveDown, $anyPlan));
         } catch (PlanChangeRefused $refused) {
             return $refused->refusal;
         }
@@ -236,7 +236,7 @@ final readonly class MembershipPlanChanges
      */
     public function remove(Membership $membership, MembershipPlanChange $change): MembershipPlanChange|Refusal
     {
-        return $this->database->transaction(function () use ($membership, $change): MembershipPlanChange|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $change): MembershipPlanChange|Refusal {
             $held = $this->held($membership);
             if ($held->isInChargeElsewhere()) {
                 return self::inChargeElsewhere();
@@ -332,7 +332,7 @@ final readonly class MembershipPlanChanges
         $applied = 0;
         $keys = MembershipPlanChange::query()->where('state', PlanChangeState::Scheduled->value)->where('effective_on', '<=', $today)->orderBy('id')->pluck('id')->all();
         foreach ($keys as $key) {
-            $applied += $this->database->transaction(function () use ($key, $today): int {
+            $applied += $this->connections->connection()->transaction(function () use ($key, $today): int {
                 $change = MembershipPlanChange::query()->whereKey($key)->lockForUpdate()->first();
                 if ($change === null || $change->state !== PlanChangeState::Scheduled || $change->effective_on > $today) {
                     return 0;

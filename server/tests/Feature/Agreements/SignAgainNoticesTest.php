@@ -36,6 +36,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -438,7 +439,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE agreement_announcements');
             });
-            $this->app->instance(AgreementAnnouncementsTable::class, new AgreementAnnouncementsTable(DB::connection()));
+            $this->app->instance(AgreementAnnouncementsTable::class, new AgreementAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(SignAgainMoments::class);
             $this->app->forgetInstance(AgreementReferenceHolder::class);
 

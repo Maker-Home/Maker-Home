@@ -16,6 +16,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Integrations\InstalledPlugin;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -134,7 +135,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE charges DROP COLUMN ordered_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The charger, made before, keeps the columns it found; a new one asks again, as after a deploy.
             $this->app->forgetInstance(Charger::class);
 

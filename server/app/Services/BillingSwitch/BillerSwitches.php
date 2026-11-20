@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Switching a membership's biller, between the import source and this system (docs/design.md MIG-14,
@@ -52,7 +52,7 @@ final readonly class BillerSwitches
     private const string DAY_WORDS = 'l, F j, Y';
 
     /**
-     * @param  ConnectionInterface  $database  The switch's transaction.
+     * @param  ConnectionResolverInterface  $connections  The switch's transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The payer's billing lock.
      * @param  StandingPeople  $people  Holds the payer.
      * @param  MembershipDueItems  $dueItems  Who pays, and whether a term invoiced here is unpaid.
@@ -61,7 +61,7 @@ final readonly class BillerSwitches
      * @param  Memberships  $memberships  The one place the biller changes.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private StandingPeople $people,
         private MembershipDueItems $dueItems,
@@ -86,7 +86,7 @@ final readonly class BillerSwitches
     {
         $reason = $reason === null || trim($reason) === '' ? null : trim($reason);
         try {
-            return $this->database->transaction(function () use ($membership, $to, $reason): Membership|Refusal {
+            return $this->connections->connection()->transaction(function () use ($membership, $to, $reason): Membership|Refusal {
                 $doing = $to === MembershipBiller::Here ? 'switch this membership' : 'hand this membership back';
                 $payer = $this->dueItems->payerOf($membership);
                 if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {

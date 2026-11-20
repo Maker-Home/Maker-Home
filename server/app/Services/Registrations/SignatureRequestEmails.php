@@ -29,7 +29,7 @@ use App\Support\Registrations\WaitingCheckIn;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
@@ -72,7 +72,7 @@ final readonly class SignatureRequestEmails
     private const int DAY = 86_400;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction the requests are made in.
+     * @param  ConnectionResolverInterface  $connections  The transaction the requests are made in. Its default connection is asked at each call.
      * @param  SignatureRequests  $requests  The check that the person still waits, under the event's lock.
      * @param  PersonRecords  $people  The address each person's messages go to.
      * @param  Guardianships  $guardianships  The parents and guardians on record of a person under 18.
@@ -85,7 +85,7 @@ final readonly class SignatureRequestEmails
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private SignatureRequests $requests,
         private PersonRecords $people,
         private Guardianships $guardianships,
@@ -121,7 +121,7 @@ final readonly class SignatureRequestEmails
             return $notOffered;
         }
 
-        return $this->database->transaction(function () use ($checkIn, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
+        return $this->connections->connection()->transaction(function () use ($checkIn, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
             // The event's row for update, as a class's seats are counted under, so that two presses of one class count one after the other.
             Event::query()->whereKey($checkIn->instructedEventKey())->lockForUpdate()->firstOrFail();
             $waiting = $this->requests->waitingUnderLock($checkIn, $by);
@@ -184,7 +184,7 @@ final readonly class SignatureRequestEmails
             return $notOffered;
         }
 
-        return $this->database->transaction(function () use ($person, $agreement, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
+        return $this->connections->connection()->transaction(function () use ($person, $agreement, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
             // The person's row and the maker's for update, the lower key first, so that both counts are taken one press after the other.
             $refused = $this->requests->personUnderLock($person, $agreement, $by);
             if ($refused !== null) {

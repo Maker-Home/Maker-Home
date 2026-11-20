@@ -19,7 +19,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
@@ -46,7 +46,7 @@ final readonly class TimeEntries
     public const int HOURS_AFTER_START = 12;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction each act runs in.
+     * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now, and the day a meeting falls on where the organization is.
      * @param  EventInstructors  $instructors  Who teaches the class, for a correction.
      * @param  TimedClasses  $timed  Whether the class is timed.
@@ -54,7 +54,7 @@ final readonly class TimeEntries
      * @param  KeyColumns  $keyColumns  Writes who corrected an entry, the integration key's column once it is there.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private EventDays $days,
         private EventInstructors $instructors,
         private TimedClasses $timed,
@@ -161,7 +161,7 @@ final readonly class TimeEntries
             return StandardRefusals::malformed(['stoppedAt' => 'The end must be after the start.']);
         }
 
-        return $this->database->transaction(function () use ($meeting, $person, $startedAt, $stoppedAt, $reason, $by): EventTimeEntry|Refusal {
+        return $this->connections->connection()->transaction(function () use ($meeting, $person, $startedAt, $stoppedAt, $reason, $by): EventTimeEntry|Refusal {
             $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->firstOrFail();
             if (! $this->timed->isTimed($event)) {
                 return StandardRefusals::notFound();
@@ -208,7 +208,7 @@ final readonly class TimeEntries
      */
     private function press(EventMeeting $meeting, Person $person, bool $start, bool $allowEarly): EventTimeEntry|Refusal
     {
-        return $this->database->transaction(function () use ($meeting, $person, $start, $allowEarly): EventTimeEntry|Refusal {
+        return $this->connections->connection()->transaction(function () use ($meeting, $person, $start, $allowEarly): EventTimeEntry|Refusal {
             $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::instance($this->days->now());
             $refused = $this->refusalAt($event, $meeting, $now, $start ? 'start' : 'end', $allowEarly);

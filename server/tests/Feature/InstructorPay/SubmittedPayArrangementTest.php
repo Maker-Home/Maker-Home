@@ -26,6 +26,7 @@ use App\Support\Audit\AuditPathViolation;
 use App\Support\EventGround\ClassEndings;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\People\PersonMerge;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -340,7 +341,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_submitted_pay_shares, event_submitted_pay_arrangements');
             });
-            $tables = new PayArrangementTables(DB::connection());
+            $tables = new PayArrangementTables($this->app->make(ConnectionResolverInterface::class));
             $reader = new PayArrangementReader($tables, $this->app->make(EventInstructors::class));
 
             (new PayAtSubmission($tables, $reader))->ending($locked, new \DateTimeImmutable);
