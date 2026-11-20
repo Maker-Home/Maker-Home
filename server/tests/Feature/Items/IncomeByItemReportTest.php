@@ -14,6 +14,7 @@ use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\Items\Reports\IncomeByItemReport;
 use App\Services\Memberships\MembershipDays;
+use App\Services\ReadIn\OutsideSalesTable;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\MoneyReportWords;
 use App\Support\Ledger\DueItem;
@@ -165,6 +166,8 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         $one = $this->startAfresh();
         [, $holding] = $this->holding();
         $this->ledgerRows->pay($this->raise($this->people->person(), [[InvoiceLineType::ItemTerm, $holding->public_id, 6000, []]]));
+        // Whether the table of the sales read in is there is asked once a process, before either count.
+        $this->assertTrue($this->app->make(OutsideSalesTable::class)->isThere());
         $forOne = $this->statementsOf($one);
 
         $fifty = $this->startAfresh();

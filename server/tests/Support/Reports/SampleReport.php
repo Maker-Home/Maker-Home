@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Reports;
 
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -22,8 +22,9 @@ use Closure;
  * where the test asks, an amount of money its own totals are given for, with the rows a test gives for
  * each query, and the queries it was asked, so a test can see what the engine asked for and what it took
  * out. It keeps to the limit it is given, as every definition does: one row more than the limit at most.
+ * Where the test asks, it declares permissions its rows may ask; otherwise none.
  */
-final class SampleReport implements ReportDefinition
+final class SampleReport implements RowPermissionReport
 {
     /** @var list<ReportQuery> The queries it was asked, in order. */
     public array $asked = [];
@@ -41,6 +42,7 @@ final class SampleReport implements ReportDefinition
      *                                                                          query; null for a report
      *                                                                          with no money column.
      * @param  ?VisibilityClass  $colourFilters  The class of a person's field its one parameter filters on.
+     * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
      */
     public function __construct(
         private readonly string $key,
@@ -53,6 +55,7 @@ final class SampleReport implements ReportDefinition
         private readonly VisibilityClass $rowClass = VisibilityClass::Name,
         private readonly ?Closure $moneyTotals = null,
         private readonly ?VisibilityClass $colourFilters = null,
+        private readonly array $rowPermissions = [],
     ) {}
 
     /**
@@ -173,6 +176,17 @@ final class SampleReport implements ReportDefinition
     public function rowClass(): VisibilityClass
     {
         return $this->rowClass;
+    }
+
+    /**
+     * The permissions the test says its rows may ask.
+     *
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function rowPermissions(): array
+    {
+        return $this->rowPermissions;
     }
 
     /**

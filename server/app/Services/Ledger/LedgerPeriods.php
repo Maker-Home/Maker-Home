@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -16,7 +17,11 @@ use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
+use App\Models\ReadIn\OutsideSale;
+use App\Models\ReadIn\OutsideSaleRefund;
 use App\Services\Memberships\MembershipDays;
+use App\Services\ReadIn\OutsideSales;
+use App\Services\ReadIn\OutsideSalesTable;
 use App\Support\Billing\Term;
 use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\LedgerMovement;
@@ -47,6 +52,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * ({@see RefundShares::share()}): each tax takes its share of all that has moved of the line so far, less
  * what it took of what moved before, so a line paid in parts gives each tax to the minor unit, as it was
  * charged.
+ *
+ * A sale read in from a payment company's own register (PAY-61, PAY-63, PAY-18, PAY-69) is counted beside
+ * the ledger's rows and never as one of them, once, on the day it was taken: its price, the amount less
+ * its tax and its donation, under no type; its tax, under no name and no rate, since the company reports
+ * a sum and neither; and its donation as a donation. What was given back of it counts the same three
+ * parts on the day it went back. Each names the member the sale belongs to, or nobody. Nothing of them
+ * pays a line, moves credit or is owed, so what is owed is the ledger's alone.
  */
 final readonly class LedgerPeriods
 {
@@ -60,16 +72,18 @@ final readonly class LedgerPeriods
      * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LedgerReader  $reader  What each line came to at a moment.
+     * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipDays $days,
         private LedgerReader $reader,
+        private OutsideSalesTable $outsideSalesTable,
     ) {}
 
     /**
      * Every amount moved into or out of an account on the days of a period, both counted, in the order of
-     * their days, and within a day in the order they were written.
+     * their days, and within a day in the order they were written, the ledger's before the sales read in.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
@@ -85,6 +99,7 @@ final readonly class LedgerPeriods
         $credits = Credit::query()->where(static fn (Builder $query): Builder => $query->whereNotNull('given_back_of_line_id')->orWhereNotNull('from_line_id'))
             ->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
         $refunds = $this->refunds($from, $to);
+        $outside = $this->outsideMovements($from, $to);
 
         $lineKeys = [
             ...$paid->pluck('invoice_line_id')->all(), ...$spent->pluck('invoice_line_id')->all(),
@@ -162,7 +177,7 @@ final readonly class LedgerPeriods
                 $credit($day, $row->currency, $row->amount, 0, LedgerMovementSource::LineLeftCredit, $row->payer_person_id, null, null, $row->id, $row->reason);
             }
         }
-        $movements = [...$movements, ...$this->refundMovements($refunds), ...$this->payoutMovements($after, $until)];
+        $movements = [...$movements, ...$this->refundMovements($refunds), ...$this->payoutMovements($after, $until), ...$outside];
         usort($movements, static fn (LedgerMovement $one, LedgerMovement $other): int => $one->day <=> $other->day);
 
         return $movements;
@@ -197,6 +212,39 @@ final readonly class LedgerPeriods
     }
 
     /**
+     * The sales read in from a payment company's own register that were taken on the days of a period, and
+     * what was given back of any sale on those days, each with the sale it is of (PAY-61, D310): a sale on
+     * the day it was taken, a refund on the day it went back, each in the order of its day and then of its
+     * row. A sale the ledger holds now is left out, with what was given back of it, since its money is
+     * counted there ({@see OutsideSales::ledgerHolds()}). Nothing while the tables are not there yet, since
+     * nothing was read in before.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`, not before the first.
+     * @return array{sales: list<OutsideSale>, refunds: list<array{refund: OutsideSaleRefund, sale: OutsideSale}>}
+     */
+    public function outsideSales(string $from, string $to): array
+    {
+        if (! $this->outsideSalesTable->isThere()) {
+            return ['sales' => [], 'refunds' => []];
+        }
+        /** @var list<OutsideSale> $sales */
+        $sales = array_values(OutsideSale::query()->whereBetween('sold_on', [$from, $to])->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->orderBy('sold_on')->orderBy('id')->get()->all());
+        /** @var list<OutsideSaleRefund> $given */
+        $given = array_values(OutsideSaleRefund::query()->whereBetween('refunded_on', [$from, $to])->orderBy('refunded_on')->orderBy('id')->get()->all());
+        $ofRefunds = OutsideSale::query()->whereIn('id', array_values(array_unique(array_map(static fn (OutsideSaleRefund $refund): int => $refund->outside_sale_id, $given))))->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->get()->keyBy('id');
+        $refunds = [];
+        foreach ($given as $refund) {
+            $sale = $ofRefunds->get($refund->outside_sale_id);
+            if ($sale instanceof OutsideSale) {
+                $refunds[] = ['refund' => $refund, 'sale' => $sale];
+            }
+        }
+
+        return ['sales' => $sales, 'refunds' => $refunds];
+    }
+
+    /**
      * The one rule of the day a refund went back, as a condition on `refunds` joined to `refund_orders` by
      * its reference, that the day falls in a period (D310): the day an admin recorded by hand, or else the
      * day the payment company said for one ordered here, or else the day it was recorded.
@@ -222,8 +270,10 @@ final readonly class LedgerPeriods
      * what refunds gave back on their days, each whole, by the one rule of {@see refunds()}, of lines, of
      * credit and what neither could take, in the payment's currency, which is its lines' too; and what
      * payouts of credit paid out on the days they were confirmed (PAY-41). It reads no row into PHP. Over
-     * any month's days it counts exactly what {@see movements()} nets over the same days: what was received,
-     * less what was refunded and paid out, since every other movement is from one account to another.
+     * any month's days it counts exactly what {@see movements()} nets over the same days of the ledger's
+     * own rows: what was received, less what was refunded and paid out, since every other movement is from
+     * one account to another. The sales read in from a register are no payment of the ledger, and are not
+     * in it.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
@@ -425,6 +475,43 @@ final readonly class LedgerPeriods
             if ($order instanceof CreditPayoutOrder) {
                 $movements[] = new LedgerMovement($this->days->dayOf($payout->created_at), $order->currency, null, null, null, 0, $order->amount, LedgerMovementSource::CreditPayout, $order->payer_person_id, null, null, null, null, null, null, false, 'Credit paid out', $payout->id);
             }
+        }
+
+        return $movements;
+    }
+
+    /**
+     * What the sales read in took and gave back on the days of a period, as movements ({@see self::outsideSales()}):
+     * for each sale on the day it was taken, its price, the amount less its tax and its donation, under no
+     * type, its tax where it has one, and its donation where it has one, as a donation; for each refund on
+     * the day it went back, the same three parts as given back. A part of nothing is left out. Its words are
+     * the company's name for the place it was taken, or else what it is.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`.
+     * @return list<LedgerMovement>
+     */
+    private function outsideMovements(string $from, string $to): array
+    {
+        ['sales' => $sales, 'refunds' => $refunds] = $this->outsideSales($from, $to);
+        $movements = [];
+        $parts = static function (string $day, OutsideSale $sale, int $amount, ?int $tax, ?int $donation, bool $received, ?int $refundKey) use (&$movements): void {
+            $source = $refundKey === null ? LedgerMovementSource::OutsideSale : LedgerMovementSource::OutsideSaleRefund;
+            $words = $sale->place ?? ($refundKey === null ? 'Sale at a register' : 'Refund at a register');
+            $price = $amount - ($tax ?? 0) - ($donation ?? 0);
+            $taxed = ($sale->tax ?? 0) > 0;
+            foreach ([[null, $price, false], [null, (int) $tax, true], [InvoiceLineType::Donation, (int) $donation, false]] as [$type, $part, $isTax]) {
+                if ($part !== 0) {
+                    $movements[] = new LedgerMovement($day, $sale->currency, $type, null, null, $received ? $part : 0, $received ? 0 : $part, $source, $sale->person_id, null, null, null, null, null, null, $taxed, $words,
+                        outsideSaleKey: $sale->id, outsideSaleRefundKey: $refundKey, outsideTax: $isTax);
+                }
+            }
+        };
+        foreach ($sales as $sale) {
+            $parts($sale->sold_on, $sale, $sale->amount, $sale->tax, $sale->donation, true, null);
+        }
+        foreach ($refunds as ['refund' => $refund, 'sale' => $sale]) {
+            $parts($refund->refunded_on, $sale, $refund->amount, $refund->tax, $refund->donation, false, $refund->id);
         }
 
         return $movements;

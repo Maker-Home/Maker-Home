@@ -4,40 +4,53 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Money;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Services\Ledger\LedgerPeriods;
 use App\Support\Ledger\LedgerMovement;
 use App\Support\Memberships\Money;
+use App\Support\Reports\ReportRowValues;
 
 /**
  * The words and sums the money reports share (docs/design.md REP-1): an account's name, a type of line,
  * a rate and a way of paying, as a person reads them, the order of the accounts, and money added up each
- * currency apart.
+ * currency apart. A sale read in from a payment company's own register (PAY-61) is named first by its
+ * source: its price is "Sales at a register", its tax "Tax collected at a register", and its donation the
+ * account donations already have, each kept apart from the ledger's own amounts of the same account.
  */
 final class MoneyReportWords
 {
     /** The words of the definition of an account, which each report of accounts shows. */
-    public const string ACCOUNT = 'A type of line, for the price of its lines; a tax, by its name, for what was charged of it; or Credit, for money paid of no line, until it pays one.';
+    public const string ACCOUNT = 'A type of line, for the price of its lines; a tax, by its name, for what was charged of it; or Credit, for money paid of no line, until it pays one. A sale taken at a payment company\'s own register and read in is counted under Sales at a register for its price, Tax collected at a register for its tax, and Donation for what of it was a donation.';
+
+    /** The account of the price of the sales read in from a register. */
+    public const string OUTSIDE_SALES = 'Sales at a register';
+
+    /** The account of the tax of the sales read in from a register. */
+    public const string OUTSIDE_TAX = 'Tax collected at a register';
 
     /** The words of the definition of what was received. */
-    public const string RECEIVED = 'What a payment paid, counted on the day it was received: what it paid of a line under the line\'s type and its taxes, split between the price and each tax as a refund splits it, and what it paid of no line as Credit. Credit spent on a line later moves from Credit to the line\'s type and taxes on the day it was spent, a line that gives back moves to the line it pays on the day it pays it, and a void that gives credit back moves it from the line to Credit on the day of the void. A move is received under the one account and taken from what was received under the other, so it adds nothing to the whole. Credit given by hand is no money received and counts nothing until it is spent.';
+    public const string RECEIVED = 'What a payment paid, counted on the day it was received: what it paid of a line under the line\'s type and its taxes, split between the price and each tax as a refund splits it, and what it paid of no line as Credit. Credit spent on a line later moves from Credit to the line\'s type and taxes on the day it was spent, a line that gives back moves to the line it pays on the day it pays it, and a void that gives credit back moves it from the line to Credit on the day of the void. A move is received under the one account and taken from what was received under the other, so it adds nothing to the whole. Credit given by hand is no money received and counts nothing until it is spent. A sale read in from a register counts on the day it was taken.';
 
     /** The words of the definition of what was refunded. */
-    public const string REFUNDED = 'What a refund gave back, counted on the day it went back: of a line\'s price under the line\'s type, of each tax under the tax, as the refund split it, and what it took back of credit, or what neither could take, as Credit. Credit paid out to a payer is refunded of Credit, for the payout\'s amount, on the day the payout was confirmed.';
+    public const string REFUNDED = 'What a refund gave back, counted on the day it went back: of a line\'s price under the line\'s type, of each tax under the tax, as the refund split it, and what it took back of credit, or what neither could take, as Credit. Credit paid out to a payer is refunded of Credit, for the payout\'s amount, on the day the payout was confirmed. What was given back of a sale read in from a register counts on the day it went back.';
 
     /** The words of the definition of a net amount. */
-    public const string NET = 'What was received less what was refunded. The net of every account of a month adds up to its payments less its refunds and its payouts of credit.';
+    public const string NET = 'What was received less what was refunded. The net of the ledger\'s accounts of a month adds up to its payments less its refunds and its payouts of credit. The sales read in from a register are counted beside them, in their own accounts.';
 
     /**
-     * An account's name: the type of line, the tax's name, or Credit.
+     * An account's name: for a sale read in, its own account of its price or of its tax, or the type of
+     * its donation; otherwise the type of line, the tax's name, or Credit.
      *
      * @param  LedgerMovement  $movement  An amount of the account.
      */
     public static function account(LedgerMovement $movement): string
     {
         return match (true) {
+            $movement->isOutside() && $movement->isTax() => self::OUTSIDE_TAX,
+            $movement->isOutside() && $movement->type === null => self::OUTSIDE_SALES,
             $movement->taxName !== null => $movement->taxName,
             $movement->type !== null => self::type($movement->type),
             default => LedgerPeriods::CREDIT_WORDS,
@@ -45,8 +58,10 @@ final class MoneyReportWords
     }
 
     /**
-     * Where an account comes in the order of the accounts: the types of line in their order, then the
-     * taxes by name, then Credit.
+     * Where an account comes in the order of the accounts: the types of line in their order, each type's
+     * amounts of the sales read in just after its own, then the sales read in, then the taxes by name, then
+     * the tax of the sales read in, then Credit. An amount of a sale read in never shares a place with one
+     * of the ledger, so a report keeps them apart.
      *
      * @param  LedgerMovement  $movement  An amount of the account.
      * @return array{0: int, 1: string}
@@ -54,10 +69,26 @@ final class MoneyReportWords
     public static function accountOrder(LedgerMovement $movement): array
     {
         if ($movement->type !== null) {
-            return [0, sprintf('%03d', (int) array_search($movement->type, InvoiceLineType::cases(), true))];
+            return [0, sprintf('%03d', (int) array_search($movement->type, InvoiceLineType::cases(), true)).($movement->isOutside() ? 'r' : '')];
+        }
+        if ($movement->isOutside()) {
+            return $movement->isTax() ? [2, ''] : [0, '999'];
         }
 
-        return $movement->taxName !== null ? [1, $movement->taxName] : [2, ''];
+        return $movement->taxName !== null ? [1, $movement->taxName] : [3, ''];
+    }
+
+    /**
+     * The permission a row made of an amount asks beyond its report's own: the one that reads the sales
+     * read in, for an amount of one of them, since no money report's own permission reads those; null for
+     * an amount of the ledger. A report gives it as the row's ({@see ReportRowValues::$shownWith}), so a
+     * reader without it is given no such row, and no total over one.
+     *
+     * @param  LedgerMovement  $movement  The amount.
+     */
+    public static function shownWith(LedgerMovement $movement): ?Permission
+    {
+        return $movement->isOutside() ? Permission::MoneyOutsideSaleView : null;
     }
 
     /**

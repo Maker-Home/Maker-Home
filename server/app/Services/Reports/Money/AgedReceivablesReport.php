@@ -26,7 +26,8 @@ use App\Support\Reports\ReportRowValues;
  * line's figures from the rows on file by then ({@see LedgerPeriods::owedAt()}). It needs the permission
  * that lists the invoices and names each payer, so it holds personal data. A row tells what its payer
  * owed, which is of the class `money` (SEC-10). Its payer's legal name is the one kept by the newest of
- * the invoices it owed on that were raised for that payer, as that invoice was made (MEM-13).
+ * the invoices it owed on that were raised for that payer, as that invoice was made (MEM-13). It reads
+ * lines, so the sales read in from a register, which owe nothing and pay no invoice (PAY-63), are not in it.
  */
 final readonly class AgedReceivablesReport implements ReportDefinition
 {

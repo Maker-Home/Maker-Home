@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\SubscriptionReport;
@@ -23,6 +24,7 @@ use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
+use App\Services\ReadIn\OutsideSales;
 use App\Services\ReadIn\PayoutReconciliationReport;
 use App\Services\ReadIn\Payouts;
 use App\Services\ReadIn\ReadInMarks;
@@ -44,7 +46,9 @@ use Tests\Support\FakeActorContext;
  * its type: a charge that is no payment here, a payment in no payout, a payout whose gross is not the
  * ledger's, a kept report, a report that contradicts a settled charge, payouts not read to the period's
  * end, and a payment plugin that reports no payouts. A run is kept to one plugin when asked, reads only
- * the payouts read by a past period's end, needs the reconciliation's permission, and writes nothing.
+ * the payouts read by a past period's end, needs the reconciliation's permission, and writes nothing. A
+ * charge that is a sale the same plugin read in from the company's own register is a payment here, and a
+ * sale read in is never named as not paid out (PAY-61).
  */
 final class PayoutReconciliationTest extends PaymentReportsTestCase
 {
@@ -228,6 +232,53 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
         $this->assertSame('PAYSUBHELD01', $differences[1]->cells['companyReference']);
+    }
+
+    public function test_a_payout_of_a_ledger_payment_and_a_register_sale_matches_with_no_difference_and_a_cash_sale_is_in_no_payout(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $card = $this->registerSale($plugin, 1250);
+        $this->registerSale($plugin, 400);
+        $this->payout($plugin, 'po-register', 1800 + 1250, [$this->companyId($paid['charge']), $card]);
+        $this->readUpToDate($plugin);
+
+        $row = $this->rows(PayoutReconciliationReport::class, $plugin)[0]->cells;
+
+        $this->assertEquals([new Money(3050, 'USD'), new Money(3050, 'USD'), new Money(0, 'USD')], [$row['gross'], $row['onLedger'], $row['difference']], 'The register sale counts with its amount.');
+        $this->assertSame([], $this->types($this->rows(ReconciliationDifferencesReport::class, $plugin)), 'Nothing differs: the sale is no charge off the ledger, and the cash sale, in no payout, is no payment unpaid out.');
+    }
+
+    public function test_a_register_sale_another_plugin_read_in_is_still_not_on_the_ledger(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $elsewhere = $this->registerSale($this->fakePlugin(), 600);
+        $this->payout($plugin, 'po-other', 1800 + 600, [$this->companyId($paid['charge']), $elsewhere]);
+        $this->readUpToDate($plugin);
+
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
+        $this->assertSame($elsewhere, $differences[1]->cells['companyReference']);
+        $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
+    }
+
+    /**
+     * A sale taken at the register an hour ago and read in, as the reading writes one, belonging to nobody.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin that reported it.
+     * @param  int  $amount  How much, in cents.
+     * @return string The company's id for it.
+     */
+    private function registerSale(InstalledPlugin $plugin, int $amount): string
+    {
+        $this->assertNotNull($plugin->recordId);
+        $companyId = 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
+        $sale = new PaymentOutsidePayment($companyId, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
+        $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $sale));
+
+        return $companyId;
     }
 
     /**

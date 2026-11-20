@@ -16,6 +16,7 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
 use App\Services\Integrations\PluginRegistry;
@@ -38,8 +39,12 @@ use Carbon\CarbonImmutable;
  * here through the same plugin whose payment is on the ledger, the id given for a payment the import
  * brought, or the id of a payment of a subscription the company runs itself that the ledger holds under
  * the same plugin ({@see LegacySubscriptionPayments::reference()}). A payment of such a subscription held
- * for no member is not on the ledger, and so is not a payment here. A payout is in a period when it was paid out on one of its days, in the organization's time
- * zone. A run for a past period reads the payouts read and the payments recorded by that period's end;
+ * for no member is not on the ledger, and so is not a payment here. A charge a payout carried is also a
+ * payment here where the company's id for it is that of a sale the same plugin reported as taken at the
+ * company's own register and that was read in by the run's moment (PAY-61): it then counts towards what
+ * the payout's charges came to with the sale's amount, and is no charge not on the ledger. A sale read in
+ * is never named as not paid out, since a sale paid in cash at the register is in no payout. A payout is
+ * in a period when it was paid out on one of its days, in the organization's time zone. A run for a past period reads the payouts read and the payments recorded by that period's end;
  * the reports kept, those that contradict, the marks and the plugins in use are as they stand now, since
  * nothing records them at a past moment.
  */
@@ -67,12 +72,14 @@ final readonly class Reconciliation
      * @param  ReadInMarks  $marks  How far each plugin's payouts are read.
      * @param  KeptPaymentReports  $kept  The reports that matched no charge.
      * @param  MembershipDays  $days  The days of the organization's time zone.
+     * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
      */
     public function __construct(
         private PluginRegistry $registry,
         private ReadInMarks $marks,
         private KeptPaymentReports $kept,
         private MembershipDays $days,
+        private OutsideSalesTable $outsideSalesTable,
     ) {}
 
     /**
@@ -111,17 +118,18 @@ final readonly class Reconciliation
         $matched = [];
         foreach ($byPlugin as $pluginKey => $references) {
             $matched[$pluginKey] = $this->paymentsOf($plugins[$pluginKey], $references, $query);
+            $matched[$pluginKey] += $this->salesOf($plugins[$pluginKey], array_values(array_filter($references, static fn (string $reference): bool => ! isset($matched[$pluginKey][$reference]))), $query);
         }
         $reconciled = [];
         foreach ($payouts as $payout) {
             $unmatched = [];
             $onLedger = 0;
             foreach ($charges[$payout->id] ?? [] as $reference) {
-                $payment = $matched[$payout->plugin_id][$reference] ?? null;
-                if ($payment === null) {
+                $found = $matched[$payout->plugin_id][$reference] ?? null;
+                if ($found === null) {
                     $unmatched[] = $reference;
-                } elseif ($payment->currency === $payout->currency) {
-                    $onLedger += $payment->amount;
+                } elseif ($found->currency === $payout->currency) {
+                    $onLedger += $found->amount;
                 }
             }
             $reconciled[] = new ReconciledPayout($payout, $this->days->dayOf($payout->paid_out_at), $plugins[$payout->plugin_id]->name, $unmatched, count($charges[$payout->id] ?? []), $onLedger);
@@ -374,6 +382,32 @@ final readonly class Reconciliation
         }
 
         return $payments;
+    }
+
+    /**
+     * The sales read in of some charges a plugin's payouts carried, by the company's id for the charge:
+     * those the plugin reported as taken at the company's own register, read in by the query's moment,
+     * and not held by the ledger now ({@see OutsideSales::ledgerHolds()}). None while the tables are not
+     * there yet.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  list<string>  $references  The company's ids for the charges.
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, OutsideSale>
+     */
+    private function salesOf(PluginRecord $plugin, array $references, ReportQuery $query): array
+    {
+        if ($references === [] || ! $this->outsideSalesTable->isThere()) {
+            return [];
+        }
+        $sales = [];
+        foreach (array_chunk(array_values(array_unique($references)), self::BATCH) as $batch) {
+            foreach (OutsideSale::query()->where('plugin_id', $plugin->id)->whereIn('company_reference', $batch)->where('created_at', '<=', $query->atText())->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->get() as $sale) {
+                $sales[$sale->company_reference] = $sale;
+            }
+        }
+
+        return $sales;
     }
 
     /**

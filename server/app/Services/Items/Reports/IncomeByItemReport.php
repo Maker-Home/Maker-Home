@@ -28,8 +28,9 @@ use App\Support\Reports\ReportRowValues;
  * before tax, as the ledger read over the period gives them ({@see LedgerPeriods::movements()}), so it
  * counts exactly what income by type counts, on the day the money moved. A line is the item's where it
  * is for a holding of the item, or for the item itself where it was paid once. Taxes and credit are left
- * out. Its rows name nobody and yet tell what was paid for everything, so it is given only to a caller
- * who lists every payment ({@see WholeReport}).
+ * out, and so are the sales read in from a register (PAY-61), which are of no line and no item. Its rows
+ * name nobody and yet tell what was paid for everything, so it is given only to a caller who lists every
+ * payment ({@see WholeReport}).
  */
 final readonly class IncomeByItemReport implements WholeReport
 {
@@ -223,7 +224,7 @@ final readonly class IncomeByItemReport implements WholeReport
     {
         $prices = array_values(array_filter(
             $this->periods->movements($query->from, $query->to),
-            static fn (LedgerMovement $movement): bool => ! $movement->isTax() && ! $movement->isCredit() && $movement->lineKey !== null,
+            static fn (LedgerMovement $movement): bool => ! $movement->isOutside() && ! $movement->isTax() && ! $movement->isCredit() && $movement->lineKey !== null,
         ));
         if ($prices === []) {
             return [];

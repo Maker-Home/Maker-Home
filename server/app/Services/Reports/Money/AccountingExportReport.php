@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Money;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -21,6 +22,7 @@ use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\ReadIn\OutsideSale;
 use App\Services\Ledger\LedgerPeriods;
 use App\Services\Ledger\PayerLegalNames;
 use App\Support\Ledger\LedgerMovement;
@@ -42,8 +44,15 @@ use App\Support\Reports\ReportRowValues;
  * legal name is the one its payment keeps, or for an amount of no payment its invoice, as each was made
  * (MEM-13), where that was written for the row's payer; any other amount, a payout of credit or a credit
  * given among them, names the payer's legal name as it is now.
+ *
+ * The sales read in from a register (PAY-61, PAY-63) are counted with the rest: a row for each amount of a
+ * sale and of what was given back of one, as for a payment, with the payment company (its plugin's name),
+ * the company's id for the sale, its place as its words, and no invoice, no way of paying and no
+ * reference of the system's; its payer is the member the sale belongs to, by their legal name as it is
+ * now, or nobody, and then the row is about nobody. Such a row asks the permission that reads those sales
+ * ({@see MoneyReportWords::shownWith()}).
  */
-final readonly class AccountingExportReport implements ReportDefinition
+final readonly class AccountingExportReport implements ReportDefinition, RowPermissionReport
 {
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
@@ -78,7 +87,7 @@ final readonly class AccountingExportReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'Every amount of every payment, refund, payout of credit and move of credit in a period, one row each, with its account, for the accounting package\'s import.';
+        return 'Every amount of every payment, refund, payout of credit and move of credit in a period, one row each, with its account, for the accounting package\'s import. Sales at a register are counted with the rest.';
     }
 
     /**
@@ -94,7 +103,7 @@ final readonly class AccountingExportReport implements ReportDefinition
             new ReportNumber('Account', MoneyReportWords::ACCOUNT),
             new ReportNumber('Amount', 'What it added to the account: received above nothing, refunded or moved out below it. '.MoneyReportWords::RECEIVED.' '.MoneyReportWords::REFUNDED.' The rows of an account in a month add up to its net in income by type.'),
             new ReportNumber('Reference', 'The system\'s own reference for the payment, the refund or the payout of credit.'),
-            new ReportNumber('Company reference', 'The payment company\'s own id for the charge or the refund, where it gave one.'),
+            new ReportNumber('Company reference', 'The payment company\'s own id for the charge or the refund, where it gave one; for a sale at a register and what was given back of it, the company\'s id for the sale.'),
         ];
     }
 
@@ -157,6 +166,17 @@ final readonly class AccountingExportReport implements ReportDefinition
     public function permission(): Permission
     {
         return Permission::MoneyAccountingExport;
+    }
+
+    /**
+     * The permission a row of the sales read in from a register asks ({@see MoneyReportWords::shownWith()}).
+     *
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function rowPermissions(): array
+    {
+        return [Permission::MoneyOutsideSaleView];
     }
 
     /**
@@ -223,7 +243,8 @@ final readonly class AccountingExportReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $movements = array_slice(array_values(array_filter($this->periods->movements($query->from, $query->to), static fn (LedgerMovement $movement): bool => $movement->net() !== 0)), 0, $limit + 1);
-        $people = Person::query()->whereIn('id', array_map(static fn (LedgerMovement $movement): int => $movement->payerKey, $movements))->get()->keyBy('id');
+        $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->payerKey, $movements))))->get()->keyBy('id');
+        $sales = OutsideSale::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->outsideSaleKey, $movements))))->get()->keyBy('id');
         $payments = Payment::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey, $movements)))->get()->keyBy('id');
         $refunds = Refund::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->refundKey, $movements)))->get()->keyBy('id');
         $fromLines = Credit::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey === null && $movement->invoiceKey === null ? $movement->creditKey : null, $movements)))
@@ -231,6 +252,7 @@ final readonly class AccountingExportReport implements ReportDefinition
         $lineInvoices = InvoiceLine::query()->whereIn('id', array_values($fromLines))->pluck('invoice_id', 'id')->all();
         $invoices = Invoice::query()->whereIn('id', [...array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->invoiceKey, $movements)), ...array_values($lineInvoices)])->get()->keyBy('id');
         $plugins = PluginRecord::query()->whereIn('public_id', $payments->pluck('plugin')->filter()->all())->pluck('name', 'public_id')->all();
+        $salePlugins = PluginRecord::query()->whereIn('id', $sales->pluck('plugin_id')->all())->pluck('name', 'id')->all();
         $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
         $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
         $disputes = Dispute::query()->whereIn('id', $refunds->pluck('dispute_id')->filter()->all())->pluck('company_reference', 'id')->all();
@@ -238,7 +260,15 @@ final readonly class AccountingExportReport implements ReportDefinition
         $payoutOrders = CreditPayoutOrder::query()->whereIn('id', array_values($payouts))->get()->keyBy('id');
         $rows = [];
         foreach ($movements as $movement) {
-            $person = $people->get($movement->payerKey);
+            if ($movement->isOutside()) {
+                $sale = $sales->get($movement->outsideSaleKey);
+                if ($sale instanceof OutsideSale) {
+                    $rows[] = self::outsideRow($movement, $sale, $movement->payerKey === null ? null : $people->get($movement->payerKey), $salePlugins[$sale->plugin_id] ?? null);
+                }
+
+                continue;
+            }
+            $person = $movement->payerKey === null ? null : $people->get($movement->payerKey);
             if (! $person instanceof Person) {
                 continue;
             }
@@ -264,6 +294,32 @@ final readonly class AccountingExportReport implements ReportDefinition
         }
 
         return $rows;
+    }
+
+    /**
+     * The row of an amount of a sale read in, or of what was given back of one: about its member, or about
+     * nobody where it belongs to nobody or its member is no longer on file.
+     *
+     * @param  LedgerMovement  $movement  The amount.
+     * @param  OutsideSale  $sale  The sale it is of.
+     * @param  ?Person  $person  The member it belongs to; null for nobody.
+     * @param  ?string  $company  The name of the plugin that reported it.
+     */
+    private static function outsideRow(LedgerMovement $movement, OutsideSale $sale, ?Person $person, ?string $company): ReportRowValues
+    {
+        return new ReportRowValues($person?->publicId(), [
+            'day' => $movement->day,
+            'payer' => $person?->display_name,
+            'payerLegalName' => $person?->legal_name,
+            'method' => null,
+            'company' => $company,
+            'reference' => null,
+            'companyReference' => $sale->company_reference,
+            'invoice' => null,
+            'account' => MoneyReportWords::account($movement),
+            'words' => $movement->words,
+            'amount' => new Money($movement->net(), $movement->currency),
+        ], shownWith: MoneyReportWords::shownWith($movement));
     }
 
     /**

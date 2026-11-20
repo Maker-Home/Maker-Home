@@ -9,19 +9,15 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NamedLock;
 use App\Contracts\People\AddressOnFile;
 use App\Enums\Memberships\Standing;
-use App\Models\Imports\ImportedPaymentDetail;
-use App\Models\Ledger\Payment;
-use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\OutsideSaleRefund;
-use App\Services\Integrations\PluginRegistry;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -49,13 +45,18 @@ final readonly class OutsideSales
     /** The most company ids asked about in one statement. */
     private const int BATCH = 1_000;
 
+    /**
+     * The start of the ledger's reference for a payment of a subscription a plugin's company runs itself,
+     * as the database writes it from the plugin's public id ({@see LegacySubscriptionPayments::reference()}).
+     */
+    private const string SUBSCRIPTION_REFERENCE = "'subscription:' || plugins.public_id || ':'";
+
     /** The sums of what was given back, by their columns in a refund row. */
     private const array GIVEN_BACK = ['amount', 'tax', 'donation'];
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each sale. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two writes of one sale apart.
-     * @param  PluginRegistry  $registry  The plugin a payment of a subscription its company runs is held under.
      * @param  AddressOnFile  $addresses  The people an address is on file for.
      * @param  MembershipStandings  $standings  Who holds a membership at a moment.
      * @param  MembershipDays  $days  The organization's day of a moment.
@@ -65,7 +66,6 @@ final readonly class OutsideSales
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private PluginRegistry $registry,
         private AddressOnFile $addresses,
         private MembershipStandings $standings,
         private MembershipDays $days,
@@ -183,14 +183,7 @@ final readonly class OutsideSales
 
     /**
      * The company ids of a page of payments that the ledger holds already for a payment of the plugin
-     * (PAY-62), whatever type it holds it as: the id of a charge taken here through the plugin; the id in
-     * the ledger's reference of a payment of a subscription the company runs itself, held under the plugin
-     * ({@see LegacySubscriptionPayments::reference()}); or the id the import brought for a payment, where
-     * the payment names the plugin or names none. An imported payment that names no plugin is matched by
-     * the id alone: where two payment companies gave one id, a true sale of the other is then skipped,
-     * which is accepted as the safer side, since money counted twice is worse than a sale not listed. The
-     * reconciliation reads the same three places ({@see Reconciliation}), for the payments it sets beside a
-     * payout. Four statements for a page: the plugins on record, and one for each place.
+     * (PAY-62), by the one rule of {@see ledgerHolds()}. One statement for each batch of ids.
      *
      * @param  int  $pluginKey  The plugin's row key.
      * @param  list<PaymentOutsidePayment>  $payments  The payments.
@@ -204,34 +197,14 @@ final readonly class OutsideSales
                 $references[$payment->companyReference] = true;
             }
         }
-        if ($references === []) {
-            return [];
-        }
-        $installed = $this->installed($pluginKey);
         $held = [];
-        foreach (array_chunk(array_keys($references), self::BATCH) as $batch) {
-            $batch = array_map(strval(...), $batch);
-            foreach (Charge::query()->where('plugin_id', $pluginKey)->whereIn('company_reference', $batch)->pluck('company_reference') as $reference) {
+        foreach (array_chunk(array_map(strval(...), array_keys($references)), self::BATCH) as $batch) {
+            $read = $this->connections->connection()->table('plugins')->newQuery()
+                ->fromRaw('(SELECT ?::bigint AS plugin_id, asked.value AS company_reference FROM jsonb_array_elements_text(?::jsonb) AS asked) AS sold', [$pluginKey, json_encode($batch, JSON_THROW_ON_ERROR)])
+                ->where(self::ledgerHolds('sold.plugin_id', 'sold.company_reference'))
+                ->pluck('sold.company_reference');
+            foreach ($read as $reference) {
                 $held[(string) $reference] = true;
-            }
-            $ofThePlugin = Payment::query()->select('id')->where(static function (Builder $query) use ($installed): void {
-                $query->whereNull('plugin');
-                if ($installed !== null) {
-                    $query->orWhere('plugin', $installed->id->value);
-                }
-            });
-            foreach (ImportedPaymentDetail::query()->whereIn('company_reference', $batch)->whereIn('payment_id', $ofThePlugin)->pluck('company_reference') as $reference) {
-                $held[(string) $reference] = true;
-            }
-            if ($installed === null) {
-                continue;
-            }
-            $subscribed = [];
-            foreach ($batch as $reference) {
-                $subscribed[LegacySubscriptionPayments::reference($installed, $reference)] = $reference;
-            }
-            foreach (Payment::query()->where('plugin', $installed->id->value)->whereIn('reference', array_keys($subscribed))->pluck('reference') as $reference) {
-                $held[$subscribed[(string) $reference]] = true;
             }
         }
 
@@ -239,20 +212,37 @@ final readonly class OutsideSales
     }
 
     /**
-     * The installed plugin of a row key; null where its folder is not there any more, and then nothing is
-     * held under its id.
+     * The one rule of a sale of a payment company's register that the ledger holds (PAY-62), as a
+     * condition on a query whose rows carry a plugin's row key and the company's id for a payment. The
+     * ledger holds it where it holds, under that id, whatever type of payment: the id of a charge taken
+     * here through the plugin; the id in the ledger's reference of a payment of a subscription the company
+     * runs itself, held under the plugin ({@see LegacySubscriptionPayments::reference()}); or the id the
+     * import brought for a payment, where the payment names the plugin or names none. An imported payment
+     * that names no plugin is matched by the id alone: where two payment companies gave one id, a true
+     * sale of the other is then left out, which is accepted as the safer side, since money counted twice is
+     * worse than a sale not listed. The reading skips a payment it holds, and every reader that counts the
+     * sales leaves out a sale it holds now, with its refunds, since the ledger can come to hold the payment
+     * after the sale was read in. It adds no statement: it is a condition of the statement it is put on.
      *
-     * @param  int  $pluginKey  The plugin's row key.
+     * @param  literal-string  $plugin  The column of the plugin's row key, qualified by its table.
+     * @param  literal-string  $reference  The column of the company's id, qualified by its table.
+     * @return \Closure(Builder<OutsideSale>|QueryBuilder): void
      */
-    private function installed(int $pluginKey): ?InstalledPlugin
+    public static function ledgerHolds(string $plugin, string $reference): \Closure
     {
-        foreach ($this->registry->installed() as $plugin) {
-            if ($plugin->recordId === $pluginKey) {
-                return $plugin;
-            }
-        }
-
-        return null;
+        return static function (Builder|QueryBuilder $query) use ($plugin, $reference): void {
+            $query->whereExists(static fn (QueryBuilder $charges): QueryBuilder => $charges->selectRaw('1')->from('charges')
+                ->whereColumn('charges.plugin_id', $plugin)->whereColumn('charges.company_reference', $reference))
+                ->orWhereExists(static fn (QueryBuilder $imported): QueryBuilder => $imported->selectRaw('1')->from('imported_payment_details')
+                    ->join('payments', 'payments.id', '=', 'imported_payment_details.payment_id')
+                    ->whereColumn('imported_payment_details.company_reference', $reference)
+                    ->where(static fn (QueryBuilder $named): QueryBuilder => $named->whereNull('payments.plugin')
+                        ->orWhereIn('payments.plugin', static fn (QueryBuilder $plugins): QueryBuilder => $plugins->select('plugins.public_id')->from('plugins')->whereColumn('plugins.id', $plugin))))
+                ->orWhereExists(static fn (QueryBuilder $subscribed): QueryBuilder => $subscribed->selectRaw('1')->from('payments')
+                    ->join('plugins', 'plugins.public_id', '=', 'payments.plugin')
+                    ->whereColumn('plugins.id', $plugin)
+                    ->whereRaw('payments.reference = '.self::SUBSCRIPTION_REFERENCE.' || '.$reference));
+        };
     }
 
     /**

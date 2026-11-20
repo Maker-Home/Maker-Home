@@ -17,7 +17,8 @@ use App\Support\Metrics\MetricValue;
  * The money collected this month (docs/design.md REP-1, REP-4, QUE-1, PAY-41, D310, P6): what was received
  * over the calendar month of today, in the organization's days, less what was refunded and what credit was
  * paid out over it, each counted on the day the money moved, as the ledger read over a period sums them
- * ({@see LedgerPeriods::totalsByMonth()}), so it is the net income by type gives for the same days. Only
+ * ({@see LedgerPeriods::totalsByMonth()}): the ledger's payments alone. Income by type gives the same net
+ * for the same days over the ledger's accounts, and counts the sales read in from a register beside them. Only
  * money of the organization's currency counts, and no two currencies are added. The month before is read
  * in the same statements, for the value before. It is asked with `money.payment.list`, as the money
  * reports are.

@@ -215,10 +215,11 @@ abstract class ReportsTestCase extends MembershipsTestCase
      * @param  ?Closure(ReportQuery): array<string, list<Money>>  $moneyTotals  Its money totals for a
      *                                                                          query, which give it a
      *                                                                          money column; null for none.
+     * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
      */
-    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonList, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null): SampleReport
+    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonList, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null, array $rowPermissions = []): SampleReport
     {
-        $report = new SampleReport('sample'.substr($this->ids->next()->value, 0, 12), $period, $heavy, $permission, $rows, $personal, moneyTotals: $moneyTotals);
+        $report = new SampleReport('sample'.substr($this->ids->next()->value, 0, 12), $period, $heavy, $permission, $rows, $personal, moneyTotals: $moneyTotals, rowPermissions: $rowPermissions);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $report);
 
         return $report;

@@ -241,7 +241,8 @@ final readonly class OutsideSalesReport implements ReportDefinition
 
     /**
      * The rows before their people and payment companies are named: each sale taken on a day of the
-     * period and each refund given back on one, read by the query's moment.
+     * period and each refund given back on one, read by the query's moment. A sale the ledger holds now
+     * is left out, with its refunds ({@see OutsideSales::ledgerHolds()}).
      *
      * @param  ReportQuery  $query  The period.
      * @param  ?int  $limit  The most of each type read; null for every one.
@@ -253,8 +254,10 @@ final readonly class OutsideSalesReport implements ReportDefinition
             return [];
         }
         $at = $query->atText();
-        $sales = OutsideSale::query()->whereBetween('sold_on', [$query->from, $query->to])->where('created_at', '<=', $at)->orderBy('sold_at')->orderBy('id');
-        $refunds = OutsideSaleRefund::query()->whereBetween('refunded_on', [$query->from, $query->to])->where('created_at', '<=', $at)->orderBy('refunded_at')->orderBy('id');
+        $notOnLedger = OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference');
+        $sales = OutsideSale::query()->whereBetween('sold_on', [$query->from, $query->to])->where('created_at', '<=', $at)->whereNot($notOnLedger)->orderBy('sold_at')->orderBy('id');
+        $refunds = OutsideSaleRefund::query()->whereBetween('refunded_on', [$query->from, $query->to])->where('created_at', '<=', $at)
+            ->whereIn('outside_sale_id', OutsideSale::query()->select('outside_sales.id')->whereNot($notOnLedger))->orderBy('refunded_at')->orderBy('id');
         if ($limit !== null) {
             $sales->limit($limit);
             $refunds->limit($limit);

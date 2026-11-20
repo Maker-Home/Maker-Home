@@ -8,9 +8,9 @@ use App\Services\Ledger\LedgerPeriods;
 
 /**
  * What moved money between the accounts of the money reports on a day (docs/design.md REP-1, D310), as
- * {@see LedgerPeriods} reads it from the ledger's rows. A payment brings money in, and a refund and a
- * payout of credit take it out; every other source moves money from one account to another and adds
- * nothing up of its own.
+ * {@see LedgerPeriods} reads it from the ledger's rows and from the sales read in beside them. A payment
+ * and a sale read in bring money in, and a refund, a payout of credit and what was given back of a sale
+ * take it out; every other source moves money from one account to another and adds nothing up of its own.
  */
 enum LedgerMovementSource: string
 {
@@ -34,4 +34,22 @@ enum LedgerMovementSource: string
 
     /** Credit paid out to its payer, as a refund of the credit, on the day the payout was confirmed (PAY-41). */
     case CreditPayout = 'creditPayout';
+
+    /**
+     * A sale taken at a payment company's own register and read in (PAY-61, PAY-63): its price, its tax
+     * and its donation, received on the day it was taken. It is kept beside the ledger and is no payment
+     * of it.
+     */
+    case OutsideSale = 'outsideSale';
+
+    /** What was given back of a sale read in: its price, its tax and its donation, on the day it went back. */
+    case OutsideSaleRefund = 'outsideSaleRefund';
+
+    /**
+     * Whether it is of a sale read in, or of what was given back of one, and not of a row of the ledger.
+     */
+    public function isOutside(): bool
+    {
+        return $this === self::OutsideSale || $this === self::OutsideSaleRefund;
+    }
 }

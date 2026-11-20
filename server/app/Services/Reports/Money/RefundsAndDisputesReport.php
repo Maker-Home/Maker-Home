@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Money;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
@@ -34,8 +35,13 @@ use Illuminate\Database\Eloquent\Builder;
  * one; then every dispute still open at the period's end that no refund answers. It needs the permission
  * that lists the payments and names each payer, so it holds personal data. A row tells what its payer
  * paid and was given back, which is of the class `money` (SEC-10).
+ *
+ * What was given back of a sale read in from a register (PAY-61) is a refund of its own among the rest, on
+ * the day it went back ({@see LedgerPeriods::outsideSales()}), of the type "Refund at a register", with
+ * the place the sale was taken as its reason and no payment or reference of the system's. It is about the
+ * member the sale belongs to, or about nobody, and asks the permission that reads those sales.
  */
-final readonly class RefundsAndDisputesReport implements ReportDefinition
+final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPermissionReport
 {
     /**
      * @param  LedgerPeriods  $periods  The refunds of a period.
@@ -74,7 +80,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'Every refund given back in a period, with the dispute it answers, and every dispute still open at the end of the period.';
+        return 'Every refund given back in a period, with the dispute it answers, and every dispute still open at the end of the period. Sales at a register are counted with the rest.';
     }
 
     /**
@@ -155,6 +161,17 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
     }
 
     /**
+     * The permission a row of a refund at a register asks.
+     *
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function rowPermissions(): array
+    {
+        return [Permission::MoneyOutsideSaleView];
+    }
+
+    /**
      * It names each payer.
      */
     #[\Override]
@@ -222,24 +239,26 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $found = array_slice($this->found($query), 0, $limit + 1);
-        $people = Person::query()->whereIn('id', array_map(static fn (array $row): int => $row['personKey'], $found))->get()->keyBy('id');
+        $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (array $row): ?int => $row['personKey'], $found))))->get()->keyBy('id');
         $rows = [];
         foreach ($found as $row) {
-            $person = $people->get($row['personKey']);
-            if (! $person instanceof Person) {
+            $person = $row['personKey'] === null ? null : $people->get($row['personKey']);
+            if (! $person instanceof Person && ! $row['outside']) {
                 continue;
             }
+            $person = $person instanceof Person ? $person : null;
             $paidBy = $row['paidBy'];
-            unset($row['paidBy']);
+            $outside = $row['outside'];
+            unset($row['paidBy'], $row['outside']);
             $cells = [];
             foreach ($this->columns() as $column) {
                 $cells[$column->key] = match ($column->key) {
-                    'payer' => $person->display_name,
-                    'payerLegalName' => $paidBy === null ? $person->legal_name : $this->legalNames->keptFor($paidBy, $person),
+                    'payer' => $person?->display_name,
+                    'payerLegalName' => $person === null ? null : ($paidBy === null ? $person->legal_name : $this->legalNames->keptFor($paidBy, $person)),
                     default => $row[$column->key],
                 };
             }
-            $rows[] = new ReportRowValues($person->publicId(), $cells);
+            $rows[] = new ReportRowValues($person?->publicId(), $cells, shownWith: $outside ? Permission::MoneyOutsideSaleView : null);
         }
 
         return $rows;
@@ -248,10 +267,13 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
     /**
      * The rows before their payers are named, each with the payment it is of, whose payer's legal name it
      * gives: the payment refunded, or the payment of the charge disputed; null for a dispute of a charge
-     * that paid nothing, which names its person's legal name as it is now, since no payment holds one.
+     * that paid nothing, which names its person's legal name as it is now, since no payment holds one, and
+     * for what was given back of a sale read in, whose member, where it has one, is named so too. The
+     * refunds of the ledger and of the sales read in are in the order of their days, the ledger's first
+     * on a day.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{personKey: int, paidBy: ?Payment, day: string, type: string, payment: ?string, reference: ?string, reason: ?string, refunded: ?Money, dispute: ?string, disputeStatus: ?string, disputed: ?Money}>
+     * @return list<array{personKey: ?int, paidBy: ?Payment, outside: bool, day: string, type: string, payment: ?string, reference: ?string, reason: ?string, refunded: ?Money, dispute: ?string, disputeStatus: ?string, disputed: ?Money}>
      */
     private function found(ReportQuery $query): array
     {
@@ -277,6 +299,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             $found[] = [
                 'personKey' => $payment->payer_person_id,
                 'paidBy' => $payment,
+                'outside' => false,
                 'day' => $day,
                 'type' => 'Refund',
                 'payment' => $payment->reference,
@@ -288,6 +311,23 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
                 'disputed' => null,
             ];
         }
+        foreach ($this->periods->outsideSales($query->from, $query->to)['refunds'] as ['refund' => $given, 'sale' => $sale]) {
+            $found[] = [
+                'personKey' => $sale->person_id,
+                'paidBy' => null,
+                'outside' => true,
+                'day' => $given->refunded_on,
+                'type' => 'Refund at a register',
+                'payment' => null,
+                'reference' => null,
+                'reason' => $sale->place,
+                'refunded' => new Money($given->amount, $sale->currency),
+                'dispute' => null,
+                'disputeStatus' => null,
+                'disputed' => null,
+            ];
+        }
+        usort($found, static fn (array $one, array $other): int => $one['day'] <=> $other['day']);
         $open = [];
         foreach ($disputes as $dispute) {
             $list = $events->get($dispute->id, collect());
@@ -307,6 +347,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             $open[] = [
                 'personKey' => $dispute->person_id,
                 'paidBy' => $disputedPayment,
+                'outside' => false,
                 'day' => $openedOn,
                 'type' => 'Dispute',
                 'payment' => $disputedPayment?->reference,

@@ -9,6 +9,7 @@ use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Contracts\Reports\SortedReport;
 use App\Contracts\Reports\WholeReport;
 use App\Contracts\SettingsReader;
@@ -304,6 +305,26 @@ final readonly class ReportEngine
     }
 
     /**
+     * Whether a reader does not hold for every record some permission a report's rows may ask
+     * ({@see RowPermissionReport::rowPermissions()}), decided as a column's is ({@see withheldColumns()}).
+     * Where a run was cut, a row past the cut may ask it, and the money totals, over the whole period,
+     * would hold that row, so none of them is given. A report that declares none asks nothing.
+     *
+     * @param  Caller  $caller  Who reads.
+     * @param  ReportDefinition  $definition  The report.
+     */
+    private function holdsNotEveryRowPermission(Caller $caller, ReportDefinition $definition): bool
+    {
+        foreach ($definition instanceof RowPermissionReport ? $definition->rowPermissions() : [] as $permission) {
+            if ($this->everywhere($caller, $permission) !== true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Money totals with each left out that is over a row the reader is not given: a row whose permission
      * the reader does not hold for every record and whose cell of that column holds an amount, since the
      * total would tell what the row does not.
@@ -573,7 +594,9 @@ final readonly class ReportEngine
      * where the caller holds it for every record; then the counts are added up, the rows are grouped
      * where the run asked, each group with how many rows it holds. A money column's totals are the
      * definition's, kept with the run, and are given only where they are over nothing the caller is not
-     * given ({@see moneyTotalsSeen()}, {@see overRowsGiven()}).
+     * given ({@see moneyTotalsSeen()}, {@see overRowsGiven()}); of a run that was cut, none is given, of
+     * either period, to a reader who lacks a permission the report's rows may ask
+     * ({@see holdsNotEveryRowPermission()}), since a row past the cut may ask it.
      *
      * @param  Caller  $caller  Who reads.
      * @param  ReportDefinition  $definition  The report.
@@ -600,16 +623,17 @@ final readonly class ReportEngine
         }
         $withheld = $this->withheldColumns($caller, $definition);
         $unheld = $this->unheldRowPermissions($caller, [...$result->rows, ...($result->previous ?? [])]);
+        $cutPastUnheld = $result->truncated && $this->holdsNotEveryRowPermission($caller, $definition);
         $shown = [];
         $rows = $this->visibleRows($definition, $result->rows, $people, $given, $shown, $withheld, $unheld);
         $totals = self::totals($definition, $rows);
-        $moneyTotals = array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $result->rows, $unheld), $withheld);
+        $moneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $result->rows, $unheld), $withheld);
         $previousTotals = null;
         $previousMoneyTotals = null;
         if ($result->previous !== null) {
             $ignored = [];
             $previousTotals = self::totals($definition, $this->visibleRows($definition, $result->previous, $people, $given, $ignored, $withheld, $unheld));
-            $previousMoneyTotals = array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $result->previous, $unheld), $withheld);
+            $previousMoneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $result->previous, $unheld), $withheld);
         }
         if ($run->groupBy !== null) {
             $rows = self::grouped($definition, $run->groupBy, $rows);

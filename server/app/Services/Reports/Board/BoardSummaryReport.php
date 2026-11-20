@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Board;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -54,10 +55,12 @@ use Carbon\CarbonImmutable;
  * only to a reader who sees every course's demand. A line that exists only because of such figures, one
  * for each account that took money and one for each course not meeting demand, is left out whole for a
  * reader without that permission ({@see ReportRowValues::$shownWith}), so it names nothing they may not
- * be told; the fixed lines stay, their figures empty. It is heavy, since it runs five readers. It
+ * be told; the fixed lines stay, their figures empty. A line of the income that holds sales read in from a
+ * register, and a currency's total over one, asks the permission that reads those sales, as income by
+ * type's row of them does. It is heavy, since it runs five readers. It
  * stores nothing.
  */
-final readonly class BoardSummaryReport implements WholeReport
+final readonly class BoardSummaryReport implements RowPermissionReport, WholeReport
 {
     /** How many people are read together. */
     private const int BATCH = 500;
@@ -134,7 +137,7 @@ final readonly class BoardSummaryReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'One page for the board: members by plan and standing, joins and departures, income by type, failed payments and their recovery, and class activity, each beside the period before.';
+        return 'One page for the board: members by plan and standing, joins and departures, income by type, failed payments and their recovery, and class activity, each beside the period before. Sales at a register are counted with the rest.';
     }
 
     /**
@@ -217,6 +220,18 @@ final readonly class BoardSummaryReport implements WholeReport
     public function permission(): Permission
     {
         return Permission::MembersMembershipList;
+    }
+
+    /**
+     * The permissions its lines ask: the payments' for a line of income, that of the sales read in from a
+     * register for a line of theirs, and the demand's for a course not meeting it.
+     *
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function rowPermissions(): array
+    {
+        return [Permission::MoneyPaymentList, Permission::MoneyOutsideSaleView, Permission::EventsDemandView];
     }
 
     /**
@@ -363,7 +378,10 @@ final readonly class BoardSummaryReport implements WholeReport
 
     /**
      * The income's lines: for each currency, a line for each account, by the order it is first given in,
-     * then the currency's total.
+     * then the currency's total. The sales read in from a register count, under their accounts, as income
+     * by type gives them: an account's line of them is its own line, beside the ledger's of the same
+     * account, and asks what income by type's row of it asks, the permission that reads those sales; and
+     * where a currency's lines hold any, its total asks it too, since the total would tell what they do not.
      *
      * @param  ReportQuery  $query  The period.
      * @param  ReportQuery  $before  The period before.
@@ -379,19 +397,22 @@ final readonly class BoardSummaryReport implements WholeReport
                 if (! $net instanceof Money || ! is_string($account)) {
                     continue;
                 }
-                $nets[$net->currency][$account] ??= [0, 0];
-                $nets[$net->currency][$account][$period] += $net->amount;
+                $key = $account."\0".($row->shownWith->value ?? '');
+                $nets[$net->currency][$key] ??= ['account' => $account, 'shownWith' => $row->shownWith, 'amounts' => [0, 0]];
+                $nets[$net->currency][$key]['amounts'][$period] += $net->amount;
             }
         }
         ksort($nets, SORT_STRING);
         $rows = [];
         foreach ($nets as $currency => $accounts) {
             $total = [0, 0];
-            foreach ($accounts as $account => $amounts) {
-                array_push($rows, ...self::line(self::INCOME, (string) $account, 'amount', new Money($amounts[0], $currency), new Money($amounts[1], $currency), Permission::MoneyPaymentList));
+            $totalShownWith = null;
+            foreach ($accounts as ['account' => $account, 'shownWith' => $shownWith, 'amounts' => $amounts]) {
+                array_push($rows, ...self::line(self::INCOME, $account, 'amount', new Money($amounts[0], $currency), new Money($amounts[1], $currency), $shownWith ?? Permission::MoneyPaymentList));
                 $total = [$total[0] + $amounts[0], $total[1] + $amounts[1]];
+                $totalShownWith ??= $shownWith;
             }
-            array_push($rows, ...self::line(self::INCOME, 'Total', 'amount', new Money($total[0], $currency), new Money($total[1], $currency)));
+            array_push($rows, ...self::line(self::INCOME, 'Total', 'amount', new Money($total[0], $currency), new Money($total[1], $currency), $totalShownWith));
         }
 
         return $rows;

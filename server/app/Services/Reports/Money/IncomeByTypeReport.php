@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Money;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -23,8 +24,13 @@ use App\Support\Reports\ReportRowValues;
  * as the ledger read over the period gives them ({@see LedgerPeriods::movements()}). Money counts on the
  * day it arrives. A month's nets add up to its payments less its refunds and payouts of credit. It needs the permission that
  * lists the payments, compares periods, and its rows name nobody.
+ *
+ * The sales read in from a register (PAY-61) are counted with the rest, each of their accounts a row of its
+ * own beside the ledger's, its donation's too, and so a month's nets also add up its sales less what was
+ * given back of them. Such a row asks the permission that reads those sales
+ * ({@see MoneyReportWords::shownWith()}): a reader without it is given none, and no total over one.
  */
-final readonly class IncomeByTypeReport implements ReportDefinition
+final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissionReport
 {
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
@@ -55,7 +61,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each month of a period, what was received and refunded of each type of line, of each tax and of credit, counted on the day the money moved.';
+        return 'For each month of a period, what was received and refunded of each type of line, of each tax and of credit, counted on the day the money moved. Sales at a register are counted with the rest.';
     }
 
     /**
@@ -131,6 +137,17 @@ final readonly class IncomeByTypeReport implements ReportDefinition
     }
 
     /**
+     * The permission a row of the sales read in from a register asks ({@see MoneyReportWords::shownWith()}).
+     *
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function rowPermissions(): array
+    {
+        return [Permission::MoneyOutsideSaleView];
+    }
+
+    /**
      * Its rows name nobody.
      */
     #[\Override]
@@ -200,7 +217,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
             $month = substr($movement->day, 0, 7);
             $key = implode("\0", [$month, $movement->currency, ...MoneyReportWords::accountOrder($movement)]);
-            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'received' => 0, 'refunded' => 0];
+            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'shownWith' => MoneyReportWords::shownWith($movement), 'received' => 0, 'refunded' => 0];
             $groups[$key]['received'] += $movement->received;
             $groups[$key]['refunded'] += $movement->givenBack;
         }
@@ -213,7 +230,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
                 'received' => new Money($group['received'], $group['currency']),
                 'refunded' => new Money($group['refunded'], $group['currency']),
                 'net' => new Money($group['received'] - $group['refunded'], $group['currency']),
-            ]);
+            ], shownWith: $group['shownWith']);
             if (count($rows) > $limit) {
                 break;
             }

@@ -14,6 +14,12 @@ use App\Services\Ledger\LedgerPeriods;
  * (with the rate the line carries) and Credit. What came in is received, what went back is given back;
  * an amount that moves between accounts is received under the one and taken from what was received
  * under the other, so the movements of a period add up to its payments less its refunds.
+ *
+ * A sale read in from a payment company's own register (PAY-61, PAY-63), and what was given back of it,
+ * is counted beside the ledger's rows, never as one of them: its source says so ({@see isOutside()}). Its
+ * price has no type, its tax no name and no rate, since the company reports a sum and neither, and its
+ * donation has the type Donation; it names the sale, or the sale's refund, and no payment, invoice or line,
+ * and its payer is the member the sale belongs to, or nobody.
  */
 final readonly class LedgerMovement
 {
@@ -24,9 +30,12 @@ final readonly class LedgerMovement
      * @param  ?string  $taxName  The tax's name, for a tax; null otherwise.
      * @param  ?int  $rateMillionths  The tax's rate as the line carries it, for a tax; null otherwise.
      * @param  int  $received  What it adds to what was received, in minor units: below nothing for an amount moved out.
-     * @param  int  $givenBack  What a refund gave back of it, in minor units, nothing or more.
+     * @param  int  $givenBack  What a refund gave back of it, in minor units, nothing or more; below nothing
+     *                          only for the price of a sale read in, where a later read found more of its
+     *                          tax or donation given back than of its amount, so less of the price.
      * @param  LedgerMovementSource  $source  What moved it.
-     * @param  int  $payerKey  The row key of the person whose money it is: who paid, whose credit, or who was refunded.
+     * @param  ?int  $payerKey  The row key of the person whose money it is: who paid, whose credit, or who was
+     *                          refunded; for a sale read in, the member it belongs to, or null for nobody.
      * @param  ?int  $paymentKey  The row key of the payment it is of, where it is of one.
      * @param  ?int  $refundKey  The row key of the refund, for a refund.
      * @param  ?int  $creditKey  The row key of the credit it moved into or out of, where a row of credit names it.
@@ -36,6 +45,9 @@ final readonly class LedgerMovement
      * @param  bool  $lineTaxed  Whether the line carries a tax, for a line's price.
      * @param  string  $words  What it is, for a person: the line's words, or what the credit is.
      * @param  ?int  $payoutKey  The row key of the payout of credit, for a payout.
+     * @param  ?int  $outsideSaleKey  The row key of the sale read in, for a sale or what was given back of one.
+     * @param  ?int  $outsideSaleRefundKey  The row key of what was given back of a sale read in, for that.
+     * @param  bool  $outsideTax  Whether it is the tax of a sale read in, or of what was given back of one.
      */
     public function __construct(
         public string $day,
@@ -46,7 +58,7 @@ final readonly class LedgerMovement
         public int $received,
         public int $givenBack,
         public LedgerMovementSource $source,
-        public int $payerKey,
+        public ?int $payerKey,
         public ?int $paymentKey,
         public ?int $refundKey,
         public ?int $creditKey,
@@ -56,22 +68,33 @@ final readonly class LedgerMovement
         public bool $lineTaxed,
         public string $words,
         public ?int $payoutKey = null,
+        public ?int $outsideSaleKey = null,
+        public ?int $outsideSaleRefundKey = null,
+        public bool $outsideTax = false,
     ) {}
+
+    /**
+     * Whether it is of a sale read in, or of what was given back of one, and not of a row of the ledger.
+     */
+    public function isOutside(): bool
+    {
+        return $this->source->isOutside();
+    }
 
     /**
      * Whether it is of the account Credit.
      */
     public function isCredit(): bool
     {
-        return $this->type === null && $this->taxName === null;
+        return $this->type === null && $this->taxName === null && ! $this->isOutside();
     }
 
     /**
-     * Whether it is of a tax.
+     * Whether it is of a tax: one by name, or the tax of a sale read in.
      */
     public function isTax(): bool
     {
-        return $this->taxName !== null;
+        return $this->taxName !== null || $this->outsideTax;
     }
 
     /**

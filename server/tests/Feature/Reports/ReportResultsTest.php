@@ -142,6 +142,29 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertStringNotContainsString($stranger->display_name, (string) $hidden->getContent());
     }
 
+    public function test_a_cut_run_gives_no_money_total_to_a_reader_without_a_permission_its_rows_may_ask(): void
+    {
+        $this->settings->set(ReportsSettings::ROW_LIMIT, 2);
+        // The row that asks the permission falls past the cut, so no row the run kept asks it, while the
+        // totals are over the whole period, that row too.
+        $rows = [
+            new ReportRowValues(null, ['group' => 'a', 'count' => 1, 'amount' => new Money(100, 'USD')]),
+            new ReportRowValues(null, ['group' => 'b', 'count' => 1, 'amount' => new Money(200, 'USD')]),
+            new ReportRowValues(null, ['group' => 'c', 'count' => 1, 'amount' => new Money(400, 'USD')], shownWith: Permission::MoneyOutsideSaleView),
+        ];
+        $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, personal: false,
+            moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(700, 'USD')]], rowPermissions: [Permission::MoneyOutsideSaleView]);
+        $held = [Permission::ReportsReportRun, Permission::MoneyAccountView, Permission::MembersPersonView];
+
+        $without = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key($held))->assertStatus(202);
+        $this->assertAnswersAsDeclared($without);
+        $this->assertTrue($without->json('result.truncated'));
+        $this->assertSame([], array_values(array_filter((array) $without->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'No money total is given of a cut run past which a row may ask what the reader lacks.');
+
+        $with = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key([...$held, Permission::MoneyOutsideSaleView]))->assertStatus(202);
+        $this->assertSame([['column' => 'amount', 'value' => 700, 'currency' => 'USD']], array_values(array_filter(ApiTestCase::withoutTags((array) $with->json('result.totals')), static fn (array $total): bool => $total['column'] === 'amount')));
+    }
+
     public function test_a_report_that_says_it_holds_no_personal_data_and_names_a_person_fails_and_keeps_nothing(): void
     {
         $person = $this->people->person();
