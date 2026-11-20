@@ -31,6 +31,7 @@ use App\Http\Controllers\Portal\Registrations\LaterCancels;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Services\Purchases\RefundWords;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
@@ -280,7 +281,8 @@ final readonly class MemberSides
      *
      * @param  string  $eventId  The event.
      * @return string|ShownRefusal|null {@see UNDER_WAY} while its charge is not settled, {@see GOING_THROUGH}
-     *                                  past its time, {@see PAID}, the words of one not given, or null.
+     *                                  past its time, {@see PAID}, the words of one not given with where its
+     *                                  money is ({@see RefundWords}), or null.
      */
     private function heldPurchase(string $eventId): string|ShownRefusal|null
     {
@@ -308,9 +310,13 @@ final readonly class MemberSides
             return null;
         }
 
-        return $purchase->state === PurchaseState::Completed
-            ? self::PAID
-            : new ShownRefusal(PurchaseState::Unfulfilled->value, $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS);
+        if ($purchase->state === PurchaseState::Completed) {
+            return self::PAID;
+        }
+        $refund = RefundWords::of($purchase);
+        $reason = $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS;
+
+        return new ShownRefusal(PurchaseState::Unfulfilled->value, $refund === null ? $reason : $reason.' '.$refund);
     }
 
     /**

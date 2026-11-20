@@ -15,6 +15,7 @@ use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\RefundStates;
 
 /**
  * The pages of one joining (docs/design.md MEM-4, MEM-5, D243), with the client faked: each agreement on
@@ -343,12 +344,23 @@ final class JoinPurchaseTest extends JoinTestCase
             ->assertDontSee('data-testid="joinPayForm"', false);
     }
 
-    public function test_a_purchase_paid_and_not_given_says_the_money_is_kept_in_the_servers_words(): void
+    #[DataProvider('refundStates')]
+    public function test_a_purchase_paid_and_not_given_says_where_the_money_is_as_the_server_says(string $state, string $words): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled', fields: ['refund' => RefundStates::refund($state)]));
+
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', $words])
+            ->assertDontSee('An admin will be in touch')->assertDontSee('The money is kept for you');
+    }
+
+    public function test_a_purchase_paid_and_not_given_with_no_refund_answered_says_the_reason_alone(): void
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
 
-        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', 'Do not pay again.']);
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['You were charged', 'The plan was withdrawn while the payment went through.'])
+            ->assertDontSee('data-testid="joinRefund"', false)->assertDontSee('Do not pay again.');
     }
 
     public function test_a_joining_this_browser_did_not_start_is_not_reached_and_nothing_is_called(): void
@@ -447,5 +459,15 @@ final class JoinPurchaseTest extends JoinTestCase
     private function purchaseStarted(): array
     {
         return ['checkout' => [...$this->checkout('open', null, self::fields(), true, 5000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId], 'secret' => self::SECRET];
+    }
+
+    /**
+     * Each place the server says the money is, with the sentence drawn for it.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function refundStates(): array
+    {
+        return RefundStates::states();
     }
 }

@@ -8,13 +8,14 @@
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
-    started, in the server's words, with "Done". Every press is a plain form and works with script off. The
+    started, in the server's words, then where the money is as the server says it (RefundWords), with "Done". Every press is a plain form and works with script off. The
     discount code's Apply and Remove act in place: they redraw "What you pay" and the card that pays
     (ShowJoining::PRICE), so the button's amount follows the server's new total; every other press is a
     step of joining and loads the page.
 --}}
 @use('App\ApiClient\PurchaseState')
 @use('App\ApiClient\RefusalCode')
+@use('App\Services\Purchases\RefundWords')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Services\Checkout\PurchaseCheckouts')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -64,9 +65,12 @@
             <a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a>
         </x-card>
     @elseif ($state === PurchaseState::Unfulfilled)
+        @php($refundWords = RefundWords::of($purchase))
         <x-card title="Your payment is safe" id="joinUnfulfilledTitle" testid="joinUnfulfilled">
-            <p>You were charged, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
-            <p class="mb-0">The money is kept for you, and we have sent you a message about it. An admin will be in touch. Do not pay again.</p>
+            <p @class(['mb-0' => $refundWords === null])>You were charged, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
+            @if ($refundWords !== null)
+                <p class="mb-0" data-testid="joinRefund">{{ $refundWords }}</p>
+            @endif
         </x-card>
         <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm" data-mh-page>
             @csrf

@@ -6,10 +6,12 @@ namespace Tests\Feature\Public;
 
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\ItemAnswers as S;
+use Tests\Support\RefundStates;
 
 /**
  * The public Donate page and the page after the payment (docs/design.md PAY-18), with the client faked:
@@ -324,12 +326,22 @@ final class DonateTest extends CheckoutTestCase
         $this->assertMatchesRegularExpression('#<a[^>]*href="/donate"[^>]*>Start again</a>#', $html);
     }
 
-    public function test_the_page_after_an_unfulfilled_donation_says_the_servers_words(): void
+    public function test_the_page_after_an_unfulfilled_donation_with_no_refund_answered_says_the_servers_words_alone(): void
     {
         $this->keepPurchase();
         $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled'));
 
-        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('The donation was withdrawn while the payment went through.');
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('The donation was withdrawn while the payment went through.')
+            ->assertDontSee('data-testid="donationRefund"', false);
+    }
+
+    #[DataProvider('refundStates')]
+    public function test_the_page_after_an_unfulfilled_donation_says_where_the_money_is_as_the_server_says(string $state, string $words): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled', ['refund' => RefundStates::refund($state)]));
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSeeInOrder(['The donation was withdrawn while the payment went through.', $words]);
     }
 
     public function test_the_page_after_while_the_payment_goes_through_says_so_and_offers_no_button(): void
@@ -394,5 +406,15 @@ final class DonateTest extends CheckoutTestCase
             $this->assertNotFalse($found, 'The page holds, in order: '.$part);
             $at = $found + strlen($part);
         }
+    }
+
+    /**
+     * Each place the server says the money is, with the sentence drawn for it.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function refundStates(): array
+    {
+        return RefundStates::states();
     }
 }

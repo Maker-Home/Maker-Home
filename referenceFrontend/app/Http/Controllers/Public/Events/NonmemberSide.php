@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\PricingQuoteLine;
 use App\Services\Purchases\DiscountCodePart;
+use App\Services\Purchases\RefundWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
 
@@ -36,7 +37,8 @@ use App\Support\Payments\AmountShown;
  *   going through: so, and a link that checks again.
  * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
  *   manage the registration and a button to confirm the address; and "Register someone else".
- * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words, and "Done".
+ * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words, where the
+ *   money is as the server says it ({@see RefundWords}), and "Done".
  * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
  *   checks again.
  * - {@see WAITLIST}: the event's waiting list is open (docs/design.md EVT-31): "This class is full." where
@@ -146,7 +148,7 @@ final readonly class NonmemberSide
     public const string DONE_WORDS = 'It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
 
     /** What the side says where it was paid and could not be given, where the server gives no words. */
-    public const string UNFULFILLED_WORDS = 'You were charged, but your registration could not be created. An admin will be in touch about your money.';
+    public const string UNFULFILLED_WORDS = 'You were charged, but your registration could not be created.';
 
     /** The button that finishes where there is nothing to pay. */
     public const string FINISH = 'Finish registering';
@@ -178,6 +180,7 @@ final readonly class NonmemberSide
      * @param  list<array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool}>  $agreements  Each agreement asked, for whom, its page, and whether a parent or guardian signs it in the buyer's place.
      * @param  ?string  $total  The total to pay, in words; null where none is held.
      * @param  ?string  $reason  Where it could not be given, the server's words.
+     * @param  ?string  $refund  Where it could not be given, where the money is, from the server's answer; null where it gave none.
      * @param  ?string  $email  Where the seats are held or it is done, the email address typed, which the confirmation goes to; null for none kept.
      * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, as the server priced it last.
      * @param  ?DiscountCodePart  $code  Where the seats are held and no payment is under way, the discount code; null where it is not drawn.
@@ -201,6 +204,7 @@ final readonly class NonmemberSide
         public array $agreements = [],
         public ?string $total = null,
         public ?string $reason = null,
+        public ?string $refund = null,
         public ?string $email = null,
         public array $lines = [],
         public ?DiscountCodePart $code = null,

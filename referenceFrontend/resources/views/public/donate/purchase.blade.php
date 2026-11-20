@@ -1,7 +1,8 @@
 {{--
     The page after a donation's payment (App\Http\Controllers\Public\Donations\ShowDonation), at the reading
     width, drawn by where the purchase stands. Completed: thanks, and that the receipt is on its way.
-    Expired or canceled: nothing was charged, and "Start again" to Donate. Unfulfilled: the server's words.
+    Expired or canceled: nothing was charged, and "Start again" to Donate. Unfulfilled: the server's words, then
+    where the money is as the server says it (RefundWords).
     Open: while the payment is still going through, it says so; otherwise the gift line by line with the
     total and the one button that pays it, or, while payments cannot be taken, what is so and no button.
     Every press is a plain form and works with script off.
@@ -9,6 +10,7 @@
 @use('App\ApiClient\PurchaseState')
 @use('App\Http\Controllers\Public\Donations\ShowDonation')
 @use('App\Services\Checkout\PurchaseCheckouts')
+@use('App\Services\Purchases\RefundWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Support\Payments\AmountShown')
@@ -36,7 +38,11 @@
         </x-card>
     @elseif ($state === PurchaseState::Unfulfilled)
         <x-card title="Your payment is safe" id="donationUnfulfilledTitle" testid="donationUnfulfilled">
-            <p class="mb-0">{{ $purchase->unfulfilledReason }}</p>
+            @php($refundWords = RefundWords::of($purchase))
+            <p @class(['mb-0' => $refundWords === null])>{{ $purchase->unfulfilledReason }}</p>
+            @if ($refundWords !== null)
+                <p class="mb-0" data-testid="donationRefund">{{ $refundWords }}</p>
+            @endif
         </x-card>
     @elseif ($purchase->paymentUnderWay)
         <p role="status" data-testid="donationUnderWay">{{ ShowDonation::UNDER_WAY }}</p>

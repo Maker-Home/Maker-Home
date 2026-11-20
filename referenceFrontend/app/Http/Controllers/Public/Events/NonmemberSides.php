@@ -19,6 +19,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Services\Purchases\RefundWords;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
@@ -128,7 +129,7 @@ final readonly class NonmemberSides
                 ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $held, $codeRefusal, $faults->done)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
             PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
-            PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason),
+            PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason, refund: RefundWords::of($purchase)),
             PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT, $walkIn, $walkInAmount)),
             default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn, walkInAmount: $walkInAmount)),
         };

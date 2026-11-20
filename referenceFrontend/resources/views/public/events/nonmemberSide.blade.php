@@ -211,6 +211,9 @@
         </form>
     @else
         <p data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
+        @if ($side->refund !== null)
+            <p data-testid="eventNonmemberRefund">{{ $side->refund }}</p>
+        @endif
         <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventNonmemberDoneForm">
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberDoneButton">{{ NonmemberSide::DONE_BUTTON }}</button>

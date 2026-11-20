@@ -21,6 +21,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\RefundStates;
 
 /**
  * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
@@ -168,6 +169,23 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'The purchase is kept.');
     }
 
+    #[DataProvider('refundStates')]
+    public function test_a_seat_this_browser_paid_for_that_could_not_be_given_says_where_the_money_is_as_the_server_says(string $state, string $words): void
+    {
+        $side = $this->unfulfilledSide(['unfulfilledReason' => 'The class was canceled while you paid.', 'refund' => RefundStates::refund($state)]);
+
+        $this->assertInOrder($side, ['The class was canceled while you paid. '.$words]);
+        $this->assertStringNotContainsString('An admin will be in touch', $side);
+    }
+
+    public function test_a_seat_this_browser_paid_for_that_could_not_be_given_with_no_refund_answered_says_the_reason_alone(): void
+    {
+        $side = $this->unfulfilledSide(['unfulfilledReason' => 'The class was canceled while you paid.']);
+
+        $this->assertStringContainsString('The class was canceled while you paid.', $side);
+        $this->assertStringNotContainsString('Your payment of', $side);
+    }
+
     public function test_where_the_server_says_a_payment_for_a_seat_here_is_going_through_the_panel_says_so_and_offers_no_button(): void
     {
         $this->signInAsMember();
@@ -230,6 +248,24 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', $side);
         $this->assertStringNotContainsString('You are registered', $side, 'Once paid, the panel\'s mark says it, and the side does not.');
         $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId)['settledAt'] ?? null, 'Kept for a while once paid, from its first draw as paid.');
+    }
+
+    /**
+     * The member's side of the event where this browser holds a purchase that ended unfulfilled.
+     *
+     * @param  array<string, mixed>  $fields  Fields of the purchase in place of the defaults.
+     */
+    private function unfulfilledSide(array $fields): string
+    {
+        $this->signInAsMember();
+        $purchaseId = A::id('purchase');
+        $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'unfulfilled', ...$fields]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
+        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
+
+        return $this->side();
     }
 
     /**
@@ -788,5 +824,15 @@ final class MemberRegisterTest extends PortalTestCase
         self::assertNotNull($element, 'The page draws '.$id.'.');
 
         return $document->saveHtml($element);
+    }
+
+    /**
+     * Each place the server says the money is, with the sentence drawn for it.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function refundStates(): array
+    {
+        return RefundStates::states();
     }
 }

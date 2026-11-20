@@ -14,10 +14,12 @@ use App\Services\Checkout\CheckoutSessions;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\RefundStates;
 
 /**
  * The nonmember's side of an event's panel (docs/design.md EVT-4, EVT-6, D214, D243, D287), for a visitor,
@@ -673,7 +675,32 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->hold(0);
         $this->scriptPurchase(['state' => 'unfulfilled', 'unfulfilledReason' => 'The event was canceled while you paid. Your money is kept for an admin to give back.']);
 
-        $this->assertStringContainsString('The event was canceled while you paid. Your money is kept for an admin to give back.', $this->side());
+        $side = $this->side();
+
+        $this->assertStringContainsString('The event was canceled while you paid. Your money is kept for an admin to give back.', $side);
+        $this->assertStringNotContainsString('data-testid="eventNonmemberRefund"', $side);
+    }
+
+    #[DataProvider('refundStates')]
+    public function test_a_payment_taken_that_could_not_be_given_says_where_the_money_is_as_the_server_says(string $state, string $words): void
+    {
+        $this->scriptEvent();
+        $this->hold(0);
+        $this->scriptPurchase(['state' => 'unfulfilled', 'unfulfilledReason' => 'The event was canceled while you paid.', 'refund' => RefundStates::refund($state)]);
+
+        $this->assertInOrder($this->side(), ['The event was canceled while you paid.', $words]);
+    }
+
+    public function test_a_payment_taken_that_could_not_be_given_without_the_servers_words_no_longer_says_an_admin_will_be_in_touch(): void
+    {
+        $this->scriptEvent();
+        $this->hold(0);
+        $this->scriptPurchase(['state' => 'unfulfilled']);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('You were charged, but your registration could not be created.', $side);
+        $this->assertStringNotContainsString('An admin will be in touch', $side);
     }
 
     public function test_a_purchase_the_server_no_longer_knows_is_forgotten_and_the_form_drawn(): void
@@ -879,5 +906,15 @@ final class NonmemberRegisterTest extends PortalTestCase
         self::assertNotNull($element, 'The page draws '.$id.'.');
 
         return $document->saveHtml($element);
+    }
+
+    /**
+     * Each place the server says the money is, with the sentence drawn for it.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function refundStates(): array
+    {
+        return RefundStates::states();
     }
 }
