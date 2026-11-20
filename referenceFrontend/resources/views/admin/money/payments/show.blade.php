@@ -9,7 +9,8 @@
     may not pay credit out ($mayRelease), an "are you sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
     receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
     of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
-    stands and, for one not given, why. The summary leads to the charge that took it and names the
+    stands and, for one not given, why. The summary says Billed to with the legal name the payment keeps,
+    where the answer gives it (MEM-13), and leads to the charge that took it and names the
     dispute of that charge, where the read gives one; Refunds waiting lists each refund ordered and not
     yet settled, each leading to its own page. $left is what is left to give back. A payment the import
     brought ($asksCompanyReference) asks for its charge's id at the payment company until one is given and
@@ -127,6 +128,9 @@
                     <dl class="mb-0">
                         <dt>Amount</dt><dd data-testid="amount">{{ MoneyWords::money($payment->amount) }}</dd>
                         <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->payer->id]) }}" data-testid="payer">{{ $payment->payer->name }}</a></dd>
+                        @if ($payment->payerLegalName !== null)
+                            <dt>Billed to</dt><dd data-testid="billedTo">{{ $payment->payerLegalName }}</dd>
+                        @endif
                         <dt>Received</dt><dd>{{ MembershipWords::day($payment->receivedOn) }}</dd>
                         <dt>Method</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
                         @if ($payment->chargeId !== null)

@@ -9,7 +9,8 @@
     are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
     day. The sentence that says what was done is at the top, and the API's refusal of the forms that cancel or
-    keep the membership is in the membership's card. Every form works with script switched off; typing a card, on the checkout page
+    keep the membership is in the membership's card. Each invoice and each receipt listed says Billed to with the
+    legal name it keeps, where the answer gives it (MEM-13). Every form works with script switched off; typing a card, on the checkout page
     the forms lead to, does not. A read the API refused says so in its place.
 
     Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
@@ -160,7 +161,7 @@
             <x-table label="Your invoices" :headings="['Invoice', 'For', 'Due', 'Total', 'Owed', 'Status']">
                 @foreach ($invoices as $invoice)
                     <tr data-testid="invoice">
-                        <td>{{ $invoice->reference }}</td>
+                        <td>{{ $invoice->reference }}@if ($invoice->raisedFor !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $invoice->raisedFor->legalName }}</span>@endif</td>
                         <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</td>
                         <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
                         <td>{{ $money($invoice->total) }}</td>
@@ -181,7 +182,7 @@
             <x-table label="Your payments" :headings="['Receipt', 'Received', 'Amount', 'Payment method', 'What it paid']">
                 @foreach ($payments as $payment)
                     <tr data-testid="receipt">
-                        <td>{{ $payment->reference }}</td>
+                        <td>{{ $payment->reference }}@if ($payment->payerLegalName !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $payment->payerLegalName }}</span>@endif</td>
                         <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
                         <td>{{ $money($payment->amount) }}@if ($payment->refunded->amount > 0)<span class="d-block text-secondary">{{ $money($payment->refunded) }} refunded</span>@endif</td>
                         <td>{{ PaymentWords::paidBy($payment->method) }}</td>

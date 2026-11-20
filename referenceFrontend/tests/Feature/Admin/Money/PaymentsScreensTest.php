@@ -159,6 +159,19 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="chargeLink"', false)->assertDontSee('data-testid="disputeOfCharge"', false)->assertDontSee('Refunds waiting');
     }
 
+    public function test_a_payment_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['payerLegalName' => 'Sample Legal Payer']));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('other'), 200, M::payment('other'));
+
+        $named = $this->get('/admin/payments/'.A::id('payment'));
+        $unnamed = $this->get('/admin/payments/'.A::id('other'));
+
+        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>', '<dt>Received</dt>'], false);
+        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></dd>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
+    }
+
     public function test_a_payment_with_an_open_dispute_offers_no_refund_and_says_why(): void
     {
         $this->signInHolding(self::TREASURER);

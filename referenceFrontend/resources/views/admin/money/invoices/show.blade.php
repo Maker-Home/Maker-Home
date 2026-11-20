@@ -9,7 +9,7 @@
     While it is owed here ($owes), the actions are Record a payment made outside ($mayRecordPayment) in a
     modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what is owed and the
     payer and carries $chargeKey; each is drawn disabled for a person who lacks its permission. The
-    summary stands beside the lines, each with its price, its taxes, what voids and amounts waived took
+    summary, with Billed to and the legal name the invoice keeps where the answer gives it (MEM-13), stands beside the lines, each with its price, its taxes, what voids and amounts waived took
     off it, what was paid and given back of it and what is owed, each line's corrections under it, and
     Adjust ($mayAdjust, drawn disabled where not) opening its form in a modal; then the payments that paid it, each leading to its page.
 
@@ -74,6 +74,9 @@
                 <x-card title="Summary" id="summaryTitle" testid="summary">
                     <dl class="mb-0">
                         <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}" data-testid="payer">{{ $invoice->payer->name }}</a></dd>
+                        @if ($invoice->raisedFor !== null)
+                            <dt>Billed to</dt><dd data-testid="billedTo">{{ $invoice->raisedFor->legalName }}</dd>
+                        @endif
                         <dt>Type</dt><dd>{{ MoneyWords::invoiceType($invoice->type) }}</dd>
                         @if ($invoice->reason !== null)
                             <dt>Reason</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>

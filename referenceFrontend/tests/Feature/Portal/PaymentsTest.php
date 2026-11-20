@@ -12,13 +12,14 @@ use App\Services\Checkout\CheckoutWait;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\InPlace;
 
 /**
  * The member's Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
  * reads when it opens, paying an invoice with the saved card and waiting for the charge, paying with a new
- * card through the checkout, and saving, replacing and removing the saved card with the reauthentication each asks.
+ * card through the checkout, the legal name each invoice and receipt listed keeps, and saving, replacing and removing the saved card with the reauthentication each asks.
  */
 final class PaymentsTest extends CheckoutTestCase
 {
@@ -117,15 +118,16 @@ final class PaymentsTest extends CheckoutTestCase
      *
      * @param  bool  $withMethod  Whether a card is saved.
      * @param  ?list<array<string, mixed>>  $invoices  The invoices read; null for one owed on and one paid.
+     * @param  list<array<string, mixed>>  $payments  The payments read.
      */
-    private function scriptPage(bool $withMethod = true, ?array $invoices = null): void
+    private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $payments = []): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices ?? [$this->invoice(), $this->invoice(0)]));
-        $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/payments', 200, A::list($payments));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
     }
 
@@ -159,6 +161,26 @@ final class PaymentsTest extends CheckoutTestCase
 
         $page->assertOk()->assertSeeInOrder(['Invoice INV-7Q2M: $25.00 owed', 'Raised for the household&#039;s former payer. You owe it since you became the payer.', 'with your saved card'], false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceReassigned"'), 'The line is on the invoice to pay, and not on the list of invoices.');
+    }
+
+    public function test_each_invoice_and_receipt_listed_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(true, [
+            [...$this->invoice(0), 'reference' => 'INV-NAMED', 'raisedFor' => ['id' => $this->personId, 'etag' => '"rff66b7195ce9117c5a6e90664e41ae3c"', 'legalName' => 'Sample Legal Member']],
+            [...$this->invoice(0, 'membershipTerm', A::id('older')), 'reference' => 'INV-OLDER'],
+        ], [
+            [...M::payment('payment'), 'reference' => 'P-NAMED', 'payerLegalName' => 'Sample Legal Payer'],
+            [...M::payment('older'), 'reference' => 'P-OLDER'],
+        ]);
+
+        $page = $this->get('/portal/payments');
+
+        $page->assertOk()->assertSeeInOrder([
+            '>INV-NAMED<span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Member</span></td>', '>INV-OLDER</td>',
+            '>P-NAMED<span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Payer</span></td>', '>P-OLDER</td>',
+        ], false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="billedTo"'), 'Only the invoice and the receipt whose answer carries the name say it.');
     }
 
     public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void

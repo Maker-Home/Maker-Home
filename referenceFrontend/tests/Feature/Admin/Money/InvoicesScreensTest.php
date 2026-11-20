@@ -19,8 +19,8 @@ use Tests\Support\PageCells;
  * the list drawn from what it declares, under the list's bar, with Status, Type, Overdue and Created shown
  * from the start, each day sent as the moment it begins, the payer set elsewhere and said in a line, the
  * built-in views, a mended address, Export in the header, and each row carrying the list's address; one
- * invoice with its lines, what paid each and what is owed, every amount drawn as money, who it was raised
- * for where it passed to a new payer, stepping through
+ * invoice with its lines, what paid each and what is owed, every amount drawn as money, the legal name it
+ * keeps where the answer gives it, who it was raised for where it passed to a new payer, stepping through
  * the list it was opened from above its head, or Back alone; raising an invoice by hand and charging it as a step of its own, each refused in the
  * API's words where the role may not; a line adjusted; a payment made outside recorded; and the money
  * group of the menu.
@@ -302,6 +302,19 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
         $page->assertOk()->assertDontSee('data-testid="invoiceReassigned"', false)->assertDontSee('Raised for');
+    }
+
+    public function test_an_invoice_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer']]));
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other'));
+
+        $named = $this->get('/admin/invoices/'.A::id('invoice'));
+        $unnamed = $this->get('/admin/invoices/'.A::id('other'));
+
+        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>', '<dt>Type</dt>'], false);
+        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></dd>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
     }
 
     public function test_opened_from_the_list_it_steps_through_it_with_the_same_filters_above_its_head(): void
