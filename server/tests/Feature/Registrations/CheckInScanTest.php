@@ -39,8 +39,8 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\TableText;
 
 /**
- * Checking a person in by the code they show (docs/design.md EVT-9, POR-12, EVT-33, ACC-5, ACC-25,
- * ACC-26, SEC-7, SEC-10), each answer of the teacher card's table with a real badge code, signed as a
+ * Checking a person in by the code they show (docs/design.md EVT-9, POR-12, EVT-33, ACC-5, ACC-26,
+ * SEC-7, SEC-10), each answer of the teacher card's table with a real badge code, signed as a
  * phone signs one, and a real class pass: a person registered is checked in and the check-in keeps the
  * type scanned; a second code of the same person answers that they are checked in; a canceled
  * registration and a pass of another class are not valid and say which; a person not registered and a
@@ -48,9 +48,9 @@ use Tests\Support\TableText;
  * caller does not teach is refused before the code is used; a caller not shown the person is answered as
  * for nobody, and a kept answer is served again only while its person is shown, its registration still
  * names that person and its people can be read; a pass of a class the caller may not read names no class; a scan takes a badge and
- * a pass alone; past a cap on codes that belong to nobody every scan is refused with the time to wait,
- * the day's cap included, counted as a security event and kept through a rollback, while a tap still
- * works; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
+ * a pass alone; past the check-in class's failure number every scan and every tap of that person is
+ * refused to the minute's end, before the code is looked at, while another person goes on, and the count
+ * is kept through a rollback; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
  * a reader, where the code that checked them in, and an older one, are used already; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
  * is in any table, log line or answer. A scan too early is warned of as a tap is, the code left as it
  * was, and taken once confirmed.
@@ -184,9 +184,8 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->scan($event, $code, $meeting->public_id, $admin)->assertStatus(201)->assertJsonPath('credentialType', 'badge');
     }
 
-    public function test_past_the_cap_every_scan_is_refused_with_the_time_to_wait_and_a_tap_still_checks_a_person_in(): void
+    public function test_past_the_failure_number_a_scan_and_a_tap_are_refused_to_the_minutes_end_while_another_person_goes_on(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 2);
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
@@ -194,47 +193,34 @@ final class CheckInScanTest extends AttendanceTestCase
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $phone = $this->phoneOf($person);
-
-        $this->scan($event, 'guess one', $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
-        $this->scan($event, 'guess two', $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
-        $paused = $this->scan($event, $this->codeOf($phone, $person), $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit')
-            ->assertJsonPath('error.message', "Scanning is paused for a while, since too many codes scanned were not known. Tap the person's name to check them in.");
-
-        $this->assertGreaterThan(0, (int) $paused->headers->get('Retry-After'), 'The refusal says how long to wait.');
-        $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not looked at.');
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
         [, $another] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
-        $this->scan($event, 'guess three', $meeting->public_id, $another)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
-        $this->travel(61)->minutes();
-        [, $again] = $this->signedIn(person: $teacher);
-        $this->scan($event, 'guess four', $meeting->public_id, $again)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
-    }
+        $phone = $this->phoneOf($person);
+        $number = $this->settings->integer(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn));
+        $checkedIn = fn (): int => $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count();
 
-    public function test_the_days_cap_holds_after_the_hours_window_ends_and_is_counted_as_a_security_event(): void
-    {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 50);
-        $this->settings->set(RateLimitSettings::unknownCodesPerDay(RateLimitClass::CheckIn), 2);
-        $event = $this->aClass();
-        $teacher = $this->teacherOf($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn(person: $teacher);
-        $events = static fn (): int => (int) DB::table('security_events')->where('type', 'overLimit')->where('rate_limit_class', 'checkIn')->where('counted_by', 'person')->where('subject', $teacher->public_id)->sum('count');
+        for ($guess = 1; $guess <= $number; $guess++) {
+            $this->assertSame(422, $this->scan($event, 'guess '.$guess, $meeting->public_id, $as)->getStatusCode(), "Refused scan {$guess} is answered as itself.");
+        }
+        $held = $this->scan($event, $this->codeOf($phone, $person), $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $tapped = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->scan($event, 'guess one', $meeting->public_id, $as)->assertStatus(422);
-        $this->scan($event, 'guess two', $meeting->public_id, $as)->assertStatus(422);
-        $this->travel(2)->hours();
-        [, $again] = $this->signedIn(person: $teacher);
-        $this->assertSame(0, $events());
+        $wait = (string) (60 - CarbonImmutable::now()->getTimestamp() % 60);
+        $this->assertSame([$wait, $wait], [$held->headers->get('Retry-After'), $tapped->headers->get('Retry-After')], 'Each says the seconds to the end of the minute.');
+        $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not looked at.');
+        $this->assertSame(0, $checkedIn(), 'Nobody is checked in by a held call.');
+        $this->scan($event, 'guess by another', $meeting->public_id, $another)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
 
-        $this->scan($event, 'guess three', $meeting->public_id, $again)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertSame(1, $events(), 'The refusal is counted as a security event.');
+        $this->travelTo(CarbonImmutable::now()->addMinute()->startOfMinute());
+        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->assertSame(1, $checkedIn());
+        for ($guess = 1; $guess <= $number; $guess++) {
+            $this->scan($event, 'again '.$guess, $meeting->public_id, $as);
+        }
+        $this->scan($event, 'one more', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_scan_takes_a_badge_and_a_pass_and_nothing_else(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 1);
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
@@ -249,7 +235,6 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->scan($event, $number, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
 
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Nobody is checked in.');
-        $this->scan($event, 'guess one', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_caller_who_takes_attendance_and_is_not_shown_the_person_is_answered_as_for_nobody(): void
@@ -370,10 +355,10 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
     }
 
-    public function test_the_count_of_codes_that_belong_to_nobody_stands_after_the_refused_calls_rollback_in_the_database_store(): void
+    public function test_the_failures_of_refused_scans_stand_after_the_refused_calls_rollback_in_the_database_store(): void
     {
         LimiterStore::use($this->app, 'database');
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 2);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 2);
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
         [$meeting] = $this->meetings($event);
@@ -484,7 +469,8 @@ final class CheckInScanTest extends AttendanceTestCase
 
     public function test_nothing_of_what_was_scanned_is_in_any_table_log_line_or_answer(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 1);
+        // The six refusals before the last scan reach the failure number, so the last is held.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 6);
         $event = $this->eventWithAgeLines([], $this->at(3));
         $other = $this->eventWithAgeLines([], $this->at(5));
         $teacher = $this->teacherOf($event);

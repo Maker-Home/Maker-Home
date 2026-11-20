@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessCheckStart),
-    RateLimit::using(RateLimitClass::AccessCheck),
+    RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

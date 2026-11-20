@@ -58,7 +58,11 @@ enum RateLimitClass: string
     /** Operations made for integrations, such as a key's read of its own state (API-22, INT-14). */
     case Integration = 'integration';
 
-    /** The access check a reader makes (ACC-8, ACC-25). */
+    /**
+     * The access check a reader makes (ACC-8): counted by the reader's own key, so one door never holds
+     * another. A check whose code belongs to nobody is a failure, and one refused for a person's standing
+     * is not, so past the failure number every check from that key is refused until the minute ends.
+     */
     case AccessCheck = 'accessCheck';
 
     /** A plugin's outside system calling in (INT-9). */
@@ -83,10 +87,9 @@ enum RateLimitClass: string
     /**
      * Checking people in at a class (EVT-9, POR-12), by a tap on a name or a scan of the code a person
      * shows: counted for the person who checks them in, enough for a class walking in at once, and a
-     * personal token apart from its person. A scanned code that belongs to nobody is also counted against
-     * that person by the hour and by the day (ACC-25). Past either cap every scan of theirs is refused,
-     * whoever's code it is, until the time is up, so guessing at codes stops there; a tap on a name still
-     * checks a person in.
+     * personal token apart from its person. A scanned code refused is a failure, as every refusal of a
+     * type that fails is, so past the failure number every call of theirs, a scan or a tap on a name, is
+     * refused until the minute ends.
      */
     case CheckIn = 'checkIn';
 
@@ -131,16 +134,6 @@ enum RateLimitClass: string
     public function countsWhatIsMade(): bool
     {
         return $this === self::ClassScheduling || $this === self::EventWalkInCode;
-    }
-
-    /**
-     * Whether the class also caps the scanned codes that belong to nobody, counted against the caller by the
-     * hour and by the day apart from its calls (ACC-25, EVT-9): past either cap every scan of the caller is
-     * answered as over the limit, whoever's code it is, until the time is up.
-     */
-    public function capsUnknownCodes(): bool
-    {
-        return $this === self::CheckIn;
     }
 
     /**

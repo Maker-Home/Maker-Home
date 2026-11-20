@@ -83,7 +83,7 @@ final class RefusedCredentialTest extends RateLimitsTestCase
         DB::transaction(fn (): ?RefusalResponse => $limit->refusedCredential(self::COUNTED_IN, $address));
 
         $this->assertSame([3], $this->counts($address));
-        $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit(self::COUNTED_IN, $address), 'Two counted, the number the setting allows.');
+        $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit(self::COUNTED_IN, $address), 'Three counted, past the two the setting allows, so the address is over.');
         $this->assertSame([3], $this->counts($address), 'Asking whether it is over writes nothing.');
         $this->assertNull($limit->overLimit(self::COUNTED_IN, $this->ownAddress()));
     }

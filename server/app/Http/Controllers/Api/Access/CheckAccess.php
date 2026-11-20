@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
+use App\Enums\Access\AccessReason;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Resources\Access\AccessCheckAnswer;
 use App\Services\Access\AccessCheck;
 use App\Support\Api\Caller;
+use App\Support\Api\FailedAnswer;
 
 /**
- * Check a scanned credential, and record the check (docs/design.md ACC-8, ACC-13, API-11): one request
+ * Check a scanned credential, and record the check (docs/design.md ACC-8, ACC-13, API-11, SEC-7): one request
  * with one credential, answered with one flat answer whose `allowed` a door's or a machine's latch
  * follows.
  *
@@ -21,6 +23,14 @@ use App\Support\Api\Caller;
  * never with what was scanned. A second scan of one credential is answered as the first, and recorded
  * again. No session is opened yet: `sessionId` is empty and `seconds` is 0, and a caller holds its latch
  * for the time in its own settings. The credential is a secret, never logged, kept or repeated back.
+ *
+ * A check whose credential belongs to nobody (`credentialUnknown`: no code, a code never made or no longer
+ * working, a type the reader does not read) is what a guesser gets, so its answer is marked as a failure,
+ * which the rate limit step counts against the calling key's failure limit: past it, every check from that
+ * key is answered `overLimit` until the minute ends, and no other key is held. A refusal for a person's
+ * standing, their pass or their phone, a place out of service, and every check of a key in a
+ * demonstration is a real answer to a real credential and is never marked. The mark changes nothing of
+ * what the decider answers.
  */
 final readonly class CheckAccess
 {
@@ -36,6 +46,11 @@ final readonly class CheckAccess
      */
     public function __invoke(CheckAccessRequest $request): AccessCheckAnswer
     {
-        return AccessCheckAnswer::of($this->check->start($request->credential(), Caller::of($request)->integrationKeyId));
+        $outcome = $this->check->start($request->credential(), Caller::of($request)->integrationKeyId);
+        if ($outcome->answer->reason() === AccessReason::CredentialUnknown) {
+            FailedAnswer::mark($request);
+        }
+
+        return AccessCheckAnswer::of($outcome);
     }
 }

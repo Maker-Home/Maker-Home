@@ -4,28 +4,24 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Enums\Access\AccessCredentialType;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
-use App\Support\Api\Caller;
-use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whose badge a code scanned at the onboarding desk is (docs/design.md MEM-22, ACC-5, ACC-28, SEC-10,
- * SEC-28): an admin scans the badge a new member shows on their phone, and this finds the person.
+ * Whose badge a code scanned at the onboarding desk is (docs/design.md MEM-22, ACC-5, ACC-28, SEC-7,
+ * SEC-10): an admin scans the badge a new member shows on their phone, and this finds the person.
  *
  * It takes a badge's code alone. A text that belongs to nobody, or that is a credential of any other type
- * (a class pass, an access card's number, a printed code), is answered as a code that belongs to nobody,
- * and counted as one against the caller. A caller whose scans that found nobody have reached the hour's or
- * the day's cap is refused every scan, whoever's code it is, until the time is up, before the code is
+ * (a class pass, an access card's number, a printed code), is answered as a code that belongs to nobody.
+ * Every refusal here is of a type that fails, so the check-in class's failure limit counts it on the way
+ * out, and past its number every scan of the caller is refused until the minute ends, before the code is
  * looked at.
  *
  * The text goes to {@see CredentialScan} alone, inside a transaction, which claims a badge's code once:
@@ -36,42 +32,28 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class PersonIdentifications
 {
-    /** The words of a scan refused past a cap on codes that belong to nobody. */
-    private const string PAUSED = 'Scanning is paused for a while, since too many codes scanned were not known. Find the person by name.';
-
     /**
      * @param  ConnectionInterface  $database  The transaction the scan runs in.
      * @param  CredentialScan  $scan  Whose the text is, and its use.
-     * @param  UnknownCodeLimit  $unknown  Caps and counts the codes that belong to nobody.
      * @param  ClockInterface  $clock  The moment of the scan.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CredentialScan $scan,
-        private UnknownCodeLimit $unknown,
         private ClockInterface $clock,
     ) {}
 
     /**
      * The person whose badge a scanned code is, with the code used once.
      *
-     * @param  Caller  $caller  Who scanned it.
      * @param  string  $presented  The text as it was scanned, a secret.
-     * @return Person|Refusal|RefusalResponse A refusal: `credentialNotAccepted` with its reason, or the
-     *                                        limiter's `overLimit` with `Retry-After`, past a cap.
+     * @return Person|Refusal A refusal: `credentialNotAccepted` with its reason.
      */
-    public function personOf(Caller $caller, #[\SensitiveParameter] string $presented): Person|Refusal|RefusalResponse
+    public function personOf(#[\SensitiveParameter] string $presented): Person|Refusal
     {
-        $paused = $this->unknown->limitUnknownCode(RateLimitClass::CheckIn, $caller, self::PAUSED);
-        if ($paused !== null) {
-            return $paused;
-        }
-
-        return $this->database->transaction(function () use ($caller, $presented): Person|Refusal {
+        return $this->database->transaction(function () use ($presented): Person|Refusal {
             $scanned = $this->scan->scan($presented, $this->clock->now(), false, [AccessCredentialType::Badge]);
             if ($scanned->person === null || $scanned->type !== AccessCredentialType::Badge) {
-                $this->unknown->countUnknownCode(RateLimitClass::CheckIn, $caller);
-
                 return self::notAccepted(CredentialNotAcceptedReason::CredentialUnknown);
             }
             if ($scanned->refusal !== null) {

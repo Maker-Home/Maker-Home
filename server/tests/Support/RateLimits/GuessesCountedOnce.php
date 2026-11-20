@@ -7,7 +7,6 @@ namespace Tests\Support\RateLimits;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\TargetLimit;
-use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
@@ -63,7 +62,7 @@ trait GuessesCountedOnce
             RateLimitSettings::failuresPerMinute($class) => self::GUESSES,
         ]);
         $this->app->when(SourceLimiter::class)->needs(SettingsReader::class)->give(static fn (): SettingsReader => $settings);
-        foreach ([SourceLimiter::class, FailureLimit::class, TargetLimit::class, MadeLimit::class, UnknownCodeLimit::class] as $limiter) {
+        foreach ([SourceLimiter::class, FailureLimit::class, TargetLimit::class, MadeLimit::class] as $limiter) {
             $this->app->forgetInstance($limiter);
         }
         $this->guessLog = new MemoryLogger;

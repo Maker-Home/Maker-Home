@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\PermissionAnswer;
-use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventSeatsStanding;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
@@ -23,7 +21,6 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventSeats;
 use App\Support\Api\Caller;
-use App\Support\Api\RefusalResponse;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
@@ -31,13 +28,13 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * Whose registration a code scanned at a class's check-in is (docs/design.md EVT-9, POR-12, ACC-4, ACC-5,
- * ACC-25, EVT-33, SEC-10): the teacher card scans the badge a member shows or the pass a nonmember shows,
+ * EVT-33, SEC-7, SEC-10): the teacher card scans the badge a member shows or the pass a nonmember shows,
  * and this finds the registration of this class to check in, or says why there is none.
  *
  * A scan takes a badge's code and a class pass, and nothing else: a credential of any other type is
- * answered as a code that belongs to nobody, and counted as one. A caller whose scans that found nobody
- * have reached the hour's or the day's cap is refused every scan, whoever's code it is, until the time is
- * up, before the code is looked at: a tap on a name is not counted, and still checks a person in.
+ * answered as a code that belongs to nobody. Every refusal here is of a type that fails, so the check-in
+ * class's failure limit counts it on the way out, and past its number every call of the caller, a scan or
+ * a tap on a name, is refused until the minute ends, before the code is looked at.
  *
  * The text goes to {@see CredentialScan} alone, inside the caller's transaction, which claims a badge's
  * code, so the same code scanned twice at once is taken once. The claim stands only where the person is
@@ -57,16 +54,12 @@ final readonly class CheckInScans
     /** The types of credential a scan takes. */
     private const array TAKEN = [AccessCredentialType::Badge, AccessCredentialType::ClassPass];
 
-    /** The words of a scan refused past a cap on codes that belong to nobody. */
-    private const string PAUSED = 'Scanning is paused for a while, since too many codes scanned were not known. Tap the person\'s name to check them in.';
-
     /**
      * @param  ConnectionInterface  $database  The transaction the scan runs in.
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  EventDays  $days  The moment now, and the organization's days.
      * @param  ClassPasses  $passes  The registration a pass is for.
      * @param  RosterReach  $reach  Whose people the caller is given.
-     * @param  UnknownCodeLimit  $unknown  Caps and counts the codes that belong to nobody.
      * @param  PermissionAnswer  $permissions  Whether the caller reads every event.
      * @param  EventBook  $events  An event's seats, as its rules read them.
      * @param  SeatsTaken  $taken  The seats taken.
@@ -78,7 +71,6 @@ final readonly class CheckInScans
         private EventDays $days,
         private ClassPasses $passes,
         private RosterReach $reach,
-        private UnknownCodeLimit $unknown,
         private PermissionAnswer $permissions,
         private EventBook $events,
         private SeatsTaken $taken,
@@ -91,25 +83,16 @@ final readonly class CheckInScans
      * @param  Caller  $caller  Who scanned it, allowed to take the class's attendance.
      * @param  Event  $event  The class.
      * @param  string  $presented  The text as it was scanned, a secret.
-     * @return ScannedRegistration|Refusal|RefusalResponse A refusal: `credentialNotAccepted` with its
-     *                                                     reason; `notRegistered` with whether a seat is
-     *                                                     free; `registrationNotValid` for a pass of another
-     *                                                     class, naming it where the caller may read it, and
-     *                                                     for a person on the waiting list; or the limiter's
-     *                                                     `overLimit` with `Retry-After`, past a cap.
+     * @return ScannedRegistration|Refusal A refusal: `credentialNotAccepted` with its reason;
+     *                                     `notRegistered` with whether a seat is free; or
+     *                                     `registrationNotValid` for a pass of another class, naming it
+     *                                     where the caller may read it, and for a person on the waiting list.
      */
-    public function registrationOf(Caller $caller, Event $event, #[\SensitiveParameter] string $presented): ScannedRegistration|Refusal|RefusalResponse
+    public function registrationOf(Caller $caller, Event $event, #[\SensitiveParameter] string $presented): ScannedRegistration|Refusal
     {
-        $paused = $this->unknown->limitUnknownCode(RateLimitClass::CheckIn, $caller, self::PAUSED);
-        if ($paused !== null) {
-            return $paused;
-        }
-
         return $this->database->transaction(function () use ($caller, $event, $presented): ScannedRegistration|Refusal {
             $scanned = $this->scan->scan($presented, $this->days->now(), false, self::TAKEN);
             if ($scanned->person === null || ! in_array($scanned->type, self::TAKEN, true)) {
-                $this->unknown->countUnknownCode(RateLimitClass::CheckIn, $caller);
-
                 return self::notAccepted(CredentialNotAcceptedReason::CredentialUnknown);
             }
             if ($scanned->refusal !== null) {

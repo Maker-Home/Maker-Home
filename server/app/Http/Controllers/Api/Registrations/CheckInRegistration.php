@@ -18,7 +18,6 @@ use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RosterReach;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
-use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
@@ -44,10 +43,9 @@ use Psr\Log\LoggerInterface;
  * type, or does not work now, `credentialNotAccepted` with its reason; a pass of another class,
  * `registrationNotValid` naming that class where the caller may read it; and the badge of a person on the
  * waiting list, `registrationNotValid` saying so where the caller would be named them. Neither of the
- * first two names anyone. A scan names a person only where a tap on their name would. Scans that find
- * nobody are capped for the caller by the hour and by the day, and past either every scan is answered
- * `overLimit` with the time to wait, whoever's code it is, while a tap still checks a person in. Each
- * refused scan writes a log line with its refusal's code, and never anything of the code scanned.
+ * first two names anyone. A scan names a person only where a tap on their name would. Each refusal is
+ * a failure of the check-in class, and past its number every call of the caller, a scan or a tap, is
+ * answered `overLimit` with the time to wait until the minute ends, whoever's code it is. Each refused scan writes a log line with its refusal's code, and never anything of the code scanned.
  */
 final readonly class CheckInRegistration
 {
@@ -75,14 +73,13 @@ final readonly class CheckInRegistration
      *
      * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting, whether they came late and whether an early one is taken.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInAnswer|Refusal|RefusalResponse A refusal: `unknownReference` naming the field of a
-     *                                               registration or a meeting not on record;
-     *                                               `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
-     *                                               `registrationNotValid` saying which; `alreadyCheckedIn`
-     *                                               carrying the check-in; for a scan, `notRegistered`,
-     *                                               `credentialNotAccepted` and `overLimit`.
+     * @return CheckInAnswer|Refusal A refusal: `unknownReference` naming the field of a registration or a
+     *                               meeting not on record; `eventCanceled`; `attendanceSubmitted`;
+     *                               `tooEarly`; `registrationNotValid` saying which; `alreadyCheckedIn`
+     *                               carrying the check-in; for a scan, `notRegistered` and
+     *                               `credentialNotAccepted`.
      */
-    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal|RefusalResponse
+    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal
     {
         $caller = Caller::of($request);
         $credential = $request->credential();
@@ -96,8 +93,8 @@ final readonly class CheckInRegistration
         }
         // A code is scanned only once the meeting is known.
         $found ??= $this->scans->registrationOf($caller, $eventId, (string) $credential);
-        if ($found instanceof Refusal || $found instanceof RefusalResponse) {
-            $this->refusedScan($eventId, $found instanceof RefusalResponse ? $found->refusal : $found);
+        if ($found instanceof Refusal) {
+            $this->refusedScan($eventId, $found);
 
             return $found;
         }

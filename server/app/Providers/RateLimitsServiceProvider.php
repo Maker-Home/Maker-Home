@@ -11,7 +11,6 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\RateLimits\TargetLimit;
-use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
@@ -57,7 +56,6 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(SourceLimiter::class);
         $this->app->singleton(TargetLimit::class, SourceLimiter::class);
         $this->app->singleton(MadeLimit::class, SourceLimiter::class);
-        $this->app->singleton(UnknownCodeLimit::class, SourceLimiter::class);
         $this->app->singleton(FailureLimit::class, SourceLimiter::class);
         $this->app->singleton(RefusedPermissions::class, SecurityEvents::class);
         $this->app->singleton(CallerAddress::class, TrustedCallerAddress::class);

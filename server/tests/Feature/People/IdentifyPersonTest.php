@@ -38,15 +38,15 @@ use Tests\Support\TableText;
 
 /**
  * Finding a person by a scan of their badge at the onboarding desk (docs/design.md MEM-22, ACC-5, ACC-28,
- * SEC-10, SEC-28), with a real badge code, signed as a phone signs one: a holder of Membership, of
+ * SEC-7, SEC-10), with a real badge code, signed as a phone signs one: a holder of Membership, of
  * Employee and of the System admin is answered the person as a row of the list of people shows them, never
  * with the fields their own read alone gives, and the answer is not stored; a suspended person is answered
  * and said to be suspended; a merged person's badge is nobody's; a key that may list people is answered
- * and its codes that belong to nobody are counted under the cap; a member without
+ * and, past the check-in class's failure number, held while another caller goes on; a member without
  * the permission and a personal token are refused; the same code shown again is used already; an expired
  * code, a revoked phone and a text that is no code are refused with their reasons, and a class pass and an
- * access card's number as codes that belong to nobody; past the cap every scan is refused before the code
- * is looked at, and a code of another type is counted toward it; nothing but the code's one use is written,
+ * access card's number as codes that belong to nobody; past the failure number every scan is refused
+ * before the code is looked at, a code of another type counted toward it; nothing but the code's one use is written,
  * and the notice of a new phone is still owed to a reader; and nothing of what was scanned is in any
  * table, log line or answer.
  */
@@ -107,9 +107,8 @@ final class IdentifyPersonTest extends AttendanceTestCase
             ->assertJsonPath('id', $person->public_id)->assertJsonPath('suspended', true);
     }
 
-    public function test_a_merged_persons_badge_is_nobodys_and_is_counted_as_a_code_that_belongs_to_nobody(): void
+    public function test_a_merged_persons_badge_is_nobodys(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 1);
         $kept = $this->member(null);
         $merged = $this->member(null);
         $phone = $this->phoneOf($merged);
@@ -119,12 +118,11 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $answer = $this->refused($this->identify($this->codeOf($phone, $merged), $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
 
         $this->assertStringNotContainsString($kept->public_id, (string) $answer->getContent());
-        $this->identify('guess one', $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
-    public function test_a_key_that_may_list_people_is_answered_and_its_codes_that_belong_to_nobody_are_counted_under_the_cap(): void
+    public function test_a_key_that_may_list_people_is_answered_and_past_the_failure_number_it_is_held_while_another_caller_goes_on(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 1);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 1);
         $person = $this->member(null);
         $phone = $this->phoneOf($person);
         [$maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersPersonList, Permission::MembersPersonView]);
@@ -176,9 +174,9 @@ final class IdentifyPersonTest extends AttendanceTestCase
         }
     }
 
-    public function test_a_class_pass_and_an_access_cards_number_are_codes_that_belong_to_nobody_and_are_counted_toward_the_cap(): void
+    public function test_a_class_pass_and_an_access_cards_number_are_codes_that_belong_to_nobody_and_past_the_failure_number_a_badge_is_not_looked_at(): void
     {
-        $this->settings->set(RateLimitSettings::unknownCodesPerHour(RateLimitClass::CheckIn), 2);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 2);
         $person = $this->member(null);
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
@@ -190,10 +188,10 @@ final class IdentifyPersonTest extends AttendanceTestCase
 
         $this->refused($this->identify($pass, $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
         $this->refused($this->identify($number, $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
-        $paused = $this->identify($this->codeOf($phone, $person), $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit')
-            ->assertJsonPath('error.message', 'Scanning is paused for a while, since too many codes scanned were not known. Find the person by name.');
+        $held = $this->identify($this->codeOf($phone, $person), $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->assertGreaterThan(0, (int) $paused->headers->get('Retry-After'), 'The refusal says how long to wait.');
+        $this->assertGreaterThan(0, (int) $held->headers->get('Retry-After'), 'The refusal says how long to wait.');
+        $this->assertLessThanOrEqual(60, (int) $held->headers->get('Retry-After'), 'The wait ends with the minute.');
         $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not looked at.');
     }
 
