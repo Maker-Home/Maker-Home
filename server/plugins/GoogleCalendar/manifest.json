@@ -1,0 +1,17 @@
+{
+  "name": "GoogleCalendar",
+  "version": "1.0.0",
+  "description": "Posts events to one Google Calendar, as a Google Cloud service account the calendar is shared with: one calendar event for each date of a listing, with its title, place, times and text, and the link to the event's page here. It changes the calendar's events when the event changes, and deletes them when the event is canceled or no longer posted there. It writes to the one calendar its settings name and to no other.",
+  "capability": "eventPublisherInterface",
+  "contractVersion": "1",
+  "class": "Plugins\\GoogleCalendar\\GoogleCalendarPlugin",
+  "abilities": [],
+  "settings": [
+    {"key": "serviceAccountKey", "type": "text", "secret": true, "needed": true, "description": "The whole JSON key file of a Google Cloud service account, as Google downloads it once when the key is made (IAM and Admin, Service Accounts, the account, Keys, Add key, Create new key, JSON)."},
+    {"key": "calendarId", "type": "text", "secret": false, "needed": true, "description": "The calendar's ID, from the calendar's Settings and sharing in Google Calendar, such as abc123@group.calendar.google.com. Share that calendar with the service account's address, with permission to make changes to events. The plugin writes to this calendar and to no other."}
+  ],
+  "leastAuthority": "A service account's key asked for the one scope https://www.googleapis.com/auth/calendar.events, which sees and changes events on the calendars shared with that account and on no other, and cannot change a calendar's settings or its sharing. Make a service account for this system alone, share only the one calendar with it, and give it no role in the Google Cloud project.",
+  "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "devModeCredentials": "Give this plugin only the key of a service account kept for testing and the ID of a calendar kept for testing, never the calendar the public reads. Google marks no calendar as a test one, so nothing here can check it. Run the plugin's test and read the calendar it names.",
+  "listensTo": []
+}

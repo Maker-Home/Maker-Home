@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 return [
     'AffiniPay' => env('MH_SANDBOX_AFFINI_PAY'),
+    'GoogleCalendar' => env('MH_SANDBOX_GOOGLE_CALENDAR'),
     'PayPal' => env('MH_SANDBOX_PAY_PAL'),
     'SesEmail' => env('MH_SANDBOX_SES_EMAIL'),
     'Slack' => env('MH_SANDBOX_SLACK'),
