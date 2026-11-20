@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Hardware\Tablet\CheckInTabletScreen;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Hardware\HardwareApi;
 use App\Support\Hardware\HardwareKeys;
@@ -37,7 +38,9 @@ final readonly class ShowHardware
      */
     public static function screens(): array
     {
-        return [];
+        return [
+            HardwareType::CheckInTablet->value => CheckInTabletScreen::class,
+        ];
     }
 
     /**

@@ -60,6 +60,14 @@ final class RefusalTest extends TestCase
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', blockedUntil: $ends), \InvalidArgumentException::class);
     }
 
+    public function test_a_refusal_that_a_meeting_is_begun_too_early_and_no_other_carries_when_it_is_taken(): void
+    {
+        $opens = new \DateTimeImmutable('@0');
+        $this->assertSame($opens, (new Refusal(RefusalCode::TooEarly, 'm', 'd', opensAt: $opens))->opensAt);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::TooEarly, 'm', 'd'), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', opensAt: $opens), \InvalidArgumentException::class);
+    }
+
     public function test_every_core_code_is_lower_camel_case(): void
     {
         foreach (RefusalCode::cases() as $case) {

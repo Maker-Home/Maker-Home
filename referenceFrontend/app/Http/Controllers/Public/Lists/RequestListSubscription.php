@@ -55,7 +55,7 @@ final readonly class RequestListSubscription
         $backTo = FormInput::text($request, JoinCard::FROM) === JoinCard::FROM_PAGE ? $this->urls->route('lists.join') : $this->urls->route('public.home');
         $listId = FormInput::text($request, JoinCard::LIST);
         if ($listId === '') {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::CHOOSE, 'The form named no mailing list.', [JoinCard::LIST => self::CHOOSE], null, null, null, null, null, null, null, null, null, null, null)), 'requestListSubscription', JoinCard::FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::CHOOSE, 'The form named no mailing list.', [JoinCard::LIST => self::CHOOSE], null, null, null, null, null, null, null, null, null, null, null, null)), 'requestListSubscription', JoinCard::FORM, $backTo);
         }
         $asked = $this->api->requestListSubscription($listId, new RequestListSubscriptionRequest(trim(FormInput::text($request, JoinCard::ADDRESS))), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal) {

@@ -82,7 +82,7 @@ final readonly class SignSignatureRequest
      * @param  FormOutcome  $outcome  Back to the page, with the server's words.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
      * @param  AdminFeedback  $feedback  The words for the page after the press.
-     * @param  OrganizationTime  $time  The class's day, in the organization's time zone.
+     * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
      * @param  UrlGenerator  $urls  The page, and the page that says it no longer works.
      */
     public function __construct(
@@ -102,10 +102,23 @@ final readonly class SignSignatureRequest
      */
     public function __invoke(Request $request, string $signatureRequestId): RedirectResponse
     {
-        $page = $this->urls->route('signing.show', ['signatureRequestId' => $signatureRequestId], false);
-        $credential = $this->credentials->for($signatureRequestId);
+        return $this->sign($request, $signatureRequestId, SigningPlace::phone($this->credentials, $this->time, $this->urls, $signatureRequestId));
+    }
+
+    /**
+     * Sign, at the place the request is signed: with what the browser keeps there, back to that place's
+     * page, and once the last part is signed to where that place says.
+     *
+     * @param  Request  $request  The form: its idempotency key, the tick box, the name typed, and the agreement's document id and version the page drew.
+     * @param  string  $signatureRequestId  The request, from the path.
+     * @param  SigningPlace  $place  Where it is signed.
+     */
+    public function sign(Request $request, string $signatureRequestId, SigningPlace $place): RedirectResponse
+    {
+        $page = $place->page;
+        $credential = $place->keeper->for($signatureRequestId);
         if ($credential === null) {
-            return new RedirectResponse($this->urls->route('signing.notWorking', [], false), 303);
+            return new RedirectResponse($place->notWorking, 303);
         }
         $signer = FormInput::text($request, self::SIGNER_FIELD) === AgreementSigner::Guardian->value ? AgreementSigner::Guardian : AgreementSigner::Person;
         $form = $signer === AgreementSigner::Guardian ? self::GUARDIAN_FORM : self::FORM;
@@ -128,14 +141,14 @@ final readonly class SignSignatureRequest
         );
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signSignatureRequestAgreement') : null;
         if ($gone !== null) {
-            $this->credentials->forget($signatureRequestId);
+            $place->keeper->forget($signatureRequestId);
             $this->feedback->refused($gone, $form);
 
             return new RedirectResponse($page, 303);
         }
         if ($signed instanceof Refusal) {
             if (in_array(RefusalCode::tryFrom($signed->error->code), self::FORGOTTEN_ON, true)) {
-                $this->credentials->forget($signatureRequestId);
+                $place->keeper->forget($signatureRequestId);
             }
 
             return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', $form, $page);
@@ -145,8 +158,11 @@ final readonly class SignSignatureRequest
 
             return new RedirectResponse($page, 303);
         }
-        $this->credentials->forget($signatureRequestId);
-        $this->feedback->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $this->time->zone()));
+        $place->keeper->forget($signatureRequestId);
+        if ($place->finished !== null) {
+            return ($place->finished)($signed);
+        }
+        $this->feedback->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $place->time->zone()));
         $this->feedback->done($signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
 
         return new RedirectResponse($page, 303);

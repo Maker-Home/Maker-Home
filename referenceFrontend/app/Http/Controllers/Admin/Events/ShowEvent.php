@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Events\CheckInTabletsCard;
 use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,7 +34,8 @@ use Illuminate\Http\Response;
  * API does not say may manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
  * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
- * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
+ * answers it, and the card of the check-in tablets, from which one is pointed at the event and released
+ * ({@see CheckInTabletsCard}). A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
  * one it says may manage them and Send a new pass on a row with a working class pass
  * ({@see ReissueRegistrantPass}), and, where the server says the admin may, the way to take its attendance
@@ -103,6 +105,7 @@ final readonly class ShowEvent
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture just refused.
+     * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      */
     public function __construct(
         private ApiClient $api,
@@ -120,6 +123,7 @@ final readonly class ShowEvent
         private UrlGenerator $urls,
         private EventAccessLog $accessLog,
         private AdminFeedback $feedback,
+        private CheckInTabletsCard $tablets,
     ) {}
 
     /**
@@ -161,6 +165,7 @@ final readonly class ShowEvent
             'pay' => $this->pay->ofEvent($event),
             'accessLog' => $accessLog,
             'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),
+            'tablets' => $this->tablets->of($eventId, 'admin.events'),
         ])->render());
     }
 

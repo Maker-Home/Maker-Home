@@ -80,7 +80,7 @@ final readonly class ShowSignatureRequest
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  AdminFeedback  $feedback  What the press that signed left for the page.
-     * @param  OrganizationTime  $time  The class's day, in the organization's time zone.
+     * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The form's address, and the page that says it no longer works.
      * @param  Factory  $views  Blade.
@@ -104,43 +104,56 @@ final readonly class ShowSignatureRequest
      */
     public function __invoke(Request $request, string $signatureRequestId): Response|RedirectResponse
     {
+        return $this->draw($request, $signatureRequestId, SigningPlace::phone($this->credentials, $this->time, $this->urls, $signatureRequestId));
+    }
+
+    /**
+     * The page, at the place it is signed: read with what the browser keeps there, its forms sending
+     * where that place says, drawn in that place's view.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  string  $signatureRequestId  The request.
+     * @param  SigningPlace  $place  Where it is signed.
+     */
+    public function draw(Request $request, string $signatureRequestId, SigningPlace $place): Response|RedirectResponse
+    {
         $faults = FormFaults::fromSession($this->session);
-        $credential = $this->credentials->for($signatureRequestId);
+        $credential = $place->keeper->for($signatureRequestId);
         if ($credential === null) {
-            return $this->afterPress($faults);
+            return $this->afterPress($faults, $place);
         }
         $read = $credential->api->readSignatureRequest($signatureRequestId, $credential->secret);
         if ($read instanceof Refusal) {
             $shown = $this->refusals->forPerson($read, 'readSignatureRequest');
             if (in_array($shown->knownCode(), [RefusalCode::NotFound, RefusalCode::OverLimit], true)) {
-                $this->credentials->forget($signatureRequestId);
+                $place->keeper->forget($signatureRequestId);
 
-                return $this->notWorking();
+                return $this->notWorking($place);
             }
 
-            return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults);
+            return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults, $place);
         }
         $minor = in_array(AgreementSigner::Guardian, $read->signers, true);
-        $values = ['heading' => self::heading($read, $this->time->zone()), 'minor' => $minor, 'done' => $faults->done];
+        $values = ['heading' => self::heading($read, $place->time->zone()), 'minor' => $minor, 'done' => $faults->done];
         $agreement = $read->agreement;
         if ($read->status === SignatureRequestStatus::Signed || ($read->status === SignatureRequestStatus::Open && $read->stillToSign === [])) {
-            return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults);
+            return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults, $place);
         }
         if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
-            return $this->page([...$values, 'state' => self::ENDED], $faults);
+            return $this->page([...$values, 'state' => self::ENDED], $faults, $place);
         }
 
         return $this->page([
             ...$values,
             'text' => VersionBody::of($agreement->body, $agreement->bodyFormat),
             'signForm' => [
-                'action' => $this->urls->route('signing.sign', ['signatureRequestId' => $signatureRequestId], false),
+                'action' => $place->sign,
                 'documentId' => $agreement->documentId,
                 'versionNumber' => (string) $agreement->versionNumber,
             ],
             'parts' => $this->parts($request, $read, $minor),
             'signedParts' => $minor && $faults->done === null ? self::signedParts($read) : [],
-        ], $faults);
+        ], $faults, $place);
     }
 
     /**
@@ -246,26 +259,29 @@ final readonly class ShowSignatureRequest
      * words with no form; otherwise the page that says it no longer works.
      *
      * @param  FormFaults  $faults  What the last press left.
+     * @param  SigningPlace  $place  Where it is signed.
      */
-    private function afterPress(FormFaults $faults): Response|RedirectResponse
+    private function afterPress(FormFaults $faults, SigningPlace $place): Response|RedirectResponse
     {
         $signed = $this->feedback->kept(SignSignatureRequest::SIGNED);
         if ($faults->done !== null && is_string($signed['title'] ?? null)) {
-            return $this->page(['heading' => ['title' => $signed['title'], 'for' => $signed['for'] ?? null, 'forName' => null], 'done' => $faults->done], new FormFaults);
+            return $this->page(['heading' => ['title' => $signed['title'], 'for' => $signed['for'] ?? null, 'forName' => null], 'done' => $faults->done], new FormFaults, $place);
         }
         if ($faults->refusalFor(SignSignatureRequest::FORM) !== null || $faults->refusalFor(SignSignatureRequest::GUARDIAN_FORM) !== null) {
-            return $this->page(['heading' => ['title' => ShowSigningNotWorking::TITLE, 'for' => null, 'forName' => null]], $faults);
+            return $this->page(['heading' => ['title' => ShowSigningNotWorking::TITLE, 'for' => null, 'forName' => null]], $faults, $place);
         }
 
-        return $this->notWorking();
+        return $this->notWorking($place);
     }
 
     /**
-     * The page that says the code or link no longer works.
+     * Where a code or link that no longer works leads: on the phone, the page that says so.
+     *
+     * @param  SigningPlace  $place  Where it is signed.
      */
-    private function notWorking(): RedirectResponse
+    private function notWorking(SigningPlace $place): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('signing.notWorking', [], false), 303);
+        return new RedirectResponse($place->notWorking, 303);
     }
 
     /**
@@ -273,14 +289,15 @@ final readonly class ShowSignatureRequest
      *
      * @param  array<string, mixed>  $values  What the view draws.
      * @param  FormFaults  $faults  What the last press left.
+     * @param  SigningPlace  $place  Where it is signed, whose view draws it.
      */
-    private function page(array $values, FormFaults $faults): Response
+    private function page(array $values, FormFaults $faults, SigningPlace $place): Response
     {
         $drawn = array_column(is_array($values['parts'] ?? null) ? $values['parts'] : [], 'form');
         $refusal = $faults->refusal !== null && $faults->form !== null && ! in_array($faults->form, $drawn, true)
             && in_array($faults->form, [SignSignatureRequest::FORM, SignSignatureRequest::GUARDIAN_FORM], true) ? $faults->refusal : null;
 
-        return new Response($this->views->make('public.signing.show', [
+        return new Response($this->views->make($place->view, [
             'heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null],
             'minor' => false,
             'parts' => [],
@@ -290,8 +307,10 @@ final readonly class ShowSignatureRequest
             'readRefusal' => null,
             'text' => null,
             'signForm' => null,
+            'textLinks' => true,
             'faults' => $faults,
             'topRefusal' => $refusal === null || self::atFieldsAlone($refusal) ? null : $refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD]),
+            ...$place->values,
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

@@ -28,7 +28,8 @@
     ($groups), each <x-roster> with a heading and its count, each person a row of the kit
     (<x-roster.row>) with one button and More; a person waiting on the waiver has Show code to sign and
     the line of where their newest link went. Under it, Submit attendance ($submit) as the main button
-    behind a box that counts what is about to be submitted (#submitCounts). At the very foot, under a rule
+    behind a box that counts what is about to be submitted (#submitCounts). Under it the card of the
+    check-in tablets (hardware.tablet.card, #checkInTablets), whose presses redraw it alone. At the very foot, under a rule
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, and the two buttons ($ask), each opening its form in the modal.
 
@@ -100,6 +101,7 @@
     $live ??= false;
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
     $tour ??= true;
+    $tablets ??= null;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
@@ -299,6 +301,10 @@
                     </div>
                 @endif
             </div>
+
+            @if ($tablets !== null)
+                @include('hardware.tablet.card', ['tablets' => $tablets])
+            @endif
 
             <div id="cardFoot" data-mh-part>
                 @if ($pending !== null || $ask !== null || $refused['foot'] !== null)

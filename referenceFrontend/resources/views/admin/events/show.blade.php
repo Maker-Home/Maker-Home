@@ -16,7 +16,8 @@
     who is waiting (admin/events/waitlist.blade.php), then the seats being held (admin/events/holds.blade.php).
     For an event people register for here, what a registration lets its holder into stands after its place
     (admin/events/accessCard.blade.php), and who came in on its passes after who is registered
-    (admin/events/accessLog.blade.php, $accessLog).
+    (admin/events/accessLog.blade.php, $accessLog). After where it is posted, the card of the check-in
+    tablets (hardware/tablet/card.blade.php, $tablets, #checkInTablets), whose presses redraw it alone.
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head, with its actions and
     the boxes of Publish and Cancel (#eventHead), and everything under it (#eventBody), which holds the
@@ -289,6 +290,7 @@
             </x-card>
 
             @include('admin.events.listings.card')
+            @include('hardware.tablet.card', ['tablets' => $tablets])
 
             @include('admin.events.registrations')
             @if ($accessLog !== null)

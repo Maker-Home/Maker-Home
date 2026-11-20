@@ -11,7 +11,6 @@ use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\ShownWith;
@@ -80,13 +79,12 @@ final readonly class Hardware
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
      * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
-     * @param  ?Event  $pointedAt  The event it reaches now; null for none.
-     * @param  string  $pointedAtTitle  That event's title as people read it; empty for none.
+     * @param  ?HardwarePointedAt  $pointedAt  The answer for the event it reaches now; null for none.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?Event $pointedAt = null, string $pointedAtTitle = ''): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -113,7 +111,7 @@ final readonly class Hardware
             $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             HardwareScreen::of($hardware->screen()),
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
-            HardwarePointedAt::of($pointedAt, $pointedAtTitle),
+            $pointedAt,
             $key,
             $addedBy,
             $addedByKey,

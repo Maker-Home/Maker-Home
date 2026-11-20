@@ -19,7 +19,7 @@ use Illuminate\Http\JsonResponse;
  * `changeRequest`, that request by its id and type (EVT-11); and for a person scanned who is not registered,
  * `seatFree`; and for a scanned code not taken, `reason` (POR-12); and for a price not the one shown, `total`,
  * what the call would charge (EVT-40); and for a person blocked from registering, `blockedUntil`, when the
- * block ends (EVT-21). It keeps the refusal, so a later step can read the
+ * block ends (EVT-21); and for a meeting begun too early, `opensAt`, from when it is taken (EVT-9). It keeps the refusal, so a later step can read the
  * code without parsing the body.
  */
 final class RefusalResponse extends JsonResponse
@@ -48,6 +48,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->reason === null ? [] : ['reason' => $refusal->reason->value]),
                     ...($refusal->total === null ? [] : ['total' => ['amount' => $refusal->total->amount, 'currency' => $refusal->total->currency]]),
                     ...($refusal->blockedUntil === null ? [] : ['blockedUntil' => $refusal->blockedUntil->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
+                    ...($refusal->opensAt === null ? [] : ['opensAt' => $refusal->opensAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
             self::statusOf($refusal->type()),

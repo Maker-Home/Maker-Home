@@ -62,7 +62,7 @@ final readonly class ChangeActive
             default => null,
         };
         if ($active === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose whether you are active.', 'The frontend did not send the form: active is not 1 or 0.', [self::ACTIVE => 'Choose one.'], null, null, null, null, null, null, null, null, null, null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose whether you are active.', 'The frontend did not send the form: active is not 1 or 0.', [self::ACTIVE => 'Choose one.'], null, null, null, null, null, null, null, null, null, null, null, null));
 
             return $this->outcome->refused($request, $refusal, 'changeCourseInstructor', self::FORM, $teaching);
         }

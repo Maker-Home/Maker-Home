@@ -120,7 +120,16 @@
 // for them to be redrawn (mh:redraw), and a confirm box sent from the dialog closes it (mh:modal-close)
 // or hands the dialog's place to a page (mh:modal-go). A page's own script that shows part of another
 // page as a person types (assets/search.js) asks here for it (mh:read), and is handed the element
-// cleaned as a part is. It keeps nothing and talks to no address but the frontend's own.
+// cleaned as a part is. A page's own script that redraws parts of this page as a person types
+// (assets/hardware/tablet.js) asks here too, naming the parts (mh:read with ids): they are drawn as a
+// part reading itself again is, saying nothing and moving no focus, and each starts its life again
+// (data-mh-good-for); a newer ask for the same parts drops the answer to an older one, and so does a
+// press that redrew one of them while the ask was out.
+//
+// A form marked data-mh-idle-send, in seconds, is sent by itself, as a press on its button would send
+// it, once the page has had nothing typed, pressed, touched or changed for that long, by the browser's
+// own elapsed time: a page left at a door goes back by itself, and nothing typed on it stays. It keeps
+// nothing and talks to no address but the frontend's own.
 'use strict';
 
 (() => {
@@ -214,6 +223,9 @@
 
     /** The timer that ends the life of each part that declares one (data-mh-good-for), by id. */
     const lives = new Map();
+
+    /** How many times a page's own script asked for each set of parts (mh:read with ids), by the ids, so an older answer is dropped. */
+    const asks = new Map();
 
     /** How many reads in a row of each part that reads itself again failed, by id: none for a part whose last read was answered. */
     const failures = new Map();
@@ -1571,6 +1583,10 @@
     // document: the element is taken from the answer cleaned as a part is, and handed back to be moved in.
     document.addEventListener('mh:read', (event) => {
         const detail = event instanceof CustomEvent && event.detail ? event.detail : null;
+        if (detail !== null && Array.isArray(detail.ids) && typeof detail.address === 'string' && typeof detail.answer === 'function' && ownAddress(detail.address)) {
+            readParts(detail);
+            return;
+        }
         if (detail === null || typeof detail.address !== 'string' || typeof detail.select !== 'string' || typeof detail.answer !== 'function' || !ownAddress(detail.address)) {
             return;
         }
@@ -1578,6 +1594,67 @@
         readElement(detail.address, { method: detail.method === 'POST' ? 'POST' : 'GET', body: detail.body, headers: { Accept: 'text/html' } }, detail.select)
             .then(detail.answer, () => detail.answer(null));
     });
+
+    /**
+     * Redraw parts of this page from another read of it that a page's own script asks for as a person
+     * types (mh:read with ids): drawn as a part reading itself again is, where it is still the newest ask
+     * for those parts and no press redrew one of them while it was out. The script is answered whether
+     * they were drawn.
+     *
+     * @param {{address: string, ids: unknown[], method?: string, body?: BodyInit, answer: function(boolean): void, taken?: boolean}} detail The ask.
+     */
+    const readParts = (detail) => {
+        const ids = detail.ids.filter((id) => typeof id === 'string');
+        if (partsHere(ids) === null) {
+            return;
+        }
+        detail.taken = true;
+        const key = ids.join(' ');
+        const mine = (asks.get(key) || 0) + 1;
+        asks.set(key, mine);
+        const begun = ids.map((one) => pressed.get(one) || 0);
+        fetchPage(detail.address, { method: detail.method === 'POST' ? 'POST' : 'GET', body: detail.body, headers: { Accept: 'text/html' } })
+            .then((read) => {
+                const fresh = asks.get(key) === mine && ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
+                const drawn = fresh && read !== null && read.page !== null && read.answer.ok && thisPage(read.answer.url || detail.address)
+                    && ids.every((one) => read.page.getElementById(one) !== null);
+                if (drawn) {
+                    apply(read.page, ids, { spot: null, quiet: true });
+                }
+                detail.answer(drawn);
+            }, () => detail.answer(false));
+    };
+
+    /**
+     * Send the form marked data-mh-idle-send by itself once the page has had nothing typed, pressed,
+     * touched or changed for its seconds, by the browser's own elapsed time; every such act starts the
+     * wait again. A page without one, or with no number of seconds, is left as it is.
+     */
+    const idleSend = () => {
+        const marked = document.querySelector('form[data-mh-idle-send]');
+        const seconds = marked instanceof HTMLFormElement ? Number(marked.getAttribute('data-mh-idle-send')) : 0;
+        if (!(seconds > 0)) {
+            return;
+        }
+        let last = performance.now();
+        const check = () => {
+            const left = seconds * 1000 - (performance.now() - last);
+            if (left > 0) {
+                window.setTimeout(check, left);
+                return;
+            }
+            const form = document.querySelector('form[data-mh-idle-send]');
+            if (form instanceof HTMLFormElement) {
+                form.requestSubmit();
+            }
+        };
+        ['keydown', 'pointerdown', 'input', 'change', 'wheel'].forEach((type) => {
+            document.addEventListener(type, () => {
+                last = performance.now();
+            }, { capture: true, passive: true });
+        });
+        window.setTimeout(check, seconds * 1000);
+    };
 
     document.addEventListener('mh:file-not-arrived', (event) => {
         if (event.target instanceof HTMLFormElement) {
@@ -1597,4 +1674,5 @@
     document.documentElement.setAttribute('data-mh-parts', '');
     document.querySelectorAll('[data-mh-part][data-mh-good-for][id]').forEach(keepGood);
     watchAgain();
+    idleSend();
 })();

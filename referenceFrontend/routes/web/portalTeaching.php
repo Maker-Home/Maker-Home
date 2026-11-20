@@ -9,7 +9,8 @@
  * at the address of the roster it was pressed on (App\Http\Middleware\BackToRoster).
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
- * still waiting; each lands on the class's roster.
+ * still waiting; each lands on the class's roster. Point here and Release, on the card of the check-in
+ * tablets (HW-11), point a tablet at the class and release it, and land there too.
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
  * for each form the real card sends, the press that stands for a person signing the waiver, Start over, and
  * Take the tour, which sets the class for its guided tour, a link; each changes the session alone, calls no operation, and comes back to the practice card.
@@ -24,6 +25,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Hardware\Tablet\PointCheckInTablet;
+use App\Http\Controllers\Hardware\Tablet\ReleaseCheckInTablet;
 use App\Http\Controllers\Portal\Teaching\AddWalkIn;
 use App\Http\Controllers\Portal\Teaching\ApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ChangeActive;
@@ -63,6 +66,7 @@ use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Http\Middleware\BackToRoster;
 use App\Http\Middleware\RequireSignIn;
+use App\Services\Events\CheckInTabletsCard;
 use App\Services\Portal\PracticeClass;
 use Illuminate\Support\Facades\Route;
 
@@ -134,4 +138,6 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::get('/{eventId}/changeRequests/cancel', ShowAskToCancel::class)->where($event)->name('.changeRequests.cancel');
     Route::post('/{eventId}/changeRequests', RequestChange::class)->where($event)->name('.changeRequests.send');
     Route::delete('/{eventId}/changeRequests/{eventChangeRequestId}', WithdrawChangeRequest::class)->where([...$event, 'eventChangeRequestId' => $id])->name('.changeRequests.withdraw');
+    Route::put('/{eventId}/checkInTablets/{hardwareId}', PointCheckInTablet::class)->where([...$event, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.class')->name('.checkInTablets.point');
+    Route::delete('/{eventId}/checkInTablets/{hardwareId}', ReleaseCheckInTablet::class)->where([...$event, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.class')->name('.checkInTablets.release');
 });

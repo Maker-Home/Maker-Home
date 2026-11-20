@@ -720,7 +720,8 @@ enum RefusalCode: string
     /**
      * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
      * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
-     * opened on the wrong day is caught. Send allowEarly to take it anyway.
+     * opened on the wrong day is caught. The refusal carries `opensAt`, from when it is taken without a word.
+     * Send allowEarly to take it anyway.
      */
     case TooEarly = 'tooEarly';
 

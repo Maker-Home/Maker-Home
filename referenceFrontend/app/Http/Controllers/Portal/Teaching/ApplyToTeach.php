@@ -69,7 +69,7 @@ final readonly class ApplyToTeach
         }
         $note = trim(FormInput::text($request, 'note'));
         $applied = $note === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOTE_NEEDED, 'The frontend did not send the form: what the person knows is empty.', ['note' => self::NOTE_NEEDED], null, null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOTE_NEEDED, 'The frontend did not send the form: what the person knows is empty.', ['note' => self::NOTE_NEEDED], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->applyToTeach($token->personId, new ApplyToTeachRequest($courseId, $note), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($applied instanceof Refusal) {
             return $this->outcome->refused($request, $applied, 'applyToTeach', self::FORM, $backTo);

@@ -53,7 +53,7 @@ final readonly class AskAboutEarning
         $backTo = $this->urls->route('portal.teaching.pay.ask', ['instructorEarningId' => $instructorEarningId, ...$kept]);
         $note = trim(FormInput::text($request, 'note'));
         $asked = $note === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the question is empty.', ['note' => 'Write your question.'], null, null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the question is empty.', ['note' => 'Write your question.'], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->questionInstructorEarning($instructorEarningId, new QuestionInstructorEarningRequest($note));
         if ($asked instanceof Refusal) {
             return $this->outcome->refused($request, $asked, 'questionInstructorEarning', ShowAskAboutEarning::FORM, $backTo);

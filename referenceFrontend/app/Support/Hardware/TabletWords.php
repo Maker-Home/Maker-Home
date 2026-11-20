@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Hardware;
+
+use App\ApiClient\HardwareState;
+use App\Support\Admin\Words;
+
+/**
+ * The words of a check-in tablet (docs/design.md HW-11, EVT-9, AGR-6): its screen at the door, idle or
+ * pointed at a class, its answers and its signing step, and the card "Check-in tablets" on a class's
+ * page, from which an instructor or an admin points one. Short, and the usual words; a refusal is the
+ * server's own.
+ */
+final class TabletWords
+{
+    /** How a time is written. */
+    private const string TIME = 'g:i A';
+
+    /** How a day other than today is written, as the server writes it. */
+    private const string DAY = 'l, F j';
+
+    /** The page's title. */
+    public const string TITLE = 'Check-in';
+
+    /** What an idle tablet says first. */
+    public const string IDLE = 'This tablet is not pointed at a class.';
+
+    /** What an idle tablet says under it. */
+    public const string IDLE_HOW = 'An instructor points it from their class\'s page.';
+
+    /** The heading over the scan. */
+    public const string SCAN = 'Scan your badge or pass';
+
+    /** The label of the field a desk scanner types into. */
+    public const string SCAN_FIELD = 'Badge or pass';
+
+    /** The heading over the name. */
+    public const string TYPE = 'Or type your name';
+
+    /** What the screen says where nobody registered matches the name typed. */
+    public const string NO_MATCH = 'No one registered by that name. Ask the instructor.';
+
+    /** The button that opens the waiver to sign. */
+    public const string SIGN = 'Sign the waiver';
+
+    /** What the screen says once the waiver is signed at the tablet. */
+    public const string SIGNED = 'Signed. You are checked in.';
+
+    /** What the screen says where a check-in may have been taken and no answer came. */
+    public const string MAY_HAVE_GONE_THROUGH = 'This may have gone through. Ask the instructor.';
+
+    /** What the screen says once it has not been answered for a while. */
+    public const string STALE = 'Check-in is not working right now. Ask the instructor.';
+
+    /** The button that leaves the waiver unsigned and goes back to check-in. */
+    public const string CANCEL = 'Cancel';
+
+    /** The line under the waiver, which goes back to check-in by itself. */
+    public const string GOES_BACK = 'This page goes back to check-in after a minute with nothing typed or pressed.';
+
+    /** The card's title, on a class's page. */
+    public const string CARD_TITLE = 'Check-in tablets';
+
+    /** What the card says where no tablet is set up. */
+    public const string NONE = 'No check-in tablets are set up.';
+
+    /** The button that points an available tablet at the class. */
+    public const string POINT = 'Point here';
+
+    /** The button that releases a tablet pointed at the class. */
+    public const string RELEASE = 'Release';
+
+    /** The mark beside a tablet pointed at the class. */
+    public const string POINTED_HERE = 'Pointed here';
+
+    /** The mark of a tablet pointed at another class. */
+    public const string IN_USE = 'In use';
+
+    /** The button drawn disabled where the person may not point a tablet. */
+    public const string POINT_A_TABLET = 'Point a tablet';
+
+    /** Why that button is disabled. */
+    public const string CANT_POINT = 'You can\'t point a tablet at this class.';
+
+    /** What a class's page says once a tablet is released. */
+    public const string RELEASED = 'The tablet is released.';
+
+    /** The title of the box that asks before a release. */
+    public const string RELEASE_TITLE = 'Release this tablet?';
+
+    /** What that box says. */
+    public const string RELEASE_WORDS = 'It stops checking people in to this class.';
+
+    /**
+     * What the screen says once a person is checked in: "Checked in. Welcome, Sample Person."
+     *
+     * @param  string  $name  The name the server answered.
+     */
+    public static function checkedIn(string $name): string
+    {
+        return 'Checked in. Welcome, '.$name.'.';
+    }
+
+    /**
+     * What the screen says where the waiver is still to sign: "Sample Person, sign the waiver to finish
+     * checking in."
+     *
+     * @param  string  $name  The name the server answered.
+     */
+    public static function waiver(string $name): string
+    {
+        return $name.', sign the waiver to finish checking in.';
+    }
+
+    /**
+     * What the screen says to a check-in too early, with when check-in opens, in the organization's time
+     * zone: "Check-in opens at 5:00 PM." on today, and with its day on another, "Check-in opens Tuesday,
+     * November 24 at 5:00 PM.", in the day words the server writes.
+     *
+     * @param  \DateTimeImmutable  $opensAt  When check-in opens, as the server answered it.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function tooEarly(\DateTimeImmutable $opensAt, \DateTimeImmutable $now, \DateTimeZone $zone): string
+    {
+        $opens = $opensAt->setTimezone($zone);
+        $time = $opens->format(self::TIME);
+
+        return $opens->format('Y-m-d') === $now->setTimezone($zone)->format('Y-m-d')
+            ? 'Check-in opens at '.$time.'.'
+            : 'Check-in opens '.$opens->format(self::DAY).' at '.$time.'.';
+    }
+
+    /**
+     * What a class's page says once a tablet is pointed at it.
+     *
+     * @param  string  $name  The tablet's name.
+     */
+    public static function pointed(string $name): string
+    {
+        return $name.' is pointed here.';
+    }
+
+    /**
+     * A tablet's status, in the words of the Hardware page.
+     *
+     * @param  HardwareState|string  $state  The status the server worked out, or the text of one a newer server sent.
+     */
+    public static function status(HardwareState|string $state): string
+    {
+        return match ($state) {
+            HardwareState::Online => 'Online',
+            HardwareState::Offline => 'Offline',
+            HardwareState::NotSetUp => 'Not set up',
+            HardwareState::Revoked => 'Revoked',
+            HardwareState::Retired => 'Deleted',
+            default => Words::of($state),
+        };
+    }
+}

@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
+use App\Services\Events\CheckInTabletsCard;
+use App\Support\Hardware\TabletWords;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * The card "Check-in tablets" on the admins' page of an event (docs/design.md HW-11), with the client
+ * faked: each tablet with its location and status where the server gives them, Point here on one
+ * available, "Pointed here" and Release behind its "are you sure" on one pointed here, "In use" on one
+ * that is neither; none set up; drawn disabled for a person who may not point one; and Point and Release
+ * redrawing the card in place, or the page whole, with a refusal in the tablet's row.
+ */
+final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
+{
+    /** The event's page. */
+    private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
+
+    /** The API's path of the event's tablets. */
+    private const string TABLETS = '/api/v1/events/'.self::EVENT.'/checkInTablets';
+
+    public function test_each_tablet_is_drawn_with_where_it_is_and_the_press_its_state_takes(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->answer('GET', self::TABLETS, 200, ['items' => [
+            self::tablet('free', 'Front door tablet', available: true, seen: true),
+            self::tablet('here', 'Shop tablet', pointedHere: true, seen: true),
+            self::tablet('busy', 'Classroom tablet'),
+        ]]);
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
+
+        $rows = self::rows($card);
+        $this->assertSame(['Front door tablet', 'Shop tablet', 'Classroom tablet'], array_map(static fn (Element $row): string => trim((string) $row->querySelector('[data-testid="checkInTabletName"]')?->textContent), $rows));
+        $this->assertSame('Front door · Online', trim((string) $rows[0]->querySelector('[data-testid="checkInTabletWhere"]')?->textContent));
+        $this->assertNull($rows[2]->querySelector('[data-testid="checkInTabletWhere"]'), 'Where the server gives no location and status, none is drawn.');
+        $point = $rows[0]->querySelector('form[data-testid="pointTabletForm"]');
+        $this->assertNotNull($point);
+        $this->assertSame(self::PAGE.'/checkInTablets/'.A::id('free'), $point->getAttribute('action'));
+        $this->assertSame(CheckInTabletsCard::PART, $point->getAttribute('data-mh-target'));
+        $this->assertSame('PUT', $point->querySelector('input[name="_method"]')?->getAttribute('value'));
+        $this->assertSame(TabletWords::POINT, trim((string) $point->querySelector('button')?->textContent));
+        $this->assertSame(TabletWords::POINTED_HERE, trim((string) $rows[1]->querySelector('[data-testid="checkInTabletPointedHere"]')?->textContent));
+        $release = $rows[1]->querySelector('[data-testid="releaseTablet"] form');
+        $this->assertNotNull($release);
+        $this->assertStringContainsString(TabletWords::RELEASE_WORDS, (string) $rows[1]->querySelector('[data-testid="releaseTablet"]')?->textContent);
+        $this->assertStringContainsString(TabletWords::RELEASE_TITLE, (string) $rows[1]->querySelector('[data-testid="releaseTablet"]')?->textContent);
+        $this->assertSame(CheckInTabletsCard::PART, $release->getAttribute('data-mh-target'));
+        $this->assertSame(self::PAGE.'/checkInTablets/'.A::id('here'), $release->getAttribute('action'));
+        $this->assertSame(TabletWords::IN_USE, trim((string) $rows[2]->querySelector('[data-testid="checkInTabletInUse"]')?->textContent));
+        $this->assertNull($rows[2]->querySelector('form'), 'A tablet in use at another class offers no press.');
+    }
+
+    public function test_no_tablet_says_none_is_set_up(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
+
+        $this->assertStringContainsString(TabletWords::NONE, $card);
+    }
+
+    public function test_a_person_who_may_not_point_a_tablet_sees_point_a_tablet_drawn_disabled_with_why(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', self::TABLETS, 403, A::refusal('permissionMissing', 'You do not have permission to check people in.', permission: 'events.checkIn.make'));
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
+
+        InPlace::assertDisabledIn($card, 'pointTablet', TabletWords::CANT_POINT);
+        $this->assertStringContainsString(TabletWords::POINT_A_TABLET, $card);
+        $this->assertStringNotContainsString('<form', $card);
+    }
+
+    public function test_point_here_redraws_the_card_in_place_or_the_page_whole(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->fallback('PUT', self::TABLETS.'/'.A::id('free'), 200, self::tablet('free', 'Front door tablet', pointedHere: true));
+        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
+
+        $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
+        $this->put(self::PAGE.'/checkInTablets/'.A::id('free'))->assertStatus(303)->assertRedirect(self::PAGE);
+
+        $this->assertStringContainsString(TabletWords::POINTED_HERE, InPlace::part($read, CheckInTabletsCard::PART));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TabletWords::pointed('Front door tablet').'</div>', $read);
+        $this->assertCount(2, $this->api->callsTo('PUT', self::TABLETS.'/'.A::id('free')), 'One call for each press.');
+    }
+
+    public function test_release_redraws_the_card_in_place_or_the_page_whole(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->fallback('DELETE', self::TABLETS.'/'.A::id('here'), 204);
+        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
+
+        $this->call('DELETE', self::PAGE.'/checkInTablets/'.A::id('here'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
+        $this->delete(self::PAGE.'/checkInTablets/'.A::id('here'))->assertStatus(303)->assertRedirect(self::PAGE);
+
+        $this->assertStringContainsString(TabletWords::POINT, InPlace::part($read, CheckInTabletsCard::PART));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TabletWords::RELEASED.'</div>', $read);
+        $this->assertCount(2, $this->api->callsTo('DELETE', self::TABLETS.'/'.A::id('here')));
+    }
+
+    public function test_a_refused_point_is_drawn_in_the_tablets_row_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->answer('PUT', self::TABLETS.'/'.A::id('free'), 409, A::refusal('takenByAnother', 'Another class took this tablet a moment ago.'));
+        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', available: true)]]);
+
+        $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))->assertRedirect(self::PAGE);
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent(), CheckInTabletsCard::PART);
+
+        $this->assertStringContainsString('Another class took this tablet a moment ago.', (string) self::rows($card)[0]->querySelector('[data-testid="checkInTabletRefused"]')?->textContent);
+    }
+
+    /**
+     * A tablet as listing the class's tablets answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  bool  $pointedHere  Whether it is pointed at this class.
+     * @param  bool  $available  Whether it is idle.
+     * @param  bool  $seen  Whether the caller may see hardware, and so is given its location and status.
+     * @return array<string, mixed>
+     */
+    private static function tablet(string $word, string $name, bool $pointedHere = false, bool $available = false, bool $seen = false): array
+    {
+        $tablet = ['hardwareId' => A::id($word), 'name' => $name, 'pointedHere' => $pointedHere, 'available' => $available];
+
+        return $seen ? $tablet + ['location' => ['type' => 'area', 'id' => A::id('frontDoor'), 'name' => 'Front door'], 'status' => 'online'] : $tablet;
+    }
+
+    /**
+     * The rows of the card.
+     *
+     * @param  string  $card  The card, as the page draws it.
+     * @return list<Element>
+     */
+    private static function rows(string $card): array
+    {
+        return array_values(iterator_to_array(HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR)->querySelectorAll('[data-testid="checkInTablet"]')));
+    }
+}

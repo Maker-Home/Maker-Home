@@ -47,6 +47,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/checkInTablets', 200, ['items' => []]);
         $this->freezeSecond();
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());

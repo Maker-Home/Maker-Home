@@ -31,7 +31,8 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         $named = ['eventId' => $at['event']->public_id, 'title' => $at['event']->title];
 
         $this->callOperation('GET', '/api/v1/hardware/'.$tablet['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', $named);
-        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)->assertJsonPath('hardware.pointedAt', $named);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)
+            ->assertJsonPath('hardware.pointedAt.eventId', $named['eventId'])->assertJsonPath('hardware.pointedAt.title', $named['title']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($idle))->assertStatus(200)->assertJsonPath('hardware.pointedAt', null);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', null);
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/hardware?type=checkInTablet&state=online', headers: $admin)->assertStatus(200)->json('items'), 'pointedAt', 'id');

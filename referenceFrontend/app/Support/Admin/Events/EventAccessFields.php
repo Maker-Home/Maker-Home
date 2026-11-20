@@ -118,7 +118,7 @@ final readonly class EventAccessFields
             $faults[$prefix.'endsAfterSeconds'] = self::NOT_MINUTES;
         }
         if ($before === null || $after === null) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120.', $faults, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return [

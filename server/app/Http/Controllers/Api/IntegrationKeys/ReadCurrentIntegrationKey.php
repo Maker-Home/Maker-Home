@@ -23,8 +23,10 @@ use Illuminate\Http\Request;
  * key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it
  * at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a
  * key is: the call is stamped before it is answered, so hardware reading itself reads itself online. A
- * reader calls it to learn what to show and whether to play a demonstration. It names no person, and
- * nothing of the key's maker, its addresses or another key.
+ * reader calls it to learn what to show and whether to play a demonstration. A check-in tablet that
+ * reaches a class is also given, for that class alone, its meetings and when check-in opens and closes at
+ * the one on now or next ({@see HardwareAnswers::own()}), a private class's included. It names no person,
+ * and nothing of the key's maker, its addresses or another key.
  */
 final readonly class ReadCurrentIntegrationKey
 {
@@ -56,6 +58,6 @@ final readonly class ReadCurrentIntegrationKey
 
         $hardware = $this->hardware->ofKey($key);
 
-        return CurrentIntegrationKey::of($key, $this->keys->standingOf($key), $hardware === null ? null : $this->answers->one($hardware, Caller::of($request)));
+        return CurrentIntegrationKey::of($key, $this->keys->standingOf($key), $hardware === null ? null : $this->answers->own($hardware, Caller::of($request)));
     }
 }

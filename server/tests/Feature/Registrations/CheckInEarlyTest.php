@@ -12,8 +12,8 @@ use App\Support\Events\EventsSettings;
 /**
  * How early a person is checked in at a meeting (docs/design.md EVT-9): without a word from the
  * organization's minutes before it starts, an hour to begin with; earlier, refused `tooEarly` with the
- * meeting's time and taken once sent with `allowEarly`; and, where the organization refuses an early one
- * outright, refused whatever the call carries, with the moment from which it is taken. The minutes are the
+ * meeting's time and `opensAt`, the moment from which it is taken, and taken once sent with `allowEarly`;
+ * and, where the organization refuses an early one outright, refused whatever the call carries, with the moment from which it is taken. The minutes are the
  * setting's. A no-show mark keeps its own rule: from the start of the meeting's day.
  */
 final class CheckInEarlyTest extends AttendanceTestCase
@@ -30,7 +30,8 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $this->travelTo($from->subSecond());
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $this->checkIn($event, $early, $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly')
-            ->assertJsonPath('error.message', 'This class starts '.$starts->format('l, F j').' at '.$starts->format('g:i a').'. Check in anyway?');
+            ->assertJsonPath('error.message', 'This class starts '.$starts->format('l, F j').' at '.$starts->format('g:i a').'. Check in anyway?')
+            ->assertJsonPath('error.opensAt', $from->utc()->format('Y-m-d\TH:i:s\Z'));
         $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => false])->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
         $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $early->id)->count(), 'Nothing is written until it is confirmed.');
         $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => true])->assertStatus(201)->assertJsonPath('eventRegistrationId', $early->public_id);

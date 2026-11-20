@@ -6,12 +6,19 @@ namespace App\Services\Hardware;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
+use App\Http\Resources\Hardware\HardwarePointedAt;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Areas\Area;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
+use App\Services\Events\EarlyStarts;
+use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
@@ -26,7 +33,10 @@ use Psr\Clock\ClockInterface;
  * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::factsOf()}'s.
  *
  * The class a check-in tablet reaches now is worked out at each answer ({@see PointedEvents}), and costs
- * no statement for a page of pieces none of which is pointed at one.
+ * no statement for a page of pieces none of which is pointed at one. The tablet's own read of itself
+ * ({@see self::own()}) is also given the class's meetings and when check-in opens and closes at the one on
+ * now or next, which its screen checks people in by, a private class's included, since that class is the
+ * one its key reaches; no other answer is given them.
  *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
@@ -43,6 +53,8 @@ final readonly class HardwareAnswers
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
      * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
      * @param  EventRules  $rules  The title of each event a tablet reaches.
+     * @param  EarlyStarts  $early  From when a check-in at a meeting is taken.
+     * @param  EventDays  $days  The day a meeting starts on where the organization is.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -52,6 +64,8 @@ final readonly class HardwareAnswers
         private IntegrationKeyService $keys,
         private PointedEvents $pointed,
         private EventRules $rules,
+        private EarlyStarts $early,
+        private EventDays $days,
     ) {}
 
     /**
@@ -66,13 +80,27 @@ final readonly class HardwareAnswers
     }
 
     /**
+     * The answer for a piece as it reads itself with its own key: as {@see self::one()} gives it, and, while
+     * it reaches a class, with that class's meetings and when check-in opens and closes at the one on now or
+     * next.
+     *
+     * @param  Hardware  $hardware  The piece the calling key stands for, saved.
+     * @param  Caller  $caller  The piece's own key.
+     */
+    public function own(Hardware $hardware, Caller $caller): HardwareAnswer
+    {
+        return $this->of([$hardware], $caller, true)[0];
+    }
+
+    /**
      * The answers for some pieces, in their order.
      *
      * @param  list<Hardware>  $hardware  The pieces, saved.
      * @param  Caller  $caller  Who is asking.
+     * @param  bool  $own  Whether it is the one piece reading itself with its own key.
      * @return list<HardwareAnswer>
      */
-    public function of(array $hardware, Caller $caller): array
+    public function of(array $hardware, Caller $caller, bool $own = false): array
     {
         $facts = $this->hardware->factsOf($hardware);
         (new Collection($hardware))->load(['tool.area', 'area']);
@@ -124,11 +152,43 @@ final readonly class HardwareAnswers
                 $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
                 $now,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
-                $reached[$piece->id] ?? null,
-                isset($reached[$piece->id]) ? $rules[$reached[$piece->id]->id]->title : '',
+                isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its
+     * meetings and when check-in opens and closes at the one on now or next. That one is the first whose
+     * end, and the time after it that access lasts, has not passed; inside the window there always is one.
+     *
+     * @param  Event  $event  The class it reaches now.
+     * @param  string  $title  Its title as people read it.
+     * @param  bool  $own  Whether the tablet reads itself.
+     */
+    private function pointedAt(Event $event, string $title, bool $own): HardwarePointedAt
+    {
+        if (! $own) {
+            return new HardwarePointedAt($event->publicId(), $title);
+        }
+        $meetings = array_values(EventMeeting::query()->where('event_id', $event->id)->orderBy('starts_at')->orderBy('id')->get()->all());
+        $now = $this->days->now();
+        $window = null;
+        foreach ($meetings as $meeting) {
+            $closes = \DateTimeImmutable::createFromInterface($meeting->ends_at)->modify('+'.$event->access_ends_after_seconds.' seconds');
+            if ($closes > $now) {
+                $window = new HardwareCheckInWindow($meeting->publicId(), $this->early->takenFrom($meeting), $closes);
+                break;
+            }
+        }
+
+        return new HardwarePointedAt(
+            $event->publicId(),
+            $title,
+            array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $this->days->dayOf($meeting->starts_at)), $meetings),
+            $window,
+        );
     }
 }

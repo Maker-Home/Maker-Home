@@ -27,6 +27,7 @@ final readonly class RefusalError
      * @param  RefusalErrorTotal|null  $total  For the code priceChanged alone: what the call would charge, tax included (EVT-40, PAY-16), so a screen can show the amount and the person can go on with it.
      * @param  list<RefusalErrorRegistrations>|null  $registrations  For the code identityCheckNeeded, where a class's attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person's ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check is lacking. Given for no other code.
      * @param  \DateTimeImmutable|null  $blockedUntil  For the code registrationBlocked alone: when the person's block from registering ends (EVT-21), so a screen can say from when they can register again.
+     * @param  \DateTimeImmutable|null  $opensAt  For the code tooEarly alone: from when the check-in, or Start class, is taken without allowEarly (EVT-9), the meeting's start less the organization's minutes, so a screen with nobody to confirm it can say when check-in opens.
      */
     public function __construct(
         public string $code,
@@ -44,6 +45,7 @@ final readonly class RefusalError
         public ?RefusalErrorTotal $total,
         public ?array $registrations,
         public ?\DateTimeImmutable $blockedUntil,
+        public ?\DateTimeImmutable $opensAt,
     ) {}
 
     /**
@@ -71,6 +73,7 @@ final readonly class RefusalError
             total: ($data['total'] ?? null) === null ? null : RefusalErrorTotal::fromArray(Decode::asObject($data['total'] ?? null)),
             registrations: ($data['registrations'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorRegistrations => RefusalErrorRegistrations::fromArray(Decode::asObject($item)), Decode::asList($data['registrations'] ?? null)),
             blockedUntil: ($data['blockedUntil'] ?? null) === null ? null : Decode::asMoment($data['blockedUntil'] ?? null),
+            opensAt: ($data['opensAt'] ?? null) === null ? null : Decode::asMoment($data['opensAt'] ?? null),
         );
     }
 
@@ -97,6 +100,7 @@ final readonly class RefusalError
         $fields['total'] = $this->total === null ? null : $this->total->toArray();
         $fields['registrations'] = $this->registrations === null ? null : array_map(static fn (RefusalErrorRegistrations $item): array => $item->toArray(), $this->registrations);
         $fields['blockedUntil'] = $this->blockedUntil === null ? null : Decode::moment($this->blockedUntil);
+        $fields['opensAt'] = $this->opensAt === null ? null : Decode::moment($this->opensAt);
 
         return $fields;
     }

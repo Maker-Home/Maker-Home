@@ -65,7 +65,7 @@ final readonly class AddItemPicture
         $upload = $this->uploads->read($file, 'Choose a picture to add.');
         if ($upload->fault !== null) {
             return $this->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault,
-                'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null)), $key, $back);
+                'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null)), $key, $back);
         }
         $added = $this->api->addItemPicture($itemId, $upload->bytes, $key);
         if ($added instanceof Refusal) {

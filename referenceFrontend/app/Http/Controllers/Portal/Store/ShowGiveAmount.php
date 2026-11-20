@@ -83,7 +83,7 @@ final readonly class ShowGiveAmount
             ]);
 
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT,
-                'The frontend could not send the gift: an amount it cannot read, or how often the item is not given.', $faults, null, null, null, null, null, null, null, null, null, null, null)), 'readItem', ShowStore::FORM, $back);
+                'The frontend could not send the gift: an amount it cannot read, or how often the item is not given.', $faults, null, null, null, null, null, null, null, null, null, null, null, null)), 'readItem', ShowStore::FORM, $back);
         }
 
         return new RedirectResponse($this->urls->route('portal.store.buy', ['itemId' => $item->id, 'itemPriceId' => $priceId, ShowBuyItem::AMOUNT => $amount], false), 303);

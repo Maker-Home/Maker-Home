@@ -1,0 +1,21 @@
+{{--
+    The waiver to sign at a check-in tablet (App\Http\Controllers\Hardware\Tablet\ShowTabletSigning,
+    docs/design.md HW-11, AGR-6, AGR-8): the frontend's one signing page (public.signing.body), its forms
+    and a person under 18's two parts as they are, in the tablet's own frame: on the page shell as a kiosk,
+    with no menu and nothing a touch could follow, a link in the waiver's text drawn as its text alone
+    ($textLinks). Under it Cancel ($cancel), a page of its own that forgets the code and goes back to
+    check-in, which public/assets/parts.js sends by itself once the page has had nothing typed or
+    pressed for $idleSeconds (data-mh-idle-send), and the line that the page goes back by itself, which
+    reads the page again every $readAgain seconds (TabletSigningPlace::WAIT): once the code is forgotten,
+    the read is answered with check-in's address, which the browser then loads whole.
+--}}
+@use('App\Support\Hardware\TabletWords')
+<x-layouts.page :title="$heading['title']" :site-name="$siteName" width="reading" kiosk>
+    @include('public.signing.body')
+    <form method="post" action="{{ $cancel }}" class="mt-3" data-mh-page data-mh-idle-send="{{ $idleSeconds }}" data-testid="tabletSigningCancel">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="btn btn-outline-secondary btn-lg w-100">{{ TabletWords::CANCEL }}</button>
+    </form>
+    <p id="tabletSigningWait" class="text-secondary mt-3 mb-0" data-mh-part data-mh-read-again="{{ $readAgain }}" data-testid="tabletSigningWait">{{ TabletWords::GOES_BACK }}</p>
+</x-layouts.page>

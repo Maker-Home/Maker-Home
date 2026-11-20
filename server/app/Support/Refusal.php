@@ -31,7 +31,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
  * taken says why (POR-12). One that what a call would charge is not the amount its caller was shown
  * carries that total (EVT-40, PAY-16). One that a person is blocked from registering
- * carries when the block ends (EVT-21).
+ * carries when the block ends (EVT-21). One that a meeting is begun too early carries when it is taken
+ * (EVT-9).
  */
 final readonly class Refusal
 {
@@ -51,8 +52,9 @@ final readonly class Refusal
      * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person's identity check is not on record, each by its id and with its person by id and name, that the caller is given, for the code `identityCheckNeeded` alone.
      * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
      * @param  ?\DateTimeImmutable  $blockedUntil  When the person's block from registering ends, for the code `registrationBlocked` alone, which always carries it.
+     * @param  ?\DateTimeImmutable  $opensAt  From when the meeting is begun without a word, for the code `tooEarly` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total or a block's end is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the five codes that always carry theirs lacks it.
      */
     public function __construct(
         public RefusalCode $code,
@@ -70,6 +72,7 @@ final readonly class Refusal
         public array $registrations = [],
         public ?Money $total = null,
         public ?\DateTimeImmutable $blockedUntil = null,
+        public ?\DateTimeImmutable $opensAt = null,
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -103,6 +106,9 @@ final readonly class Refusal
         }
         if (($blockedUntil !== null) !== ($code === RefusalCode::RegistrationBlocked)) {
             throw new \InvalidArgumentException('A refusal that a person is blocked from registering, and no other, carries when the block ends.');
+        }
+        if (($opensAt !== null) !== ($code === RefusalCode::TooEarly)) {
+            throw new \InvalidArgumentException('A refusal that a meeting is begun too early, and no other, carries when it is taken.');
         }
     }
 

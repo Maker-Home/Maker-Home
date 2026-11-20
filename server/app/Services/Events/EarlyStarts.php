@@ -13,7 +13,8 @@ use App\Support\Refusal;
 /**
  * The one rule of how early a meeting is begun (docs/design.md EVT-9, INS-2): a check-in at it and an
  * instructor's Start class are taken without a word from the organization's number of minutes before it
- * starts. Earlier than that, the call is refused `tooEarly`, with the meeting's day and time, and taken
+ * starts. Earlier than that, the call is refused `tooEarly`, with the meeting's day and time and the
+ * moment from which it is taken (`opensAt`), and taken
  * once it is sent again with `allowEarly`; or, where the organization refuses an early one outright, it is
  * refused whatever it carries, with the moment from which it is taken. What ends them later is the
  * caller's own rule.
@@ -100,7 +101,8 @@ final readonly class EarlyStarts
         return new Refusal(
             RefusalCode::TooEarly,
             'This class starts '.$start->format(self::DAY_WORDS).' at '.$start->format(self::TIME_WORDS).'. '.$question,
-            'The meeting starts later than the organization\'s minutes from now. Send allowEarly to take it anyway.',
+            'The meeting starts later than the organization\'s minutes from now. Send allowEarly to take it anyway, or send it again from opensAt.',
+            opensAt: $from,
         );
     }
 }

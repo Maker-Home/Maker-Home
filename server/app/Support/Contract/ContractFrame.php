@@ -696,6 +696,11 @@ TEXT;
                             'format' => 'date-time',
                             'description' => 'For the code registrationBlocked alone: when the person\'s block from registering ends (EVT-21), so a screen can say from when they can register again.',
                         ],
+                        'opensAt' => [
+                            'type' => 'string',
+                            'format' => 'date-time',
+                            'description' => 'For the code tooEarly alone: from when the check-in, or Start class, is taken without allowEarly (EVT-9), the meeting\'s start less the organization\'s minutes, so a screen with nobody to confirm it can say when check-in opens.',
+                        ],
                     ],
                 ],
             ],

@@ -56,7 +56,7 @@ final readonly class DeclineApplication
         $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.applications'));
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->declineInstructorApplication($instructorApplicationId, new DeclineInstructorApplicationRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineInstructorApplication', self::form($instructorApplicationId), $backTo);

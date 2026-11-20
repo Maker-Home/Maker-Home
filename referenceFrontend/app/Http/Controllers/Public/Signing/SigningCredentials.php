@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
  * carries the token of a person signed in through this browser ({@see LinkApi}). Where both are kept for
  * one request, the code's is used.
  */
-final readonly class SigningCredentials
+final readonly class SigningCredentials implements SigningKeeper
 {
     /**
      * @param  SigningCodes  $codes  The codes kept.
@@ -37,6 +37,7 @@ final readonly class SigningCredentials
      * @param  string  $signatureRequestId  The request's id.
      * @return ?SigningCredential Null where this browser keeps none for it.
      */
+    #[\Override]
     public function for(string $signatureRequestId): ?SigningCredential
     {
         $secret = $this->codes->secretFor($signatureRequestId);
@@ -53,6 +54,7 @@ final readonly class SigningCredentials
      *
      * @param  string  $signatureRequestId  The request's id.
      */
+    #[\Override]
     public function forget(string $signatureRequestId): void
     {
         $this->codes->forget($signatureRequestId);

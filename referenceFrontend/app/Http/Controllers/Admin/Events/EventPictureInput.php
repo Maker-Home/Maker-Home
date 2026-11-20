@@ -77,7 +77,7 @@ final readonly class EventPictureInput
         $words = $this->notArrived ?? ($this->bytes !== '' && $this->remove ? EventWords::PICTURE_OR_REMOVE : null);
 
         return $words === null ? null : new Refusal(new RefusalError(RefusalCode::Malformed->value, $words, 'The frontend did not send the form: its picture did not arrive, or a picture was chosen and its removal ticked.',
-            [self::FILE_FIELD => $words], null, null, null, null, null, null, null, null, null, null, null));
+            [self::FILE_FIELD => $words], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**

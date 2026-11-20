@@ -8,16 +8,22 @@
     heading is a level under `level`, the level of the heading the text stands under; `files` are the
     files the text may name, by id, and `address` a closure of a file's id that gives the address it is
     fetched from, both empty for an agreement, which holds no file. With no text it says `empty`, or
-    nothing where that is null.
+    nothing where that is null. With `links` false, a link and a file are drawn as their text alone,
+    so a page left at a door, a check-in tablet's signing page, has nothing a touch could follow.
 --}}
-@props(['body', 'files' => [], 'address' => null, 'level' => 2, 'empty' => null])
+@props(['body', 'files' => [], 'address' => null, 'level' => 2, 'empty' => null, 'links' => true])
 @use('App\Enums\DocumentBlockType')
 @use('App\Enums\DocumentPieceType')
 @php
     $fetched = static fn (string $fileId): string => $address instanceof \Closure ? (string) $address($fileId) : '';
-    $line = static function (array $pieces) use ($files, $fetched): string {
+    $line = static function (array $pieces) use ($files, $fetched, $links): string {
         $html = '';
         foreach ($pieces as $piece) {
+            if (! $links && in_array($piece->type, [DocumentPieceType::Link, DocumentPieceType::File], true)) {
+                $html .= e($piece->type === DocumentPieceType::File && $piece->text === '' ? $files[$piece->fileId]->name : $piece->text);
+
+                continue;
+            }
             $html .= match ($piece->type) {
                 DocumentPieceType::Emphasis => '<em>'.e($piece->text).'</em>',
                 DocumentPieceType::Link => '<a href="'.e((string) $piece->address).'" rel="noopener noreferrer">'.e($piece->text).'</a>',

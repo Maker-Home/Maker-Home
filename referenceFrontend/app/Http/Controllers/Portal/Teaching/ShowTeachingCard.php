@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
+use App\Services\Events\CheckInTabletsCard;
 use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
@@ -72,6 +73,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see EarlyCheckIns}). Submit attendance stands at the foot of the roster once the last meeting has
  * started, behind a box that counts what is about to be submitted; for a timed class it reads Submit
  * attendance and end class, since submitting ends it.
+ *
+ * Above the foot, the card of the check-in tablets ({@see CheckInTabletsCard}), from which a tablet is pointed
+ * at the class and released.
  *
  * At the very foot, quiet: Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove},
  * {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this person would be made at
@@ -161,6 +165,7 @@ final readonly class ShowTeachingCard
      * @param  TeachingWalkIns  $walkIns  The event walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
      * @param  RosterScreens  $screens  The screen of each roster type.
+     * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      */
     public function __construct(
         private ApiClient $api,
@@ -178,6 +183,7 @@ final readonly class ShowTeachingCard
         private TeachingWalkIns $walkIns,
         private TeachingSignatureRequests $signing,
         private RosterScreens $screens,
+        private CheckInTabletsCard $tablets,
     ) {}
 
     /**
@@ -243,6 +249,7 @@ final readonly class ShowTeachingCard
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),
+            'tablets' => $this->tablets->of($eventId, 'portal.teaching'),
         ])->render());
     }
 

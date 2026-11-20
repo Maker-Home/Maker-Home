@@ -114,6 +114,7 @@ final class CheckoutWords
             null,
             null,
             null,
+            null,
         ));
     }
 
@@ -133,6 +134,7 @@ final class CheckoutWords
             null,
             null,
             null, null, null, null,
+            null,
             null,
             null,
             null,

@@ -29,6 +29,7 @@ final class ScheduleClassTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/checkInTablets', 200, ['items' => []]);
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
         $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
