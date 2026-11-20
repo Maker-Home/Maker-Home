@@ -170,6 +170,29 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'Nothing is completed before it is paid.');
     }
 
+    public function test_while_a_check_is_asked_take_the_seat_draws_it_disabled_and_the_press_sends_its_answer_to_the_checkout(): void
+    {
+        $this->holdToken();
+        $this->scriptEntry('offered', 1, false);
+        $this->scriptEvent();
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true]);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
+        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
+        $checkoutId = $this->scriptCheckout();
+
+        $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('c', 32), 'name' => 'Sample Visitor', 'challengeAnswer' => 'aChallengeId.aToken'])
+            ->assertRedirect('/checkout/'.$checkoutId);
+
+        $take = self::element((string) $page->getContent(), 'waitlistTake');
+        $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $take);
+        $this->assertStringContainsString('disabled="" data-mh-challenge-pay=""', $take);
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
+    }
+
     public function test_taking_a_seat_whose_purchase_asks_a_waiver_not_signed_goes_to_the_event_and_neither_pays_nor_completes(): void
     {
         $this->holdToken();

@@ -23,7 +23,9 @@ use App\Support\Refusal;
  *
  * Anyone may call it with the purchase's secret: a purchase is reached by its secret and by nobody's
  * permission. It asks the checkout guard, counted by the caller's address, the email typed and the event
- * the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. The card
+ * the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. A caller
+ * who is somebody, a person signed in, a personal token or a key calling for itself, is never asked a
+ * challenge. The card
  * entered is saved where the purchase's type saves it, unless the buyer on record has a saved method
  * already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase
  * that no longer holds is taken off, and the checkout is for the total without it. A buyer on record's credit
@@ -69,7 +71,8 @@ final readonly class StartPurchaseCheckout
         if ($plugin === null) {
             return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay is not offered now.', 'The plugin is not a payment plugin on offer: read listPaymentPlugins.', ['pluginId' => 'This is not a plugin on offer.']);
         }
-        $attempt = $this->purchases->attemptOf($purchaseId, $this->callers->addressOf($request), $this->callers->isBuyerSignedIn($request, $purchaseId));
+        $attempt = $this->purchases->attemptOf($purchaseId, $this->callers->addressOf($request), $this->callers->isBuyerSignedIn($request, $purchaseId))
+            ->byCaller($this->callers->isSomebody($request));
         $started = $this->checkouts->begin(
             $purchaseId,
             $plugin,

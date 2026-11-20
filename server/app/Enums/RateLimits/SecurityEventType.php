@@ -83,4 +83,14 @@ enum SecurityEventType: string
      * the class's limit.
      */
     case FailureLimitReached = 'failureLimitReached';
+
+    // Checking a challenge.
+
+    /**
+     * A public checkout refused because the answer to its challenge could not be checked: the challenge
+     * plugin's service could not be reached, failed, or refused the plugin's key (SEC-12, SEC-15). Written
+     * once a minute while it lasts, against the challenge's form, and nothing the caller sent: public
+     * checkout takes no payment that asks a challenge until it can be checked again.
+     */
+    case ChallengeNotChecked = 'challengeNotChecked';
 }

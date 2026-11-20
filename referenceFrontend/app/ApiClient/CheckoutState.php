@@ -16,7 +16,7 @@ final readonly class CheckoutState
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutGuardState|string  $state  Open, asking a challenge first, or paused.
-     * @param  CheckoutChallenge|null  $challenge  The challenge to show, while one is asked; null otherwise.
+     * @param  CheckoutChallenge|null  $challenge  The challenge to show, while one is asked of the caller; null otherwise, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself, who is never asked one.
      * @param  \DateTimeImmutable|null  $pausedAt  When the pause that holds began; null when none holds, as when checkout is paused only because no challenge can be shown.
      * @param  CheckoutGuardPauseCause|string|null  $pauseCause  What made the pause that holds; null when none holds.
      */

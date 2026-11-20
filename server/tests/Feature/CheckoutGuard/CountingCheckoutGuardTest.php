@@ -9,6 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Enums\Integrations\PluginState;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
 use App\Models\CheckoutGuard\CheckoutPause;
 use App\Services\CheckoutGuard\CheckoutAttemptCounts;
@@ -399,7 +400,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         }
     }
 
-    public function test_an_answer_the_challenge_plugin_cannot_judge_now_does_not_pass(): void
+    public function test_an_answer_the_challenge_plugin_cannot_judge_now_does_not_pass_and_is_one_security_event_a_minute(): void
     {
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 1);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 2);
@@ -408,8 +409,25 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
 
         TestChallengePlugin::$refusing = true;
 
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(), $this->passingAnswer($challenge))));
+        $minute = CarbonImmutable::now()->utc()->startOfMinute()->addMinute();
+        $events = fn (string $type): array => DB::table('security_events')->where('type', $type)->where('subject', CheckoutChallenges::FORM)
+            ->where('window_ends_at', $minute)->pluck('count')->all();
+        $before = $events(SecurityEventType::ChallengeNotChecked->value);
+        $limits = DB::table('security_events')->where('type', SecurityEventType::FailureLimitReached->value)->count();
+
+        $refused = [];
+        for ($i = 0; $i < 2; $i++) {
+            $refused[] = $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
+        }
+        $this->assertSame([RefusalCode::CheckoutPaused, RefusalCode::CheckoutPaused], $refused);
         $this->assertNull($this->app->make(CheckoutPauses::class)->current(), 'A plugin that cannot answer now records no pause: it lifts when the plugin answers.');
+        $this->assertSame([], $before);
+        $this->assertSame([1], $events(SecurityEventType::ChallengeNotChecked->value), 'One security event of its own type, written once in the minute however many refusals it holds.');
+        $this->assertSame($limits, DB::table('security_events')->where('type', SecurityEventType::FailureLimitReached->value)->count(), 'Nothing is written as a failure limit reached.');
+        $this->travel(1)->minutes();
+        $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
+        $this->assertSame([1], DB::table('security_events')->where('type', SecurityEventType::ChallengeNotChecked->value)->where('subject', CheckoutChallenges::FORM)
+            ->where('window_ends_at', $minute->addMinute())->pluck('count')->all(), 'The next minute it lasts is written once more.');
     }
 
     public function test_an_empty_challenge_setting_is_a_problem_once_more_than_one_challenge_plugin_is_in_use(): void

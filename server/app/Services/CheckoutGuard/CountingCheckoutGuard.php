@@ -13,6 +13,7 @@ use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Services\RateLimits\AfterTransactions;
+use App\Services\RateLimits\SecurityEvents;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\CheckoutGuard\CountedSource;
@@ -48,7 +49,9 @@ use Psr\Log\LoggerInterface;
  * shares a source with a tester's declines, no payment from that source until the window passes. A
  * signed-in member paying their own invoice is not on a public form: their outcomes are counted against
  * them alone and add nothing to the count of every public form, and they are refused only by their own
- * count, never challenged or paused. Anyone else meets the guard failing closed: a challenge that cannot
+ * count, never challenged or paused. A caller who is somebody, a person signed in, a personal token or an
+ * integration key calling for itself, is counted as a public attempt and paused with it, and never asked a
+ * challenge, which is for a caller who is nobody. Anyone else meets the guard failing closed: a challenge that cannot
  * be shown or judged, and counts or a pause that cannot be read, answer that checkout is paused.
  *
  * The part that starts and completes a checkout asks {@see self::mayStart()} before each start and
@@ -77,6 +80,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      * @param  Keyring  $keyring  The key a method's fingerprint is counted under.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  SecurityEvents  $events  Where a challenge that could not be judged is written.
      */
     public function __construct(
         private CheckoutConditions $conditions,
@@ -89,12 +93,14 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         private Keyring $keyring,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private SecurityEvents $events,
     ) {}
 
     /**
      * Whether a checkout may start: refused while one of its own sources is at its number; then a
      * signed-in member paying their own invoice may; any other is refused while public checkout is
-     * paused, and asked a challenge while one is asked. One that may start is counted as started.
+     * paused, and, while a challenge is asked, a caller who is somebody may and one who is nobody is
+     * asked it. A challenge that cannot be checked refuses, and is written as a security event of its own type. One that may start is counted as started.
      *
      * @param  CheckoutAttempt  $attempt  Who starts it.
      * @param  ?string  $challengeAnswer  The answer to the challenge, as sent: the challenge's id as it was
@@ -123,6 +129,9 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         }
 
         $condition = $this->conditions->now();
+        if ($condition->state === CheckoutGuardState::Challenged && $attempt->callerIsSomebody) {
+            return $this->started($own, $at);
+        }
         if ($condition->state === CheckoutGuardState::Open) {
             return $this->started($own, $at);
         }
@@ -150,11 +159,28 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         $passed = $this->challenges->passes($challengeAnswer, $attempt->address);
         if ($passed instanceof Refusal) {
             $this->log->warning('A checkout\'s challenge could not be judged', ['code' => $passed->code->value]);
+            $this->after->run(function (): void {
+                $this->notChecked();
+            });
 
             return self::paused('A challenge is asked before every checkout, and the challenge plugin cannot judge an answer now.');
         }
 
         return $passed ? $this->started($own, $at) : self::challengeNeeded('The answer to the challenge did not pass: read checkoutState for a new challenge, and send its answer.');
+    }
+
+    /**
+     * Write that a public checkout was refused because no answer to its challenge could be checked, as the
+     * security event of its own type, at most once a minute, so the security events queue alerts on it at
+     * once. A failure to write it is logged as a warning and changes nothing of the refusal.
+     */
+    private function notChecked(): void
+    {
+        try {
+            $this->events->challengeNotChecked(CheckoutChallenges::FORM);
+        } catch (\Throwable $failure) {
+            $this->log->warning('A challenge that could not be checked could not be written as a security event', ['exception' => $failure]);
+        }
     }
 
     /**

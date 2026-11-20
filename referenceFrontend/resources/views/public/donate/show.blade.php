@@ -7,7 +7,8 @@
     item with a
     monthly price says when it is charged. With no donation offered it says so in one line and offers
     nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
-    Works with script off.
+    While public checkout asks a visitor a check, the form draws it (<x-challenge>) and every button that
+    gives is disabled until it answers. Works with script off, but for the check.
 --}}
 @use('App\Http\Controllers\Public\Donations\GiveDonation')
 @use('App\Http\Controllers\Public\Donations\ShowDonate')
@@ -37,6 +38,9 @@
                     @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email'])
                 </x-card>
             @endunless
+            @if ($challenge !== null)
+                <x-challenge :challenge="$challenge" />
+            @endif
             <x-card title="Donations" id="donationsTitle" testid="donateDonations">
                 <ul class="list-unstyled mb-0">
                     @foreach ($donations as $entry)
@@ -63,7 +67,7 @@
                             @if (StoreWords::setPrices($entry) !== [])
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach (StoreWords::setPrices($entry) as $price)
-                                        <button type="submit" class="btn btn-outline-primary" name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ $price->id }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
+                                        <button type="submit" class="btn btn-outline-primary" @if ($challenge !== null) disabled data-mh-challenge-pay @endif name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ $price->id }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
                                     @endforeach
                                 </div>
                             @endif
@@ -84,7 +88,7 @@
                                     @else
                                         <input type="hidden" name="{{ GiveDonation::CHOSEN_PRICE }}[{{ $entry->id }}]" value="{{ array_key_first($chosenPrices) }}">
                                     @endif
-                                    <button type="submit" class="btn btn-primary" name="{{ GiveDonation::CHOSEN }}" value="{{ $entry->id }}" data-testid="donateGiveChosen">Give</button>
+                                    <button type="submit" class="btn btn-primary" @if ($challenge !== null) disabled data-mh-challenge-pay @endif name="{{ GiveDonation::CHOSEN }}" value="{{ $entry->id }}" data-testid="donateGiveChosen">Give</button>
                                 </div>
                             @endif
                             @if (ShowDonate::offersMonthly($entry))

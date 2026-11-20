@@ -9,6 +9,7 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWait;
+use App\Services\Checkout\CheckoutWords;
 use App\Support\SystemRandomSource;
 use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -243,6 +244,37 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page->assertOk()->assertSee($words)->assertSee('action="/checkout/'.$this->checkoutId.'/retries"', false)->assertSee('Try again');
         $page->assertDontSee($reason);
+    }
+
+    public function test_while_a_check_is_asked_try_again_draws_it_disabled_until_it_answers_and_sends_its_answer(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('POST', $this->api().'/retries', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+
+        $page = $this->get($this->path())->assertOk();
+        $this->post($this->path().'/retries', ['challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect($this->path());
+
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $html);
+        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-pay\s+data-testid="checkoutRetry"#', $html);
+        $this->assertStringContainsString("frame-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', $this->api().'/retries')[0]['body']['challengeAnswer'] ?? null);
+    }
+
+    public function test_while_a_check_is_asked_with_none_for_this_caller_try_again_is_drawn_as_ever_and_allows_no_host(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'challenged', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $page = $this->get($this->path())->assertOk()->assertSee('Try again')->assertDontSee('data-mh-challenge', false)->assertDontSee(CheckoutWords::CHALLENGED);
+
+        $this->assertDoesNotMatchRegularExpression('#disabled[^>]*data-testid="checkoutRetry"#', (string) $page->getContent());
+        $this->assertStringNotContainsString('checks.example.net', (string) $page->headers->get('Content-Security-Policy'));
     }
 
     public function test_a_declined_checkout_that_only_saves_a_card_says_nothing_was_charged_once_and_nothing_was_saved(): void

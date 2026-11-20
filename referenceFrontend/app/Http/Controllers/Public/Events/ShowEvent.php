@@ -15,6 +15,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
@@ -205,6 +206,10 @@ final readonly class ShowEvent
         $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code) : null;
         $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null, $amount) : null;
         $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
+        if (! $signedIn && ! $request->headers->has(AnswerModal::HEADER) && $request->attributes->get(ChallengePages::ATTRIBUTE) === null && ChallengePages::asked($this->organization->organization())) {
+            // The calendar under the panel opens other events' panels in the dialog, whose check this page draws.
+            ChallengePages::allowFor($request, $this->api->readCheckoutState());
+        }
         $drawn = new Response($this->views->make('public.events.show', [
             ...$page,
             'event' => $answer,

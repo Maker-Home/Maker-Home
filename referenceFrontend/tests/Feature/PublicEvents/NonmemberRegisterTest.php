@@ -184,6 +184,28 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, NonmemberSide::DONE_WORDS]);
     }
 
+    public function test_while_a_check_is_asked_the_paying_form_draws_it_with_its_button_disabled_in_the_panel_and_the_press_sends_its_answer(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true]);
+        $this->scriptEvent();
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $page = $this->get($this->path())->assertOk();
+        $html = (string) $page->getContent();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $checkoutId = $this->scriptCheckout();
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => $this->keyOf(self::part($html, 'eventRegisterNonmember')), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'challengeAnswer' => 'aChallengeId.aToken'])
+            ->assertRedirect('/checkout/'.$checkoutId);
+
+        $side = self::part($html, 'eventRegisterNonmember');
+        $this->assertInOrder($side, ['data-mh-challenge="aChallengeId"', '&quot;siteKey&quot;:&quot;aSiteKey&quot;', 'disabled="" data-mh-challenge-pay="" data-testid="eventPurchaseButton"']);
+        $this->assertStringContainsString('data-mh-modal-body', $html, 'The panel opens in the dialog as ever: the page that opens it draws the check there.');
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
+    }
+
     public function test_continue_to_payment_lands_on_the_checkout_page_with_nothing_between_and_coming_back_unpaid_draws_the_held_step_with_pay(): void
     {
         $this->scriptEvent();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutPageHosts;
 use App\Support\Admin\ApiDocumentationPage;
 use App\Support\SecretFields;
@@ -20,7 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  * so images may be those too. A form posts only to the frontend itself, the sign-in form included: the
  * browser is never sent to the server. No page may be framed. A checkout page, under `/checkout`,
  * adds the outside hosts its payment plugin names, each under its directive, to its own answer alone
- * ({@see CheckoutPageHosts}): no other page can. The admin's API documentation page alone allows the
+ * ({@see CheckoutPageHosts}): no other page can. A public paying page that draws the check public checkout
+ * asks adds the host of the check's script for scripts and frames, to that answer alone
+ * ({@see ChallengePages}). The admin's API documentation page alone allows the
  * style elements its viewer writes ({@see ApiDocumentationPage}).
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
  * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
@@ -53,7 +56,7 @@ final readonly class ContentSecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        $response->headers->set(self::HEADER, ApiDocumentationPage::for($request) ?? CheckoutPageHosts::for($request));
+        $response->headers->set(self::HEADER, ApiDocumentationPage::for($request) ?? ChallengePages::policyFor($request, CheckoutPageHosts::for($request)));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         if ($request->isSecure()) {
             $response->headers->set(self::TRANSPORT_HEADER, self::TRANSPORT_POLICY);

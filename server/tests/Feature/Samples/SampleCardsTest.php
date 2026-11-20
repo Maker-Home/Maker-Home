@@ -9,6 +9,8 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\CredentialType;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginState;
 use App\Enums\People\ContactPointType;
 use App\Enums\Queues\QueueRecordType;
 use App\Models\People\Person;
@@ -19,6 +21,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
@@ -46,8 +49,9 @@ use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
  * for a priced class through the API charges it, and the charge confirms her; a second load saves no
  * card and makes no registration. Three of those members' card payments are disputed, one of them for a
  * seat in a class, and a payment the plugin took for a subscription that matched nobody is held; a
- * second load charges and disputes nothing more. The test reads the development plugins' folder as a developer's
- * machine does.
+ * second load charges and disputes nothing more. The challenge plugin is installed and left off, since
+ * nobody gave it its keys, so public checkout asks no challenge. The test reads the development plugins'
+ * folder as a developer's machine does.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -105,6 +109,18 @@ final class SampleCardsTest extends ApiTestCase
         $this->workCharges();
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id'), headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('state', 'confirmed');
+    }
+
+    #[Group('slow')]
+    public function test_the_set_leaves_the_challenge_plugin_off_and_public_checkout_asks_no_challenge(): void
+    {
+        $challenges = array_values(array_filter($this->app->make(PluginRegistry::class)->installed(), static fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::ChallengeInterface));
+
+        $this->assertNotSame([], $challenges, 'A challenge plugin is installed.');
+        foreach ($challenges as $challenge) {
+            $this->assertSame(PluginState::Off, $challenge->state, 'Nobody gave it its keys, so it is off.');
+        }
+        $this->callOperation('GET', '/api/v1/checkoutState')->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('challenge', null);
     }
 
     public function test_three_card_payments_are_disputed_and_a_payment_that_matched_nobody_is_held(): void

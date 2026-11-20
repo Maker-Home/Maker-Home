@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\Join\JoinSteps;
 use App\Http\Controllers\Public\Join\ShowJoining;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\KeptCheckout;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Portal\AgreementTick;
@@ -255,6 +256,38 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc51b21e119f41b0c4171227f2c8891c8"', 'state' => 'paused', 'challenge' => null, 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
 
         $this->get($this->purchasePath())->assertOk()->assertSee('Payments cannot be accepted here just now.')->assertDontSee('data-testid="joinPayForm"', false);
+    }
+
+    public function test_while_a_check_is_asked_the_pay_form_draws_it_with_pay_disabled_and_the_press_sends_its_answer(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+
+        $page = $this->get($this->purchasePath())->assertOk();
+        $this->post($this->purchasePath().'/checkouts', ['shownTotal' => '5000 USD', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $html = (string) $page->getContent();
+        $this->assertInOrder($html, ['action="'.$this->purchasePath().'/checkouts"', 'name="challengeAnswer"', 'data-mh-challenge="aChallengeId"', '&quot;siteKey&quot;:&quot;aSiteKey&quot;', 'disabled data-mh-challenge-pay']);
+        $this->assertStringContainsString("frame-src 'self' https://checks.example.net;", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0]['body']['challengeAnswer'] ?? null);
+    }
+
+    public function test_while_a_check_is_asked_with_none_for_this_caller_the_pay_form_is_drawn_as_ever(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+
+        $page = $this->get($this->purchasePath())->assertOk()->assertSee('data-testid="joinPayForm"', false)
+            ->assertDontSee('data-mh-challenge', false)->assertDontSee(CheckoutWords::CHALLENGED);
+
+        $this->assertStringNotContainsString('checks.example.net', (string) $page->headers->get('Content-Security-Policy'));
     }
 
     public function test_the_press_starts_the_purchases_checkout_with_a_plugin_that_saves_the_card_and_hands_over_to_the_checkout_page(): void

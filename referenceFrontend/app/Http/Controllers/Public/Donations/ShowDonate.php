@@ -12,6 +12,7 @@ use App\ApiClient\ItemTakenBy;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -75,12 +76,17 @@ final readonly class ShowDonate
     public function __invoke(Request $request): Response
     {
         $items = $this->api->listItems(donation: true, limit: self::LIST_LIMIT);
+        $donations = $items instanceof Refusal ? [] : array_values(array_filter($items->items, self::given(...)));
+        $signedIn = $this->signedIn->isSignedIn();
+        // A person signed in gives as themselves and is never asked the check; a visitor's gift may be.
+        $challenge = $donations !== [] && ! $signedIn && ChallengePages::asked($this->organization->organization()) ? ChallengePages::shown($request, $this->api->readCheckoutState()) : null;
 
         return new Response($this->views->make('public.donate.show', [
             'organizationName' => $this->organization->name(),
-            'donations' => $items instanceof Refusal ? [] : array_values(array_filter($items->items, self::given(...))),
+            'donations' => $donations,
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
-            'signedIn' => $this->signedIn->isSignedIn(),
+            'signedIn' => $signedIn,
+            'challenge' => $challenge,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);

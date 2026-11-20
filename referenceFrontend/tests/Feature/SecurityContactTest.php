@@ -19,7 +19,7 @@ final class SecurityContactTest extends TestCase
 {
     public function test_the_contact_is_published_with_an_expiry_ahead_of_now_and_may_be_kept(): void
     {
-        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => 'mailto:security@example.org', 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => 'mailto:security@example.org', 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
         $now = CarbonImmutable::instance($this->app->make(ClockInterface::class)->now())->utc()->startOfSecond();
         $this->travelTo($now);
 
@@ -34,7 +34,7 @@ final class SecurityContactTest extends TestCase
 
     public function test_the_kept_answer_names_no_browser_so_it_sets_no_cookie_and_leaves_the_session_alone(): void
     {
-        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => 'mailto:security@example.org', 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => 'mailto:security@example.org', 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
         $this->app->make('session.store')->flash('securityContactSample', 'kept for the next page');
 
         $response = $this->get('/.well-known/security.txt');
@@ -47,7 +47,7 @@ final class SecurityContactTest extends TestCase
 
     public function test_while_no_contact_is_set_the_file_is_not_found(): void
     {
-        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->organizationAnswers(200, ['etag' => '"rc894bcadd5ddc11f95df824785e0b081"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
 
         $response = $this->get('/.well-known/security.txt');
 

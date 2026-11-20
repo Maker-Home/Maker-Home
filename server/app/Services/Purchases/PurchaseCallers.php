@@ -83,6 +83,16 @@ final readonly class PurchaseCallers
     }
 
     /**
+     * Whether the caller is somebody, never asked a challenge before a checkout ({@see Caller::isSomebody()}).
+     *
+     * @param  Request  $request  The call.
+     */
+    public function isSomebody(Request $request): bool
+    {
+        return Caller::of($request)->isSomebody(AddressFacts::of($request));
+    }
+
+    /**
      * The caller's address, as the rate limits count it: canonical, an IPv6 address by its /64, so every
      * count of a purchase's by address counts one caller once.
      *

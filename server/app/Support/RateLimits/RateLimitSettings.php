@@ -89,7 +89,8 @@ final class RateLimitSettings
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
-     * a source reaching a failure limit at once, since it is counted once a minute; a hardware's key from
+     * a source reaching a failure limit at once, since it is counted once a minute; a challenge
+     * that could not be checked at once, since it is written once a minute and public checkout waits on it; a hardware's key from
      * outside the building's network at once, since the hardware does not work from there; the rest when
      * a window holds more than a mistake would make.
      *
@@ -105,6 +106,7 @@ final class RateLimitSettings
             SecurityEventType::KeyPasswordChecksOverLimit, SecurityEventType::KeyLinkRequestsOverLimit, SecurityEventType::KeyBrowsersOverLimit => 1,
             SecurityEventType::MarkedKeyOutlivesMaker => 1,
             SecurityEventType::FailureLimitReached => 1,
+            SecurityEventType::ChallengeNotChecked => 1,
         };
     }
 
@@ -142,6 +144,9 @@ final class RateLimitSettings
         }
         if ($type === SecurityEventType::FailureLimitReached) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'Reaching a failure limit is counted once a minute, so it alerts at 1 and at nothing else.';
+        }
+        if ($type === SecurityEventType::ChallengeNotChecked) {
+            return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A challenge that could not be checked is written once a minute, so it alerts at 1 and at nothing else.';
         }
 
         return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_ALERT_AT

@@ -13,6 +13,7 @@ use App\ApiClient\StartCheckoutRequest;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Links\LinkApi;
@@ -27,7 +28,8 @@ use Psr\Clock\ClockInterface;
  * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (docs/design.md PAY-24, SEC-32,
  * D130). With the link's token, it reads the case's invoices again and starts the checkout of what is
  * owed on them, saving the card entered, which then replaces the saved one with no reauthentication, where the plugin
- * saves one. The browser goes on to the checkout page; once it is paid, the link's token is dropped there.
+ * saves one, with the answer to the check public checkout asks where the press carries one
+ * ({@see ChallengePages::answer()}). The browser goes on to the checkout page; once it is paid, the link's token is dropped there.
  * A refusal goes back to the link's page in plain words. Where the browser holds no token for the case, the
  * link's page says to open the link again.
  */
@@ -83,7 +85,7 @@ final readonly class PayByLink
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
-        $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, $plugin->savesMethod ? true : Omitted::Field, $redirect), $key);
+        $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, $plugin->savesMethod ? true : Omitted::Field, $redirect, ChallengePages::answer($request)), $key);
         if ($started instanceof Refusal) {
             return $this->refused($started, 'startCheckout', $page);
         }

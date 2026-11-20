@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Donations;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CheckoutGuardState;
-use App\ApiClient\CheckoutState;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -31,7 +29,8 @@ use Illuminate\Http\Response;
  * - **Unfulfilled:** the server's words.
  * - **Open:** as the joining's page: while the payment is still going through it says so; otherwise the
  *   gift, line by line with the total, and the one button that goes on to the checkout page
- *   ({@see PayForDonation}), or, while payments cannot be taken, what is so and no button.
+ *   ({@see PayForDonation}), with the check's widget in its form while payments ask one
+ *   ({@see ChallengePages}), or, while payments cannot be taken, what is so and no button.
  *
  * A purchase this session did not start, or one the server no longer has, is the page that says it
  * cannot be found here, with the way back to Donate.
@@ -92,17 +91,14 @@ final readonly class ShowDonation
         $purchase = $read instanceof Purchase ? $read : null;
         $ready = $purchase !== null && $purchase->state === PurchaseState::Open && ! $purchase->paymentUnderWay;
         $guard = $ready ? $this->api->readCheckoutState() : null;
+        $challenge = ChallengePages::shown($request, $guard);
 
         return new Response($this->views->make('public.donate.purchase', [
             'purchase' => $purchase,
             'readRefusal' => $shown,
             'ready' => $ready,
-            'guardWords' => match (true) {
-                ! $guard instanceof CheckoutState => null,
-                $guard->state === CheckoutGuardState::Paused => CheckoutWords::PAUSED,
-                $guard->state === CheckoutGuardState::Challenged => CheckoutWords::CHALLENGED,
-                default => null,
-            },
+            'guardWords' => ChallengePages::words($guard, $challenge),
+            'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),

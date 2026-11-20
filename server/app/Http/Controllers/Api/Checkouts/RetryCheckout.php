@@ -46,7 +46,7 @@ final readonly class RetryCheckout
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $retried = $this->checkouts->retry($checkoutId, $request->challengeAnswer());
+        $retried = $this->checkouts->retry($checkoutId, $request->challengeAnswer(), $this->callers->isSomebody($request));
 
         return $retried instanceof Refusal ? $retried : CheckoutsCheckout::of($retried);
     }

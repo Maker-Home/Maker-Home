@@ -168,7 +168,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->answer('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->answer('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
     }
 
     /**
@@ -297,7 +297,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
         if ($key === 'GET /api/v1/organization' && ! isset($this->answers[$key])) {
-            return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false], 200);
+            return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false], 200);
         }
         if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
             $this->unscripted[] = $key;

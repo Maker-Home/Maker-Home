@@ -24,8 +24,8 @@ final class CheckoutWords
     public const string PAUSED = 'Payments cannot be accepted here just now. Nothing was charged. Please try again later.';
 
     /**
-     * The page's sentence while checkout asks one more check first. No such check can be shown on this
-     * site yet, so the page says so and draws no button.
+     * The page's sentence while checkout asks one more check first and the page cannot draw the check the
+     * server gave ({@see ChallengePages}), so it says so and draws no button.
      */
     public const string CHALLENGED = 'Payments here need one more check before they start, and this page cannot show that check yet. Nothing was charged. Please try again later.';
 

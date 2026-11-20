@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Links;
 
-use App\ApiClient\CheckoutGuardState;
-use App\ApiClient\CheckoutState;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
@@ -27,8 +25,9 @@ use Psr\Clock\ClockInterface;
  * only what SEC-32 lets it: what is owed on that one case, and for what, read with the link's token
  * (`readRecoveryCase`), never with the token of whoever is signed in through this browser. Paying is one
  * press, which starts the checkout of what is owed; the card entered becomes the saved one. Before the
- * press it asks how public checkout stands (`readCheckoutState`): while it is paused, or asks a check this
- * site cannot show yet, the page says so and draws no button. Where this browser holds no token for the
+ * press it asks how public checkout stands (`readCheckoutState`): while it asks a check, the page draws the
+ * check's widget in the form ({@see ChallengePages}); while it is paused, or asks a check this page cannot
+ * draw, the page says so and draws no button. Where this browser holds no token for the
  * case, or the API no longer takes it, the page says to open the link from the message again.
  */
 final readonly class ShowPayLink
@@ -76,17 +75,14 @@ final readonly class ShowPayLink
             return $this->page(['case' => null, 'readRefusal' => $this->refusals->forPerson($case, 'readRecoveryCase')]);
         }
         $guard = self::owes($case) ? $api->readCheckoutState() : null;
+        $challenge = ChallengePages::shown($request, $guard);
 
         return $this->page([
             'case' => $case,
             'readRefusal' => null,
             'owes' => self::owes($case),
-            'guardWords' => match (true) {
-                ! $guard instanceof CheckoutState => null,
-                $guard->state === CheckoutGuardState::Paused => CheckoutWords::PAUSED,
-                $guard->state === CheckoutGuardState::Challenged => CheckoutWords::CHALLENGED,
-                default => null,
-            },
+            'guardWords' => ChallengePages::words($guard, $challenge),
+            'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
@@ -113,6 +109,7 @@ final readonly class ShowPayLink
         return new Response($this->views->make('public.links.pay', [
             'owes' => false,
             'guardWords' => null,
+            'challenge' => null,
             'guardRefusal' => null,
             'faults' => new FormFaults,
             'idempotencyKey' => '',

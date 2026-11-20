@@ -3,7 +3,8 @@
     event's title with a link to its page, how many seats the place is for, and where it stands in the
     server's words. Offered, "Take the seat" with the name the server asks and the date of birth where the
     event asks it: it goes on to the purchase's own pages and the checkout, so it is a page of its own
-    (data-mh-page). "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
+    (data-mh-page); where public checkout asks a check of a seat with a price, its form draws the check
+    (<x-challenge>) and the button is disabled until it answers. "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
     it draws the place's part again (ShowWaitlistPlace::PART), with what was done as the notice. An ended
     place has nothing to press. Where the browser holds no token for the place, or the link has stopped,
     it says the link no longer works.
@@ -50,7 +51,10 @@
                             @endif
                         </div>
                     @endforeach
-                    <button type="submit" class="btn btn-primary w-100">{{ WaitlistWords::TAKE }}</button>
+                    @if ($challenge !== null)
+                        <x-challenge :challenge="$challenge" />
+                    @endif
+                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif>{{ WaitlistWords::TAKE }}</button>
                 </form>
             @endif
             @if ($leave !== null)

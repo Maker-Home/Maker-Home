@@ -9,6 +9,7 @@ use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\RefundWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
+use App\Support\Payments\ShownChallenge;
 
 /**
  * What the nonmember's side of an event's panel draws for a visitor (docs/design.md EVT-4, EVT-6, D214,
@@ -185,6 +186,7 @@ final readonly class NonmemberSide
      * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, as the server priced it last.
      * @param  ?DiscountCodePart  $code  Where the seats are held and no payment is under way, the discount code; null where it is not drawn.
      * @param  ?string  $shown  Where the seats are held, the total the server priced them at, as Pay carries it back ({@see AmountShown}); null where none are.
+     * @param  ?ShownChallenge  $challenge  Where the side's form pays and public checkout asks a check, the check it draws; null otherwise.
      */
     public function __construct(
         public string $state,
@@ -209,6 +211,7 @@ final readonly class NonmemberSide
         public array $lines = [],
         public ?DiscountCodePart $code = null,
         public ?string $shown = null,
+        public ?ShownChallenge $challenge = null,
     ) {}
 
     /**

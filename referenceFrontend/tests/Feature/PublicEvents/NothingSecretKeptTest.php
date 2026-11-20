@@ -126,6 +126,7 @@ final class NothingSecretKeptTest extends TestCase
         $this->api->fallback('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"r951be3e8b2aebdff8be6f7858cf228b7"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
         $this->eventId = A::id('event');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, CalendarAnswers::given([

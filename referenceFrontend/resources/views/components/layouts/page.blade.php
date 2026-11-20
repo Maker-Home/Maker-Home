@@ -12,7 +12,11 @@
     empty <dialog data-mh-modal> at the end of the page (assets/modal.js, <x-modal-page>,
     <x-confirm-action>), and a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
-    <div data-mh-notices> that a screen reader hears as it changes. Each file's address carries its
+    <div data-mh-notices> that a screen reader hears as it changes. An answer whose policy allows a
+    check's host (App\Services\Checkout\ChallengePages) loads the kit's widget mechanism
+    (assets/widgets.js) and the check's own script (assets/challenge.js), which draw the check on the page
+    and in the dialog, and marks the body data-mh-widgets, so assets/modal.js knows this page can draw a
+    widget in the dialog. Each file's address carries its
     modification time, so a changed file is fetched again. No inline script and no style attribute
     (SEC-18). An area adds to the head with the `head` slot (a manifest link) and its own script files
     with the `scripts` slot, each a file of the frontend's own origin. The title ends with `siteName`:
@@ -86,6 +90,7 @@
             $dialogScripts[] = 'assets/passkey.js';
         }
     }
+    $widgetScripts = request()->attributes->get(\App\Services\Checkout\ChallengePages::ATTRIBUTE) !== null ? ['assets/widgets.js', 'assets/challenge.js'] : [];
     $devBar = app(\App\Enums\EnvironmentName::class)->servesDevelopmentPages();
     $devAssets = [];
     if ($devBar) {
@@ -117,11 +122,14 @@
     @endif
     {{ $head }}
     {{ $scripts }}
+    @foreach ($widgetScripts as $script)
+        <script src="/{{ $script }}?v={{ (int) filemtime(public_path($script)) }}" defer></script>
+    @endforeach
     @foreach ($dialogScripts as $script)
         <script src="/{{ $script }}?v={{ (int) filemtime(public_path($script)) }}" defer></script>
     @endforeach
 </head>
-<body class="{{ trim($bodyClass.' '.$pageArea->bodyClass()) }}" data-mh-layout="{{ trim($pageArea->value.' '.$pageWidth->value.($navigation !== null ? ' shell' : '').' '.$bodyClass) }}">
+<body class="{{ trim($bodyClass.' '.$pageArea->bodyClass()) }}" data-mh-layout="{{ trim($pageArea->value.' '.$pageWidth->value.($navigation !== null ? ' shell' : '').' '.$bodyClass) }}"@if ($widgetScripts !== []) data-mh-widgets @endif>
     <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to main content</a>
     @if ($navigation !== null)
         <div class="page">

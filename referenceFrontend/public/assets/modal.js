@@ -57,6 +57,10 @@
 // step at its own address instead, so the address shown while it is open opens the same thing when it is
 // copied, and Back still closes it. Escape and a press outside close it only while nothing was typed into it, so
 // nothing typed is lost by a slip. While the dialog that confirms it is you is open, nothing opens here.
+// Content that declares a widget (data-mh-widget) is opened as a page of its own where this page was not
+// served able to draw one (no data-mh-widgets on its body), as a page the browser kept from before.
+// Each time the dialog shows nodes it fires mh:modal-shown, so a widget its content declares is drawn
+// (public/assets/widgets.js), and mh:modal-closed once it closes, so the widget is removed.
 // It stores nothing, and talks to no address but the frontend's own.
 'use strict';
 
@@ -312,6 +316,7 @@
         }
         placeFocus();
         watchAgain();
+        document.dispatchEvent(new CustomEvent('mh:modal-shown'));
     };
 
     /**
@@ -439,6 +444,17 @@
     };
 
     /**
+     * Whether this page can draw the widgets a content declares (public/assets/widgets.js): it can where
+     * it declares none, or where the page was served able to, marked data-mh-widgets on its body, with the
+     * widget's service allowed by its policy. A page kept from before a widget was asked cannot, and the
+     * content is then opened as a page of its own, whose answer carries the right policy.
+     *
+     * @param {Element} body The content.
+     * @returns {boolean}
+     */
+    const drawsWidgets = (body) => body.querySelector('[data-mh-widget]') === null || document.body.hasAttribute('data-mh-widgets');
+
+    /**
      * Open a form's page in the dialog.
      *
      * @param {HTMLElement} link The link to it, or the form sent with GET that asks it.
@@ -455,7 +471,7 @@
         }
         busy = false;
         const body = page ? page.querySelector('[data-mh-modal-body]') : null;
-        if (!body) {
+        if (!body || !drawsWidgets(body)) {
             window.location.assign(address);
             return;
         }
@@ -488,7 +504,7 @@
         }
         busy = false;
         const body = page ? page.querySelector('[data-mh-modal-body]') : null;
-        if (!body || page.querySelector('[data-mh-confirm]') || !dialog.open) {
+        if (!body || page.querySelector('[data-mh-confirm]') || !dialog.open || !drawsWidgets(body)) {
             go(address);
             return;
         }

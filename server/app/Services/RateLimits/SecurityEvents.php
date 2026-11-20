@@ -82,6 +82,32 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
+     * Write that a public checkout was refused because its challenge could not be checked: at most once a
+     * minute, in the row of the minute it falls in, against the challenge's form; a second refusal in the
+     * same minute writes nothing.
+     *
+     * @param  string  $form  The form the challenge was asked on.
+     */
+    public function challengeNotChecked(string $form): void
+    {
+        $now = $this->now();
+        $endsAt = $now->startOfMinute()->addMinute();
+        try {
+            $this->store->statement(
+                WorkingTable::SecurityEvents,
+                'INSERT INTO security_events (public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
+                .'VALUES (?, ?, NULL, NULL, ?, 1, ?, ?, ?) '
+                .'ON CONFLICT (type, rate_limit_class, counted_by, subject, window_ends_at) DO NOTHING',
+                [$this->ids->next()->value, SecurityEventType::ChallengeNotChecked->value, $form, self::stamp($now), self::stamp($now), self::stamp($endsAt)],
+            );
+        } catch (QueryException $exception) {
+            if (! in_array($exception->getCode(), self::PENDING, true)) {
+                throw $exception;
+            }
+        }
+    }
+
+    /**
      * Count a refusal that is not a limit: a bad credential or a blocked address, within the hour.
      *
      * @param  SecurityEventType  $type  The refusal.
@@ -91,8 +117,8 @@ final readonly class SecurityEvents implements RefusedPermissions
      */
     public function countRefusal(SecurityEventType $type, string $subject): void
     {
-        if ($type === SecurityEventType::OverLimit || $type === SecurityEventType::FailureLimitReached) {
-            throw new \InvalidArgumentException('A limit is counted with its class, by countOverLimit() or countFailureLimitReached().');
+        if ($type === SecurityEventType::OverLimit || $type === SecurityEventType::FailureLimitReached || $type === SecurityEventType::ChallengeNotChecked) {
+            throw new \InvalidArgumentException('A limit is counted with its class, by countOverLimit() or countFailureLimitReached(), and a challenge not checked by challengeNotChecked().');
         }
         $now = $this->now();
         $this->count($type, $subject, null, null, $now, $now->startOfHour()->addHour());

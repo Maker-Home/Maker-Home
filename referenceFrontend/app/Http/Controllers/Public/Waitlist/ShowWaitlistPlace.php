@@ -9,13 +9,16 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
+use App\Http\Controllers\Public\Events\NonmemberSides;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\ShownChallenge;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -34,7 +37,9 @@ use Psr\Clock\ClockInterface;
  *
  * Take the seat asks the buyer's name, as the server asks it of a place joined without signing in, and
  * their date of birth where the event asks it, and goes on to the purchase's own pages ({@see
- * TakeOfferedSeat}); it is a page of its own. No thanks and Leave the list are behind the kit's "are you
+ * TakeOfferedSeat}); it is a page of its own. Where the event has a price and public checkout asks this
+ * visitor a check, Take the seat starts a public checkout, so its form draws the check and the button is
+ * disabled until it answers ({@see ChallengePages}). No thanks and Leave the list are behind the kit's "are you
  * sure" box and act in place, drawing the place's part again ({@see PART}). A place taken says nothing of
  * the seat being the person's: the server ends the place as taken when the purchase opens, before it is
  * paid, so the page leads to the purchase's own pages for how it stands. Where this browser holds no token
@@ -127,7 +132,23 @@ final readonly class ShowWaitlistPlace
             'leave' => self::leave($entry),
             'asksDateOfBirth' => $event instanceof CalendarEvent && $event->dateOfBirthAsked === true,
             'takeKey' => $offered ? $this->keys->forForm($request, self::FORM) : '',
+            'challenge' => $event instanceof CalendarEvent ? $this->challenge($request, $event) : null,
         ]);
+    }
+
+    /**
+     * The check Take the seat draws, where the event has a price and public checkout asks this visitor
+     * one; null otherwise. How public checkout stands is read only where the organization's answer says a
+     * check is asked.
+     *
+     * @param  Request  $request  The page's request, whose answer then allows the check's host.
+     * @param  CalendarEvent  $event  The event the seat is offered for.
+     */
+    private function challenge(Request $request, CalendarEvent $event): ?ShownChallenge
+    {
+        return NonmemberSides::paid($event) && ChallengePages::asked($this->organization->organization())
+            ? ChallengePages::shown($request, $this->links->client(null)->readCheckoutState())
+            : null;
     }
 
     /**
@@ -186,6 +207,7 @@ final readonly class ShowWaitlistPlace
             'leave' => null,
             'asksDateOfBirth' => false,
             'takeKey' => '',
+            'challenge' => null,
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

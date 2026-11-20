@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Join;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CheckoutGuardState;
-use App\ApiClient\CheckoutState;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
@@ -35,8 +33,9 @@ use Psr\Clock\ClockInterface;
  *   checkout page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the
  *   address the confirmation goes to, with
  *   "Change it", which lets this joining go and draws the form with the address put back
- *   ({@see ChangeJoiningAddress}). While payments cannot be taken, or
- *   ask a check this site cannot show, it says so and draws no button. "Choose another plan" lets this
+ *   ({@see ChangeJoiningAddress}). While payments ask a check, the button's form draws the check's
+ *   widget ({@see ChallengePages}); while they cannot be taken, or ask a check this page cannot draw, it
+ *   says so and draws no button. "Choose another plan" lets this
  *   joining go and goes back to the plans ({@see CancelJoining}).
  * - **Completed:** that they are a member now, that a link to set up their sign-in was sent where they
  *   were not signed in, to the address they typed, and what comes next: orientation, where the access card is given.
@@ -112,6 +111,7 @@ final readonly class ShowJoining
         $ready = $purchase instanceof Purchase && $purchase->state === PurchaseState::Open && JoinSteps::nextAgreement($purchase) === null;
         $faults = FormFaults::fromSession($this->session);
         $guard = $ready && $purchase->price->total->amount > 0 ? $this->api->readCheckoutState() : null;
+        $challenge = ChallengePages::shown($request, $guard);
 
         return new Response($this->views->make('public.join.purchase', [
             'purchase' => $purchase instanceof Purchase ? $purchase : null,
@@ -120,12 +120,8 @@ final readonly class ShowJoining
             'email' => $kept->email,
             'showsAddress' => JoiningPurchase::showsAddress($kept),
             'ready' => $ready,
-            'guardWords' => match (true) {
-                ! $guard instanceof CheckoutState => null,
-                $guard->state === CheckoutGuardState::Paused => CheckoutWords::PAUSED,
-                $guard->state === CheckoutGuardState::Challenged => CheckoutWords::CHALLENGED,
-                default => null,
-            },
+            'guardWords' => ChallengePages::words($guard, $challenge),
+            'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => $faults,
             'form' => self::FORM,

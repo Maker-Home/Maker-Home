@@ -14,6 +14,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Contracts\RandomSource;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutPageHosts;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
@@ -127,6 +128,8 @@ final readonly class ShowCheckout
                 }
             }
         }
+        // A try again is asked the check public checkout asks, as a start is.
+        $challenge = $read instanceof CheckoutsCheckout && $read->state === CheckoutsState::Failed ? ChallengePages::shown($request, $this->api->readCheckoutState()) : null;
         if ($read instanceof CheckoutsCheckout && $read->state === CheckoutsState::Succeeded) {
             $this->dropLink($kept);
             if ($read->purpose === CheckoutPurpose::Purchase) {
@@ -147,6 +150,7 @@ final readonly class ShowCheckout
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
+            'challenge' => $challenge,
             'forPurchase' => $read instanceof CheckoutsCheckout && $read->purpose === CheckoutPurpose::Purchase,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

@@ -10,7 +10,8 @@
     and a link that checks again; the card is then a part of the page that public/assets/parts.js reads
     again by itself after $checkAgainSeconds, a set number of times for the checkout, and draws what came
     of it in place, or loads the page whole where the answer leads elsewhere. Settled: what came
-    of it, and the way back; a failure offers another try. Nothing here is the frontend's own card field.
+    of it, and the way back; a failure offers another try, with the check (<x-challenge>) in its form while
+    public checkout asks one. Nothing here is the frontend's own card field.
     A purchase's checkout ($forPurchase) is never drawn paid, since the controller sends the browser back
     to the purchase's page; refused because of where the purchase stands, it says what to do next beside
     the way back (CheckoutWords::purchaseNext).
@@ -118,7 +119,10 @@
                 <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                    <button type="submit" class="btn btn-primary w-100" data-testid="checkoutRetry">Try again</button>
+                    @if ($challenge !== null)
+                        <x-challenge :challenge="$challenge" />
+                    @endif
+                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="checkoutRetry">Try again</button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
                 <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $savesOnly ? 'This expired before your card was saved, and nothing was saved. Go back and start it again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</div>

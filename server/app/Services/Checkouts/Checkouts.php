@@ -318,6 +318,7 @@ final readonly class Checkouts
      *
      * @param  Checkout  $checkout  The checkout, its secret proven.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
+     * @param  bool  $callerIsSomebody  Whether the caller trying it again is somebody, never asked a challenge.
      * @return CheckoutView|Refusal A refusal with code `notFailed` for a checkout that has not failed;
      *                              `checkoutExpired` past the time the payment company first gave it,
      *                              which a retry never moves; `nothingOwed` where what it pays is owed no more,
@@ -327,9 +328,9 @@ final readonly class Checkouts
      *                              type answers; `challengeNeeded`,
      *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one.
      */
-    public function retry(Checkout $checkout, ?string $challengeAnswer): CheckoutView|Refusal
+    public function retry(Checkout $checkout, ?string $challengeAnswer, bool $callerIsSomebody): CheckoutView|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($checkout, $challengeAnswer): CheckoutView|Refusal {
+        return $this->connections->connection()->transaction(function () use ($checkout, $challengeAnswer, $callerIsSomebody): CheckoutView|Refusal {
             $fresh = $this->locked($checkout);
             if ($this->stateOf($fresh) !== CheckoutsState::Failed) {
                 return new Refusal(RefusalCode::NotFailed, 'Only a payment that was declined is tried again.', 'The checkout has not failed, so it is not begun again.');
@@ -349,7 +350,7 @@ final readonly class Checkouts
             if ($payments instanceof Refusal) {
                 return $payments;
             }
-            $allowed = $this->guard->mayStart($this->attemptOf($fresh), $challengeAnswer);
+            $allowed = $this->guard->mayStart($this->attemptOf($fresh)->byCaller($callerIsSomebody), $challengeAnswer);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }

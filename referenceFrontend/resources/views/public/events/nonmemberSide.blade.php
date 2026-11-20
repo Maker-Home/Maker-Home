@@ -12,7 +12,8 @@
       where it is not asked already, each child's name and date of birth with "Remove", and "Add another
       child", up to eight. Each of those presses draws the form again on the server, so it needs no
       script; a hidden copy of the main button comes first, so the Enter key presses it and never
-      "Remove". Where an earlier hold ran out, one sentence above the form says so;
+      "Remove". Where the form pays and public checkout asks a check, the form draws it (<x-challenge>)
+      and both copies of the button are disabled until it answers; so is Pay on the held seats. Where an earlier hold ran out, one sentence above the form says so;
     - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
       right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
@@ -78,7 +79,7 @@
         <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-mh-page data-testid="eventPurchaseForm">
             @csrf
             @if ($side->childRows > 0)
-                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
+                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif>{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @include('public.events.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
@@ -117,7 +118,10 @@
                     @endif
                 </fieldset>
             @endif
-            <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseButton">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
+            @if ($side->challenge !== null)
+                <x-challenge :challenge="$side->challenge" />
+            @endif
+            <button type="submit" class="btn btn-primary w-100" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif data-testid="eventPurchaseButton">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             <p class="mh-register__after" data-testid="eventPurchaseAfter">{{ $side->paid ? NonmemberSide::AFTER_PAID : NonmemberSide::AFTER_FREE }}</p>
             @if ($side->takesChildren && $side->childRows === 0)
                 <p class="mh-register__after" data-testid="eventChildLine">
@@ -182,7 +186,10 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ $side->shown }}">
-                    <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
+                    @if ($side->challenge !== null)
+                        <x-challenge :challenge="$side->challenge" />
+                    @endif
+                    <button type="submit" class="btn btn-primary w-100" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
                 </form>
             @else
                 <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseFinish">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Support\PublicId;
@@ -122,6 +123,25 @@ final readonly class Caller
     public function signedInPersonId(): ?PublicId
     {
         return in_array($this->credential, [CredentialType::Token, CredentialType::PersonalToken], true) ? $this->personId : null;
+    }
+
+    /**
+     * Whether the caller is somebody, whom a check that the caller is a person is never asked of (docs/design.md
+     * SEC-12, SEC-15, API-18, API-22): a person signed in, by a token of everything they may do or a personal
+     * token, alone or beside a key, or an integration key that calls for itself. Nobody is a call with no
+     * credential, a single-purpose link's or a hand-over's token, which signs nobody in, and a key that states
+     * the address of the visitor it calls for (a frontend's key, {@see AddressVoucher::FrontendKey}), which
+     * stands for that visitor.
+     *
+     * @param  AddressFacts  $facts  Where the call came from, and who vouched for its address.
+     */
+    public function isSomebody(AddressFacts $facts): bool
+    {
+        if ($this->signedInPersonId() !== null) {
+            return true;
+        }
+
+        return $this->credential === CredentialType::IntegrationKey && $this->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey;
     }
 
     /**

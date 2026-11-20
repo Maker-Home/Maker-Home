@@ -1,0 +1,17 @@
+{
+  "name": "Turnstile",
+  "version": "1.0.0",
+  "description": "Shows Cloudflare Turnstile's check on a public paying page, which lets most people through without asking them anything, and checks with Cloudflare the answer the page sends. An answer passes once, only for the check it was shown for.",
+  "capability": "challengeInterface",
+  "contractVersion": "1",
+  "class": "Plugins\\Turnstile\\TurnstilePlugin",
+  "abilities": ["passesWithoutAsking"],
+  "settings": [
+    {"key": "siteKey", "type": "text", "secret": false, "needed": true, "description": "The widget's site key, from the Turnstile page of the Cloudflare dashboard: open the widget and copy its site key. It is shown to every visitor of a paying page and opens nothing alone. Add the frontend's host name to the widget's hostnames."},
+    {"key": "secretKey", "type": "text", "secret": true, "needed": true, "description": "The widget's secret key, from the same widget's page of the Cloudflare dashboard. It checks the answers people send."}
+  ],
+  "leastAuthority": "The secret key checks the answers to one widget and reaches nothing else of the Cloudflare account. Make a widget for this site alone.",
+  "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "devModeCredentials": "On a development site give this plugin only Cloudflare's test keys, from its page on testing, never a real widget's. It is off until an admin gives it its keys and turns it on. Cloudflare's test keys answer without the check's custom data, so no check passes with them, and the whole pass is to confirm with real keys.",
+  "listensTo": []
+}

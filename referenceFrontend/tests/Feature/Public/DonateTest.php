@@ -32,7 +32,7 @@ final class DonateTest extends CheckoutTestCase
     {
         parent::setUp();
         $this->purchaseId = A::id('donationPurchase');
-        $this->api->fallback('GET', '/api/v1/organization', 200, ['etag' => '"r9f067e64ff6e2313b3faa0f01f280a15"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['etag' => '"r9f067e64ff6e2313b3faa0f01f280a15"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
     }
 
     /**
@@ -267,6 +267,27 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(self::PURCHASE_SECRET, $kept[$this->purchaseId]['secret'] ?? null);
     }
 
+    public function test_while_a_check_is_asked_donate_draws_it_once_with_every_give_disabled_and_the_press_sends_its_answer(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd54925ce55869cd2125fc8c6b9d6e87b"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true]);
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500), self::price('fundMonthly', 'monthly', 500)])]);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $page = $this->get('/donate')->assertOk();
+        $this->post('/donate', ['price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $html = (string) $page->getContent();
+        $this->assertSame(1, substr_count($html, 'data-mh-challenge="aChallengeId"'));
+        $this->assertSame(2, substr_count($html, 'disabled data-mh-challenge-pay'), 'Each Give waits for the check.');
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
+    }
+
     public function test_give_sends_the_amount_typed_in_minor_units_and_the_price_of_the_term_chosen(): void
     {
         $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
@@ -413,6 +434,27 @@ final class DonateTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. It was paid with your credit, and your receipt is on its way to your email.');
+    }
+
+    public function test_while_a_check_is_asked_the_donations_form_draws_it_with_give_disabled_and_the_press_sends_its_answer(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $page = $this->get('/donate/'.$this->purchaseId)->assertOk();
+        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['shownTotal' => '2500 USD', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $html);
+        $this->assertStringContainsString('&quot;siteKey&quot;:&quot;aSiteKey&quot;', $html);
+        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-pay\s+data-testid="donationPay"#', $html);
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net;", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }
 
     public function test_a_donation_this_browser_did_not_start_cannot_be_found_here(): void

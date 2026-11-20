@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
+use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SessionSignInStore;
@@ -35,9 +36,46 @@ final class PublicHomeTest extends TestCase
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
+    public function test_while_a_check_is_asked_of_a_visitor_the_home_allows_its_host_and_loads_the_widget_mechanism(): void
+    {
+        $this->api->always('GET', '/api/v1/organization', 200, self::organization(true));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"ref3f63c32fe386c53546ccce0936d578"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js?render=explicit', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
+        ]], 'pausedAt' => null, 'pauseCause' => null]);
+
+        $asked = $this->get('/')->assertOk()->assertSee('assets/widgets.js', false)->assertSee('assets/challenge.js', false)->assertDontSee('data-mh-challenge=', false);
+        $this->assertMatchesRegularExpression('#<body [^>]*data-mh-widgets[ >]#', (string) $asked->getContent(), 'The page says it can draw a widget in the dialog.');
+
+        $policy = (string) $asked->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net;", $policy);
+        $this->assertStringContainsString("frame-src 'self' https://checks.example.net;", $policy);
+        $this->assertStringNotContainsString('unsafe', $policy);
+    }
+
+    public function test_while_no_check_is_asked_the_home_reads_nothing_more_and_its_policy_stays_strict(): void
+    {
+        $this->api->always('GET', '/api/v1/organization', 200, self::organization(false));
+
+        $page = $this->get('/')->assertOk()->assertDontSee('assets/widgets.js', false)->assertDontSee('data-mh-widgets', false);
+
+        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
+    }
+
+    /**
+     * The organization as readOrganization answers it, with whether a check is asked of this caller.
+     *
+     * @param  bool  $checkAsked  Whether public checkout asks this caller a check.
+     * @return array<string, mixed>
+     */
+    private static function organization(bool $checkAsked): array
+    {
+        return ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => $checkAsked];
+    }
+
     public function test_a_visitor_sees_the_organizations_name_the_empty_calendar_and_the_way_in_and_the_page_may_be_kept_a_minute(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
 
         $response = $this->get('/');
 
@@ -64,12 +102,13 @@ final class PublicHomeTest extends TestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists open to the public are read once.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'While no check is asked, how public checkout stands is not read.');
         $this->assertCount(4, $this->api->calls, 'Nothing else is asked.');
     }
 
     public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
 
         $kept = $this->withSession([PurchaseSessions::SESSION => ['p1' => (new KeptPurchase('p1', 'aSecretNoBrowserHolds', false, 'visitor@example.org'))->toArray()]])->get('/');
         $typed = $this->withSession([PurchaseSessions::SESSION => [], '_old_input' => ['name' => 'Sample Child'], '_flash' => ['old' => ['_old_input'], 'new' => []]])->get('/');
@@ -80,7 +119,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_the_menu_offers_the_home_joining_and_donating_along_the_top_and_opens_on_a_phone_without_script(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
@@ -104,7 +143,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false]);
 
         $response = $this->get('/?show=classes');
         $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');

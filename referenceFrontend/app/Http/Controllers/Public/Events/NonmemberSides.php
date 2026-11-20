@@ -17,6 +17,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\RefundWords;
@@ -25,6 +26,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
+use App\Support\Payments\ShownChallenge;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -168,7 +170,8 @@ final readonly class NonmemberSides
                 NonmemberSide::FORM, $closing, $refusal, $done, $notice,
                 key: $this->keys->forForm($request, NonmemberSide::START_FORM),
                 asksDateOfBirth: $event->dateOfBirthAsked ?? true,
-                paid: $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->prices === null || self::paid($event),
+                paid: $paid = $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->prices === null || self::paid($event),
+                challenge: $this->challenge($request, $paid),
             );
         }
         if ($event->seats->waitlistOpen ?? false) {
@@ -183,6 +186,7 @@ final readonly class NonmemberSides
             childRows: self::takesChildren($event) ? self::childRows($request) : 0,
             attends: self::attends($request),
             paid: self::paid($event),
+            challenge: $this->challenge($request, self::paid($event)),
         );
     }
 
@@ -233,7 +237,21 @@ final readonly class NonmemberSides
             lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [])),
             code: $code,
             shown: AmountShown::field($purchase->amountDue),
+            challenge: $this->challenge($request, $total->amount > 0),
         );
+    }
+
+    /**
+     * The check the side's form draws, where it pays and public checkout asks one of this visitor; null
+     * otherwise. How public checkout stands is read only where the form pays and the organization's answer
+     * says a check is asked ({@see ChallengePages::asked()}).
+     *
+     * @param  Request  $request  The page's request, which the check's host is allowed on.
+     * @param  bool  $pays  Whether the side's form pays.
+     */
+    private function challenge(Request $request, bool $pays): ?ShownChallenge
+    {
+        return $pays && ChallengePages::asked($this->organization->organization()) ? ChallengePages::shown($request, $this->api->readCheckoutState()) : null;
     }
 
     /**

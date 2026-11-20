@@ -23,6 +23,8 @@ use Illuminate\Http\Request;
  * the same way back. A refusal is answered for the page to show in the API's words. The start sends the
  * total the page drew from the server, as it is ({@see AmountShown}): the server begins
  * the checkout for that total or refuses it `priceChanged`, and the page is then drawn again from a fresh read.
+ * Where the press carries the answer to the check public checkout asks, the start sends it
+ * ({@see ChallengePages::answer()}); a wrong or missing one is refused, and the page draws a fresh check.
  */
 final readonly class PurchaseCheckouts
 {
@@ -55,7 +57,7 @@ final readonly class PurchaseCheckouts
             return $plugin ?? CheckoutWords::noWayToPay();
         }
         $redirect = $this->starts->redirectFor($plugin, $request, $idempotencyKey);
-        $started = $api->startPurchaseCheckout($purchase->id, new StartPurchaseCheckoutRequest($purchase->secret, $plugin->id, $shown, Omitted::Field, $redirect), $idempotencyKey);
+        $started = $api->startPurchaseCheckout($purchase->id, new StartPurchaseCheckoutRequest($purchase->secret, $plugin->id, $shown, Omitted::Field, $redirect, ChallengePages::answer($request)), $idempotencyKey);
         if ($started instanceof Refusal) {
             return $started;
         }

@@ -4,7 +4,7 @@
     address on file adds the way to sign in), what is paid line by line with each line's discounts and
     taxes and the total, then, while no payment is under way, the discount code (<x-discount-code>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
-    to with "Change it"; once all are signed the one button that pays or finishes; while payments cannot be taken it says so instead; then "Choose
+    to with "Change it"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one; while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
     receipt is on its way where something was paid, by card or with their credit, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
@@ -156,8 +156,11 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
+                    @if ($challenge !== null)
+                        <x-challenge :challenge="$challenge" />
+                    @endif
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
-                    <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
+                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="joinPayButton">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
                 </form>
             @endif
         </x-card>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Links;
 
+use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Session\Session;
@@ -18,13 +19,17 @@ use Tests\Support\CheckoutWayBack;
  * the client faked: the landing exchanges the secret and sends the browser on to an address with none,
  * keeping the token apart from a signed-in person's; the case's page shows what is owed and for what; the
  * press starts the checkout of the case's invoices, saving the card; paused and asking a check, the page
- * draws no button; and once the checkout is paid the link's session is ended.
+ * draws no button, but where the check can be drawn, which the form draws with Pay disabled until it gives
+ * its answer, sent with the start; and once the checkout is paid the link's session is ended.
  */
 final class PayLinkTest extends CheckoutTestCase
 {
     private const string LINK_SECRET = 'aPayLinkSecretOfAtLeastOneHundredTwentyEightBits0123';
 
     private const string LINK_TOKEN = 'theLinksOwnTokenGivenOnce';
+
+    /** The challenge's id, as the server gives it. */
+    private const string CHALLENGE_ID = 'dGhlQ2hlY2tzT3duSWQ';
 
     private string $caseId;
 
@@ -73,6 +78,25 @@ final class PayLinkTest extends CheckoutTestCase
     {
         return ['etag' => '"r4aacb0d7ced87733082095caed794c85"', 'state' => $state, 'challenge' => $state === 'challenged' ? ['challengeId' => 'challengeOne', 'parameters' => ['siteKey' => 'sample']] : null,
             'pausedAt' => $state === 'paused' ? A::MOMENT : null, 'pauseCause' => $state === 'paused' ? 'byHand' : null];
+    }
+
+    /**
+     * How public checkout stands while it asks a check, with the challenge the server gave.
+     *
+     * @param  ?array<string, string>  $parameters  The challenge's parameters; a check's own when null.
+     * @return array<string, mixed>
+     */
+    private static function challenged(?array $parameters = null): array
+    {
+        return ['etag' => '"re128298a66b0167500cc4c746356eb64"', 'state' => 'challenged', 'challenge' => ['challengeId' => self::CHALLENGE_ID, 'parameters' => $parameters ?? [
+            'scriptUrl' => 'https://checks.example.net/widget/v0/api.js?render=explicit',
+            'widgetClass' => 'service-check',
+            'renderFunction' => 'checks.render',
+            'removeFunction' => 'checks.remove',
+            'siteKey' => 'aSiteKey',
+            'action' => 'checkout',
+            'cData' => 'theChecksOwnId',
+        ]], 'pausedAt' => null, 'pauseCause' => null];
     }
 
     /**
@@ -206,6 +230,98 @@ final class PayLinkTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard('paused'));
 
         $this->get('/pay/'.$this->caseId)->assertSee('Payments cannot be accepted just now.');
+    }
+
+    public function test_while_a_check_is_asked_the_form_draws_its_widget_from_the_challenge_with_pay_disabled_and_allows_its_host(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged());
+
+        $page = $this->get('/pay/'.$this->caseId)->assertOk();
+
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('<div class="service-check" data-mh-challenge="'.self::CHALLENGE_ID.'" data-mh-widget data-mh-widget-script="https://checks.example.net/widget/v0/api.js?render=explicit" data-mh-widget-render="checks.render" data-mh-widget-remove="checks.remove" data-mh-widget-options="{&quot;siteKey&quot;:&quot;aSiteKey&quot;,&quot;action&quot;:&quot;checkout&quot;,&quot;cData&quot;:&quot;theChecksOwnId&quot;}"', $html);
+        $this->assertStringNotContainsString('checks.example.net/widget/v0/api.js?render=explicit" defer', $html, 'The kit loads the service\'s script; the page names it only on the widget.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/widgets\.js\?v=\d+" defer></script>\s+<script src="/assets/challenge\.js\?v=\d+" defer></script>#', $html);
+        $this->assertStringContainsString('name="challengeAnswer" value="" data-mh-challenge-answer', $html);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100"\s+disabled data-mh-challenge-pay\s+data-testid="payLinkPay">#', $html);
+        $page->assertSee('This check needs JavaScript.')->assertDontSee('this page cannot show that check yet');
+        $policy = (string) $page->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://checks.example.net;", $policy);
+        $this->assertStringContainsString("frame-src 'self' https://checks.example.net;", $policy);
+        $this->assertStringNotContainsString('unsafe', $policy);
+    }
+
+    public function test_while_public_checkout_is_open_no_check_is_drawn_and_the_policy_stays_strict(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard());
+
+        $page = $this->get('/pay/'.$this->caseId)->assertOk()->assertDontSee('data-mh-challenge', false)->assertDontSee('disabled', false);
+
+        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'));
+    }
+
+    /**
+     * @return array<string, array{0: array<string, string>}>
+     */
+    public static function undrawable(): array
+    {
+        $good = ['scriptUrl' => 'https://checks.example.net/widget/v0/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey'];
+
+        return [
+            'a plain address' => [['scriptUrl' => 'http://checks.example.net/api.js'] + $good],
+            'an address with a port' => [['scriptUrl' => 'https://checks.example.net:8443/api.js'] + $good],
+            'an address with a fragment' => [['scriptUrl' => 'https://checks.example.net/api.js#x'] + $good],
+            'no function that draws it' => [array_diff_key($good, ['renderFunction' => true])],
+            'a function not of its form' => [['renderFunction' => 'checks.render()'] + $good],
+            'no class' => [array_diff_key($good, ['widgetClass' => true])],
+            'a class not of its form' => [['widgetClass' => 'a" onclick="x'] + $good],
+            'a name that is not one' => [$good + ['data-x' => 'y']],
+            'a name that takes the callback' => [$good + ['callback' => 'theirs']],
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $parameters  The challenge's parameters.
+     */
+    #[DataProvider('undrawable')]
+    public function test_a_check_this_page_cannot_draw_safely_is_not_drawn_and_allows_no_host(array $parameters): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged($parameters));
+
+        $page = $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('this page cannot show that check yet')->assertDontSee('data-mh-challenge', false);
+
+        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_the_press_sends_the_answer_the_widget_gave_with_the_start_of_the_checkout(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16), 'challengeAnswer' => self::CHALLENGE_ID.'.0.aToken.FromTheWidget'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(self::CHALLENGE_ID.'.0.aToken.FromTheWidget', $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']['challengeAnswer'] ?? null);
+    }
+
+    public function test_an_answer_that_did_not_pass_goes_back_to_the_page_which_draws_a_fresh_check(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 422, A::refusal('challengeNeeded', 'Complete the check, then press Pay again.'));
+
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['challengeAnswer' => self::CHALLENGE_ID.'.aStaleToken'])->assertRedirect('/pay/'.$this->caseId);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged());
+
+        $this->get('/pay/'.$this->caseId)->assertSee('Complete the check, then press Pay again.')->assertSee('data-mh-challenge="'.self::CHALLENGE_ID.'"', false);
     }
 
     public function test_once_its_checkout_is_paid_the_links_session_is_ended_and_its_token_forgotten(): void

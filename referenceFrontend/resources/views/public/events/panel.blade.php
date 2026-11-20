@@ -32,6 +32,9 @@
     are drawn), $nonmember the nonmember's side (null for a person signed in, or where no sides are
     drawn), $faults what the last press left, $here this page's path, and $home the caller's home, which the close leads back to.
 
+    Where the nonmember's side draws the check a payment asks, the panel is shown in the dialog as ever:
+    the page that opened it draws the check's widget there (public/assets/widgets.js).
+
     For a person signed in the mark "You are registered" stands in a part of its own (ShowEvent::MARK),
     always drawn and empty where they are not, which a modal opened from the calendar under the panel
     redraws when it closes. The facts are a part of the page (ShowEvent::ABOUT), always drawn, which the member's presses on the

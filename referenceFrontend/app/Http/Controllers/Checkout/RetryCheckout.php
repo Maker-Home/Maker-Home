@@ -10,6 +10,7 @@ use App\ApiClient\RetryCheckoutRequest;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutSessions;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,7 +22,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `POST /checkout/{checkoutId}/retries`: try a payment that did not go through again (docs/design.md
  * PAY-24, decision 23 of the phase 2 plan). `retryCheckout` begins it again at its plugin, for what it was
  * begun for, and answers it open with a fresh way to show it, which this session keeps in place of the old
- * one; its secret stays the same. The browser goes back to the checkout page, with the fields again. A
+ * one; its secret stays the same. The press sends the answer to the check public checkout asks, where it
+ * carries one ({@see ChallengePages::answer()}). The browser goes back to the checkout page, with the fields again. A
  * checkout this browser's session did not start is not found.
  */
 final readonly class RetryCheckout
@@ -56,7 +58,7 @@ final readonly class RetryCheckout
         $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
-        $retried = $this->api->retryCheckout($kept->id, new RetryCheckoutRequest($kept->secret), $key);
+        $retried = $this->api->retryCheckout($kept->id, new RetryCheckoutRequest($kept->secret, ChallengePages::answer($request)), $key);
         if ($retried instanceof Refusal) {
             $this->feedback->refused($this->refusals->forPerson($retried, 'retryCheckout'), ShowCheckout::FORM);
         } else {

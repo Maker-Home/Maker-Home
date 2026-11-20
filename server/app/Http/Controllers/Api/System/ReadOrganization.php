@@ -6,14 +6,20 @@ namespace App\Http\Controllers\Api\System;
 
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
+use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
+use App\Services\CheckoutGuard\CheckoutChallenges;
+use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Settings\SettingsStore;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\People\AgeBand;
 use App\Support\System\SystemSettings;
+use Illuminate\Http\Request;
 
 /**
  * Read what the organization calls itself (docs/design.md OPS-9, SEC-31, QUE-1): its name, time zone and
@@ -26,7 +32,8 @@ use App\Support\System\SystemSettings;
  * offers (AGE-2, MEM-2); and the way an event's waiting list follows where it states none, which a form
  * that makes an event offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
  * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
- * waits for (MEM-22, ACC-18). All of it but the feed's address and the card readers is settings, and none of it is in the code.
+ * waits for (MEM-22, ACC-18); and whether public checkout asks this caller a challenge now, so a public page
+ * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -37,6 +44,8 @@ final readonly class ReadOrganization
      * @param  WaitlistModes  $waitlistModes  The way an event's waiting list follows where it states none.
      * @param  CalendarFeedAddresses  $feedAddresses  The address of the public calendar feed.
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
+     * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
+     * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
      */
     public function __construct(
         private SettingsReader $settings,
@@ -45,12 +54,16 @@ final readonly class ReadOrganization
         private WaitlistModes $waitlistModes,
         private CalendarFeedAddresses $feedAddresses,
         private AccessCardReaders $accessCardReaders,
+        private CheckoutChallenges $challenges,
+        private CheckoutConditions $conditions,
     ) {}
 
     /**
-     * The organization, as its settings say.
+     * The organization, as its settings say, and whether public checkout asks this caller a challenge.
+     *
+     * @param  Request  $request  The request, which carries who calls.
      */
-    public function __invoke(): Organization
+    public function __invoke(Request $request): Organization
     {
         $details = OrganizationDetail::cases();
         $reasons = $this->settings->text(SystemSettings::ORGANIZATION_REASONS_TO_JOIN);
@@ -71,6 +84,7 @@ final readonly class ReadOrganization
             $this->waitlistModes->default(),
             $this->feedAddresses->publicFeed(),
             $this->accessCardReaders->any(),
+            ! Caller::of($request)->isSomebody(AddressFacts::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
         );
     }
 }

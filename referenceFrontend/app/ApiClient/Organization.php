@@ -28,6 +28,7 @@ final readonly class Organization
      * @param  WaitlistMode|string  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
      * @param  string  $calendarFeedAddress  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. Onboarding gives a new member an access card only while this is true. It says nothing of which hardware or where.
+     * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      */
     public function __construct(
         public string $etag,
@@ -44,6 +45,7 @@ final readonly class Organization
         public WaitlistMode|string $waitlistMode,
         public string $calendarFeedAddress,
         public bool $readsAccessCards,
+        public bool $checkoutChallengeRequired,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class Organization
             waitlistMode: Decode::caseOrValue(WaitlistMode::class, Decode::asString(Decode::field($data, 'waitlistMode'))),
             calendarFeedAddress: Decode::asString(Decode::field($data, 'calendarFeedAddress')),
             readsAccessCards: Decode::asBool(Decode::field($data, 'readsAccessCards')),
+            checkoutChallengeRequired: Decode::asBool(Decode::field($data, 'checkoutChallengeRequired')),
         );
     }
 
@@ -95,6 +98,7 @@ final readonly class Organization
         $fields['waitlistMode'] = ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
         $fields['calendarFeedAddress'] = $this->calendarFeedAddress;
         $fields['readsAccessCards'] = $this->readsAccessCards;
+        $fields['checkoutChallengeRequired'] = $this->checkoutChallengeRequired;
 
         return $fields;
     }

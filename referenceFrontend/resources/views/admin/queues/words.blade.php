@@ -22,6 +22,7 @@
             'keyBrowsersOverLimit' => 'A site opened too many sign-ins',
             'markedKeyOutlivesMaker' => 'A sign-in site\'s key whose maker can no longer back it',
             'failureLimitReached' => 'Too many failed attempts',
+            'challengeNotChecked' => 'Payments refused: the check that a payer is a person could not be checked',
         ],
         'record' => [
             'jobQueueItem' => 'A background task that failed',

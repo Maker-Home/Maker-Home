@@ -63,6 +63,8 @@ abstract class AdminScreenTestCase extends TestCase
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        // How public checkout stands, which a paying form reads to draw the check it asks: open, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"r9f15c8fa3597f5980383226fbabd486a"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
         // The visitor's home reads the mailing lists that take a sign-up for its card.
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
     }

@@ -50,7 +50,8 @@ final readonly class CheckoutCallers
     /**
      * The checkout guard's attempt of a call. The payer is counted as a signed-in payer only where they are
      * the person signed in ({@see Caller::signedInPersonId()}), never for a token issued for one record,
-     * such as a pay link's, which is counted by its address and its link.
+     * such as a pay link's, which is counted by its address and its link. A caller who is somebody is never
+     * asked a challenge ({@see Caller::isSomebody()}).
      *
      * @param  Request  $request  The call.
      * @param  ?Person  $ownPayer  The payer, where they pay their own invoice or save their own method; null otherwise.
@@ -63,7 +64,17 @@ final readonly class CheckoutCallers
         $signedIn = $caller->signedInPersonId()?->value;
         $payer = $ownPayer !== null && $signedIn === $ownPayer->public_id ? $ownPayer->public_id : null;
 
-        return new CheckoutAttempt(AddressFacts::of($request)->callerAddress(), null, $link?->public_id, null, $payer);
+        return new CheckoutAttempt(AddressFacts::of($request)->callerAddress(), null, $link?->public_id, null, $payer, $caller->isSomebody(AddressFacts::of($request)));
+    }
+
+    /**
+     * Whether the caller is somebody, never asked a challenge before a checkout ({@see Caller::isSomebody()}).
+     *
+     * @param  Request  $request  The call.
+     */
+    public function isSomebody(Request $request): bool
+    {
+        return Caller::of($request)->isSomebody(AddressFacts::of($request));
     }
 
     /**
