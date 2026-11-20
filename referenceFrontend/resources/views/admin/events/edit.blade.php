@@ -16,7 +16,8 @@
     tick Remove the picture. For a canceled event the field is drawn disabled with the reason, since its
     picture can be removed and no longer set. A refusal of the picture alone is drawn beside the field and
     not above the form; $othersSaved says the other changes were saved before the picture was refused,
-    and the form is then drawn from the event as it now stands.
+    and the form is then drawn from the event as it now stands. Before it, where the event is posted
+    (admin.events.listings.choices, $listingChoices), as its listings say.
 --}}
 @use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
@@ -85,6 +86,7 @@
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass,
         ])
+        @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true])
         <div class="mb-3" data-testid="eventPictureFields">
             @if ($event->picture !== null)
                 <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureNow">

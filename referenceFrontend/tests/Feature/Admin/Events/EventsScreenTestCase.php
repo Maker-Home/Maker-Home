@@ -40,7 +40,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      * see from the clock more than once, and a page shows a moment to the minute: read a second apart
      * across the turn of a minute, the two would not agree. The course's instructors, which an event's
      * page reads for its Instructors card, are none unless a test says otherwise, the roster types are
-     * the two the server declares, and nobody has scanned a pass for the event.
+     * the two the server declares, nobody has scanned a pass for the event, and no place to post events
+     * to is set up.
      */
     #[\Override]
     protected function setUp(): void
@@ -50,6 +51,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/accessRecords', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/eventPublishers', 200, A::list([]));
     }
 
     /**

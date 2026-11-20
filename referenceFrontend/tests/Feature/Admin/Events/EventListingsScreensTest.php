@@ -1,0 +1,358 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\ShowEvent;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\Events\ListingWords;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * Where an event is posted, on the admins' screens (docs/design.md EVT-13, EVT-38, QUE-3), with the
+ * client faked: the event's form's "Post to", ticked from each place's default for the type of event or
+ * from the event's listings, and the choices it sends; the event's card "Posted to", with each status,
+ * what to post by hand and the marks that redraw it; the posting defaults; and the queue "Listings to
+ * post".
+ */
+final class EventListingsScreensTest extends EventsScreenTestCase
+{
+    private const string KEY = '0123456789abcdef0123456789abcdef';
+
+    /** The event's page. */
+    private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
+
+    /** A place that posts a class and not a general event by default. */
+    private const string CHANNEL = 'PlaceChannelPlaceChan01';
+
+    /** A place that posts a general event and not a class by default. */
+    private const string CALENDAR = 'PlaceCalendarPlaceCal01';
+
+    /** A place that posts both by default. */
+    private const string BOARD = 'PlaceBoardPlaceBoardP01';
+
+    /** Another event, the first of a run. */
+    private const string FIRST = 'EventFirstEventFirst01';
+
+    /**
+     * A place as listEventPublishers answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @param  bool  $class  Whether it posts a class by default.
+     * @param  bool  $general  Whether it posts a general event by default.
+     * @return array<string, mixed>
+     */
+    private static function place(string $id, string $name, bool $class, bool $general): array
+    {
+        return ['id' => $id, 'name' => $name, 'defaults' => ['class' => $class, 'generalEvent' => $general]];
+    }
+
+    /**
+     * Script the three places.
+     */
+    private function scriptPlaces(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventPublishers', 200, A::list([
+            self::place(self::CHANNEL, 'Sample channel', true, false),
+            self::place(self::CALENDAR, 'Sample calendar', false, true),
+            self::place(self::BOARD, 'Sample board', true, true),
+        ]));
+    }
+
+    /**
+     * A listing as readManagedEvent answers it.
+     *
+     * @param  string  $id  Its place's id.
+     * @param  string  $name  Its place's name.
+     * @param  string  $status  Where it stands.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function listing(string $id, string $name, string $status, array $fields = []): array
+    {
+        return ['publisher' => ['id' => $id, 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'address' => null, 'postedAt' => null,
+            'postedByIntegrationKeyId' => null, 'failure' => null, 'prepared' => null, ...$fields];
+    }
+
+    /**
+     * What a listing that waits for a person says to post.
+     *
+     * @param  bool  $picture  Whether it carries the event's picture.
+     * @return array<string, mixed>
+     */
+    private static function prepared(bool $picture): array
+    {
+        return ['title' => 'Safety class one', 'text' => "A first line.\nSign up on the site.", 'link' => 'http://localhost/events/'.self::EVENT,
+            ...($picture ? ['picture' => ['address' => 'http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1', 'mediaType' => 'image/png', 'width' => 640, 'height' => 360]] : [])];
+    }
+
+    /**
+     * The ticks of a form, by the type of event they are for and the place's name, ticked or not.
+     *
+     * @param  string  $html  The form's page.
+     * @param  string  $type  The type of event.
+     * @return array<string, bool>
+     */
+    private static function ticks(string $html, string $type): array
+    {
+        $block = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="listingTicks-'.$type.'"]');
+        self::assertNotNull($block, 'The form draws the ticks for '.$type.'.');
+        $ticks = [];
+        foreach ($block->querySelectorAll('label.form-check') as $label) {
+            $box = $label->querySelector('input');
+            self::assertNotNull($box);
+            $ticks[trim((string) $label->textContent)] = $box->hasAttribute('checked');
+        }
+
+        return $ticks;
+    }
+
+    /**
+     * A general event's new form as sent, its ticks as given.
+     *
+     * @param  array<string, mixed>  $listing  The ticks, by place.
+     * @return array<string, mixed>
+     */
+    private static function created(array $listing): array
+    {
+        return ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'registration' => 'here',
+            'waiverAsked' => '1', 'place' => ['type' => ''], ...($listing === [] ? [] : ['listing' => $listing])];
+    }
+
+    /**
+     * One place's fields as the new form draws them, with both types' ticks.
+     *
+     * @param  bool  $class  Its default for a class.
+     * @param  bool  $general  Its default for a general event.
+     * @param  ?string  $generalTicked  The general event's tick, '1' for ticked; null for not.
+     * @return array<string, mixed>
+     */
+    private static function sentPlace(bool $class, bool $general, ?string $generalTicked): array
+    {
+        return ['shown' => ['generalEvent' => '1', 'class' => '1'], 'default' => ['class' => $class ? '1' : '0', 'generalEvent' => $general ? '1' : '0'],
+            'posted' => $generalTicked === null ? ['class' => '1'] : ['generalEvent' => $generalTicked, 'class' => '1']];
+    }
+
+    public function test_a_new_events_ticks_start_as_each_places_default_for_a_general_event_and_for_a_class(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+
+        $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
+
+        $this->assertSame(['Sample channel' => false, 'Sample calendar' => true, 'Sample board' => true], self::ticks($html, 'generalEvent'));
+        $this->assertSame(['Sample channel' => true, 'Sample calendar' => false, 'Sample board' => true], self::ticks($html, 'class'));
+        $this->assertStringContainsString('data-testid="listingTicks-generalEvent" data-mh-shown-when="courseId:none"', $html);
+        $this->assertStringContainsString('data-testid="listingTicks-class" data-mh-shown-when="courseId:'.self::COURSE.'"', $html);
+        $this->assertStringContainsString(ListingWords::POSTED_WHEN_PUBLISHED, $html);
+    }
+
+    public function test_an_events_edit_form_ticks_each_place_as_its_listings_say(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['listings' => [
+            self::listing(self::BOARD, 'Sample board', 'notPosted', ['posted' => false]),
+            self::listing(self::CALENDAR, 'Sample calendar', 'notPosted'),
+        ]]));
+
+        $html = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
+
+        $this->assertSame(['Sample board' => false, 'Sample calendar' => true], self::ticks($html, 'class'));
+        $this->assertStringNotContainsString('listingTicks-generalEvent', $html, 'A class is drawn the ticks of its own type.');
+        $this->assertStringContainsString('name="listing['.self::BOARD.'][drawn]" value="0"', $html);
+    }
+
+    public function test_a_new_event_sends_whole_only_the_places_whose_tick_differs_from_their_default(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+
+        $this->post('/admin/events', self::created([
+            self::CHANNEL => self::sentPlace(true, false, '1'),
+            self::CALENDAR => self::sentPlace(false, true, null),
+            self::BOARD => self::sentPlace(true, true, '1'),
+        ]))->assertRedirect(self::PAGE);
+
+        $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([['publisherId' => self::CHANNEL, 'posted' => true], ['publisherId' => self::CALENDAR, 'posted' => false]], $body['listingChoices']);
+    }
+
+    public function test_with_no_place_set_up_the_form_says_so_and_sends_no_choice(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+
+        $this->get('/admin/events/new')->assertOk()->assertSee(ListingWords::NO_PLACE)->assertDontSee('data-testid="listingTick"', false);
+        $this->post('/admin/events', self::created([]))->assertRedirect(self::PAGE);
+
+        $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('listingChoices', $body);
+    }
+
+    public function test_a_repeats_form_leads_to_the_first_event_of_its_run_in_place_of_ticks(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['firstOfRunId' => self::FIRST, 'listings' => []]));
+
+        $page = $this->get(self::PAGE.'/edit')->assertOk();
+
+        $page->assertSee('<a href="http://localhost/admin/events/'.self::FIRST.'">'.ListingWords::WITH_THE_FIRST.'</a>', false)->assertDontSee('data-testid="listingTick"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventPublishers'));
+    }
+
+    public function test_a_person_who_may_not_read_the_places_is_told_so_and_the_form_reads_none(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->scriptChoices();
+
+        $this->get('/admin/events/new')->assertOk()->assertSee(ListingWords::CANNOT_SEE)->assertDontSee('data-testid="listingTick"', false);
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventPublishers'));
+    }
+
+    public function test_the_edit_form_sends_the_choices_only_where_a_tick_was_changed(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
+            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+        $form = [...$drawn, 'type' => 'class', 'drawn' => $drawn];
+        $place = static fn (?string $ticked, string $drawnAs): array => ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => $drawnAs,
+            'posted' => $ticked === null ? [] : ['class' => $ticked]];
+
+        $this->patch(self::PAGE, [...$form, 'listing' => [self::CHANNEL => $place('1', '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::PAGE, [...$form, 'listing' => [self::CHANNEL => $place(null, '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame([['listingChoices' => [['publisherId' => self::CHANNEL, 'posted' => false], ['publisherId' => self::BOARD, 'posted' => false]]]],
+            array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+    }
+
+    public function test_the_card_says_where_the_event_stands_at_each_place(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
+            self::listing(A::id('posted'), 'Posted place', 'posted', ['address' => 'https://example.org/listing/1', 'postedAt' => self::at('-1 hour')]),
+            self::listing(A::id('pending'), 'Sending place', 'pending', ['due' => 'post']),
+            self::listing(A::id('failed'), 'Failed place', 'failed', ['due' => 'post', 'failure' => 'The place did not answer.']),
+            self::listing(A::id('canceled'), 'Canceled place', 'canceled'),
+            self::listing(A::id('off'), 'Off place', 'notPosted', ['posted' => false]),
+            self::listing(A::id('notyet'), 'Later place', 'notPosted'),
+        ]]));
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::LISTINGS);
+
+        $statuses = array_map(static fn (Element $badge): string => (string) $badge->textContent, iterator_to_array(HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR)->querySelectorAll('[data-testid="listingStatus"]')));
+        $this->assertSame(['Posted', 'Sending', 'Failed', 'Canceled', 'Off', 'Not posted yet'], $statuses);
+        $this->assertStringContainsString(ListingWords::POSTED_TO, $card);
+        $this->assertStringContainsString('The place did not answer.', $card);
+        $this->assertSame(1, substr_count($card, 'data-testid="listingView"'));
+        $this->assertStringContainsString('href="https://example.org/listing/1" target="_blank" rel="noopener noreferrer"', $card);
+    }
+
+    public function test_a_listing_that_waits_shows_what_to_post_with_copy_and_the_mark_by_what_is_due(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
+            self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(true)]),
+            self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
+            self::listing(self::BOARD, 'Sample board', 'waiting', ['due' => 'cancel', 'prepared' => self::prepared(false)]),
+        ]]));
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::LISTINGS);
+
+        $this->assertSame(3, substr_count($card, 'Waiting for you'));
+        $this->assertStringContainsString('src="http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1" width="640" height="360"', $card);
+        $this->assertStringContainsString('href="http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1" download', $card);
+        $this->assertSame(2, substr_count($card, ListingWords::NO_PICTURE));
+        $this->assertSame(9, substr_count($card, 'data-testid="listingCopy">Copy</button>'));
+        $this->assertStringContainsString('<button type="button" class="btn" data-mh-copy="listing-'.self::CHANNEL.'-text" hidden', $card);
+        $this->assertStringContainsString('id="listing-'.self::CHANNEL.'-text" rows="5" readonly="" data-testid="listingText">A first line.'."\n".'Sign up on the site.</textarea>', $card);
+        foreach ([self::CHANNEL => 'Mark as posted', self::CALENDAR => 'Mark as changed', self::BOARD => 'Mark as canceled'] as $place => $mark) {
+            $this->assertStringContainsString('href="'.self::PAGE.'/listings/'.$place.'/posting" data-mh-modal="" data-mh-target="'.ShowEvent::LISTINGS.'" data-testid="markListing">'.$mark.'</a>', $card);
+        }
+    }
+
+    public function test_a_mark_opens_its_form_and_its_save_redraws_the_card_in_place_or_the_page_whole(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
+            self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
+        ]]));
+        $marked = self::listing(self::CALENDAR, 'Sample calendar', 'posted', ['postedAt' => self::at('now')]);
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/posting', 200, $marked);
+
+        $form = $this->get(self::PAGE.'/listings/'.self::CALENDAR.'/posting')->assertOk();
+        $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['due' => 'change', 'address' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $read = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::LISTINGS))->assertOk()->getContent();
+        $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['due' => 'change', 'address' => ''])->assertRedirect(self::PAGE);
+
+        $form->assertSee('Mark as changed')->assertSee(ListingWords::ADDRESS)->assertSee('name="_method" value="PUT"', false);
+        InPlace::part($read, ShowEvent::LISTINGS);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked as changed at Sample calendar.</div>', $read);
+        $this->assertSame([['address' => 'https://example.org/listing/2'], []], array_column($this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/posting'), 'body'));
+    }
+
+    public function test_the_marks_and_the_posting_defaults_are_drawn_disabled_for_a_person_who_may_not_manage_events(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
+            self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(false)]),
+        ]]));
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+
+        InPlace::assertDisabledIn(InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::LISTINGS), 'markListing');
+        InPlace::assertDisabledIn((string) $this->get('/admin/events')->assertOk()->getContent(), 'postingDefaults');
+    }
+
+    public function test_the_posting_defaults_open_in_a_modal_over_the_list_and_save_each_place_changed(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptPlaces();
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+        $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults', 200, self::place(self::CHANNEL, 'Sample channel', true, true));
+        $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::BOARD.'/defaults', 200, self::place(self::BOARD, 'Sample board', false, false));
+
+        $list = (string) $this->get('/admin/events')->assertOk()->getContent();
+        $form = $this->get('/admin/events/postingDefaults')->assertOk();
+        $drawn = [self::CHANNEL => ['class' => '1', 'generalEvent' => '0'], self::CALENDAR => ['class' => '0', 'generalEvent' => '1'], self::BOARD => ['class' => '1', 'generalEvent' => '1']];
+        $this->call('PUT', '/admin/events/postingDefaults', ['drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '1'], self::CALENDAR => ['generalEvent' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/events'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/events');
+
+        $this->assertStringContainsString('href="http://localhost/admin/events/postingDefaults" data-mh-modal data-mh-target="listResults" data-testid="postingDefaults">'.ListingWords::DEFAULTS.'</a>', $list);
+        $form->assertSee(ListingWords::DEFAULTS_LINE)->assertSeeInOrder(['Sample channel', ListingWords::CLASSES, ListingWords::GENERAL_EVENTS, 'Sample calendar', 'Sample board']);
+        $this->assertSame([['class' => true, 'generalEvent' => true]], array_column($this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults'), 'body'));
+        $this->assertSame([['class' => false, 'generalEvent' => false]], array_column($this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::BOARD.'/defaults'), 'body'));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CALENDAR.'/defaults'), 'A place left as drawn is not saved.');
+        $this->assertSame(ListingWords::DEFAULTS_SAVED, session('admin.done'));
+    }
+
+    public function test_an_item_of_the_listings_to_post_says_what_is_due_and_leads_to_the_events_card(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues/listingsToPost/items', 200, A::list([[
+            'id' => A::id('item'), 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing')], 'person' => null,
+            'since' => self::at('-1 hour'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'sourceRoll' => null,
+            'eventListing' => ['eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'publisher' => ['id' => self::CALENDAR, 'name' => 'Sample calendar'], 'due' => 'change'],
+        ]]));
+
+        $page = $this->get('/admin/queues/listingsToPost')->assertOk();
+
+        $page->assertSee('Listings to post')->assertSee('data-testid="itemEventListing">Safety class one: change at Sample calendar</p>', false);
+        $page->assertSee('href="'.self::PAGE.'#'.ShowEvent::LISTINGS.'" data-testid="itemLeadsTo">The event</a>', false);
+    }
+}

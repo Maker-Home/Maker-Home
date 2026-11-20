@@ -14,7 +14,9 @@
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
     (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file. A refusal
-    of the picture alone is drawn beside the field and not above the form.
+    of the picture alone is drawn beside the field and not above the form. Before it, where it is posted
+    when it is published (admin.events.listings.choices, $listingChoices), but for Book an area, where
+    $listingChoices is null.
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
@@ -85,6 +87,9 @@
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
         </fieldset>
+        @if ($listingChoices !== null)
+            @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->event->course === null, 'drawn' => false])
+        @endif
         <div class="mb-3" data-testid="eventPictureFields">
             <x-photo-field id="event-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
                            :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />

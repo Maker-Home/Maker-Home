@@ -29,6 +29,7 @@ use App\ApiClient\SetEventMeetingsRequest;
 use App\ApiClient\SetEventMeetingsRequestMeetings;
 use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
+use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\MoneyAmount;
@@ -54,7 +55,7 @@ use Illuminate\Http\Request;
  *
  * The change form carries, beside each field, the value its page was drawn with, under {@see DRAWN}; only
  * a field typed otherwise is sent, so a save from a page drawn before another change does not put that
- * change back.
+ * change back. Where the event is posted is read by {@see ListingChoices}.
  */
 final readonly class EventInput
 {
@@ -144,6 +145,7 @@ final readonly class EventInput
             place: $place ?? Omitted::Field,
             meetings: $meetings === [] ? Omitted::Field : $meetings,
             allowDoubleBooking: $this->doubleBooking(),
+            listingChoices: ListingChoices::toCreate($this->request, $general),
         );
     }
 
@@ -191,6 +193,7 @@ final readonly class EventInput
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
+            listingChoices: ListingChoices::toChange($this->request, $general),
         );
 
         return $change->toArray() === [] ? null : $change;

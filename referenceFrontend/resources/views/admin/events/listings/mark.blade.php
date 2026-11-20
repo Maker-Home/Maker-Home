@@ -1,0 +1,23 @@
+{{--
+    The form that marks a listing posted by hand (App\Http\Controllers\Admin\Events\Listings\ShowMarkListing,
+    EVT-38), a form's own page (<x-modal-page>) opened in the modal over the event's page: its title is
+    $title, the press that opened it; its one field, "Address of the listing", optional; and Save. $event
+    is the event's calendar part and $listing the listing, whose place the line names and whose due the
+    form carries, for the words of what was done. A refusal is drawn at the top in the server's words, and
+    at the field where it names it, with what was typed kept.
+--}}
+@use('App\Http\Controllers\Admin\Events\Listings\MarkListing')
+@use('App\Support\Admin\Events\ListingWords')
+@php
+    $form = MarkListing::FORM;
+    $at = ['eventId' => $event->id, 'publisherId' => $listing->publisher->id];
+@endphp
+<x-layouts.admin :title="$title" width="reading">
+    <x-modal-page :title="$title" id="markListing" testid="markListingForm" save="Save" method="put"
+                  :back="route('admin.events.show', ['eventId' => $event->id])" :action="route('admin.events.listings.markPosted', $at)"
+                  :refusal="$faults->refusalFor($form)">
+        <x-slot:line>{{ $event->title }}, at {{ $listing->publisher->name }}</x-slot:line>
+        <input type="hidden" name="{{ MarkListing::DUE }}" value="{{ $listing->due instanceof \BackedEnum ? $listing->due->value : (string) $listing->due }}">
+        @include('admin.shared.field', ['form' => $form, 'field' => 'address', 'name' => 'address', 'label' => ListingWords::ADDRESS, 'type' => 'url', 'value' => $listing->address ?? ''])
+    </x-modal-page>
+</x-layouts.admin>

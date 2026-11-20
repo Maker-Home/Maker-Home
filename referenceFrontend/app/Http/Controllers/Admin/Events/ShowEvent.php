@@ -51,6 +51,9 @@ use Illuminate\Http\Response;
  * with Remove the picture for a canceled event alone ({@see RemoveEventPicture}), and the page says, in a
  * notice that stays, where the event was just created and its picture refused ({@see CreateEvent}).
  *
+ * Under what it asks stands where it is posted (EVT-38), from the listings the read answers, with what to
+ * post by hand and the way to mark it posted ({@see Listings\ShowMarkListing}).
+ *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
  */
@@ -77,6 +80,9 @@ final readonly class ShowEvent
 
     /** The part the save of Edit access redraws: what a registration lets its holder into. */
     public const string ACCESS = 'eventAccess';
+
+    /** The part a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where the event is posted. */
+    public const string LISTINGS = 'eventListings';
 
     /** The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares their pay among them. */
     public const string INSTRUCTORS = 'eventInstructors instructorPay';

@@ -11,7 +11,8 @@
     Refund (not for one paid outside this site) and Record a refund made outside, each opening the payment's
     own form in a modal holding the amount owed and the item's lines (App\Http\Controllers\Admin\Money\Payments\RefundOfItem),
     each drawn disabled where the person may not refund ($mayRefund). An item of instructor pay says whose
-    pay it is, how much, for which class and where it stands (QueueWords::instructorEarning()). An item out of step with the source says what the source should show of its
+    pay it is, how much, for which class and where it stands (QueueWords::instructorEarning()). An item of the
+    listings to post names its event and what is due at its place (QueueWords::eventListing()), and leads to the event's card "Posted to". An item out of step with the source says what the source should show of its
     person and the two days paid through where both are given (QueueWords::sourceRollWanted(), sourceRollDays()), and leads to the membership's page. List settings opens the queue's settings in a modal, and
     is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
@@ -103,6 +104,9 @@
                                 @endif
                                 @if ($item->sourceRoll !== null)
                                     <p data-testid="itemSourceRoll">{{ QueueWords::sourceRollWanted($item->sourceRoll) }}@if (QueueWords::sourceRollDays($item->sourceRoll) !== null)<span class="d-block text-secondary">{{ QueueWords::sourceRollDays($item->sourceRoll) }}</span>@endif</p>
+                                @endif
+                                @if ($item->eventListing !== null)
+                                    <p data-testid="itemEventListing">{{ QueueWords::eventListing($item->eventListing) }}</p>
                                 @endif
                                 @if ($item->instructorEarning !== null)
                                     <p data-testid="itemInstructorEarning">{{ QueueWords::instructorEarning($item->instructorEarning, $item->person?->name) }}</p>

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\EventListingDue;
 use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\QueueItemEventListing;
 use App\ApiClient\QueueItemInstructorEarning;
 use App\ApiClient\QueueItemRefundNotMade;
 use App\ApiClient\QueueItemSourceRoll;
@@ -20,7 +22,8 @@ use App\ApiClient\SourceRollWanted;
  * A payment's item whose refund for a canceled event was not made says why, with the amount owed back.
  * An item of instructor pay says whose pay it is, how much, for which class, and where it stands. An
  * item of the queue out of step with the source says what the source should show of its person, and the
- * two days paid through where both are given.
+ * two days paid through where both are given. An item of the listings to post names its event and what is
+ * due at its place.
  */
 final class QueueWords
 {
@@ -44,6 +47,7 @@ final class QueueWords
         'instructorApplications' => ['Instructor application', 'Instructor applications'],
         'instructorPay' => ['Instructor pay to review', 'Instructor pay to review'],
         'sourceOutOfStep' => ['Out of step with the source', 'Out of step with the source'],
+        'listingsToPost' => ['Listing to post', 'Listings to post'],
     ];
 
     /**
@@ -161,5 +165,22 @@ final class QueueWords
         }
 
         return 'Paid through here '.MembershipWords::day($roll->paidThroughHere).'; at the source '.MembershipWords::day($roll->sourcePaidThrough);
+    }
+
+    /**
+     * What an item of the queue "Listings to post" says (docs/design.md EVT-38, QUE-3): its event, and
+     * what is due at its place.
+     *
+     * @param  QueueItemEventListing  $listing  The item's listing.
+     */
+    public static function eventListing(QueueItemEventListing $listing): string
+    {
+        $place = $listing->publisher->name;
+
+        return $listing->eventTitle.': '.match ($listing->due) {
+            EventListingDue::Change => 'change at '.$place,
+            EventListingDue::Cancel => 'cancel at '.$place,
+            default => 'post to '.$place,
+        };
     }
 }

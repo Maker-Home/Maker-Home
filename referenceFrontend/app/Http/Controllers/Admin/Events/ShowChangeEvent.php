@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Events\EventChoices;
@@ -22,7 +23,7 @@ use Illuminate\Http\Response;
  * form shows the place, and leads to that form. A published event is not offered private. The form
  * carries the values it was drawn with, so only what is typed otherwise is sent ({@see EventInput}).
  * After the fields stands its picture ({@see EventPictureInput}): the one it has, the field that sets
- * another, and the tick that removes it.
+ * another, and the tick that removes it. Then where it is posted ({@see ListingChoices}), as its listings say.
  */
 final readonly class ShowChangeEvent
 {
@@ -33,6 +34,7 @@ final readonly class ShowChangeEvent
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
+     * @param  ListingChoices  $listings  Where the event is posted.
      */
     public function __construct(
         private ApiClient $api,
@@ -41,6 +43,7 @@ final readonly class ShowChangeEvent
         private RefusalsForPeople $refusals,
         private Factory $views,
         private AdminFeedback $feedback,
+        private ListingChoices $listings,
     ) {}
 
     /**
@@ -65,6 +68,7 @@ final readonly class ShowChangeEvent
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
+            'listingChoices' => $this->listings->forChange($event),
         ])->render());
     }
 }

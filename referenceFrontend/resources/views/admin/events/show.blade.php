@@ -36,6 +36,9 @@
     canceled event, which offers no Edit: there Remove the picture is an "are you sure" box that redraws the
     whole page, and setting one is drawn disabled with the reason. $pictureNotSaved is the notice that
     stays, where the event was just created and its picture refused.
+
+    After what it asks, where it is posted (admin/events/listings/card.blade.php, #eventListings), whose
+    marks redraw it alone (ShowEvent::LISTINGS).
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
@@ -57,6 +60,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/copy.js?v={{ (int) filemtime(public_path('assets/copy.js')) }}" defer></script>
     </x-slot:scripts>
     <x-stepping :steps="$steps" class="mb-2" />
     <x-page-header :title="$event->title" id="eventHead" data-mh-part>
@@ -283,6 +287,8 @@
                     <p class="mb-0" data-testid="note">{{ $event->note }}</p>
                 @endif
             </x-card>
+
+            @include('admin.events.listings.card')
 
             @include('admin.events.registrations')
             @if ($accessLog !== null)

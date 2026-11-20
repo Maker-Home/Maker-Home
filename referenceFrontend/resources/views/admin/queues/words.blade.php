@@ -42,6 +42,7 @@
             'registrationBlock' => 'A block to approve',
             'noShowAppeal' => 'Appeal',
             'instructorApplication' => 'An instructor application',
+            'eventListing' => 'A listing to post',
         ],
         'per' => [
             'address' => 'IP address',

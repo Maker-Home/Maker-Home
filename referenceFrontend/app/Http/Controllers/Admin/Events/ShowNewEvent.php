@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
@@ -31,8 +32,9 @@ use Illuminate\Http\Response;
  * empty from (decision 24 of the events plan); the form then names that event and chooses nothing for
  * the person. `?hold=1` is Book an area: the same form, with private chosen and an area as its place, for a
  * private use of an area that holds it and that only admins see (decision 25). The areas, categories and
- * courses offered are those the API answers now. The form carries an idempotency key, so a second press
- * makes no second event.
+ * courses offered are those the API answers now. Last, where it is posted when it is published
+ * ({@see ListingChoices}), but for Book an area, a private use that is posted nowhere. The form carries
+ * an idempotency key, so a second press makes no second event.
  */
 final readonly class ShowNewEvent
 {
@@ -43,6 +45,7 @@ final readonly class ShowNewEvent
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
+     * @param  ListingChoices  $listings  Where the event is posted when it is published.
      */
     public function __construct(
         private ApiClient $api,
@@ -51,6 +54,7 @@ final readonly class ShowNewEvent
         private IdempotencyKeys $keys,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private ListingChoices $listings,
     ) {}
 
     /**
@@ -70,11 +74,13 @@ final readonly class ShowNewEvent
         }
         $hold = $from === null && FormInput::query($request, 'hold') === '1';
         $course = $from === null ? FormInput::query($request, 'course') : null;
+        $classCourse = $this->classCourse($from?->event->course->id ?? $course);
 
         return new Response($this->views->make('admin.events.new', [
             'from' => $from,
             'course' => $course,
-            'classCourse' => $this->classCourse($from?->event->course->id ?? $course),
+            'classCourse' => $classCourse,
+            'listingChoices' => $hold ? null : $this->listings->forNew($from, $classCourse !== null),
             'hold' => $hold,
             'areas' => $this->choices->areas(),
             'categories' => $this->choices->categories(),

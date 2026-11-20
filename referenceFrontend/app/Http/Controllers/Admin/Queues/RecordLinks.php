@@ -9,6 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
+use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -30,7 +31,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * a paid line to the Paid tab, filtered to its instructor where the item names them; and a line whose
  * instructor's question waits for an answer to its row of the Questions tab, whatever its status.
  * An item of the queue out of step with the source, about the person a membership billed here covers,
- * leads to that membership's page (MIG-42), beside the person's own page its heading leads to.
+ * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
+ * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38).
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -61,6 +63,7 @@ final readonly class RecordLinks
         'instructorEarningPaid' => ['admin.instructorPay.paid', PermissionKey::MoneyInstructorPayView, 'The instructor\'s payments'],
         'instructorEarningQuestioned' => ['admin.instructorPay.questions', PermissionKey::MoneyInstructorPayView, 'The question'],
         'sourceRoll' => ['admin.memberships.show', PermissionKey::MembersMembershipView, 'The membership'],
+        'eventListing' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The event'],
     ];
 
     /**
@@ -144,6 +147,7 @@ final readonly class RecordLinks
             'noShowAppeal' => ['noShowAppealId' => $id],
             'instructorEarningPaid' => $item->person === null ? [] : ['personId' => $item->person->id],
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
+            'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->eventId],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);
@@ -152,6 +156,7 @@ final readonly class RecordLinks
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
             'instructorEarning', 'instructorEarningApproved', 'instructorEarningQuestioned' => '#earning-'.$id,
+            'eventListing' => '#'.ShowEvent::LISTINGS,
             default => '',
         };
 

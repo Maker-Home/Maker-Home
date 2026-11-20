@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events\Listings;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Events\ListingWords;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/events/postingDefaults`: the posting defaults (listEventPublishers, docs/design.md EVT-38),
+ * a page of its own that opens in the modal over the list of events: each place by its name with two
+ * ticks, Classes and General events, as its defaults stand, and Save ({@see SetListingDefaults}). With no
+ * place set up it says so and saves nothing.
+ */
+final readonly class ShowListingDefaults
+{
+    /** The most places read: the largest page the API gives. */
+    private const int MOST = 200;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $answers,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The form.
+     */
+    public function __invoke(): Response
+    {
+        $places = $this->api->listEventPublishers(limit: self::MOST);
+        if ($places instanceof Refusal) {
+            return $this->answers->refusedPage($places, 'listEventPublishers', ListingWords::DEFAULTS);
+        }
+
+        return new Response($this->views->make('admin.events.listings.defaults', [
+            'places' => $places->items,
+        ])->render());
+    }
+}

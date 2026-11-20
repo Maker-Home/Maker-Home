@@ -6,7 +6,9 @@
     and Meets, the rest under Add filter, sent by its one Apply; then Clear all. $filtered says whether a
     filter is set, and $kept and $cursor are the address's filters and page, for the pager. New event and
     Book an area open their form in a modal, and are drawn disabled where $mayManage says the person may
-    not manage events; each saves into the new event's page, so it is a page of its own. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
+    not manage events; each saves into the new event's page, so it is a page of its own. Posting defaults
+    opens where each place posts a class and a general event by default (EVT-38) in a modal, drawn
+    disabled in the same way, and its save redraws the list's results under it. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
     that page steps through this list. A table that stacks on a phone.
 --}}
 @use('App\Support\Admin\Events\EventWords')
@@ -26,6 +28,9 @@
             </x-permitted-action>
             <x-permitted-action :when="$mayManage" label="Book an area" testid="bookArea">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal data-mh-page data-testid="bookArea">Book an area</a>
+            </x-permitted-action>
+            <x-permitted-action :when="$mayManage" :label="\App\Support\Admin\Events\ListingWords::DEFAULTS" testid="postingDefaults">
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.postingDefaults') }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="postingDefaults">{{ \App\Support\Admin\Events\ListingWords::DEFAULTS }}</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
