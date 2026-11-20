@@ -56,11 +56,15 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\People\ProfileField;
 use App\Models\Permissions\Role;
 use App\Services\Audit\RequestReach;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\StudentSet;
 use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -153,7 +157,12 @@ use Psr\Clock\ClockInterface;
  *   and only the fields that course lists, as {@see courseFields()} answers, the one decider every use asks.
  *   The private photo's own set, `members.privatePhoto.set`, is given by it for one person, a student
  *   whose course lists the photo, and nothing else of a role's permissions is. Held with no course limit,
- *   or by a key, it gives nothing.
+ *   or by a key, it gives nothing. Whoever sets a field a course may list for every person by that
+ *   field's own set (`members.person.correct`, `members.person.update`, `members.privatePhoto.set`), a key
+ *   among them, reaches every person by it, and a course's list then gives them the items whose own set
+ *   they hold, as {@see settableThrough()} answers: nobody sets through a course what they could not set
+ *   without it, their own record and a key's maker's included. A set through the course by such a field
+ *   notes the course and stamps that set's holdings ({@see takenThrough()}).
  * - A yes given through a holding limited to a course, and a person read as the caller's student, note the
  *   course ({@see RequestReach}), and every change and recorded reading the request then writes names it.
  * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
@@ -240,6 +249,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  CourseFieldLists  $fieldLists  The fields each course lets its instructors set for its students.
      * @param  RequestReach  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
      * @param  RoleNeeds  $needs  The certification a refusal for a missing permission names, where a role held in date would give it but for what it needs.
+     * @param  ActedByCaller  $actors  Who the caller acts as, for the key whose maker's record is its own.
+     * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
         private PersonRecords $people,
@@ -265,6 +276,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         private CourseFieldLists $fieldLists,
         private RequestReach $requestReach,
         private RoleNeeds $needs,
+        private ActedByCaller $actors,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -276,6 +289,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
+        if ($this->setsListableFieldsForEveryone($caller, $permission)) {
+            return true;
+        }
         $byAgreementManager = in_array(Relationship::AgreementManager, $permission->relationships(), true);
         $bySteward = in_array(Relationship::CertificationSteward, $permission->relationships(), true);
         if (! self::cameWithToken($caller)) {
@@ -374,7 +390,36 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        $reached = $this->reach($caller, $permission, $record);
+        return $this->answerForRecord($caller, $permission, $record, true);
+    }
+
+    /**
+     * Whether the caller holds the permission for one record, as {@see forRecord()} answers by the same
+     * rule, without stamping any holding as used and without noting a course for the request's audit
+     * entries. It is for a read that only works out what to show, since saying what may be done is no use
+     * of a role (PRM-8), and it is never the guard of an act: an act asks {@see forRecord()}.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function forRecordUnstamped(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        return $this->answerForRecord($caller, $permission, $record, false);
+    }
+
+    /**
+     * The answer of {@see forRecord()}, stamping and noting what gave a yes only where it is a use.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
+     */
+    private function answerForRecord(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
+    {
+        $reached = $this->reach($caller, $permission, $record, $use);
         if ($reached !== true || ! $record instanceof TellsOfPerson) {
             return $reached;
         }
@@ -384,19 +429,36 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * Whether the caller holds the permission for every record, as {@see holdsForEveryRecord()} answers,
+     * stamping the holdings that gave it only where the answer is a use.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  bool  $use  Whether the answer is a use.
+     */
+    private function holdsEvery(Caller $caller, Permission $permission, bool $use): true|Refusal
+    {
+        return $use ? $this->holdsForEveryRecord($caller, $permission) : $this->holdsUnstamped($caller, $permission);
+    }
+
+    /**
      * Whether the caller reaches one record by the permission, before what it tells of a person is asked.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record a path id was resolved to.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function reach(Caller $caller, Permission $permission, object $record): true|Refusal
+    private function reach(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
     {
-        $byAgreementManager = $this->writtenByAgreementManagers($caller, $permission, $record);
+        if ($record instanceof Person && $this->setsListableFieldsForEveryone($caller, $permission)) {
+            return true;
+        }
+        $byAgreementManager = $this->writtenByAgreementManagers($caller, $permission, $record, $use);
         if ($byAgreementManager !== null) {
             return $byAgreementManager;
         }
-        $everyRecord = $this->holdsForEveryRecord($caller, $permission);
+        $everyRecord = $this->holdsEvery($caller, $permission, $use);
         if ($everyRecord === true) {
             return true;
         }
@@ -407,11 +469,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
 
             return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
         }
-        $limited = $this->limitedReach($caller, $permission, $record);
+        $limited = $this->limitedReach($caller, $permission, $record, $use);
         if ($limited === true) {
             return true;
         }
-        $byCourseField = $this->throughCourseFields($caller, $permission, $record);
+        $byCourseField = $this->throughCourseFields($caller, $permission, $record, $use);
         if ($byCourseField !== null) {
             return $byCourseField;
         }
@@ -422,7 +484,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         $reached = $this->reachedThrough($caller, $permission, $record);
-        if (in_array(Relationship::QueueRole, $reached, true) && $caller->personId !== null) {
+        if ($use && in_array(Relationship::QueueRole, $reached, true) && $caller->personId !== null) {
             $this->uses->stamp($caller->personId, $this->held($caller)->holdingsOf($this->sharedRoles($caller, $record)));
         }
         if ($reached !== []) {
@@ -446,7 +508,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return $this->audienceExcludes($audience);
         }
         $sharedWith = $record instanceof SharedRecord ? $record->sharedWith() : null;
-        if ($sharedWith !== null && $this->holdsForEveryRecord($caller, $sharedWith) === true) {
+        if ($sharedWith !== null && $this->holdsEvery($caller, $sharedWith, $use) === true) {
             return self::sharedNotChanged($permission);
         }
 
@@ -465,16 +527,17 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings that gave it.
      */
-    private function writtenByAgreementManagers(Caller $caller, Permission $permission, object $record): true|Refusal|null
+    private function writtenByAgreementManagers(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
         if (! in_array(Relationship::AgreementManager, $permission->relationships(), true)) {
             return null;
         }
         if (self::mustBeSigned($record)) {
-            return $this->holdsForEveryRecord($caller, Permission::MembersAgreementManage);
+            return $this->holdsEvery($caller, Permission::MembersAgreementManage, $use);
         }
-        $everyRecord = $this->holdsForEveryRecord($caller, $permission);
+        $everyRecord = $this->holdsEvery($caller, $permission, $use);
 
         return $everyRecord === true ? true : ($this->writtenByStewards($caller, $permission, $record) ?? $everyRecord);
     }
@@ -595,12 +658,13 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  Caller  $caller  A caller with a token.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function limitedReach(Caller $caller, Permission $permission, object $record): true|Refusal|null
+    private function limitedReach(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
         $givings = $this->held($caller)->givesWithin($permission);
         if ($caller->personId !== null && $givings !== [] && ! $record instanceof LimitedRecord && ($record instanceof Person || $record instanceof RecordOfPerson)) {
-            return $this->limitedToStudents($caller, $permission, $record, $givings);
+            return $this->limitedToStudents($caller, $permission, $record, $givings, $use);
         }
         if (! $record instanceof LimitedRecord || $caller->personId === null || $givings === []) {
             return null;
@@ -620,7 +684,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
                 $needed = $without;
             }
         }
-        $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
+        if ($use) {
+            $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
+        }
 
         return true;
     }
@@ -638,8 +704,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  Permission  $permission  What the operation requires.
      * @param  Person|RecordOfPerson  $record  The person or the record of one person.
      * @param  non-empty-list<LimitedGiving>  $givings  What the caller's limited holdings give of the permission.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings): true|Refusal|null
+    private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings, bool $use): true|Refusal|null
     {
         $byCourse = array_values(array_filter($givings, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
         if ($byCourse === [] || ! in_array($permission, self::ABOUT_A_PERSON, true) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
@@ -668,6 +735,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
         }
+        if (! $use) {
+            return true;
+        }
         $this->uses->stamp($caller->personId, HoldingRef::distinct($needed));
         foreach ($through as $coursePublicId) {
             $this->requestReach->throughCourse($coursePublicId);
@@ -687,8 +757,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  Caller  $caller  A caller with a token.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record.
+     * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function throughCourseFields(Caller $caller, Permission $permission, object $record): true|Refusal|null
+    private function throughCourseFields(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
         if (! in_array($permission, [Permission::MembersCourseFieldSet, Permission::MembersPrivatePhotoSet], true) || ! $record instanceof Person || $caller->personId === null
             || $this->held($caller)->givesWithin(Permission::MembersCourseFieldSet) === []) {
@@ -698,7 +769,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! $this->powers->areLive($caller)) {
             return $gives($this->reachOfCourseFields($caller, $record, null)) ? self::secondFactorNeeded($permission) : null;
         }
-        if ($gives($this->courseFields($caller, $record))) {
+        if ($gives($use ? $this->courseFields($caller, $record) : $this->reachOfCourseFields($caller, $record, null))) {
             return true;
         }
 
@@ -732,6 +803,171 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         return $reach;
+    }
+
+    /**
+     * The items of one course's list that the caller may set for the person now ({@see CourseFieldDecider}):
+     * those {@see courseFields()} gives through the course, and those whose own set the caller holds for
+     * every person, live, where they see the class of the item's value and may read the course. Whether
+     * the field's own set is held is asked without stamping it and the course is noted only as
+     * {@see courseFields()} notes it, since saying what may be set is no use of a role (PRM-8): the set
+     * asks {@see takenThrough()}. It reads a fixed number of statements, however long the list.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     * @param  Course  $course  The course.
+     */
+    #[\Override]
+    public function settableThrough(Caller $caller, Person $person, Course $course): CourseFieldReach
+    {
+        return $this->settable($caller, $person, $course)[0];
+    }
+
+    /**
+     * What a set through a course may take of the items sent ({@see CourseFieldDecider}), as
+     * {@see settableThrough()} answers. Where it gives every item sent, the set is a use: the course is
+     * noted for the request's writes, so every change the set writes names it, and each item given by the
+     * field's own set stamps the holdings that give that set. Where it refuses one, nothing is stamped or
+     * noted beyond what {@see courseFields()} does.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     * @param  Course  $course  The course.
+     * @param  list<EditableFieldItem>  $items  The items sent.
+     */
+    #[\Override]
+    public function takenThrough(Caller $caller, Person $person, Course $course, array $items): CourseFieldReach
+    {
+        [$reach, $own] = $this->settable($caller, $person, $course);
+        foreach ($items as $item) {
+            if (! $reach->givesItem($item)) {
+                return $reach;
+            }
+        }
+        if ($items === []) {
+            return $reach;
+        }
+        $this->requestReach->throughCourse($course->public_id);
+        $stamped = [];
+        foreach ($items as $item) {
+            $permission = $item->field->ownSetPermission();
+            if (in_array($item->identity(), $own, true) && ! isset($stamped[$permission->value])) {
+                $stamped[$permission->value] = true;
+                $this->holdsForEveryRecord($caller, $permission);
+            }
+        }
+
+        return $reach;
+    }
+
+    /**
+     * What {@see settableThrough()} answers, with the identities of the items given by the field's own set
+     * and not by teaching. Nothing for the caller's own record: their own person's, or for a key, its
+     * maker's, as the direct sets refuse it (PRM-10).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     * @param  Course  $course  The course.
+     * @return array{0: CourseFieldReach, 1: list<string>}
+     */
+    private function settable(Caller $caller, Person $person, Course $course): array
+    {
+        $listed = $course->retired_at === null ? ($this->fieldLists->listsOf([$course->id])[$course->id] ?? []) : [];
+        if ($listed === [] || $this->isOwnRecord($caller, $person)) {
+            return [CourseFieldReach::none(), []];
+        }
+        $taught = $this->courseFields($caller, $person, $course->id);
+        $left = array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => ! $taught->givesItem($item)));
+        $own = $left === [] ? [] : $this->setByOwnSet($caller, $person, $course, $left);
+
+        return [new CourseFieldReach(array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => $taught->givesItem($item) || in_array($item->identity(), $own, true))), $taught->holdings, $taught->courses), $own];
+    }
+
+    /**
+     * Whether the person is the caller's own record: the caller's own person, or the maker of the key that
+     * calls alone, since a key acts within its maker's authority.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     */
+    private function isOwnRecord(Caller $caller, Person $person): bool
+    {
+        if ($caller->personId !== null) {
+            return $caller->personId->equals($person->publicId());
+        }
+        $by = $this->actors->of($caller);
+
+        return $by !== null && $by->isKey() && $this->responsible->is($by, $person->id);
+    }
+
+    /**
+     * The identities of the items the caller sets of a person by each field's own set, held for every
+     * person and live: the private photo by its own permission, and a date of birth, an emergency contact
+     * or one of the organization's fields only where the caller also sees the class of its value, as that
+     * field's own set asks (nobody writes a value they cannot read back). Nothing from a course the caller
+     * may not read, so the answer tells nothing of its list.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The person.
+     * @param  Course  $course  The course.
+     * @param  list<EditableFieldItem>  $items  The course's items not given by teaching.
+     * @return list<string>
+     */
+    private function setByOwnSet(Caller $caller, Person $person, Course $course, array $items): array
+    {
+        $held = [];
+        foreach ($items as $item) {
+            $permission = $item->field->ownSetPermission();
+            $held[$permission->value] ??= $this->holdsUnstamped($caller, $permission) === true;
+        }
+        if (! in_array(true, $held, true) || $this->forRecord($caller, Permission::EventsCourseView, $course) !== true) {
+            return [];
+        }
+        $seen = $this->visibleClasses($caller, $person->publicId());
+        $keys = array_values(array_filter(array_map(static fn (EditableFieldItem $item): ?string => $item->profileFieldKey, $items), static fn (?string $key): bool => $key !== null));
+        $classes = [];
+        foreach ($keys === [] ? [] : ProfileField::query()->whereIn('key', $keys)->whereNull('retired_at')->get() as $field) {
+            $classes[$field->key] = $field->visibility->visibilityClass();
+        }
+        $given = [];
+        foreach ($items as $item) {
+            $class = match ($item->field) {
+                InstructorEditableField::PrivatePhoto => null,
+                InstructorEditableField::DateOfBirth => VisibilityClass::Age,
+                InstructorEditableField::EmergencyContact => VisibilityClass::Profile,
+                // A field no longer in use is given to nobody.
+                InstructorEditableField::ProfileField => $classes[(string) $item->profileFieldKey] ?? false,
+            };
+            if (($held[$item->field->ownSetPermission()->value] ?? false) && $class !== false && ($class === null || in_array($class, $seen, true))) {
+                $given[] = $item->identity();
+            }
+        }
+
+        return $given;
+    }
+
+    /**
+     * Whether the permission is `members.courseField.set` and the caller holds, for every person and live,
+     * the own set of a field a course may list ({@see InstructorEditableField::ownSetPermission()}), so that
+     * they reach every person by it as they do by that set, and the course's list gives them what that set
+     * gives ({@see settableThrough()}). A yes stamps nothing, at either step: the set stamps the holding
+     * that gave each field it takes ({@see takenThrough()}).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    private function setsListableFieldsForEveryone(Caller $caller, Permission $permission): bool
+    {
+        if ($permission !== Permission::MembersCourseFieldSet) {
+            return false;
+        }
+        foreach (array_unique(array_map(static fn (InstructorEditableField $field): string => $field->ownSetPermission()->value, InstructorEditableField::cases())) as $own) {
+            if ($this->holdsUnstamped($caller, Permission::from($own)) === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

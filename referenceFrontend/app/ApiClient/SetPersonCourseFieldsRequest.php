@@ -14,7 +14,7 @@ final readonly class SetPersonCourseFieldsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $course  The course through which the person is the caller's student, whose list of the fields its instructors may set names each field sent. A field it does not list, a person who is not the caller's student through it, or a course that is not one they hold members.courseField.set within, is refused with permissionMissing.
+     * @param  string  $course  The course whose list of the fields its instructors may set names each field sent: one through which the person is the caller's student, or any the caller may read, for a field they set by its own set for every person. Each field sent is one the person's read with this course answers in courseFields.settable; any other, a person who is not the caller's student through it, or a course that is not one they hold members.courseField.set within, is refused with permissionMissing.
      * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today; null removes it. Refused with inChargeElsewhere while the import source is in charge of the person's details.
      * @param  EmergencyContactInput|null|Omitted  $emergencyContact  Who to call in an emergency; null removes it.
      * @param  list<SetPersonCourseFieldsRequestProfileFields>|Omitted  $profileFields  Values of the organization's fields, each field named once and each one the course lists. A field named twice, or one not in use, is refused with malformed naming it, and nothing is set.

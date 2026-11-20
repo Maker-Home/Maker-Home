@@ -1161,14 +1161,18 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $include  The includes to give beside the person, by name with a comma between and each once, as `messages,agreements`. Left out, the person alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
+     * @param  string|null  $course  A course, by its id: the answer then carries courseFields, the items of the fields that course lists that the caller may set for the person now, by teaching them through it or by each field's own set for every person. An id that names no course the caller may read, a retired course, or one through which they may set nothing, answers it with none, and the person's read is not refused for it. Left out, courseFields is null.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPerson(string $personId, ?string $include = null): Person|Refusal
+    public function readPerson(string $personId, ?string $include = null, ?string $course = null): Person|Refusal
     {
         $query = [];
         if ($include !== null) {
             $query['include'] = $include;
+        }
+        if ($course !== null) {
+            $query['course'] = $course;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {

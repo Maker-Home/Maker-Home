@@ -20,6 +20,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\CourseFieldDecider;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
@@ -76,8 +77,9 @@ use Psr\Clock\ClockInterface;
  * What a person's answer gives beyond the classes the caller sees is read here too (EVT-1): to an
  * instructor whose student the person is, whether they gave a photo, and read alone the record of their
  * private photo; and read alone, the legal name to a caller who may record the person's ID check, which
- * accepts it (MEM-18); and read alone, to an instructor who may set a field a course lists for the person,
- * that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
+ * accepts it (MEM-18); and read alone, the record of their private photo to a caller who may set it, for
+ * every person or through a course that lists it (MEM-13); and read alone, to an instructor who may set a
+ * field a course lists for the person, that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
  * instructor the caller is, and reads nothing more of a person whose name alone the caller sees, so such a
  * page costs the same however many people it holds.
  */
@@ -108,6 +110,7 @@ final readonly class PersonViews
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
      * @param  StudentReach  $students  Whose instructor the caller is, who is given what a roster shows of them.
      * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
+     * @param  RecordReach  $reach  Whether the caller may set the private photo, asked without counting as a use.
      */
     public function __construct(
         private PersonRecords $people,
@@ -134,6 +137,7 @@ final readonly class PersonViews
         private PersonPhotoFiles $photos,
         private StudentReach $students,
         private CourseFieldDecider $courseFields,
+        private RecordReach $reach,
     ) {}
 
     /**
@@ -157,6 +161,11 @@ final readonly class PersonViews
         if (! in_array(VisibilityClass::Profile, $visible, true)
             && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $person) === true) {
             $beyond[] = 'legalName';
+        }
+        // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
+        if (! in_array(VisibilityClass::SignIn, $visible, true) && ! in_array('privatePhoto', $beyond, true)
+            && $this->reach->forRecordUnstamped($caller, Permission::MembersPrivatePhotoSet, $person) === true) {
+            $beyond[] = 'privatePhoto';
         }
         // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
         $unseen = array_filter([VisibilityClass::Age, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));

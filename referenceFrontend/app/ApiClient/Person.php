@@ -56,6 +56,7 @@ final readonly class Person
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
      * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
+     * @param  PersonCourseFields|null  $courseFields  Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course.
      * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -103,6 +104,7 @@ final readonly class Person
         public ?array $roles,
         public ?NoShowWarning $noShowWarning,
         public ?LedgerBalance $balance,
+        public ?PersonCourseFields $courseFields,
         public ?PersonIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -160,6 +162,7 @@ final readonly class Person
             roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
             noShowWarning: ($data['noShowWarning'] ?? null) === null ? null : NoShowWarning::fromArray(Decode::asObject($data['noShowWarning'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
+            courseFields: ($data['courseFields'] ?? null) === null ? null : PersonCourseFields::fromArray(Decode::asObject($data['courseFields'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : PersonIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -216,6 +219,7 @@ final readonly class Person
         $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
         $fields['noShowWarning'] = $this->noShowWarning === null ? null : $this->noShowWarning->toArray();
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
+        $fields['courseFields'] = $this->courseFields === null ? null : $this->courseFields->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includeWaiting);

@@ -34,7 +34,7 @@ final class StudentReadsTest extends StudentsTestCase
     use LocalStorageInTest;
 
     /** The fields of a person given by the relationship alone, read alone. */
-    private const array READ_ALONE = ['displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'photoKeptAt', 'privatePhoto'];
+    private const array READ_ALONE = ['courseFields', 'displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'photoKeptAt', 'privatePhoto'];
 
     #[\Override]
     protected function setUp(): void
@@ -57,7 +57,7 @@ final class StudentReadsTest extends StudentsTestCase
         $this->assertSame(self::READ_ALONE, $keys, 'Nothing else of the member roll.');
         $this->assertSame([$student->public_id, $student->display_name], [$read['id'], $read['displayName']]);
         $this->assertNotNull($read['privatePhoto'], 'The record of the private photo.');
-        $this->assertSame((new RecordTag)->tag(array_diff_key($read, ['etag' => true]), false), $read['etag'], 'The tag is made from the fields the instructor is given and from no other.');
+        $this->assertSame((new RecordTag)->tag(array_diff_key($read, ['etag' => true, 'courseFields' => true]), false), $read['etag'], 'The tag is made from the fields the instructor is given and from no other but the course\'s fields, worked out at each read.');
 
         $this->give($instructor, [Permission::MembersIdentityCheckRecord]);
         $withCheck = $this->readPerson($student, $this->live($instructor))->assertStatus(200);

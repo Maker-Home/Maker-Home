@@ -68,6 +68,17 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
         $this->assertReadingNamesTheCourse(InstructorEditableField::EmergencyContact);
     }
 
+    public function test_a_guide_reading_a_student_whose_course_lists_the_private_photo_notes_the_course_once_and_nothing_more(): void
+    {
+        [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
+        $before = count($this->readingsOf($student->public_id));
+
+        $read = (array) $this->readPerson($student, $this->live($guide))->assertStatus(200)->json();
+
+        $this->assertArrayHasKey('privatePhoto', $read, 'The private photo\'s record is given.');
+        $this->assertSame([$course->public_id], array_slice($this->readingsOf($student->public_id), $before), 'The reading is recorded once, naming the course alone.');
+    }
+
     /**
      * A guide reads a student whose course lists the field: it is given, and the reading is recorded once,
      * naming the course.

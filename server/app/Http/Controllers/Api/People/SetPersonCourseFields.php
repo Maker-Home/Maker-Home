@@ -19,14 +19,17 @@ use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\People\ImportCharge;
+use App\Support\Permissions\CourseFieldReach;
 use App\Support\Refusal;
 
 /**
  * Set a student's fields through their course (docs/design.md EVT-1, MEM-13, AGE-1, PRM-5): the date of
  * birth, the emergency contact and values of the organization's fields, each only where the course named
- * lists it, the person is the caller's student through it, and the caller holds members.courseField.set
- * within it, as the one decider answers ({@see CourseFieldDecider}). Each is set through its own set's
- * service and rules, and audited as that field's change, naming the course. Nobody sets their own: the
+ * lists it and the caller may set it for the person: as their instructor, the person their student through
+ * it and the caller holding members.courseField.set within it, or by the field's own set for every person,
+ * as the one decider answers ({@see CourseFieldDecider::takenThrough()}), the answer the person's read
+ * gives for the course. Each is set through its own set's
+ * service and rules, and audited as that field's change, naming the course, whoever sets it. Nobody sets their own: the
  * decider gives nothing for the caller's own record, so it is refused as a field not theirs to set. A set
  * equal to the value stored is taken and kept in the person's history as a set with no difference. A
  * person the caller may not see is not found before this is reached (R129).
@@ -65,7 +68,6 @@ final readonly class SetPersonCourseFields
     {
         $caller = Caller::of($request);
         $course = $this->courses->record($request->course());
-        $reach = $this->decider->courseFields($caller, $personId, $course === null ? 0 : $course->id);
         $sent = [];
         if ($request->setsDateOfBirth()) {
             $sent['dateOfBirth'] = new EditableFieldItem(InstructorEditableField::DateOfBirth);
@@ -76,6 +78,7 @@ final readonly class SetPersonCourseFields
         foreach ($request->profileFieldValues() as $index => $value) {
             $sent["profileFields.{$index}.fieldKey"] = new EditableFieldItem(InstructorEditableField::ProfileField, $value->fieldKey);
         }
+        $reach = $course === null ? CourseFieldReach::none() : $this->decider->takenThrough($caller, $personId, $course, array_values($sent));
         $refused = [];
         foreach ($sent as $field => $item) {
             if (! $reach->givesItem($item)) {

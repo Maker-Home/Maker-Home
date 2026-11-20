@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\CourseFieldDecider;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\People\ReadPersonRequest;
 use App\Http\Resources\People\Person;
+use App\Http\Resources\People\PersonCourseFields;
 use App\Models\People\Person as PersonRecord;
 use App\Services\Audit\SensitiveReads;
+use App\Services\Courses\Courses;
 use App\Services\Includes\IncludeReader;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
+use App\Support\Permissions\CourseFieldReach;
 
 /**
  * Read one person (docs/design.md SEC-10, PRM-15, ADM-2, AUD-2): one operation for every caller. Who
@@ -30,6 +34,12 @@ use App\Support\Api\Caller;
  * An include the caller may not be given is left out, and the call is never refused for it. A call with
  * includes is one call against the limit, and the reading it records names the includes given. Without
  * `include` the person alone is answered, at the read's own cost.
+ *
+ * A caller names in `course` a course whose fields they would set (EVT-1, MEM-13): the answer then carries
+ * `courseFields`, which of the fields it lists they may set for the person now, as the one decider answers
+ * it ({@see CourseFieldDecider::settableThrough()}), the answer the set through the course keeps to. A
+ * course not on record answers none, as one they may set nothing through does. Without `course` it is
+ * null and costs nothing.
  */
 final readonly class ReadPerson
 {
@@ -38,18 +48,22 @@ final readonly class ReadPerson
      * @param  SensitiveReads  $readings  Whether the reading is recorded, and records it.
      * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
      * @param  IncludeReader  $includes  Gives the includes named.
+     * @param  CourseFieldDecider  $courseFields  Which of a course's fields the caller may set for the person.
+     * @param  Courses  $courses  The course named.
      */
     public function __construct(
         private PersonViews $views,
         private SensitiveReads $readings,
         private PermissionAnswer $permissions,
         private IncludeReader $includes,
+        private CourseFieldDecider $courseFields,
+        private Courses $courses,
     ) {}
 
     /**
      * The person.
      *
-     * @param  ReadPersonRequest  $request  The includes named, and the caller.
+     * @param  ReadPersonRequest  $request  The includes and the course named, and the caller.
      * @param  PersonRecord  $personId  The person the path named.
      */
     public function __invoke(ReadPersonRequest $request, PersonRecord $personId): Person
@@ -57,10 +71,13 @@ final readonly class ReadPerson
         $caller = Caller::of($request);
         $id = $personId->publicId();
         $included = $request->sentInclude() ? $this->includes->read($caller, $personId, $id, $request->includes()) : null;
-        // The view is built first: building it notes each course a listed field was reached through, which the reading then names.
+        // The view and the course's fields are worked out first: each notes the courses a listed field was reached through, which the reading then names.
         $view = $this->views->of($personId, $caller);
+        $courseId = $request->course();
+        $course = $courseId === null ? null : $this->courses->record($courseId);
+        $courseFields = $courseId === null ? null : PersonCourseFields::of($courseId, $course === null ? CourseFieldReach::none() : $this->courseFields->settableThrough($caller, $personId, $course));
         $this->readings->record($caller, $personId, $this->permissions->visibleClasses($caller, $id), $included?->givenNames() ?? []);
 
-        return Person::of($view, $included);
+        return Person::of($view, $included, $courseFields);
     }
 }

@@ -141,7 +141,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
     // is given to exactly those whom readPersonPrivatePhoto gives the picture.
     /** @var ?PrivatePhoto The private photo on record: when it was taken and by whom; null where there is none. */
-    #[Visibility(VisibilityClass::SignIn)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it.')]
+    #[Visibility(VisibilityClass::SignIn)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it, and to a caller who may set it (members.privatePhoto.set for the person).')]
     public ?PrivatePhoto $privatePhoto;
 
     /** @var ?PublicId The household the person is in. */
@@ -220,6 +220,10 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived]
     public ?LedgerBalance $balance;
 
+    /** @var ?PersonCourseFields Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course. */
+    #[Visibility(VisibilityClass::Name)] #[ReadAlone] #[Derived]
+    public ?PersonCourseFields $courseFields;
+
     /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
     #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
     public ?array $included;
@@ -248,8 +252,9 @@ final readonly class Person implements PersonRecordSight, RowAnswer
      * @param  PersonView  $view  The person with what is read about them.
      * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
      * @param  bool  $row  Whether it is answered alone as a row of the list of people ({@see self::row()}).
+     * @param  ?PersonCourseFields  $courseFields  What the caller may set of the person through the course the read named; null where it named none.
      */
-    public function __construct(PersonView $view, ?Included $included = null, bool $row = false)
+    public function __construct(PersonView $view, ?Included $included = null, bool $row = false, ?PersonCourseFields $courseFields = null)
     {
         $this->row = $row;
         $this->classesSeen = $view->classesSeen;
@@ -306,6 +311,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->nameable), $whole->roles) : null;
         $this->noShowWarning = NoShowWarning::of($whole?->noShowWarning);
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
+        $this->courseFields = $courseFields;
         $this->included = $included?->values;
         /** @var ?list<PersonInclude> $includable */
         $includable = $included?->includable;
@@ -320,10 +326,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
      *
      * @param  PersonView  $view  The person with what is read about them.
      * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
+     * @param  ?PersonCourseFields  $courseFields  What the caller may set of the person through the course the read named; null where it named none.
      */
-    public static function of(PersonView $view, ?Included $included = null): self
+    public static function of(PersonView $view, ?Included $included = null, ?PersonCourseFields $courseFields = null): self
     {
-        return new self($view, $included);
+        return new self($view, $included, false, $courseFields);
     }
 
     /**

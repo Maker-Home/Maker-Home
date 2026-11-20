@@ -14,11 +14,12 @@ use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 
 /**
- * A person's onboarding opened from a course (docs/design.md MEM-22, MEM-13, EVT-1): one step for each
- * field the course lists, in its order, each with Confirm and Edit that set it through the course, and
- * Use this photo; a step whose record the read does not give left out; a field the caller may not set
- * drawn disabled; and Grant, which grants what the course grants and goes back to where the page was
- * opened from with its line.
+ * A person's onboarding opened from a course (docs/design.md MEM-22, MEM-13, EVT-1): the person read with
+ * the course, and one step for each field the course lists, in its order, each with Confirm and Edit that
+ * set it through the course where the read names it among the fields the caller may set, and Use this
+ * photo; a field the read gives and the caller may not set drawn with its buttons disabled; one it
+ * neither gives nor names left out, never drawn as not on record; and Grant, which grants what the course
+ * grants and goes back to where the page was opened from with its line.
  */
 final class OnboardingCourseStepsTest extends PortalTestCase
 {
@@ -33,6 +34,9 @@ final class OnboardingCourseStepsTest extends PortalTestCase
 
     /** What a guide holds by their instructor certification, within the course. */
     private const array GUIDE = ['members.identityCheck.view', 'members.identityCheck.record', 'members.courseField.set', 'certifications.holding.view', 'certifications.holding.grant'];
+
+    /** Every field the course lists, as the read names them among those the caller may set. */
+    private const array SETTABLE = [['field' => 'privatePhoto'], ['field' => 'dateOfBirth'], ['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => 'skills']];
 
     /** A picture's bytes. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
@@ -64,13 +68,14 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     }
 
     /**
-     * The person as their instructor reads them: their ID checks and their holdings, no agreements, the
-     * listed fields, and a photo they gave.
+     * The person as their instructor reads them with the course: their ID checks and their holdings, no
+     * agreements, the listed fields, a photo they gave, and which of the course's fields the caller may set.
      *
      * @param  list<array<string, mixed>>  $holdings  Their holdings.
+     * @param  list<array<string, string>>  $settable  The course's fields the caller may set.
      * @return array<string, mixed>
      */
-    private static function student(array $holdings = []): array
+    private static function student(array $holdings = [], array $settable = self::SETTABLE): array
     {
         return self::personAnswer(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'privatePhoto' => null, 'hasPhoto' => true, 'standing' => 'good',
@@ -80,6 +85,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
             'included' => ['identityChecks' => A::list([]), 'certificationHoldings' => A::list($holdings)],
             'includable' => ['identityChecks', 'certificationHoldings'],
             'includeWaiting' => [],
+            'courseFields' => ['course' => A::id('orientation'), 'settable' => $settable],
         ]);
     }
 
@@ -87,11 +93,12 @@ final class OnboardingCourseStepsTest extends PortalTestCase
      * Sign in and script the page's reads.
      *
      * @param  list<string>  $permissions  What the signed-in person holds.
+     * @param  list<array<string, string>>  $settable  The course's fields the read names as ones the caller may set.
      */
-    private function scriptPage(array $permissions = self::GUIDE): void
+    private function scriptPage(array $permissions = self::GUIDE, array $settable = self::SETTABLE): void
     {
         $this->signInAsMember(permissions: $permissions);
-        $this->api->fallback('GET', self::PERSON, 200, self::student());
+        $this->api->fallback('GET', self::PERSON, 200, self::student([], $settable));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
     }
@@ -112,6 +119,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->assertStringContainsString('<span class="mh-onboarding__name">New member orientation</span>', $steps);
         $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/dateOfBirth/edit?course='.A::id('orientation').'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepDateOfBirthEdit">Edit</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoUse"', $steps);
+        $this->assertSame(A::id('orientation'), $this->api->callsTo('GET', self::PERSON)[0]['query']['course'] ?? null, 'The person is read with the course.');
     }
 
     public function test_a_course_that_cannot_be_read_draws_its_refusal_in_place_of_the_fields_and_grant(): void
@@ -146,8 +154,8 @@ final class OnboardingCourseStepsTest extends PortalTestCase
 
     public function test_a_date_of_birth_not_on_record_is_left_out_for_a_caller_who_may_not_set_it(): void
     {
-        $this->signInAsMember(permissions: ['members.identityCheck.record']);
-        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student(), 'dateOfBirth' => null]);
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'emergencyContact']]), 'dateOfBirth' => null]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -212,15 +220,45 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
     }
 
-    public function test_a_field_the_caller_may_not_set_is_drawn_disabled_with_the_kits_sentence(): void
+    public function test_a_field_the_caller_may_see_and_not_set_is_drawn_disabled_with_the_kits_sentence(): void
     {
-        $this->scriptPage(['members.identityCheck.record']);
+        $this->scriptPage(self::GUIDE, []);
 
         $page = $this->get(self::PAGE)->assertOk();
 
         self::assertControlDisabled($page, 'stepDateOfBirthConfirm');
         self::assertControlDisabled($page, 'stepDateOfBirthEdit');
-        self::assertControlDisabled($page, 'stepPhotoUse');
+        self::assertControlDisabled($page, 'stepEmergencyContactEdit');
+        $this->assertStringContainsString('data-testid="stepDateOfBirthLine">April 2, 2001</span>', InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS), 'The value is shown.');
+    }
+
+    public function test_an_instructor_of_another_course_is_drawn_no_step_for_a_field_they_neither_see_nor_set(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...array_diff_key(self::student([], []), ['dateOfBirth' => true, 'emergencyContact' => true, 'profileFields' => true])]);
+        $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
+        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        foreach (['data-testid="stepPhoto"', 'id="stepDateOfBirth"', 'id="stepEmergencyContact"', 'id="stepProfileFieldskills"', 'Not on record.'] as $absent) {
+            $this->assertStringNotContainsString($absent, $steps, 'A field the read neither gives nor names is left out.');
+        }
+        $this->assertStringContainsString('id="stepGrant"', $steps);
+    }
+
+    public function test_use_this_photo_is_offered_only_where_the_read_names_the_private_photo(): void
+    {
+        $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
+        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
+        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="stepPhoto"', $steps, 'A photo on record is shown.');
+        $this->assertStringNotContainsString('data-testid="stepPhotoUse"', $steps);
+        self::assertControlDisabled($page, 'stepPhotoAction');
     }
 
     public function test_grant_from_a_course_grants_what_it_grants_and_goes_back_to_the_class_with_its_line(): void
