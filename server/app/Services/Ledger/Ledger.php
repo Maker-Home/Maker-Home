@@ -693,6 +693,85 @@ final readonly class Ledger
     }
 
     /**
+     * Give back as credit to spend what one source paid of a line (docs/design.md EVT-7, PAY-10, PAY-5),
+     * where the money cannot go back to the method that paid: a person's own cancel of a registration paid in
+     * cash, and a refund the payment company failed. It writes a void of exactly the amount on the line and a
+     * credit of the same amount to who paid it, a row that names the line and the source as a void's giving
+     * back names them: a payment's to the payment's payer, naming the payment, and credit spent to the payer
+     * whose credit it was. Nothing else is given back, and what follows a paid line is not undone. Written under
+     * the lock of every payer of the line, as an adjustment takes them. What the source has left on the line
+     * is what it paid of it, less what refunds of it, voids and earlier credits gave back of that, and, of a
+     * payment, what a refund of it on its way holds; a refund of another payment of the line on its way holds
+     * nothing back here, since the amount is this source's own.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  InvoiceLine  $line  One of its lines.
+     * @param  int  $amount  How much, in minor units, above nothing.
+     * @param  Payment|Credit  $from  The payment that paid it, or a credit of the payer whose credit was spent on it.
+     * @param  string  $reason  Why, kept on the void and on the credit.
+     * @param  ActedBy  $by  Who makes the void: the admin, the integration key, or the system.
+     * @return InvoiceAdjustment|Refusal The void. A refusal with code `nothingOwed` for more than the source
+     *                                   has left on the line, more than is left of the line to void, or a line
+     *                                   that gives back or is void already; or `notFound` for a payer merged
+     *                                   into another person while it was on its way.
+     *
+     * @throws \LogicException When an import run calls it, the line is not the invoice's, the amount is not
+     *                         above nothing, or the invoice's payer is not on file.
+     * @throws PaidLineHandlerFailed When the handler of the line it leaves paid in full throws: nothing is written.
+     */
+    public function creditBack(Invoice $invoice, InvoiceLine $line, int $amount, Payment|Credit $from, string $reason, ActedBy $by): InvoiceAdjustment|Refusal
+    {
+        $this->refuseImport();
+        if ($amount <= 0 || $line->invoice_id !== $invoice->id) {
+            throw new \LogicException('A credit given back takes an amount above nothing off a line of its own invoice.');
+        }
+        $payer = Person::query()->whereKey($invoice->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('An invoice\'s payer is always on file.');
+        }
+
+        try {
+            return $this->database->transaction(function () use ($invoice, $line, $amount, $from, $reason, $by, $payer): InvoiceAdjustment|Refusal {
+                $this->lockPayersOf([$line], [$payer->id]);
+                $figures = $this->reader->figures([$line->id])[$line->id];
+                $refusal = $this->adjustmentRefusal($figures, LedgerAdjustmentType::Void, $amount, $invoice->currency);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+                if ($from instanceof Payment) {
+                    $to = $from->payer_person_id;
+                    $left = $this->leftToRefund($from, $line) - $this->underWay->heldOfPaymentLine($from, $line);
+                } else {
+                    // Credit spent is counted by whose credit it was, as a void gives it back.
+                    $to = $from->payer_person_id;
+                    $theirs = Credit::query()->select('id')->where('payer_person_id', $to);
+                    $spent = (int) PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereIn('credit_id', $theirs)->sum('amount');
+                    $given = (int) Credit::query()->where('given_back_of_line_id', $line->id)->where('payer_person_id', $to)->whereNull('from_payment_id')->whereNull('from_line_id')->sum('amount');
+                    $left = min($spent - $given, $figures->standing());
+                }
+                if ($amount > $left) {
+                    $words = LedgerAmounts::words(new Money(max(0, $left), $invoice->currency));
+
+                    return new Refusal(RefusalCode::NothingOwed, "Only {$words} of what was paid of that line is left to give back as credit.", "The source has {$left} left on the line; a credit given back takes no more.", ['amount' => 'At most '.max(0, $left).'.']);
+                }
+                $row = $this->create(new InvoiceAdjustment, [
+                    'invoice_line_id' => $line->id,
+                    'type' => LedgerAdjustmentType::Void,
+                    'amount' => $amount,
+                    'reason' => $reason,
+                    ...$this->keyColumns->columns($by, 'invoice_adjustments', 'made'),
+                ]);
+                $this->create(new Credit, ['payer_person_id' => $to, 'amount' => $amount, 'currency' => $this->reader->currency(), 'reason' => $reason, 'from_payment_id' => $from instanceof Payment ? $from->id : null, 'from_line_id' => null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
+                $this->runPaidInFull([$line], [$line->id => $figures->paidInFull], null);
+
+                return $row;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
      * Write an adjustment of a line under the locks of its payers, its amount decided there from the line's
      * figures ({@see adjust()}).
      *

@@ -26,7 +26,9 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\RefundCredit;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventPurchase;
@@ -74,6 +76,7 @@ final readonly class RegistrationAnswers
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter, as the onboarding tool reads it.
      * @param  AgreementSignatures  $signatures  Who still signs the waiver for each person.
      * @param  AgreementDocuments  $agreementBook  The agreement of the waiver's version.
+     * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -95,6 +98,7 @@ final readonly class RegistrationAnswers
         private CertificationHoldings $holdings,
         private AgreementSignatures $signatures,
         private AgreementDocuments $agreementBook,
+        private RegistrationReader $reader,
     ) {}
 
     /**
@@ -188,7 +192,10 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * The answer for a cancel.
+     * The answer for a cancel. What is held as credit of each registration is worked out from the ledger when
+     * asked: every credit given back of its lines, as a person's own cancel gives back what cannot go back to
+     * the method that paid (EVT-7), less what refunds took back of it since, so the first answer, a repeat and
+     * a read of the cancel agree, and money that went back after all is never shown as held too.
      *
      * @param  RegistrationCanceled  $canceled  The cancel.
      * @param  bool  $byLink  Whether the caller holds the token of the link that manages it, as {@see registrations()} takes it.
@@ -198,7 +205,13 @@ final readonly class RegistrationAnswers
         $refund = $canceled->refund;
         $every = [$canceled, ...$canceled->withIt];
         $answers = $this->registrations(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every), $byLink);
-        $payerKeys = array_values(array_unique(array_filter(array_map(static fn (RegistrationCanceled $each): ?int => $each->refund?->person_id, $every), static fn (?int $key): bool => $key !== null)));
+        $held = $this->heldAsCredit(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every));
+        $heldOf = static fn (Registration $registration): ?Money => ($held[$registration->id]['amount'] ?? 0) > 0 ? Money::of(new MoneyValue($held[$registration->id]['amount'], $registration->price_currency)) : null;
+        $heldPayers = static fn (Registration $registration): array => $held[$registration->id]['payers'] ?? [];
+        $payerKeys = array_values(array_unique([
+            ...array_filter(array_map(static fn (RegistrationCanceled $each): ?int => $each->refund?->person_id, $every), static fn (?int $key): bool => $key !== null),
+            ...array_merge([], ...array_map(static fn (RegistrationCanceled $each): array => $heldPayers($each->registration), $every)),
+        ]));
         /** @var array<int, Person> $payers */
         $payers = $payerKeys === [] ? [] : Person::query()->whereKey($payerKeys)->get()->keyBy('id')->all();
         $payerOf = static fn (?int $key): ?PublicId => $key === null ? null : ($payers[$key] ?? null)?->publicId();
@@ -207,17 +220,57 @@ final readonly class RegistrationAnswers
             $answers[0],
             $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
             $refund?->publicId(),
-            array_map(static fn (RegistrationCanceled $each, RegistrationAnswer $answer): CanceledRegistration => new CanceledRegistration(
-                $each->registration->publicId(),
-                $answer->eventTitle,
-                $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
-                $each->refund?->publicId(),
-                $answer->belongsTo(),
-                $payerOf($each->refund?->person_id),
-            ), $every, $answers),
-            // Billed to one payer only where every refund of the cancel goes back to that one.
+            array_map(static function (RegistrationCanceled $each, RegistrationAnswer $answer) use ($payerOf, $heldOf, $heldPayers): CanceledRegistration {
+                $payers = array_values(array_unique([...($each->refund === null ? [] : [$each->refund->person_id]), ...$heldPayers($each->registration)]));
+
+                return new CanceledRegistration(
+                    $each->registration->publicId(),
+                    $answer->eventTitle,
+                    $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
+                    $each->refund?->publicId(),
+                    $heldOf($each->registration),
+                    $answer->belongsTo(),
+                    count($payers) === 1 ? $payerOf($payers[0]) : null,
+                );
+            }, $every, $answers),
+            $heldOf($canceled->registration),
+            // Billed to one payer only where every refund and every credit of the cancel goes to that one.
             count($payerKeys) === 1 ? $payerOf($payerKeys[0]) : null,
         );
+    }
+
+    /**
+     * What the ledger holds as credit given back of each registration's lines, with whose credit it is: every
+     * credit that names one of its lines as given back of it. Read in two statements however many there are.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, array{amount: int, payers: list<int>}> By the registration's row key; one with no credit is left out.
+     */
+    private function heldAsCredit(array $registrations): array
+    {
+        $byLine = [];
+        foreach ($registrations as $registration) {
+            foreach ($this->reader->linesOf($registration) as $line) {
+                $byLine[$line->id] = $registration->id;
+            }
+        }
+        if ($byLine === []) {
+            return [];
+        }
+        $held = [];
+        $credits = Credit::query()->whereIn('given_back_of_line_id', array_keys($byLine))->orderBy('id')->get();
+        $takenBack = RefundCredit::query()->whereIn('credit_id', $credits->pluck('id')->all())->selectRaw('credit_id, sum(amount) as amount')->groupBy('credit_id')->pluck('amount', 'credit_id')->all();
+        foreach ($credits as $credit) {
+            $left = $credit->amount - (int) ($takenBack[$credit->id] ?? 0);
+            if ($left <= 0) {
+                continue;
+            }
+            $key = $byLine[(int) $credit->given_back_of_line_id];
+            $held[$key]['amount'] = ($held[$key]['amount'] ?? 0) + $left;
+            $held[$key]['payers'] = array_values(array_unique([...($held[$key]['payers'] ?? []), $credit->payer_person_id]));
+        }
+
+        return $held;
     }
 
     /**

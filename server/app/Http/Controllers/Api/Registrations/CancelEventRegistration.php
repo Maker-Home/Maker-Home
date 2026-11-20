@@ -25,7 +25,12 @@ use App\Support\Refusal;
  * `fullRefundUntil`, which is the event's cancel deadline, or the event's start where the event moved after
  * the seat was taken, and the event's share after it. Where the event is canceled, everything is given
  * back, whoever cancels and whenever. A person cancels their own, or their child's, until the event starts; an admin who manages events cancels any at any time, and gives back the same share, and
- * orders any more as a refund of its own. The answer says what is given back. A registration canceled
+ * orders any more as a refund of its own. Where a person's own cancel gives back money that cannot go back
+ * to the method that paid (a seat paid in cash or by check, a payment company that can no longer be asked
+ * or gives back only the whole), the cancel still goes through, and that money is held as credit the payer
+ * can spend at once; so is what a credit spent paid, and a refund ordered by the cancel that fails later
+ * (EVT-7). A disputed payment still refuses the cancel. The answer says what is given back, and what is
+ * held as credit. A registration canceled
  * already is answered the same way, and nothing more is given back. A registration whose payment is still
  * going through is canceled once the payment company answers. The link that manages one registration, from
  * its confirmation, cancels that one registration as its registrant would.

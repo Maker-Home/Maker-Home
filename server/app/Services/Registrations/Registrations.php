@@ -20,9 +20,11 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentAllocation;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\Payments\Charge;
@@ -44,6 +46,7 @@ use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
+use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
@@ -106,6 +109,15 @@ final readonly class Registrations
 {
     /** The beginning of the origin key of a registration's invoice and charge, unique across the parts. */
     public const string ORIGIN_KEY_PREFIX = 'eventRegistration:';
+
+    /**
+     * The refusals of a refund of a person's own cancel that make its share credit, since the money cannot
+     * go back to the method that paid: a payment made outside, a plugin that is gone or off, and a company
+     * that gives back only the whole. Every other refusal refuses the cancel.
+     *
+     * @var list<RefusalCode>
+     */
+    public const array CREDITED_REFUSALS = [RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::PartRefundNotOffered];
 
     /** The most characters of an event's title a line or a charge repeats. */
     private const int TITLE_LENGTH = 150;
@@ -810,7 +822,9 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
-        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason, $whateverTheRefund);
+        $refund = $asAdmin
+            ? $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason, $whateverTheRefund)
+            : $this->giveBackOwn($stored, $lines, $terms->refundPercentAt($now), $by, $reason);
         if ($refund !== null) {
             $stored->refund_order_id = $refund->id;
             $stored->save();
@@ -964,6 +978,126 @@ final readonly class Registrations
     }
 
     /**
+     * Give back the share of a person's own cancel (EVT-7, PAY-10): of each source that paid the
+     * registration's lines, the share of what it has left of each line, rounded down. Each payment's share is
+     * ordered back to the method that paid and confirmed by the person who cancels, in a savepoint of its own,
+     * an order whose money becomes credit where it fails later. Where the refunds part refuses it because the
+     * money cannot go back there (a payment made outside, a plugin that is gone or off, a company that gives
+     * back only the whole), the savepoint is undone and that payment's share of each line becomes credit the
+     * person who paid can spend at once ({@see Ledger::creditBack()}); so does the share of what a credit spent
+     * paid. A plugin that refused for a moment, installed and not off, refuses the cancel as `unavailable`,
+     * so the person tries again and the money goes back to the method. A dispute, and every other refusal, refuses the cancel: the dispute decides (PAY-11). The
+     * void and the credit are the system's, as the void of what is still owed is. Every payer of the lines is
+     * locked first, rows and then ledger locks in the order of their keys, so what each source has left is read
+     * where nothing else gives the same money back.
+     *
+     * @param  Registration  $registration  The registration, canceled.
+     * @param  list<InvoiceLine>  $lines  Its lines.
+     * @param  int  $percent  The share, in whole percent.
+     * @param  ActedBy  $by  Its person or their guardian, who cancels.
+     * @param  string  $reason  Why.
+     * @return ?RefundOrder The first refund ordered; null where none is.
+     *
+     * @throws RegistrationRefused Where the refunds part refuses for any other reason, or a payment is
+     *                             disputed, or a payer was merged into another person meanwhile, answered as
+     *                             not found, so nothing of the cancel is written.
+     */
+    private function giveBackOwn(Registration $registration, array $lines, int $percent, ActedBy $by, string $reason): ?RefundOrder
+    {
+        if ($percent <= 0 || $lines === []) {
+            return null;
+        }
+        try {
+            $this->ledger->lockPayersOf($lines);
+        } catch (PayerNoLongerStands) {
+            throw new RegistrationRefused(StandardRefusals::notFound());
+        }
+        $lineKeys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
+        $allocations = PaymentAllocation::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('id')->get();
+        $payments = array_values(Payment::query()->whereKey(array_values(array_unique(array_filter($allocations->pluck('payment_id')->all()))))->orderBy('id')->get()->all());
+        $left = $this->refunds->leftOfEach($payments);
+        $first = null;
+        foreach ($payments as $payment) {
+            $back = [];
+            $total = 0;
+            foreach ($lines as $line) {
+                $amount = intdiv(($left[$payment->id][$line->id] ?? 0) * $percent, 100);
+                if ($amount > 0) {
+                    $back[] = ['line' => $line, 'amount' => $amount];
+                    $total += $amount;
+                }
+            }
+            if ($total <= 0) {
+                continue;
+            }
+            $named = array_map(static fn (array $part): array => ['lineId' => $part['line']->public_id, 'amount' => $part['amount']], $back);
+            try {
+                $order = $this->database->transaction(fn (): RefundOrder => $this->orderAndConfirm($registration, $payment, new Money($total, $payment->currency), $named, $by, $reason, true));
+                $first ??= $order;
+            } catch (RegistrationRefused $refused) {
+                if (! in_array($refused->refusal->code, self::CREDITED_REFUSALS, true) || $this->refunds->isDisputed($payment)) {
+                    throw $refused;
+                }
+                if ($refused->refusal->code === RefusalCode::PluginNotOffered && ! $this->refunds->pluginIsGone($payment)) {
+                    // The plugin refused for a moment, and the money can still go back to the method that paid.
+                    throw new RegistrationRefused(new Refusal(RefusalCode::Unavailable, 'The payment company can\'t be reached right now, so this registration can\'t be canceled yet. Try again in a few minutes.', 'The plugin that took the payment is installed and not off, but could not be asked now; the money can still go back to it, so no credit is given.'));
+                }
+                foreach ($back as $part) {
+                    $this->creditBack($registration, $part['line'], $part['amount'], $payment);
+                }
+            }
+        }
+        // Credit spent on the lines, by whose credit it was, less what was given back of it as credit before.
+        $spent = [];
+        $newest = [];
+        $creditPayers = Credit::query()->whereKey(array_values(array_unique(array_filter($allocations->pluck('credit_id')->all()))))->pluck('payer_person_id', 'id')->all();
+        foreach ($allocations as $allocation) {
+            if ($allocation->credit_id === null || $allocation->payment_id !== null) {
+                continue;
+            }
+            $payerKey = (int) ($creditPayers[$allocation->credit_id] ?? 0);
+            $spent[$payerKey][$allocation->invoice_line_id] = ($spent[$payerKey][$allocation->invoice_line_id] ?? 0) + $allocation->amount;
+            $newest[$payerKey] = max($newest[$payerKey] ?? 0, (int) $allocation->credit_id);
+        }
+        if ($spent !== []) {
+            foreach (Credit::query()->whereIn('given_back_of_line_id', $lineKeys)->whereNull('from_payment_id')->whereNull('from_line_id')->whereIn('payer_person_id', array_keys($spent))->get() as $given) {
+                $spent[$given->payer_person_id][(int) $given->given_back_of_line_id] = ($spent[$given->payer_person_id][(int) $given->given_back_of_line_id] ?? 0) - $given->amount;
+            }
+        }
+        foreach ($spent as $payerKey => $ofLines) {
+            $credit = Credit::query()->whereKey($newest[$payerKey])->firstOrFail();
+            foreach ($lines as $line) {
+                $amount = intdiv(max(0, $ofLines[$line->id] ?? 0) * $percent, 100);
+                if ($amount > 0) {
+                    $this->creditBack($registration, $line, $amount, $credit);
+                }
+            }
+        }
+
+        return $first;
+    }
+
+    /**
+     * Give back as credit to spend what one source paid of a registration's line, the system's own act.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  InvoiceLine  $line  The line.
+     * @param  int  $amount  How much, in minor units.
+     * @param  Payment|Credit  $from  The payment that paid it, or a credit spent on it.
+     *
+     * @throws RegistrationRefused Where the ledger refuses, so nothing of the cancel is written.
+     */
+    private function creditBack(Registration $registration, InvoiceLine $line, int $amount, Payment|Credit $from): void
+    {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
+        $credited = $this->ledger->creditBack($invoice, $line, $amount, $from, mb_substr("Credit from a canceled registration: {$line->words}", 0, 500), ActedBy::system());
+        if ($credited instanceof Refusal) {
+            throw new RegistrationRefused($credited);
+        }
+        $this->log->info('What a canceled registration gave back is held as credit', ['eventRegistrationId' => $registration->public_id, 'invoiceLineId' => $line->public_id, 'amount' => $amount]);
+    }
+
+    /**
      * Order a refund of what goes back of a registration's lines, and confirm it.
      *
      * @param  Registration  $registration  The registration.
@@ -972,12 +1106,13 @@ final readonly class Registrations
      * @param  list<array{lineId: string, amount: int}>  $back  What goes back of each line.
      * @param  ActedBy  $orderer  Who orders and confirms it.
      * @param  string  $reason  Why the registration was canceled.
+     * @param  bool  $creditOnFailure  Whether what it gives back becomes credit the payer can spend where it fails later, as for a person's own cancel.
      *
      * @throws RegistrationRefused Where the refunds part refuses the order or its confirmation.
      */
-    private function orderAndConfirm(Registration $registration, Payment $payment, Money $total, array $back, ActedBy $orderer, string $reason): RefundOrder
+    private function orderAndConfirm(Registration $registration, Payment $payment, Money $total, array $back, ActedBy $orderer, string $reason, bool $creditOnFailure = false): RefundOrder
     {
-        $order = $this->refunds->order($payment, $total, $back, mb_substr('Registration canceled: '.$reason, 0, 500), $orderer);
+        $order = $this->refunds->order($payment, $total, $back, mb_substr('Registration canceled: '.$reason, 0, 500), $orderer, creditOnFailure: $creditOnFailure);
         if ($order instanceof Refusal) {
             throw new RegistrationRefused($order);
         }

@@ -112,6 +112,7 @@ final readonly class RefundOrders
      * @param  Ledger  $writer  The lock of every payer of the lines an order gives back of.
      * @param  IntegrationKeyService  $keys  The integration keys that ordered and confirmed an order.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  RefundCreditOnFailureColumn  $creditOnFailureColumn  Whether an order keeps whether its money becomes credit where it fails yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -129,6 +130,7 @@ final readonly class RefundOrders
         private Ledger $writer,
         private IntegrationKeyService $keys,
         private KeyColumns $keyColumns,
+        private RefundCreditOnFailureColumn $creditOnFailureColumn,
     ) {}
 
     /**
@@ -236,6 +238,9 @@ final readonly class RefundOrders
      *                                  alone, with no lines and no credit named, whether or not the payment paid
      *                                  lines, as a refund at once orders it ({@see AutomaticRefunds}); false
      *                                  for every other order.
+     * @param  bool  $creditOnFailure  Whether what it gives back becomes credit the payer can spend where it
+     *                                 fails, as for a person's own cancel of a registration (EVT-7); false for
+     *                                 every other order. Not kept while the column's migration is pending.
      * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
      *                             plugin here, `paymentDisputed` for one whose charge is disputed, open or
      *                             lost, `pluginNotOffered` where its plugin can no longer be asked,
@@ -253,7 +258,7 @@ final readonly class RefundOrders
      *                         of another payer, or an order of the awaiting credit alone names lines, a credit
      *                         or a yes to moving the paid-through day back.
      */
-    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, ActedBy $by, bool $movesPaidThroughBack = false, ?Credit $credit = null, bool $ofAwaitingCredit = false): RefundOrder|Refusal
+    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, ActedBy $by, bool $movesPaidThroughBack = false, ?Credit $credit = null, bool $ofAwaitingCredit = false, bool $creditOnFailure = false): RefundOrder|Refusal
     {
         if ($amount->amount <= 0) {
             throw new \LogicException('A refund is above nothing.');
@@ -265,7 +270,7 @@ final readonly class RefundOrders
             throw new \LogicException('A refund of the credit awaiting a decision alone names no line, no credit and moves no paid-through day.');
         }
 
-        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit, $ofAwaitingCredit): RefundOrder|Refusal {
+        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit, $ofAwaitingCredit, $creditOnFailure): RefundOrder|Refusal {
             if (! $this->lockPayersOf($payment)) {
                 return StandardRefusals::notFound();
             }
@@ -324,6 +329,7 @@ final readonly class RefundOrders
                 'ordered_at' => $this->clock->now(),
                 'state' => PaymentReportsRefundState::AwaitingConfirmation,
                 'moves_paid_through_back' => $movesPaidThroughBack,
+                ...($this->creditOnFailureColumn->isThere() ? ['credit_on_failure' => $creditOnFailure] : []),
             ]);
             $order->save();
             foreach ($parts as $position => [$line, $back]) {
@@ -830,6 +836,37 @@ final readonly class RefundOrders
     {
         return $charge !== null && Dispute::query()->where('charge_id', $charge->id)
             ->whereRaw(Disputes::STATUS_SQL.' in (?, ?)', [PaymentDisputeState::Opened->value, PaymentDisputeState::Lost->value])->exists();
+    }
+
+    /**
+     * Whether a payment is disputed so that it is not refunded here, as {@see order()} refuses it: its charge
+     * here has a dispute open or lost (PAY-11). The dispute decides what becomes of its money, so nothing of it
+     * is given back as credit either.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function isDisputed(Payment $payment): bool
+    {
+        return $this->disputed($this->chargeOf($payment));
+    }
+
+    /**
+     * Whether the plugin that would give a payment back is gone for good, as against one that refused for a
+     * moment: its record, as an admin last set it, is in a state that hands it no work about the past, which
+     * is off (PAY-50), or there is none. A plugin whose record is not off but that could not be asked now, its
+     * build faulted, its files not read or not fitting while it is updated, is not gone: the money can still
+     * go back to the method that paid. The record decides, not the folder, so a passing fault never reads as
+     * a plugin switched off.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function pluginIsGone(Payment $payment): bool
+    {
+        $charge = $this->chargeOf($payment);
+        $recordId = $charge !== null ? $charge->plugin_id : $this->importedPaymentsPlugin($payment)?->recordId;
+        $record = $recordId === null ? null : PluginRecord::query()->whereKey($recordId)->first();
+
+        return $record === null || ! PluginWork::Past->allowedIn($record->state);
     }
 
     /**

@@ -18,12 +18,14 @@ final readonly class RegistrationCancellation
      * @param  Money|null  $givenBack  What is given back, tax included; null for nothing.
      * @param  string|null  $refundOrderId  The refund ordered, which the client may read; null for none.
      * @param  list<CanceledRegistration>|null  $canceled  Each registration this cancel canceled, the one asked for first, then those canceled with it, each class's first meeting first, with what was given back for each.
+     * @param  Money|null  $heldAsCredit  What of the registration's lines is held as credit the payer can spend, given back where it could not go back to the method that paid; null for nothing.
      */
     public function __construct(
         public Registration $registration,
         public ?Money $givenBack,
         public ?string $refundOrderId,
         public ?array $canceled,
+        public ?Money $heldAsCredit,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class RegistrationCancellation
             givenBack: ($data['givenBack'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['givenBack'] ?? null)),
             refundOrderId: ($data['refundOrderId'] ?? null) === null ? null : Decode::asString($data['refundOrderId'] ?? null),
             canceled: ($data['canceled'] ?? null) === null ? null : array_map(static fn (mixed $item): CanceledRegistration => CanceledRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['canceled'] ?? null)),
+            heldAsCredit: ($data['heldAsCredit'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['heldAsCredit'] ?? null)),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class RegistrationCancellation
         $fields['givenBack'] = $this->givenBack === null ? null : $this->givenBack->toArray();
         $fields['refundOrderId'] = $this->refundOrderId;
         $fields['canceled'] = $this->canceled === null ? null : array_map(static fn (CanceledRegistration $item): array => $item->toArray(), $this->canceled);
+        $fields['heldAsCredit'] = $this->heldAsCredit === null ? null : $this->heldAsCredit->toArray();
 
         return $fields;
     }

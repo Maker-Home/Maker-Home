@@ -17,6 +17,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -336,7 +337,8 @@ final readonly class RefundWorker
 
             return;
         }
-        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'company_reference' => $companyReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
+        // A refund failed before and reported gone back after all keeps no reason it failed.
+        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'failure_reason' => null, 'company_reference' => $companyReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $order->save();
         $this->log->info('Refund succeeded', ['refundOrderId' => $order->public_id]);
     }
@@ -357,6 +359,9 @@ final readonly class RefundWorker
     /**
      * A refund that failed: nothing went back, and what it held of the payment is free. Of a refund made at
      * once, the payer is told where the credit awaits a decision again ({@see AutomaticRefunds::failed()}).
+     * Of an order whose money becomes credit where it fails, as a person's own cancel of a registration
+     * orders it (EVT-7), what it would have given back of each line becomes credit the payer can spend, in the
+     * same transaction ({@see creditFailed()}).
      *
      * @param  RefundOrder  $order  The order, locked.
      * @param  PaymentFailureReason  $reason  Why.
@@ -370,6 +375,44 @@ final readonly class RefundWorker
         if (AutomaticRefunds::isAtOnce($order)) {
             $this->atOnce->failed($order);
         }
+        if ($order->getAttribute('credit_on_failure') === true) {
+            $this->creditFailed($order);
+        }
+    }
+
+    /**
+     * Give each line a failed order named what it would have given back of it as credit the payer can spend,
+     * from the order's payment ({@see Ledger::creditBack()}), at most what that payment has left of the line
+     * now ({@see RefundOrders::leftOf()}), so what anything else gave back meanwhile is not given again. A
+     * payment whose charge is disputed is left to the dispute, which decides whether its money goes back
+     * (PAY-11), and logged. A credit the ledger refuses is logged at error, and the rest go on.
+     *
+     * @param  RefundOrder  $order  The order, failed, locked, under its payer's lock.
+     */
+    private function creditFailed(RefundOrder $order): void
+    {
+        $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
+        if ($this->orders->isDisputed($payment)) {
+            $this->log->warning('A refund that would have become credit failed, and its payment is disputed, so the dispute decides its money', ['refundOrderId' => $order->public_id]);
+
+            return;
+        }
+        $left = $this->orders->leftOf($payment);
+        $ordered = $this->orders->linesOf($order);
+        $lines = InvoiceLine::query()->whereIn('id', array_map(static fn (RefundOrderLine $line): int => $line->invoice_line_id, $ordered))->get()->keyBy('id');
+        foreach ($ordered as $orderLine) {
+            $line = $lines->get($orderLine->invoice_line_id);
+            $amount = min($orderLine->amount, $left[$orderLine->invoice_line_id] ?? 0);
+            if (! $line instanceof InvoiceLine || $amount <= 0) {
+                continue;
+            }
+            $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
+            $credited = $this->ledger->creditBack($invoice, $line, $amount, $payment, mb_substr("Credit from a refund that failed: {$line->words}", 0, 500), ActedBy::system());
+            if ($credited instanceof Refusal) {
+                $this->log->error('A refund that failed could not be given back as credit', ['refundOrderId' => $order->public_id, 'invoiceLineId' => $line->public_id, 'code' => $credited->code->value]);
+            }
+        }
+        $this->log->info('A refund that failed was given back as credit', ['refundOrderId' => $order->public_id]);
     }
 
     /**
