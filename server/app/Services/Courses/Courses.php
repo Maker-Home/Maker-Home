@@ -53,7 +53,8 @@ use Psr\Clock\ClockInterface;
  * free: nothing here turns one into the other.
  * Every price is in the organization's currency, or the call is refused. A line names its band by the age
  * the band starts at, as the bands are set at the moment it is given ({@see AgeLineCheck}); the lines sent
- * replace the course's whole, and a band left out has no row and reads alone. A change takes the course's
+ * replace the course's whole, and a band left out has no row and reads alone, but for a new course, where
+ * a band left out starts from its default line ({@see AgeLineCheck::startingFrom()}). A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
  * Nothing here writes an event but the record of a class that is over, before a change. A course's prices, materials fee, length and seats are every class's of it,
@@ -108,7 +109,7 @@ final readonly class Courses implements CourseBook
     ) {}
 
     /**
-     * Make a course with its lines.
+     * Make a course with its lines: a band given none starts from its default line (AGE-3).
      *
      * @param  NewCourse  $course  Its facts.
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
@@ -135,6 +136,7 @@ final readonly class Courses implements CourseBook
         if ($lines instanceof Refusal) {
             return $lines;
         }
+        $lines = $this->ageLines->startingFrom($lines);
 
         $access ??= EventAccess::starting();
 

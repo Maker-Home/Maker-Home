@@ -1,7 +1,8 @@
 {{--
     The age bands, read only (App\Http\Controllers\Admin\Roles\ShowAgeBands): $ageBands (an AgeBands),
-    $settingRefusal (the refused read of the setting, or null), and a link to where the bands are
-    changed, drawn disabled where the person may not read the settings ($maySeeSetting).
+    $settingRefusal (the refused read of the bands, or null), $defaultsRefusal (the refused read of the
+    default lines, or null), and links to where the bands and the default lines are changed, drawn
+    disabled where the person may not read the settings ($maySeeSetting).
 --}}
 @use('App\Support\Admin\Roles\AgeBands')
 <x-layouts.admin title="Age groups">
@@ -10,6 +11,9 @@
         <x-slot:actions>
             <x-permitted-action :when="$maySeeSetting" label="Edit the age groups in Settings" testid="editAgeGroups">
                 <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}" data-testid="editAgeGroups">Edit the age groups in Settings</a>
+            </x-permitted-action>
+            <x-permitted-action :when="$maySeeSetting" label="Edit the default lines in Settings" testid="editDefaultLines">
+                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::DEFAULT_LINES_SETTING]) }}" data-testid="editDefaultLines">Edit the default lines in Settings</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -24,9 +28,17 @@
                     @elseif ($ageBands->bands === [])
                         <x-empty>The age groups could not be read. Check them in Settings.</x-empty>
                     @else
+                        @if ($defaultsRefusal !== null)
+                            <div class="card-body"><x-refusal :refusal="$defaultsRefusal" /></div>
+                        @endif
                         <div class="list-group list-group-flush">
                             @foreach ($ageBands->bands as $band)
-                                <div class="list-group-item">{{ $band }}</div>
+                                <div class="list-group-item" data-testid="ageBand">
+                                    {{ $band['band'] }}
+                                    @if ($band['line'] !== null)
+                                        <div class="text-secondary small">New devices, areas and courses start at: {{ $band['line'] }}</div>
+                                    @endif
+                                </div>
                             @endforeach
                         </div>
                     @endif

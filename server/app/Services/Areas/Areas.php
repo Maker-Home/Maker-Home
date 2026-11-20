@@ -10,6 +10,7 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\Access\PlaceAgeLines;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Tools\Tools;
@@ -65,6 +66,7 @@ final readonly class Areas
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      * @param  Tools  $tools  Moves the tools of an area retired.
      * @param  HardwareService  $hardware  Moves the hardware located at an area retired, never touching its key.
+     * @param  PlaceAgeLines  $ageLines  Gives a new area each band's default line.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -74,6 +76,7 @@ final readonly class Areas
         private KeyColumns $keyColumns,
         private Tools $tools,
         private HardwareService $hardware,
+        private PlaceAgeLines $ageLines,
     ) {}
 
     /**
@@ -91,7 +94,7 @@ final readonly class Areas
     }
 
     /**
-     * Make an area, in service. The caller has its actor set.
+     * Make an area, in service, with each band's default line (AGE-3). The caller has its actor set.
      *
      * @param  string  $name  Its name, 1 to 100 characters.
      * @param  ?Area  $parent  The area it goes inside, not retired and locked; null for the top.
@@ -117,6 +120,7 @@ final readonly class Areas
             ]);
             $area->setOwnAddress($address);
             $area->save();
+            $this->ageLines->startArea($area);
 
             return $area;
         });

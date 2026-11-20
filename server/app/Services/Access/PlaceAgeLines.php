@@ -35,6 +35,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the nearest area where two are equally strict. Nothing is copied down: it is worked out when asked (P6),
  * in two statements however deep the areas go once the chain is read. Until the migration that adds the
  * tables has run ({@see AgeLineTables}), every band reads alone, and setting lines is refused as unavailable.
+ *
+ * A new tool or area starts from each band's default line (AGE-3, PRM-13, {@see AgeLineCheck::defaults()}):
+ * the defaults are copied into its own lines when it is made, and are its own from then, changed as any
+ * other. A change of a default later changes no tool or area already made.
  */
 final readonly class PlaceAgeLines implements AccessAgeLines
 {
@@ -120,6 +124,34 @@ final readonly class PlaceAgeLines implements AccessAgeLines
     }
 
     /**
+     * Give a tool just made each band's default line, inside the caller's transaction. A default of alone
+     * needs no row. Until the tables are there, nothing is written.
+     *
+     * @param  Tool  $tool  The tool, saved.
+     */
+    public function startTool(Tool $tool): void
+    {
+        if (! $this->tables->isThere()) {
+            return;
+        }
+        self::setRows([], $this->startingLines(), static fn (int $fromAge, AgeLine $line): ToolAgeLine => new ToolAgeLine(['tool_id' => $tool->id, 'from_age' => $fromAge, 'line' => $line]));
+    }
+
+    /**
+     * Give an area just made each band's default line, inside the caller's transaction. A default of alone
+     * needs no row. Until the tables are there, nothing is written.
+     *
+     * @param  Area  $area  The area, saved.
+     */
+    public function startArea(Area $area): void
+    {
+        if (! $this->tables->isThere()) {
+            return;
+        }
+        self::setRows([], $this->startingLines(), static fn (int $fromAge, AgeLine $line): AreaAgeLine => new AreaAgeLine(['area_id' => $area->id, 'from_age' => $fromAge, 'line' => $line]));
+    }
+
+    /**
      * The line in force for every band at a place, youngest first.
      *
      * @param  Tool|Area  $place  The tool or the area, saved.
@@ -170,6 +202,14 @@ final readonly class PlaceAgeLines implements AccessAgeLines
         }
 
         return $inForce;
+    }
+
+    /**
+     * Each band's default line that is not alone: the rows a new tool or area starts with.
+     */
+    private function startingLines(): AgeLines
+    {
+        return new AgeLines(array_filter($this->check->defaults()->all(), static fn (AgeLine $line): bool => $line !== AgeLine::Alone));
     }
 
     /**

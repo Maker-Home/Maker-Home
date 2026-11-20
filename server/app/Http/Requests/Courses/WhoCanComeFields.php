@@ -31,7 +31,13 @@ final class WhoCanComeFields
     public const string AUDIENCE_WORDS = 'Who it is for: everyone, or members in good standing or in grace.';
 
     /** What the lines are. */
-    public const string LINES_WORDS = 'The line for each age band, at most one for a band: a band left out takes part alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.';
+    public const string LINES_WORDS = 'The line for each age band, at most one for a band: a band left out takes part alone, except on a new course, where it starts from its default line, the setting ageBandDefaultLines. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.';
+
+    /**
+     * The words of a new course's who can come. Its lines are the schema every operation shares, so a new
+     * course says here that a band left out starts from its default, in place of alone.
+     */
+    public const string NEW_WORDS = 'Who can come, sent whole: who it is for, and the line for each age band, at most one for a band. A band left out of ageLines starts from its default line, the setting ageBandDefaultLines, and not alone; left out entirely, every band starts from its default. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.';
 
     /** What a line's age is. */
     public const string FROM_AGE_WORDS = 'The age the band starts at, in whole years: the band\'s name.';

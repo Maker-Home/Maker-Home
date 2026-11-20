@@ -819,6 +819,17 @@ final class RolesScreensTest extends AdminScreenTestCase
     }
 
     /**
+     * The setting of each age band's default line, as readSetting answers it.
+     *
+     * @param  list<\stdClass>  $lines  Its value.
+     * @return array<string, mixed>
+     */
+    private static function defaultLines(array $lines): array
+    {
+        return ['key' => 'ageBandDefaultLines', 'etag' => '"r5f3d1c6a2b9e8f7d4c3b2a1908f7e6d5"', 'secret' => false, 'isSet' => $lines !== [], 'type' => 'structured', 'keyed' => false, 'value' => $lines, 'updatedAt' => $lines === [] ? null : A::MOMENT, 'default' => []];
+    }
+
+    /**
      * The setting that lists who has a shell, as readSetting and changeSetting answer it.
      *
      * @param  list<string>  $ids  The people it names.
@@ -839,11 +850,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         ];
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list($catalogue));
         $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        $this->api->answer('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([(object) ['fromAge' => 0, 'line' => 'notAtAll'], (object) ['fromAge' => 16, 'line' => 'withGuardian']]));
 
         $page = $this->get('/admin/roles/ageBands');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Under 13', '13 to 15', '16', '17', '18 and over']);
+        $start = 'New devices, areas and courses start at: ';
+        $page->assertSeeInOrder(['Under 13', $start.'Not at all', '13 to 15', $start.'Alone', '16', $start.'With a guardian', '17', $start.'Alone', '18 and over', $start.'Alone']);
+        $page->assertSee('href="http://localhost/admin/settings/ageBandDefaultLines"', false);
         $page->assertSeeInOrder(['members.person.view', 'A guardian, for their child under 18', 'messages.record.view', 'A child under 18, for their guardian', 'A household member under 18, or with no date of birth on record']);
         $page->assertDontSee('<code>members.person.list</code>', false);
         $page->assertSee('href="http://localhost/admin/settings/ageBands"', false)->assertDontSee('type="checkbox"', false)->assertDontSee('type="number"', false);
@@ -854,17 +868,33 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list([['etag' => '"r001a08315126e37745dd6feedffda0d2"', ...A::permission('members.person.view', 'members', 'view', 'Read one person\'s record.'), 'relationships' => ['guardian'], 'relationshipsUnder18' => ['guardian']]]));
         $this->api->answer('GET', '/api/v1/settings/ageBands', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
+        $this->api->answer('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
 
         $page = $this->get('/admin/roles/ageBands');
 
         self::assertAdminPage($page);
-        $page->assertSee('You may not read the settings.')->assertSee('members.person.view')->assertDontSee('href="http://localhost/admin/settings/ageBands"', false);
+        $page->assertSee('You may not read the settings.')->assertSee('members.person.view')->assertDontSee('href="http://localhost/admin/settings/ageBands"', false)->assertDontSee('href="http://localhost/admin/settings/ageBandDefaultLines"', false);
         self::assertControlDisabled($page, 'editAgeGroups');
+        self::assertControlDisabled($page, 'editDefaultLines');
         self::assertMenuOffers($page, 'Roles');
         $this->assertControlsDisabledNotLeftOut('/admin/roles/ageBands', [PermissionKey::SystemRoleView], function (): void {
             $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
             $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+            $this->api->answer('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([]));
         });
+    }
+
+    public function test_a_refused_read_of_the_default_lines_is_shown_in_the_bands_card_and_the_bands_stand(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.setting.view']);
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        $this->api->answer('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read this setting.'));
+
+        $page = $this->get('/admin/roles/ageBands');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['You may not read this setting.', 'Under 18', '18 and over'])->assertDontSee('New devices, areas and courses start at:');
     }
 
     public function test_the_age_bands_are_not_shown_to_a_person_the_api_says_may_not_read_the_catalogue(): void

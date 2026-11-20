@@ -50,7 +50,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
-#[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
+#[Describes(WhoCanComeFields::NEW_WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
 #[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
 #[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]

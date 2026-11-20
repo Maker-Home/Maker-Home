@@ -20,9 +20,10 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/roles/ageBands`: the age bands beside the permissions, read only (docs/design.md AGE-2,
  * AGE-3, PRM-9): where the setting `ageBands` draws the lines, and which permissions of the catalogue a
- * relationship that holds only under 18 gives. The bands are changed on the settings screen, whose link
- * is drawn disabled for a person the API says may not read the settings. A band's default line for a new device, area or course
- * comes with the tools, areas and courses. A refused read of the setting is shown in its card alone.
+ * relationship that holds only under 18 gives. Each band shows the line a new device, area or course
+ * starts at for it, the setting `ageBandDefaultLines`, alone where it gives none. The bands and their default
+ * lines are changed on the settings screen, whose links are drawn disabled for a person the API says may
+ * not read the settings. A refused read of either setting is shown in the bands' card alone.
  */
 final readonly class ShowAgeBands
 {
@@ -57,10 +58,16 @@ final readonly class ShowAgeBands
         } catch (UnexpectedAnswer $failure) {
             $setting = UnreadableAnswer::of($failure);
         }
+        try {
+            $defaults = $this->api->readSetting(AgeBands::DEFAULT_LINES_SETTING);
+        } catch (UnexpectedAnswer $failure) {
+            $defaults = UnreadableAnswer::of($failure);
+        }
 
         return new Response($this->views->make('admin.roles.ageBands', [
-            'ageBands' => AgeBands::of($setting instanceof Refusal ? null : $setting->value, $permissions),
+            'ageBands' => AgeBands::of($setting instanceof Refusal ? null : $setting->value, $defaults instanceof Refusal ? null : $defaults->value, $permissions),
             'settingRefusal' => $setting instanceof Refusal ? $this->refusals->forPerson($setting, 'readSetting') : null,
+            'defaultsRefusal' => $defaults instanceof Refusal ? $this->refusals->forPerson($defaults, 'readSetting') : null,
             'maySeeSetting' => $this->person->holds(PermissionKey::SystemSettingView),
         ])->render());
     }

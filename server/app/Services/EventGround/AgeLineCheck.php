@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\EventGround;
 
 use App\Contracts\People\PersonAges;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
 use App\Support\EventGround\AgeLines;
+use App\Support\EventGround\AgeLineSettings;
 use App\Support\People\AgeBand;
 use App\Support\Refusal;
 
@@ -17,6 +19,11 @@ use App\Support\Refusal;
  * setting, so they are read as they are set at the moment each question is asked, and never copied:
  * a line given for an age that starts no band now is refused, and a band added since a line was
  * recorded reads alone until it is given one.
+ *
+ * It is the one reader of each band's default line, the setting `ageBandDefaultLines`
+ * ({@see AgeLineSettings}, AGE-3, PRM-13), which a new tool, area or course starts from: a default is
+ * copied into the new record's own lines when it is made, and a default for an age that starts no band
+ * as the bands are set then is left out.
  */
 final readonly class AgeLineCheck
 {
@@ -25,10 +32,43 @@ final readonly class AgeLineCheck
 
     /**
      * @param  PersonAges  $ages  The age bands as they are set now.
+     * @param  SettingsReader  $settings  Each band's default line.
      */
     public function __construct(
         private PersonAges $ages,
+        private SettingsReader $settings,
     ) {}
+
+    /**
+     * Each band's default line as the setting gives it, for the bands as they are set now: an entry whose
+     * age starts no band is left out, and a band with no entry has no line, so it reads alone.
+     */
+    public function defaults(): AgeLines
+    {
+        $set = AgeLineSettings::lines($this->settings->structured(AgeLineSettings::DEFAULT_LINES));
+        if (is_string($set)) {
+            return new AgeLines([]);
+        }
+        $all = $set->all();
+        $defaults = [];
+        foreach ($this->ages->bands() as $band) {
+            if (isset($all[$band->from])) {
+                $defaults[$band->from] = $all[$band->from];
+            }
+        }
+
+        return new AgeLines($defaults);
+    }
+
+    /**
+     * The lines a new record starts with: each band's line as given, else its default, else none.
+     *
+     * @param  AgeLines  $given  The lines given, checked.
+     */
+    public function startingFrom(AgeLines $given): AgeLines
+    {
+        return new AgeLines($given->all() + $this->defaults()->all());
+    }
 
     /**
      * The lines as given, once each names a band as the bands are set now and no band is given twice.

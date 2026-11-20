@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * own address if wanted. An admin presses Add area on the Areas page. An area's steward makes areas
  * inside their own area alone: an area they may not reach is answered as one that does not exist, and an
  * area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency
- * key is answered with the first answer and makes nothing.
+ * key is answered with the first answer and makes nothing. The new area starts with each age band's
+ * default line, the setting ageBandDefaultLines.
  */
 final readonly class CreateArea
 {

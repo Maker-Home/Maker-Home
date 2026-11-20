@@ -85,6 +85,7 @@ use App\Services\Registrations\WaitlistPathResolver;
 use App\Services\Registrations\WaitlistReader;
 use App\Services\Registrations\WaitlistReferenceHolder;
 use App\Support\Api\PathRecords;
+use App\Support\EventGround\AgeLineSettings;
 use App\Support\EventGround\ClassEndings;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WaitlistSettings;
@@ -214,7 +215,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RegistrationsReferenceHolder::class));
 
         $settings = $this->app->make(SettingDeclarations::class);
-        foreach ([...EventTermsSettings::declarations(), ...RegistrationSettings::declarations(), ...WaitlistSettings::declarations()] as $declaration) {
+        foreach ([...EventTermsSettings::declarations(), ...RegistrationSettings::declarations(), ...WaitlistSettings::declarations(), ...AgeLineSettings::declarations()] as $declaration) {
             $settings->declare($declaration);
         }
         $checks = $this->app->make(SettingChecks::class);
@@ -238,6 +239,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingChecks::atLeast(1));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
+        $checks->add(AgeLineSettings::DEFAULT_LINES, AgeLineSettings::linesProblem(...));
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);

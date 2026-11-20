@@ -9,6 +9,7 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\Access\PlaceAgeLines;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -43,23 +44,25 @@ final readonly class Tools
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
+     * @param  PlaceAgeLines  $ageLines  Gives a new tool each band's default line.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
+        private PlaceAgeLines $ageLines,
     ) {}
 
     /**
-     * Make a tool, in service. The caller has its actor set.
+     * Make a tool, in service, with each band's default line (AGE-3). The caller has its actor set.
      *
      * @param  string  $name  Its name, 1 to 100 characters.
      * @param  ?Area  $area  The area it belongs to, not retired and locked; null for none.
      */
     public function create(string $name, ?Area $area): Tool
     {
-        return $this->connections->connection()->transaction(static function () use ($name, $area): Tool {
+        return $this->connections->connection()->transaction(function () use ($name, $area): Tool {
             $tool = new Tool([
                 'name' => $name,
                 'area_id' => $area?->id,
@@ -69,6 +72,7 @@ final readonly class Tools
                 'retired_at' => null,
             ]);
             $tool->save();
+            $this->ageLines->startTool($tool);
 
             return $tool;
         });

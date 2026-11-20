@@ -27,7 +27,7 @@ final class AgeLineCheckTest extends TestCase
     {
         parent::setUp();
         $this->settings = new StaticSettings([PeopleSettings::AGE_BANDS => [0, 16, 18], PeopleSettings::TIME_ZONE => 'Etc/UTC']);
-        $this->check = new AgeLineCheck(new PersonAgeService(new CarbonClock, $this->settings));
+        $this->check = new AgeLineCheck(new PersonAgeService(new CarbonClock, $this->settings), $this->settings);
     }
 
     public function test_lines_for_the_ages_the_bands_start_at_are_taken(): void

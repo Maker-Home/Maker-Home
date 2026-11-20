@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * presses Add tool on the Tools page. An area's steward makes tools in their own area, or an area inside
  * it, alone: an area they may not reach is answered as one that does not exist, and a tool in no area is
  * a system admin's to make. A repeat with the same idempotency key is answered with the first answer and
- * makes nothing.
+ * makes nothing. The new tool starts with each age band's default line, the setting ageBandDefaultLines.
  */
 final readonly class CreateTool
 {
