@@ -63,7 +63,7 @@ final class MembersPermissions
         'members.itemWaitlist.view' => ['level' => 'view', 'relationships' => ['own', 'payer', 'householdAdult'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.itemWaitlist.leave' => ['level' => 'edit', 'relationships' => ['own', 'payer'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.activity.view' => ['level' => 'view', 'relationships' => [], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
-        'members.identityCheck.record' => ['level' => 'edit', 'relationships' => [], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
-        'members.identityCheck.view' => ['level' => 'view', 'relationships' => ['own'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.identityCheck.record' => ['level' => 'apart', 'relationships' => [], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.identityCheck.view' => ['level' => 'apart', 'relationships' => ['own'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
     ];
 }

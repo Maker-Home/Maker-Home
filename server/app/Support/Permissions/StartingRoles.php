@@ -18,9 +18,10 @@ use App\Enums\Catalogue\Permission;
  * changing another person's sign-in address to the membership and employee roles, and to the system
  * admin for a person who holds a role (MEM-21); revoking another person's phone enrolled for the badge,
  * which goes with unbinding a card, and assigning and unassigning an access card, to the membership
- * role, which binds cards for anyone (ACC-18); keeping a person's orientation photo to each role that
- * records an identity check, the system admin, the board, the membership and employee roles, since the
- * two are one step of bringing a member on (MEM-18); setting how the instructors of a class are paid to
+ * role, which binds cards for anyone (ACC-18); recording an identity check, and keeping a person's
+ * orientation photo, to each role that holds members at edit, the system admin, the board, the membership
+ * and employee roles, since the two are one step of bringing a member on (MEM-18); reading the identity
+ * checks to each role, since each holds members at view; setting how the instructors of a class are paid to
  * the events role and the treasurer (INS-3); deciding a block from registering for missed classes,
  * and excusing a no-show, to the board (EVT-21). The board holds messages at manage, a starting default an
  * admin may change: it answers for the organization's legal texts, its lists and its channels, and an agreement
@@ -107,11 +108,15 @@ final class StartingRoles
                 Permission::SystemCallerAddressState,
                 Permission::SystemSignInPass,
                 Permission::MembersOrientationPhotoSet,
+                Permission::MembersIdentityCheckRecord,
+                Permission::MembersIdentityCheckView,
             ]),
             self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'manage', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
                 Permission::MembersOrientationPhotoSet,
+                Permission::MembersIdentityCheckRecord,
+                Permission::MembersIdentityCheckView,
                 Permission::EventsRegistrationBlockDecide,
             ]),
             self::role(self::MEMBERSHIP, 'manage', 'edit', 'view', 'edit', 'view', 'edit', 'view', 'none', [
@@ -120,17 +125,25 @@ final class StartingRoles
                 Permission::AccessAccessCardAssign,
                 Permission::AccessAccessCardUnassign,
                 Permission::MembersOrientationPhotoSet,
+                Permission::MembersIdentityCheckRecord,
+                Permission::MembersIdentityCheckView,
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', [
                 Permission::MoneyPayArrangementSet,
+                Permission::MembersIdentityCheckView,
             ]),
             self::role(self::EVENTS, 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', [
                 Permission::MoneyPayArrangementSet,
+                Permission::MembersIdentityCheckView,
             ]),
-            self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
+            self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', [
+                Permission::MembersIdentityCheckView,
+            ]),
             self::role('Employee', 'edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::MembersOrientationPhotoSet,
+                Permission::MembersIdentityCheckRecord,
+                Permission::MembersIdentityCheckView,
             ]),
         ];
     }

@@ -499,7 +499,7 @@ enum Permission: string
 
     /**
      * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart. Nothing
-     * removes one. A role alone gives it.
+     * removes one. A role or a certification gives it by name.
      *
      * @see docs/design.md MEM-13, MEM-18
      */
@@ -1647,8 +1647,8 @@ enum Permission: string
     // The identity checks part.
 
     /**
-     * Record that a person's identity document was looked at in person: its type, by whom and when. Only a
-     * person holds it, never a key. A role alone gives it.
+     * Record that a person's identity document was looked at in person: its type, by whom and when. Apart:
+     * a role or a certification gives it only by name, so it can be given without the members area at edit.
      *
      * @see docs/design.md MEM-18
      */
@@ -1656,7 +1656,7 @@ enum Permission: string
 
     /**
      * List the identity checks recorded for a person, a person their own: each one's type, who checked
-     * and when.
+     * and when. Apart: a role or a certification gives it only by name.
      *
      * @see docs/design.md MEM-18
      */
@@ -2255,9 +2255,10 @@ enum Permission: string
             self::AccessRecordView => Level::View,
             // Who is in the building: it stands apart from the levels (SEC-67).
             self::AccessPresenceView => null,
-            // The identity checks part.
-            self::MembersIdentityCheckRecord => Level::Edit,
-            self::MembersIdentityCheckView => Level::View,
+            // The identity checks part: each stands apart from the levels, so that the people who teach the
+            // orientation can be given the check without the rest of the members area (MEM-22).
+            self::MembersIdentityCheckRecord,
+            self::MembersIdentityCheckView => null,
 
             // The certifications part.
             self::CertificationsCertificationView,
@@ -2430,7 +2431,7 @@ enum Permission: string
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             // The identity checks part: a person sees their own checks, and records none. Recording one, and
-            // keeping an orientation photo, is given by a role alone.
+            // keeping an orientation photo, is given by a role or a certification that carries it by name.
             self::MembersIdentityCheckView => [Relationship::Own],
             default => [],
         };

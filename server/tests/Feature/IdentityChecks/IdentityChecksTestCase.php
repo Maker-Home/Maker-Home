@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IdentityChecks;
 
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\IdentityChecks\IdentityDocumentType;
@@ -23,7 +24,9 @@ use Tests\Feature\People\PeopleOperationsTestCase;
 /**
  * The base of the identity checks part's tests, on the people operations' base: every step of the API
  * layer real, the real permission function, callers named by bearer token, every setting at its default.
- * A check made for setup is recorded through the part's own service.
+ * A check made for setup is recorded through the part's own service. An admin of the members area
+ * carries the identity check permissions by name as each starting role at that level does: recording and
+ * reading at edit and above, reading at view.
  */
 abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
 {
@@ -82,5 +85,24 @@ abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
         $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $made->key->publicId()));
 
         return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /**
+     * A person who holds a role with a level in the members area, the identity check permissions that
+     * level's starting roles carry by name, and the permissions given apart.
+     *
+     * @param  Level  $members  The level in the members area.
+     * @param  list<Permission>  $apart  The other permissions apart.
+     */
+    #[\Override]
+    protected function staff(Level $members, array $apart = []): Person
+    {
+        $checks = match (true) {
+            $members->includes(Level::Edit) => [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView],
+            $members->includes(Level::View) => [Permission::MembersIdentityCheckView],
+            default => [],
+        };
+
+        return parent::staff($members, [...$checks, ...$apart]);
     }
 }

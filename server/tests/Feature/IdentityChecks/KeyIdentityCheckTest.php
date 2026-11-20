@@ -74,8 +74,8 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
         $made = $this->checkKey();
         $person = $this->people->person();
         $this->record($person, KeysAlone::headers($made))->assertStatus(201);
-        [, $seeing] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::MembersPersonView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/identityChecks', headers: $seeing)->assertStatus(200)
             ->assertJsonPath('items.0.checkedByIntegrationKeyId', $made->key->public_id);
