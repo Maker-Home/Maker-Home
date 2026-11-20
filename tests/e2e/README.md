@@ -25,6 +25,7 @@ A run leaves three things for a person to read, and no run reads them back: the 
 | `admin/` | `admin` | A desktop | Each admin screen that is built, the admin home and its menu in groups, the modal, every form sent once, and that signing out from any area forgets what the portal kept on the device |
 | `tablet/` | `tablet` | A tablet, with touch | The kit's pages at a tablet's size, until check-in and hand-over have screens of their own |
 | `signIn/` | `signIn` | A desktop | Signing in on the frontend's own form, by password, by link and with a second factor; the dialog that confirms it is you; the person's own security pages; and the server's own sign-in pages, as a client that is not first-party uses them |
+| `hardware/` | `hardware` | A desktop | A browser that is hardware: setting it up with a code, and the who's-here screen it then shows |
 | `stage/` | `stage` | No page | The server's smoke, the fixture address, and the helpers' own checks |
 | `helpers/` | | | What every spec uses |
 

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
 use App\Enums\SignInRefusal;
+use App\Http\Middleware\RequireSignIn;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\BrowserHandle;
 use App\Services\Api\CallerAddress;
@@ -27,6 +28,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
+use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeAccessTokens;
 use Tests\Support\FixedClock;
@@ -49,6 +51,9 @@ final class HttpApiTransportTest extends TestCase
 
     /** Another handle as the server gives one. */
     private const string OTHER_HANDLE = 'anotherBrowserHandleOfFortyLettersAnd456';
+
+    /** The key of a piece of hardware that is a browser, as the frontend keeps it. */
+    private const string HARDWARE_KEY = 'mhk_hardwareKeyOfTheScreen0123456789';
 
     /** The deadline of the request the transport serves, in seconds. */
     private const int DEADLINE_SECONDS = 50;
@@ -595,9 +600,91 @@ final class HttpApiTransportTest extends TestCase
             ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
     }
 
+    public function test_a_call_for_the_hardware_carries_its_key_beside_the_frontends_with_the_browsers_address_and_no_token(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+
+        $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')->withHardwareKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
+
+        $sent = $this->onlySent();
+        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Hardware-Key')[0]);
+        $this->assertSame('mhk_front_secret', $sent->header('MH-Integration-Key')[0]);
+        $this->assertSame('203.0.113.9', $sent->header('MH-Caller-Address')[0]);
+        $this->assertSame('requestId123', $sent->header('MH-Request-Id')[0]);
+        $this->assertFalse($sent->hasHeader('Authorization'), 'The person signed in through the browser is not the caller.');
+    }
+
+    public function test_a_call_for_the_hardware_marked_first_party_carries_no_handle_and_none_of_the_first_party_headers(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')->withHardwareKey(self::HARDWARE_KEY)
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $sent = $this->onlySent();
+        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Hardware-Key')[0]);
+        foreach (['Authorization', 'MH-Browser-Session', 'MH-Caller-Device', 'MH-Frontend-Origin', 'MH-First-Party'] as $header) {
+            $this->assertFalse($sent->hasHeader($header), "A call for the hardware carries no {$header}.");
+        }
+        $this->assertSame(self::HANDLE, $this->handle->current(), 'No handle its answer gives is kept.');
+    }
+
+    public function test_a_call_for_the_hardware_is_made_where_the_persons_sign_in_ended_and_no_operations_header_replaces_the_key(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+
+        $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)
+            ->send('GET', '/api/v1/health', [], null, ['MH-Hardware-Key' => 'anotherValue']);
+
+        $sent = $this->onlySent();
+        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Hardware-Key'));
+        $this->assertFalse($sent->hasHeader('Authorization'));
+    }
+
+    public function test_a_call_with_no_hardware_key_carries_no_hardware_header_and_other_tokens_keep_the_hardwares_key(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
+        $this->transport(new FakeAccessTokens, '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)->withTokens(new FakeAccessTokens('otherToken'))->send('GET', '/api/v1/health', [], null, []);
+
+        $this->http->assertSentCount(2);
+        $this->http->assertSent(static fn (SentRequest $sent): bool => ! $sent->hasHeader('MH-Hardware-Key') && $sent->header('Authorization') === ['Bearer personToken']);
+        $this->http->assertSent(static fn (SentRequest $sent): bool => $sent->header('MH-Hardware-Key') === [self::HARDWARE_KEY] && ! $sent->hasHeader('Authorization'));
+    }
+
+    public function test_a_quiet_read_for_the_hardware_carries_its_key_and_its_mark_and_never_the_held_token(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
+        $request->headers->set('MH-Read-Again', 'presenceStatus');
+        $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));
+
+        $this->transportFor($request, new FakeAccessTokens('heldToken'))->withHardwareKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
+
+        $sent = $this->onlySent();
+        $this->assertSame('1', $sent->header('MH-Read-Again')[0], 'The read is marked as one no person asked for.');
+        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Hardware-Key'));
+        $this->assertFalse($sent->hasHeader('Authorization'), 'The token a quiet read would send is never sent for the hardware.');
+    }
+
+    public function test_the_hardwares_key_is_in_no_log_line_and_no_answer_of_a_call_that_failed(): void
+    {
+        $this->http->fake(['*' => Factory::response('<html>Bad gateway</html>', 502)]);
+
+        $answer = (new ApiClient($this->transport(new FakeAccessTokens, '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)))->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unexpected', $answer->error->code);
+        $this->assertNotSame([], $this->log->entries());
+        $this->assertStringNotContainsString(self::HARDWARE_KEY, (string) json_encode($this->log->entries()));
+        $this->assertStringNotContainsString(self::HARDWARE_KEY, (string) json_encode($answer->error));
+    }
+
     public function test_what_is_sent_is_left_out_of_a_trace(): void
     {
-        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token']] as [$method, $parameter]) {
+        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token'], ['withHardwareKey', 'key'], ['__construct', 'hardwareKey']] as [$method, $parameter]) {
             $found = array_values(array_filter((new \ReflectionMethod(HttpApiTransport::class, $method))->getParameters(), static fn (\ReflectionParameter $one): bool => $one->getName() === $parameter));
             $this->assertCount(1, $found);
             $this->assertNotEmpty($found[0]->getAttributes(\SensitiveParameter::class), "{$method}'s {$parameter} is marked sensitive.");
@@ -641,17 +728,30 @@ final class HttpApiTransportTest extends TestCase
         ?string $device = null,
         string $frontendAddresses = 'https://members.example.org, https://frontend.example:8443',
     ): HttpApiTransport {
+        $server = ['REMOTE_ADDR' => $connectionAddress, 'HTTP_USER_AGENT' => $device ?? ''];
+
+        return $this->transportFor(Request::create($requestUrl, 'GET', [], [], [], $server), $tokens, $frontendAddresses);
+    }
+
+    /**
+     * The transport over the faked client, for a request as given.
+     *
+     * @param  Request  $request  The request the calls serve.
+     * @param  FakeAccessTokens  $tokens  The signed-in person's token.
+     * @param  string  $frontendAddresses  The frontend's own addresses.
+     */
+    private function transportFor(Request $request, FakeAccessTokens $tokens, string $frontendAddresses = 'https://members.example.org'): HttpApiTransport
+    {
         $context = new Repository(new Dispatcher);
         $context->add(TraceRequest::CONTEXT_KEY, 'requestId123');
         $wiring = new FrontendWiring('https://api.example/', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendAddresses);
-        $server = ['REMOTE_ADDR' => $connectionAddress, 'HTTP_USER_AGENT' => $device ?? ''];
 
         return new HttpApiTransport(
             $this->http,
             $wiring,
             $tokens,
             new CallerAddress(''),
-            Request::create($requestUrl, 'GET', [], [], [], $server),
+            $request,
             $context,
             $this->log,
             $this->deadline,

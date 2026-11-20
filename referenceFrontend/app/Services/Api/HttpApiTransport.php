@@ -87,6 +87,12 @@ use Psr\Log\LoggerInterface;
  * nothing signs out; and with `secondFactorNeeded` or `reauthenticationNeeded` it goes no further. Each
  * notes the stop ({@see QuietReadStop}), and every later call of the request is answered `unavailable`
  * without being made.
+ *
+ * A call for the hardware that this browser is ({@see withHardwareKey()}, docs/design.md HW-13) carries the
+ * frontend's own key, the hardware's key in `MH-Hardware-Key`, the browser's address from the same
+ * {@see CallerAddress} as every call, and the request's id; never a person's token, whoever is signed in
+ * through the browser, and none of the first-party headers, the browser's handle among them. The
+ * hardware's key is marked sensitive wherever it passes, as the token is.
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
@@ -117,6 +123,9 @@ final readonly class HttpApiTransport implements ApiTransport
     /** The header the frontend's own address is stated in, on a first-party call. */
     public const string ORIGIN_HEADER = 'MH-Frontend-Origin';
 
+    /** The header the key of the hardware this browser is travels in, beside the frontend's own (HW-13). */
+    public const string HARDWARE_KEY_HEADER = 'MH-Hardware-Key';
+
     /** The header that marks a call no person asked for, a part of a page reading itself again (SEC-21). */
     public const string READ_AGAIN_HEADER = 'MH-Read-Again';
 
@@ -143,6 +152,8 @@ final readonly class HttpApiTransport implements ApiTransport
      *                          lets a request run.
      * @param  BrowserHandle  $handle  The browser's handle, sent on a first-party call and replaced by
      *                                 the one its answer gives.
+     * @param  ?string  $hardwareKey  The key of the hardware the calls are for, sent in place of any
+     *                                person's token; null for the calls of a person or of nobody.
      */
     public function __construct(
         private Factory $http,
@@ -155,6 +166,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private RequestDeadline $deadline,
         private int $writeWait,
         private BrowserHandle $handle,
+        #[\SensitiveParameter] private ?string $hardwareKey = null,
     ) {}
 
     /**
@@ -166,7 +178,18 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     public function withTokens(AccessTokens $tokens): self
     {
-        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle);
+        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->hardwareKey);
+    }
+
+    /**
+     * The same transport, for the same request, calling for the hardware that this browser is (HW-13):
+     * each call carries the hardware's key beside the frontend's own, and never a person's token.
+     *
+     * @param  string  $key  The hardware's key, as the frontend keeps it (App\Support\Hardware\HardwareKeys).
+     */
+    public function withHardwareKey(#[\SensitiveParameter] string $key): self
+    {
+        return new self($this->http, $this->wiring, $this->tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $key);
     }
 
     /**
@@ -197,6 +220,9 @@ final readonly class HttpApiTransport implements ApiTransport
         $quiet = StartBrowserSession::isQuietRead($this->request);
         if ($quiet && QuietReadStop::isNoted($this->request)) {
             return self::unavailable();
+        }
+        if ($this->hardwareKey !== null) {
+            return $this->attempt($method, $path, $query, $body, $headers, null, false, $quiet);
         }
         if ($keyOnly) {
             return $this->attempt($method, $path, $query, $body, $headers, null, $firstParty, $quiet);
@@ -308,7 +334,7 @@ final readonly class HttpApiTransport implements ApiTransport
         $pending = $this->http->timeout($wait)
             ->withoutRedirecting()
             ->acceptJson()
-            ->withHeaders([...$this->ownHeaders($token, $quiet), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers]);
+            ->withHeaders([...$this->ownHeaders($token, $quiet), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers, ...$this->hardwareHeaders()]);
         if (is_array($body)) {
             $pending = $pending->withBody((string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'application/json');
         } elseif (is_string($body)) {
@@ -482,6 +508,17 @@ final readonly class HttpApiTransport implements ApiTransport
         }
 
         return $headers;
+    }
+
+    /**
+     * The header of a call for the hardware this browser is: its key, last, so that nothing an operation
+     * names can stand in its place; none for any other call.
+     *
+     * @return array<string, string>
+     */
+    private function hardwareHeaders(): array
+    {
+        return $this->hardwareKey === null ? [] : [self::HARDWARE_KEY_HEADER => $this->hardwareKey];
     }
 
     /**

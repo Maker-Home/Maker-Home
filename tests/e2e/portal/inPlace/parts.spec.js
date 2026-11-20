@@ -20,7 +20,10 @@
 // A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
 // Beside a part that reads itself every second, twenty presses in a row each say their notice, since a
 // part's read never uses up what a press flashed. A part's read answered as stopped (the person has been
-// away) stops every read of the page and says so once; a press answered in place starts the reads again
+// away) stops every read of the page and says so once; a read that fails is tried again, slower each
+// time to at most five minutes, and at its own pace once answered; a read redirected to another page of the frontend goes there, and one redirected to another site is
+// tried again; a part that declares how long it stays good is drawn with its own words once no read is
+// answered for that long; a press answered in place starts the reads again
 // and takes the notice away, and a second stop says it once again; and a wait that meets the stop loads the page whole.
 // With script off each press draws the page whole.
 
@@ -458,6 +461,101 @@ test('a press answered in place after the stop starts the reads again and takes 
     stopping = true;
     await expect(notice(page, AWAY)).toBeVisible({ timeout: 8000 });
     await expect(notice(page, AWAY), 'a second stop says it once').toHaveCount(1);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+/**
+ * Answer the reads of the part that reads itself every second as `answer` says, while it says one, and
+ * count every read of that part.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {() => ?{ status: number, headers?: Record<string, string> }} answer The answer to give; null to let the read through.
+ * @returns {Promise<number[]>} One entry for each read made, as it grows.
+ */
+async function answerTickerReads(page, answer) {
+    const reads = [];
+    await page.route(`**${PAGE}`, async (route) => {
+        if (route.request().method() !== 'GET' || route.request().headers()[READ_HEADER] !== 'inPlaceTicker') {
+            await route.fallback();
+            return;
+        }
+        reads.push(reads.length);
+        const given = answer();
+        if (given === null) {
+            await route.continue();
+            return;
+        }
+        await route.fulfill({ status: given.status, headers: { 'Content-Type': 'text/html', ...(given.headers || {}) }, body: '<!doctype html><title>Down</title>' });
+    });
+    return reads;
+}
+
+test('a read that fails is tried again, slower each time to at most five minutes, and at its own pace once it is answered', async ({ page }) => {
+    let failing = true;
+    const reads = await answerTickerReads(page, () => (failing ? { status: 502 } : null));
+    await page.clock.install();
+    await openMarked(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+
+    await page.clock.runFor(63_000);
+    expect(reads.length, 'reads at 1, 2, 4, 8, 16 and 32 seconds, never once a second').toBeGreaterThanOrEqual(5);
+    expect(reads.length).toBeLessThanOrEqual(7);
+    await page.clock.runFor(1_200_000);
+    const slowest = reads.length;
+    await page.clock.runFor(600_000);
+    expect(reads.length - slowest, 'no slower than once every five minutes, and no faster').toBe(2);
+
+    failing = false;
+    await page.clock.runFor(301_000);
+    const answered = reads.length;
+    await page.clock.runFor(10_000);
+    expect(reads.length - answered, 'back at once a second after the first read answered').toBeGreaterThanOrEqual(8);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a read answered by a redirect to another page goes there, as a press on a link would', async ({ page }) => {
+    await answerTickerReads(page, () => ({ status: 303, headers: { Location: '/components' } }));
+    await openMarked(page);
+
+    await expect(page).toHaveURL(/\/components$/, { timeout: 8000 });
+});
+
+test('a part that declares how long it stays good is drawn with its own words once no read is answered for that long', async ({ page }) => {
+    await page.route(`**${PAGE}`, async (route) => {
+        if (route.request().method() !== 'GET') {
+            await route.fallback();
+            return;
+        }
+        if (route.request().headers()[READ_HEADER] !== undefined) {
+            await route.abort('internetdisconnected');
+            return;
+        }
+        const response = await route.fetch();
+        const body = (await response.text())
+            .replace('id="inPlaceTicker" data-mh-part', 'id="inPlaceTicker" data-mh-part data-mh-good-for="3"')
+            .replace('</main>', '<template data-mh-stale-for="inPlaceTicker"><p data-testid="inPlaceTickerStale">Not updated for a while.</p></template></main>');
+        await route.fulfill({ response, body });
+    });
+    await page.clock.install();
+    await openMarked(page);
+    const ticker = page.getByTestId('inPlaceTicker');
+    await expect(ticker.getByTestId('inPlaceTickerStale')).toHaveCount(0);
+
+    await page.clock.runFor(2_000);
+    await expect(ticker.getByTestId('inPlaceTickerStale'), 'still good before its time').toHaveCount(0);
+    await page.clock.runFor(2_000);
+    await expect(ticker.getByTestId('inPlaceTickerStale'), 'drawn with its own words, with no answer at all').toHaveCount(1);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a read redirected to another site is not followed, and is tried again as a read that failed', async ({ page }) => {
+    const reads = await answerTickerReads(page, () => ({ status: 303, headers: { Location: 'https://elsewhere.example/' } }));
+    await page.clock.install();
+    await openMarked(page);
+    await page.clock.runFor(10_000);
+
+    await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
+    expect(reads.length, 'read again, slower each time').toBeGreaterThanOrEqual(2);
     expect(await notLoaded(page)).toBe(true);
 });
 

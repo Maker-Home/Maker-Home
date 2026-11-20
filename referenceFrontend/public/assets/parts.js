@@ -17,7 +17,14 @@
 // does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
 // back on the same control, by its id, or else, where it is gone, disabled or hidden, on the part. An
 // answer is drawn only where no press redrew its parts while it was out, so two parts reading on one page
-// never drop each other's answers. It stops at an answer that is not this page with the part. Such a
+// never drop each other's answers. A read that fails (no answer, an error status, an answer that is not
+// this page) is tried again at the part's pace, the wait doubling with each failure in a row to no longer
+// than five minutes, and back at its pace at the first read answered; a read redirected to another page
+// of the frontend (the sign-in, a set-up) goes there, as a press on a link would, and one redirected
+// elsewhere is a read that failed; an answer of this page that draws no such part stops its reads. A
+// part may declare how long what it shows stays good without a read answered (data-mh-good-for, in
+// seconds): once that long has passed by the browser's own elapsed time, answered or not, the part is
+// drawn with the words of the template beside it that names it (template[data-mh-stale-for]). Such a
 // read is quiet: it is sent with the header MH-Read-Again (beside MH-Target, the marks a request
 // carries), and the frontend answers it without using up what was flashed for the next page and without
 // writing the session (App\Http\Middleware\StartBrowserSession), so a read under way when a press is
@@ -160,6 +167,9 @@
     /** How many times a wait for one thing to settle (data-mh-read-again-for) is read again by itself. */
     const MOST_READS = 20;
 
+    /** The longest a part that reads itself again waits between two reads, in seconds, while its reads fail. */
+    const SLOWEST_SECONDS = 300;
+
     /** The start of the key a wait's count of reads is kept under in the tab's session storage, with the thing after it. */
     const READS_KEY = 'mhReadAgain:';
 
@@ -201,6 +211,12 @@
 
     /** The parts that read themselves again, by id, each with its timer. */
     const watched = new Map();
+
+    /** The timer that ends the life of each part that declares one (data-mh-good-for), by id. */
+    const lives = new Map();
+
+    /** How many reads in a row of each part that reads itself again failed, by id: none for a part whose last read was answered. */
+    const failures = new Map();
 
     /** Whether the parts that are not waits stopped reading themselves again, at an answer MH-Read-Stopped. */
     let stopped = false;
@@ -677,6 +693,7 @@
                 pressed.set(here.id, (pressed.get(here.id) || 0) + 1);
             }
         });
+        parts.forEach(keepGood);
         const whole = parts.length === ids.length;
         if (!how.quiet) {
             stopped = false;
@@ -1275,9 +1292,13 @@
     };
 
     /**
-     * Read a part again from this page's address, and plan the next read. An answer that is not this
-     * page with the part stops its reads, and for a wait loads the page whole; the redirect of a wait's
-     * read is not followed, so the page loaded whole is led where its answer leads. A wait's answer that
+     * Read a part again from this page's address, and plan the next read. A read that fails (no answer,
+     * an error status, an answer that is not this page) is planned again, slower ({@link plan}), and for
+     * a wait loads the page whole; the redirect of a wait's read is not followed, so the page loaded
+     * whole is led where its answer leads. Any other read redirected to another page of the frontend goes
+     * there, and one redirected elsewhere is a read that failed. An
+     * answer of this page without the part, or with the dialog that confirms it is you, stops its reads,
+     * and for a wait loads the page whole. A wait's answer that
      * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
      * holds the read and the words of some part it redraws differ from that part's here, and is
      * otherwise dropped, since it carries nothing that can be lost. An answer MH-Read-Stopped is checked
@@ -1314,23 +1335,41 @@
                 }
                 return;
             }
-            if (read !== null && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href) || read.page.getElementById(id) === null
-            || read.page.querySelector('dialog[data-mh-confirm]') !== null)) {
+            if (read !== null && wait && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href))) {
+                watched.delete(id);
+                window.location.assign(window.location.href);
+                return;
+            }
+            if (read !== null && read.answer.ok && read.answer.redirected && !thisPage(read.answer.url) && ownAddress(read.answer.url)) {
+                watched.delete(id);
+                window.location.assign(read.answer.url);
+                return;
+            }
+            if (read === null || read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href)) {
+                plan(id, true);
+                return;
+            }
+            if (read.page.getElementById(id) === null || read.page.querySelector('dialog[data-mh-confirm]') !== null) {
                 watched.delete(id);
                 if (wait) {
                     window.location.assign(window.location.href);
                 }
                 return;
             }
-            if (read !== null) {
-                const there = read.page.getElementById(id);
-                const fresh = ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
-                if (wait && !stillWaits(there)) {
-                    drawRead(read.page, ids);
-                } else if (fresh && !waiting(partsOf(ids)) && !(wait && ids.every((one) => wordsOf(read.page.getElementById(one)) === wordsOf(document.getElementById(one))))) {
-                    drawRead(read.page, ids);
-                }
+            const there = read.page.getElementById(id);
+            const fresh = ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
+            if (wait && !stillWaits(there)) {
+                drawRead(read.page, ids);
+            } else if (fresh && !waiting(partsOf(ids)) && !(wait && ids.every((one) => wordsOf(read.page.getElementById(one)) === wordsOf(document.getElementById(one))))) {
+                drawRead(read.page, ids);
             }
+            ids.forEach((one) => {
+                if (read.page.getElementById(one) !== null) {
+                    keepGood(document.getElementById(one));
+                }
+            });
+            plan(id, false);
+            return;
         }
         plan(id);
     };
@@ -1357,20 +1396,78 @@
 
     /**
      * Plan the next read of a part that reads itself again, after the seconds it names; none for a part
-     * that is not a wait while the page is stopped.
+     * that is not a wait while the page is stopped. After a read that failed the wait doubles with each
+     * failure in a row, to no longer than SLOWEST_SECONDS, and the first read answered brings it back to
+     * the part's own seconds.
      *
      * @param {string} id The part.
+     * @param {boolean|null} [failed] Whether the read just made failed; null where no read was made, which keeps the count.
      */
-    const plan = (id) => {
+    const plan = (id, failed = null) => {
         const part = document.getElementById(id);
         const seconds = part ? Number(part.getAttribute('data-mh-read-again')) : 0;
         if (!(seconds > 0) || (stopped && !part.hasAttribute('data-mh-read-again-for'))) {
             window.clearTimeout(watched.get(id));
             watched.delete(id);
+            failures.delete(id);
             return;
         }
+        const count = failed === true ? (failures.get(id) || 0) + 1 : (failed === false ? 0 : (failures.get(id) || 0));
+        if (count > 0) {
+            failures.set(id, count);
+        } else {
+            failures.delete(id);
+        }
+        const after = count === 0 ? seconds : Math.max(seconds, Math.min(seconds * 2 ** count, SLOWEST_SECONDS));
         window.clearTimeout(watched.get(id));
-        watched.set(id, window.setTimeout(() => readPart(id), seconds * 1000));
+        watched.set(id, window.setTimeout(() => readPart(id), after * 1000));
+    };
+
+    /**
+     * Start, or start again, the life of a part that declares how long what it shows stays good without
+     * a read answered (data-mh-good-for, in seconds): once that long has passed by the browser's own
+     * elapsed time (performance.now(), never the wall clock), the part is drawn with its own words for
+     * that, from the template beside it that names it (template[data-mh-stale-for]). The page's load
+     * starts it, and every drawing of the part and every read answered that holds it starts it again. A
+     * part that declares none, or has no such template, is left as it is.
+     *
+     * @param {Element|null} part The part.
+     */
+    const keepGood = (part) => {
+        if (!(part instanceof HTMLElement) || part.id === '' || !part.hasAttribute('data-mh-good-for')) {
+            return;
+        }
+        window.clearTimeout(lives.get(part.id));
+        lives.delete(part.id);
+        const seconds = Number(part.getAttribute('data-mh-good-for'));
+        if (!(seconds > 0)) {
+            return;
+        }
+        const id = part.id;
+        const from = performance.now();
+        const check = () => {
+            const left = seconds * 1000 - (performance.now() - from);
+            if (left > 0) {
+                lives.set(id, window.setTimeout(check, left));
+                return;
+            }
+            lives.delete(id);
+            outlived(id);
+        };
+        lives.set(id, window.setTimeout(check, seconds * 1000));
+    };
+
+    /**
+     * Draw a part whose life has passed with its own words for that, from the template that names it.
+     *
+     * @param {string} id The part.
+     */
+    const outlived = (id) => {
+        const part = document.getElementById(id);
+        const words = Array.from(document.querySelectorAll('template[data-mh-stale-for]')).find((one) => one.getAttribute('data-mh-stale-for') === id);
+        if (part instanceof HTMLElement && words instanceof HTMLTemplateElement) {
+            part.replaceChildren(words.content.cloneNode(true));
+        }
     };
 
     /**
@@ -1498,5 +1595,6 @@
     // Says to the other scripts that the parts of this page can be redrawn: assets/modal.js asks for it
     // only where this is set, and otherwise opens the page whole.
     document.documentElement.setAttribute('data-mh-parts', '');
+    document.querySelectorAll('[data-mh-part][data-mh-good-for][id]').forEach(keepGood);
     watchAgain();
 })();

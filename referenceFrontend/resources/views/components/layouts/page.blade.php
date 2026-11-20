@@ -54,10 +54,14 @@
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
 
+    `kiosk` marks a page shown on a screen that people walk past and may touch, such as the who's-here
+    screen (docs/design.md HW-10): it draws nothing a touch could follow, so the brand is its name with no
+    link and the footer with the link to the source is left out.
+
     On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),
     with its own stylesheet and script; on any other site neither is drawn nor loaded.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false])
 @php
     if ($siteName === null) {
         try {
@@ -144,7 +148,11 @@
                     <a class="mh-menu-button" href="#menu" aria-label="Show the menu"><x-icon name="menu-2" /></a>
                     <a class="mh-menu-button mh-menu-button--close" href="#" aria-label="Hide the menu"><x-icon name="x" /></a>
                 @endif
-                <a class="mh-header__brand" href="{{ $home ?? '/' }}" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></a>
+                @if ($kiosk)
+                    <span class="mh-header__brand" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></span>
+                @else
+                    <a class="mh-header__brand" href="{{ $home ?? '/' }}" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></a>
+                @endif
                 @if ($hasMenu && ! $pageArea->menuDownTheSide())
                     {{ $menu }}
                 @endif
@@ -175,7 +183,9 @@
                             {{ $slot }}
                         </div>
                     </main>
-                    <x-source-footer />
+                    @unless ($kiosk)
+                        <x-source-footer />
+                    @endunless
                 </div>
             </div>
         </div>
