@@ -7,7 +7,8 @@
     $recurring is the item's recurring items, a refusal, or null where the person may not list them: each row
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
-    waitlist. Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
+    waitlist. Under the units, for an item with numbered units and a person the item's answer gives its
+    included units, what plans include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
     first) and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
     with its limits under the field and a refusal of the file in the API's words. Each of these is drawn
@@ -16,11 +17,12 @@
     phone each table is a stack of blocks.
 
     Every press acts in place (public/assets/parts.js), with its sentence as the notice: Edit's save redraws
-    the header with the description (itemHead); Add a unit's and a unit's Edit redraw the units (itemUnits),
+    the header with the description and the line of what includes its units (ShowItem::EDITED); Add a unit's and a unit's Edit redraw the units (itemUnits),
     drawn empty where the item has none; Make first, Remove and Add a picture redraw the pictures
     (itemPictures), with a refusal inside them. Remove keeps its "are you sure".
 --}}
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
+@use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\MembershipWords')
@@ -37,7 +39,7 @@
                     </x-permitted-action>
                 @endif
                 <x-permitted-action :when="$mayManage" label="Edit" testid="editItem">
-                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemHead" data-testid="editItem">Edit</a>
+                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Store\ShowItem::EDITED }}" data-testid="editItem">Edit</a>
                 </x-permitted-action>
             </x-slot:actions>
         </x-page-header>
@@ -133,6 +135,11 @@
                         <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
                     @endif
                 </x-card>
+            @endif
+        </div>
+        <div id="itemIncluded" data-mh-part>
+            @if ($item->numbered && IncludedWords::itemLine($item) !== null)
+                <p class="mb-0" data-testid="itemIncluded">{{ IncludedWords::itemLine($item) }}</p>
             @endif
         </div>
         @if ($recurring !== null)

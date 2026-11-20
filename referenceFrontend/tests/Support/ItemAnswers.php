@@ -101,6 +101,31 @@ final class ItemAnswers
     }
 
     /**
+     * A plan, as listPlans answers it.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    public static function plan(string $word, string $name): array
+    {
+        return ['id' => A::id($word), 'name' => $name, 'price' => self::money(2500), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 14 * 86400,
+            'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * What an answer says a holding or a take is included with: a plan.
+     *
+     * @param  string  $word  The plan's id's word.
+     * @param  string  $name  The plan's name.
+     * @return array<string, mixed>
+     */
+    public static function includedWithPlan(string $word, string $name): array
+    {
+        return ['type' => 'plan', 'plan' => ['id' => A::id($word), 'name' => $name]];
+    }
+
+    /**
      * A charge ordered for a take.
      *
      * @param  string  $state  Its state.

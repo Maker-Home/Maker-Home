@@ -11,6 +11,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutWait;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/store/charges/{chargeId}`: what came of the charge for an item just bought or a gift just
  * given (docs/design.md POR-20, SVC-2, W-20, `readCharge`). The page reads the charge a few times, a
- * moment apart ({@see CheckoutWait}). Paid, the browser goes back to the Store with a line that says so,
+ * moment apart ({@see CheckoutWait}). Paid, the browser goes back to the Store with a line that says so, or
+ * to the Billing page where the charge was begun from the card Recurring there (`from`, {@see RecurringPage}),
  * where a recurring one stands under Recurring and one paid once holds nothing. Not paid, it says why in
  * plain words, and the item was not bought. While it is still not settled it says so with a link that
  * checks again, which public/assets/parts.js reads again by itself. Reading never charges again. A
@@ -66,12 +68,14 @@ final readonly class ShowStoreCharge
         if ($charge instanceof Refusal) {
             return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);
         }
+        $from = RecurringPage::tryFrom(FormInput::query($request, RecurringPage::FIELD) ?? '') ?? RecurringPage::Store;
         if ($charge->state === PaymentsChargeState::Succeeded) {
-            return $this->outcome->done($request, $this->urls->route('portal.store', [], false), self::PAID);
+            return $this->outcome->done($request, $this->urls->route($from->route(), [], false), self::PAID);
         }
 
         return new Response($this->views->make('portal.store.charge', [
             'charge' => $charge,
+            'from' => $from,
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
             'failure' => $charge->state === PaymentsChargeState::Failed ? CheckoutWords::failed($charge->failureReason) : CheckoutWords::NOT_TAKEN,
         ])->render());

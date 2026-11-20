@@ -22,7 +22,8 @@ use Tests\TestCase;
  *   that opens the modal names its parts; a form outside it is not, whatever the view draws besides.
  * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page. A
  *   kit part that draws such a link where it is given a target (MODAL_LINK_PARTS) is read where it is
- *   drawn, and a target it is given must be one the check can read.
+ *   drawn, and a target it is given must be one the check can read. A part of PRESS_PARTS may name the
+ *   target the page gives it on such a link too, as many as MODAL_LINKS_BY_PROPERTY says.
  * - A target is read as written, or as a constant of a class of the frontend written whole in the view
  *   (`{{ \App\…::NAME }}`, or `:target="\App\…::NAME"` on a kit part), whose value the check reads. Any
  *   other expression names no part the check can see, and is refused as no target.
@@ -91,6 +92,9 @@ final class InPlaceDeclaredTest extends TestCase
      */
     private const array MODAL_LINK_PARTS = ['x-calendar', 'x-onboarding.step'];
 
+    /** @var array<string, int> The views of PRESS_PARTS that draw links to a modal naming the target the page gives the part, with how many. */
+    private const array MODAL_LINKS_BY_PROPERTY = ['resources/views/components/recurring.blade.php' => 1];
+
     /** @var list<string> The scripts that read an answer as a document. */
     private const array PARSERS = ['public/assets/parts.js', 'public/assets/modal.js'];
 
@@ -137,12 +141,18 @@ final class InPlaceDeclaredTest extends TestCase
     public function test_every_link_to_a_modal_names_the_parts_under_it_or_is_a_page(): void
     {
         $found = [];
+        $byProperty = [];
         foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredModalLinks($source) as $link) {
-                $found[] = $path.': '.$link;
+                if (isset(self::MODAL_LINKS_BY_PROPERTY[$path]) && str_contains($link, ' data-mh-target="…"')) {
+                    $byProperty[$path] = ($byProperty[$path] ?? 0) + 1;
+                } else {
+                    $found[] = $path.': '.$link;
+                }
             }
         }
 
+        $this->assertSame(self::MODAL_LINKS_BY_PROPERTY, $byProperty, 'Each part of PRESS_PARTS draws its links to a modal that take the target the page gives it, and no more.');
         $this->assertSame([], $found, 'Each of these opens a modal without naming the parts of the page under it that a save redraws. Give it data-mh-target, or mark it data-mh-page.');
     }
 

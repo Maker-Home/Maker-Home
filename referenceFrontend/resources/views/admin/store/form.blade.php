@@ -10,7 +10,8 @@
     row a term, an amount or, for a donation, Any amount, and Remove (every item, a donation or not, may be
     offered one time, monthly and yearly, a term more than once at different amounts, and an item with
     numbered units monthly and yearly alone, as a unit is held for a term; an empty row is ignored, and more
-    rows are had by saving and opening the form again), the grace in days, the tax class with on whose advice (not
+    rows are had by saving and opening the form again), for an item with numbered units the plans that
+    include its units without charge (admin.store.includedUnits), the grace in days, the tax class with on whose advice (not
     for a donation), and whether it is offered in the Store. Each field is named as
     App\Http\Controllers\Admin\Store\ItemInput reads it. A field that does not fit the choice of donation or
     of numbered units is hidden by formFits.js (data-mh-shown-when); with script off every field shows and
@@ -149,6 +150,9 @@
                 </div>
             @endforeach
         </fieldset>
+        @if ($item === null || $item->numbered)
+            @include('admin.store.includedUnits')
+        @endif
         @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays])
         @if ($classesRefusal !== null)
             <x-refusal :refusal="$classesRefusal" />

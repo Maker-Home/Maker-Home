@@ -33,11 +33,15 @@ use Illuminate\Http\Response;
  * item's recurring items (listRecurringItems for the item, to the end of its pages), each with its person,
  * unit, amount, term, status and paid-through day; a recurring item whose unit was not yet found empty holds
  * that unit. Waitlist, for an item with numbered units and the same person: the entries still waiting or
- * offered (listItemWaitlistEntries). Edit and the pictures' presses are drawn disabled where the person may
+ * offered (listItemWaitlistEntries). Under the units, what plans include them, from the item's own answer,
+ * which gives them only to a person who may manage items. Edit and the pictures' presses are drawn disabled where the person may
  * not manage items, and Add a unit and a unit's Edit where they may not manage units. One call for the item, and one or more for each card drawn.
  */
 final readonly class ShowItem
 {
+    /** The parts Edit's save redraws: the header with the description, and the line of what includes its units. */
+    public const string EDITED = 'itemHead itemIncluded';
+
     /** How many records one call of a card reads: the largest page the API gives. */
     private const int READ = 200;
 

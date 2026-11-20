@@ -5,7 +5,10 @@
     one sentence. A list the API refused says so in its place, and a refusal of End or Stop is drawn above
     the list. `from` is the page it is drawn on (App\Http\Controllers\Portal\Store\RecurringPage), where End
     and Stop go back to; drawn anywhere but the Store, the card links to the Store. On a phone the list is a
-    stack of blocks.
+    stack of blocks. The Amount reads Included while an item is included with the member's plan. A row the
+    server says may be renewed that was included and is no longer says until when it is theirs, with Keep it,
+    which opens the modal that keeps it (App\Http\Controllers\Portal\Store\ShowKeepRecurringItem) and
+    names the same parts End does, so its save redraws the card in place.
 
     The card is a part of the page it is drawn on (RecurringPage::PART). End and Stop act in place
     (public/assets/parts.js): each names the parts of that page its answer redraws, which the page gives as
@@ -20,6 +23,7 @@
 @use('App\Http\Controllers\Portal\Store\EndRecurringItem')
 @use('App\Http\Controllers\Portal\Store\RecurringPage')
 @use('App\Support\Admin\FormFaults')
+@use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Portal\StoreWords')
@@ -45,12 +49,20 @@
                 <tr data-testid="recurringItem">
                     <td>{{ $row->item->name }}</td>
                     <td data-testid="recurringUnit">{{ $row->unit !== null ? ItemWords::unit($row->unit) : '—' }}</td>
-                    <td data-testid="recurringAmount">{{ MembershipWords::money($row->amount) }}</td>
+                    <td data-testid="recurringAmount">{{ IncludedWords::amount($row) }}</td>
                     <td>{{ StoreWords::term($row->term) }}</td>
-                    <td><span class="badge {{ ItemWords::stateBadge($row->state) }}">{{ ItemWords::state($row->state) }}</span></td>
+                    <td>
+                        <span class="badge {{ ItemWords::stateBadge($row->state) }}">{{ ItemWords::state($row->state) }}</span>
+                        @if ($row->renewable && IncludedWords::noLongerIncluded($row))
+                            <div class="text-secondary small" data-testid="recurringNoLongerIncluded">{{ IncludedWords::memberLine($row) }}</div>
+                        @endif
+                    </td>
                     <td>{{ MembershipWords::day($row->paidThrough) }}</td>
                     <td data-testid="recurringNext">{{ StoreWords::nextCharge($row) }}</td>
                     <td>
+                        @if ($row->renewable && IncludedWords::noLongerIncluded($row))
+                            <a class="btn btn-sm btn-primary" href="{{ route('portal.store.keep', ['recurringItemId' => $row->id, RecurringPage::FIELD => $page->value]) }}" data-mh-modal data-mh-target="{{ $target }}" data-testid="keepRecurring">Keep it<span class="visually-hidden"> {{ $row->item->name }}</span></a>
+                        @endif
                         @if (StoreWords::mayEnd($row))
                             <x-confirm-action :id="'end'.$row->id" testid="endRecurring" :label="StoreWords::end($row)" :title="StoreWords::end($row).' '.$row->item->name.'?'" :confirm="StoreWords::end($row)" small method="put"
                                               :action="route('portal.store.end', ['recurringItemId' => $row->id])" :target="$target">

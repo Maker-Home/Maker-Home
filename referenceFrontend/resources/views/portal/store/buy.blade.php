@@ -3,7 +3,8 @@
     which $priceWords says, with $chosen, the amount the giver chose where the price has none; $preview, what
     buying it now charges, the tax where it is more than nothing and, for a recurring price, for which days, or null with $previewRefused
     where the API refused it, with $shown, its total as the form carries it back; and $method, the member's saved card, or null, with $methodsRefused where the
-    list was refused. With no unit free, or a refusal, the page says so in the server's words and offers no
+    list was refused. Where the preview says it would be included with a plan, one line says so and that
+    nothing is charged, in place of the lines of the charge, and nothing about a card is drawn. With no unit free, or a refusal, the page says so in the server's words and offers no
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
     no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
@@ -13,6 +14,7 @@
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Http\Controllers\Portal\Store\ShowBuyItem')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Portal\StoreWords')
 @php
@@ -33,24 +35,29 @@
         @elseif ($noneFree)
             <p class="mb-0" data-testid="buyNoneFree">{{ StoreWords::NONE_FREE }}</p>
         @else
-            <dl class="row mb-3">
-                @if ($preview->startsOn !== null)
-                    <dt class="col-7">For</dt>
-                    <dd class="col-5 text-end" data-testid="buyDays">{{ MembershipWords::day($preview->startsOn) }} to {{ MembershipWords::day($preview->endsOn) }}</dd>
-                @endif
-                <dt class="col-7">Price</dt>
-                <dd class="col-5 text-end">{{ MembershipWords::money($preview->priceBeforeTax) }}</dd>
-                @if ($preview->tax->amount > 0)
-                    <dt class="col-7">Tax</dt>
-                    <dd class="col-5 text-end" data-testid="buyTax">{{ MembershipWords::money($preview->tax) }}</dd>
-                @endif
-                <dt class="col-7">Charged now</dt>
-                <dd class="col-5 text-end fw-bold" data-testid="buyTotal">{{ MembershipWords::money($preview->total) }}</dd>
-                @unless (StoreWords::once($price->term))
-                    <dt class="col-7">After that</dt>
-                    <dd class="col-5 text-end" data-testid="buyAfter">{{ $priceWords }}</dd>
-                @endunless
-            </dl>
+            @php($includedLine = $preview->includedWith !== null && ! $preview->charges ? IncludedWords::buyLine($preview->includedWith) : null)
+            @if ($includedLine !== null)
+                <p class="mb-3 fw-bold" data-testid="buyIncluded">{{ $includedLine }}</p>
+            @else
+                <dl class="row mb-3">
+                    @if ($preview->startsOn !== null)
+                        <dt class="col-7">For</dt>
+                        <dd class="col-5 text-end" data-testid="buyDays">{{ MembershipWords::day($preview->startsOn) }} to {{ MembershipWords::day($preview->endsOn) }}</dd>
+                    @endif
+                    <dt class="col-7">Price</dt>
+                    <dd class="col-5 text-end">{{ MembershipWords::money($preview->priceBeforeTax) }}</dd>
+                    @if ($preview->tax->amount > 0)
+                        <dt class="col-7">Tax</dt>
+                        <dd class="col-5 text-end" data-testid="buyTax">{{ MembershipWords::money($preview->tax) }}</dd>
+                    @endif
+                    <dt class="col-7">Charged now</dt>
+                    <dd class="col-5 text-end fw-bold" data-testid="buyTotal">{{ MembershipWords::money($preview->total) }}</dd>
+                    @unless (StoreWords::once($price->term))
+                        <dt class="col-7">After that</dt>
+                        <dd class="col-5 text-end" data-testid="buyAfter">{{ $priceWords }}</dd>
+                    @endunless
+                </dl>
+            @endif
             @if (! $preview->charges || ($methodsRefused === null && $method !== null))
                 <form method="post" action="{{ route('portal.store.buyIt', $pathOnly) }}" data-mh-page data-testid="buyForm">
                     @csrf

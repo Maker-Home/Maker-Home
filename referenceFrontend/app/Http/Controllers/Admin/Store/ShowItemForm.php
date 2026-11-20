@@ -23,11 +23,16 @@ use Illuminate\Http\Response;
  * alone, since they never change. Every amount is in the organization's currency, read from the
  * organization. The tax class is asked only while at least one class of the table is taxed (PAY-65, PAY-66),
  * and never of a donation. It is drawn disabled, with the kit's sentence, for a person who may not set it:
- * with its classes where they may read the table (readTaxTable), and empty where they may not. An edit starts from the item as readItem gives it. The list opens it in a modal, and
+ * with its classes where they may read the table (readTaxTable), and empty where they may not. An
+ * item with numbered units, or a new one, also has the plans that include its units without charge (SVC-11),
+ * each row's plan chosen from the plans `listPlans` gives, read once. An edit starts from the item as readItem gives it. The list opens it in a modal, and
  * it is a page of its own with script off.
  */
 final readonly class ShowItemForm
 {
+    /** The most plans the rows of included units offer: the largest page the API gives. */
+    private const int PLANS = 200;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
@@ -74,12 +79,25 @@ final readonly class ShowItemForm
             }
         }
 
+        $plans = null;
+        $plansRefusal = null;
+        if ($item === null || $item->numbered) {
+            $listed = $this->api->listPlans(null, self::PLANS);
+            if ($listed instanceof Refusal) {
+                $plansRefusal = $this->refusals->forPerson($listed, 'listPlans');
+            } else {
+                $plans = $listed->items;
+            }
+        }
+
         return new Response($this->views->make('admin.store.form', [
             'item' => $item,
             'currency' => $this->organization->organization()?->currency,
             'classes' => $classes,
             'classesRefusal' => $classesRefusal,
             'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage),
+            'plans' => $plans,
+            'plansRefusal' => $plansRefusal,
         ])->render());
     }
 }

@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ChangeItemRequest;
+use App\ApiClient\ChangeItemRequestIncludedUnits;
 use App\ApiClient\ChangeItemRequestPrices;
 use App\ApiClient\CreateItemRequest;
+use App\ApiClient\CreateItemRequestIncludedUnits;
 use App\ApiClient\CreateItemRequestPrices;
+use App\ApiClient\IncludedUnitType;
+use App\ApiClient\Item;
 use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -25,7 +30,10 @@ use Illuminate\Http\Request;
  * numbered units, which never change. A price or a number that is not one, a price both typed and left to
  * the giver, no price at all, or a choice not in the contract's list cannot be sent, so it is answered here
  * as the API answers a malformed field, on that field; everything else is the API's to judge. A change sends
- * every field, its prices whole, since a price left out is taken off.
+ * every field, its prices whole, since a price left out is taken off. An item with numbered units also sends
+ * the units its plans include without charge (SVC-11), the rows whole, where the form drew them
+ * ({@see self::INCLUDED_DRAWN}): a plan's row with a plan and a whole number of units from 1, a row ticked
+ * Delete or left empty being left out, and a row of another type as the form kept it.
  */
 final readonly class ItemInput
 {
@@ -49,6 +57,30 @@ final readonly class ItemInput
 
     /** A row's box that leaves its price out. */
     public const string REMOVE = 'remove';
+
+    /** The rows of the units included without charge, each by its place: `includedUnits[0][planId]`. */
+    public const string INCLUDED = 'includedUnits';
+
+    /** The field that says the form drew the rows of included units, so that they are sent whole. */
+    public const string INCLUDED_DRAWN = 'includedUnitsDrawn';
+
+    /** A row's type: what its units are included with. */
+    public const string TYPE = 'type';
+
+    /** A plan's row's plan. */
+    public const string PLAN_ID = 'planId';
+
+    /** A role's row's role, kept as the item gives it. */
+    public const string ROLE_ID = 'roleId';
+
+    /** A certification's row's certification, kept as the item gives it. */
+    public const string CERTIFICATION_ID = 'certificationId';
+
+    /** A row's number of units. */
+    public const string UNITS = 'units';
+
+    /** A row's box that leaves it out. */
+    public const string DELETE = 'delete';
 
     /** How many empty rows the form draws under the prices. */
     public const int EMPTY_ROWS = 3;
@@ -74,9 +106,13 @@ final readonly class ItemInput
             return $read;
         }
         $prices = array_map(static fn (array $price): CreateItemRequestPrices => new CreateItemRequestPrices($price['term'], $price['amount']), $read['prices']);
+        $numbered = $this->request->input('numbered') === '1';
+        $included = $numbered && $read['included'] !== null
+            ? array_map(static fn (array $row): CreateItemRequestIncludedUnits => new CreateItemRequestIncludedUnits($row['type'], $row['units'], ...$row['record']), $read['included'])
+            : Omitted::Field;
 
-        return new CreateItemRequest($read['name'], $prices, $this->request->input('numbered') === '1', $read['takenBy'], $read['gracePeriodSeconds'],
-            description: $read['description'], donation: $this->request->input('donation') === '1', offered: $read['offered']);
+        return new CreateItemRequest($read['name'], $prices, $numbered, $read['takenBy'], $read['gracePeriodSeconds'],
+            description: $read['description'], donation: $this->request->input('donation') === '1', offered: $read['offered'], includedUnits: $included);
     }
 
     /**
@@ -91,15 +127,17 @@ final readonly class ItemInput
             return $read;
         }
         $prices = array_map(static fn (array $price): ChangeItemRequestPrices => new ChangeItemRequestPrices($price['term'], $price['amount']), $read['prices']);
+        $included = $read['included'] === null ? Omitted::Field
+            : array_map(static fn (array $row): ChangeItemRequestIncludedUnits => new ChangeItemRequestIncludedUnits($row['type'], $row['units'], ...$row['record']), $read['included']);
 
         return new ChangeItemRequest(name: $read['name'], description: $read['description'], prices: $prices, takenBy: $read['takenBy'],
-            gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered']);
+            gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered'], includedUnits: $included);
     }
 
     /**
      * Every field but whether it is a donation and whether it has numbered units.
      *
-     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, offered: bool}|Refusal
+     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, offered: bool, included: ?list<array{type: IncludedUnitType, units: int, record: array<string, string>}>}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -134,6 +172,7 @@ final readonly class ItemInput
             }
             $prices[] = ['term' => $term, 'amount' => $amount];
         }
+        $included = $this->request->has(self::INCLUDED_DRAWN) ? $this->included($faults) : null;
         if ($prices === [] && $faults === []) {
             $faults['prices'] = 'Give at least one price.';
         }
@@ -157,7 +196,112 @@ final readonly class ItemInput
             'takenBy' => $takenBy,
             'gracePeriodSeconds' => $days * self::DAY,
             'offered' => $this->request->boolean('offered'),
+            'included' => $included,
         ];
+    }
+
+    /**
+     * The rows of included units the form sent, in order, with a fault for each it cannot send.
+     *
+     * @param  array<string, string>  $faults  The faults so far, added to.
+     * @return list<array{type: IncludedUnitType, units: int, record: array<string, string>}> Each row's type, units and the field that names its record.
+     */
+    private function included(array &$faults): array
+    {
+        $included = [];
+        $rows = $this->request->input(self::INCLUDED);
+        foreach (is_array($rows) ? $rows : [] as $place => $row) {
+            $row = is_array($row) ? $row : [];
+            $type = is_string($row[self::TYPE] ?? null) ? IncludedUnitType::tryFrom($row[self::TYPE]) : null;
+            if ($type === null || ($row[self::DELETE] ?? null) === '1') {
+                continue;
+            }
+            $field = self::idField($type->value);
+            $record = is_string($row[$field] ?? null) ? trim($row[$field]) : '';
+            $typed = is_string($row[self::UNITS] ?? null) ? trim($row[self::UNITS]) : '';
+            if ($record === '' && $typed === '') {
+                continue;
+            }
+            if ($record === '') {
+                $faults[self::INCLUDED.'.'.$place.'.'.$field] = 'Choose a plan for each row with units.';
+
+                continue;
+            }
+            $units = filter_var($typed, FILTER_VALIDATE_INT);
+            if ($units === false || $units < 1) {
+                $faults[self::INCLUDED.'.'.$place.'.'.self::UNITS] = 'Enter a whole number of units, 1 or more.';
+
+                continue;
+            }
+            $included[] = ['type' => $type, 'units' => $units, 'record' => [$field => $record]];
+        }
+
+        return $included;
+    }
+
+    /**
+     * The field of a row that names its record, by the row's type: `planId`, `roleId`, `certificationId`.
+     *
+     * @param  string  $type  The row's type, as the API writes it.
+     */
+    public static function idField(string $type): string
+    {
+        return match (IncludedUnitType::tryFrom($type)) {
+            IncludedUnitType::Role => self::ROLE_ID,
+            IncludedUnitType::Certification => self::CERTIFICATION_ID,
+            default => self::PLAN_ID,
+        };
+    }
+
+    /**
+     * The rows of included units the form draws: what was typed, after a refusal, or the item's own rows,
+     * each followed by one empty row of a plan. A row's name is read from the item's answer, by its type and
+     * its record's id; a row of a type this client does not know is left out, since it cannot be sent.
+     *
+     * @param  ?Item  $item  The item edited; null for a new one.
+     * @param  ?array<array-key, mixed>  $old  The rows as they were typed, as the session kept them; null where nothing was.
+     * @param  bool  $typed  Whether the form is drawn again after a refusal.
+     * @return list<array{type: string, id: string, units: string, delete: bool, name: ?string}>
+     */
+    public static function includedRows(?Item $item, ?array $old, bool $typed): array
+    {
+        $names = [];
+        $rows = [];
+        foreach ($item->includedUnits ?? [] as $row) {
+            if (! $row->type instanceof IncludedUnitType) {
+                continue;
+            }
+            $record = match ($row->type) {
+                IncludedUnitType::Plan => $row->plan,
+                IncludedUnitType::Role => $row->role,
+                IncludedUnitType::Certification => $row->certification,
+            };
+            if ($record === null) {
+                continue;
+            }
+            $names[$row->type->value.' '.$record->id] = $record->name;
+            $rows[] = ['type' => $row->type->value, 'id' => $record->id, 'units' => (string) $row->units, 'delete' => false, 'name' => $record->name];
+        }
+        if ($typed && $old !== null) {
+            $rows = [];
+            foreach ($old as $row) {
+                $row = is_array($row) ? $row : [];
+                $type = is_string($row[self::TYPE] ?? null) ? IncludedUnitType::tryFrom($row[self::TYPE]) : null;
+                if ($type === null) {
+                    continue;
+                }
+                $id = $row[self::idField($type->value)] ?? '';
+                $id = is_string($id) ? $id : '';
+                $units = is_string($row[self::UNITS] ?? null) ? $row[self::UNITS] : '';
+                if ($type === IncludedUnitType::Plan && $id === '' && $units === '') {
+                    continue;
+                }
+                $rows[] = ['type' => $type->value, 'id' => $id, 'units' => $units, 'delete' => ($row[self::DELETE] ?? null) === '1', 'name' => $names[$type->value.' '.$id] ?? null];
+            }
+        }
+        $rows[] = ['type' => IncludedUnitType::Plan->value, 'id' => '', 'units' => '', 'delete' => false, 'name' => null];
+
+        return $rows;
     }
 
     /**

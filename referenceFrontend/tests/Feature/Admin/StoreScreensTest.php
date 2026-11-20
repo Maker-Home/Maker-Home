@@ -33,6 +33,13 @@ final class StoreScreensTest extends AdminScreenTestCase
     private const array ALL = ['money.item.manage', 'members.itemUnit.view', 'members.itemUnit.manage', 'members.recurringItem.list', 'members.recurringItem.view',
         'members.recurringItem.take', 'money.taxTable.view', 'money.taxTable.manage'];
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+    }
+
     /**
      * A donation item.
      *
@@ -887,7 +894,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $head = InPlace::part($html, 'itemHead');
         $this->assertStringContainsString('Big tote', $head);
         $this->assertStringContainsString('Now bigger.', $head);
-        $this->assertStringContainsString('data-mh-target="itemHead" data-testid="editItem"', $head);
+        $this->assertStringContainsString('data-mh-target="itemHead itemIncluded" data-testid="editItem"', $head);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Big tote was saved.</div>', $html);
     }
 

@@ -2,7 +2,9 @@
     One recurring item (App\Http\Controllers\Admin\Store\ShowRecurringItem, SVC-4, SVC-8, POR-20, PAY-18):
     $holding as readRecurringItem answers it: whose it is and who pays, its amount and term, its unit with a
     link to the unit's page, its status, the day it began, its paid-through day, what comes next, and whether
-    its first term was given without charge and why. The page leads back to its item. One that still runs
+    its first term was given without charge and why. Its Amount reads Included while it is included, and a
+    line under the facts names what it is included with, or, once it is in grace or expired, that it is no
+    longer included and until when it is kept (IncludedWords::adminLine). The page leads back to its item. One that still runs
     offers End, or Stop for a donation, working where the item says the person may end it
     ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
     emptied offers "Unit is empty", which sends $emptyKey once, drawn disabled, with the kit's sentence, where
@@ -14,6 +16,7 @@
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\EndRecurringItem')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\StoreWords')
@@ -32,7 +35,7 @@
                 <dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $holding->payer->id]) }}">{{ $holding->payer->name }}</a></dd>
             @endif
             <dt class="col-5">Amount</dt>
-            <dd class="col-7" data-testid="recurringAmount">{{ MembershipWords::money($holding->amount) }}</dd>
+            <dd class="col-7" data-testid="recurringAmount">{{ IncludedWords::amount($holding) }}</dd>
             <dt class="col-5">Term</dt>
             <dd class="col-7">{{ StoreWords::recurringTerm($holding->term) }}</dd>
             @if ($holding->unit !== null)
@@ -56,6 +59,9 @@
                 <dd class="col-7"><x-moment :at="$holding->unitReleasedAt" /></dd>
             @endif
         </dl>
+        @if (IncludedWords::adminLine($holding) !== null)
+            <p class="text-secondary mt-2 mb-0" data-testid="recurringIncluded">{{ IncludedWords::adminLine($holding) }}</p>
+        @endif
         @include('admin.shared.formRefusal', ['form' => EndRecurringItem::FORM])
         @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
         <div class="d-flex flex-wrap gap-2 mt-3">
