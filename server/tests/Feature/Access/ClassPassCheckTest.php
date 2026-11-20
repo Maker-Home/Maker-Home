@@ -106,6 +106,8 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_pass_opens_what_its_class_names_inside_its_window_and_each_check_is_on_the_events_record(): void
     {
+        // The test begins at the next noon, so the window's opening and the scan before it fall on one day whatever hour the test is run at: a reader names the day only where it is another one.
+        $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
         [, $inner] = $this->chain($admin['headers'], 2);
         $other = $this->area($admin['headers']);
