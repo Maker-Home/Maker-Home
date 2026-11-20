@@ -183,11 +183,7 @@ final readonly class LedgerPeriods
         [$after, $until] = $this->bounds($from, $to);
         $rows = Refund::query()->from('refunds')
             ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
-            ->where(static fn (Builder $query): Builder => $query
-                ->whereBetween('refunds.given_back_on', [$from, $to])
-                ->orWhere(static fn (Builder $inner): Builder => $inner->whereNull('refunds.given_back_on')->whereBetween('refund_orders.given_back_on', [$from, $to]))
-                ->orWhere(static fn (Builder $inner): Builder => $inner->whereNull('refunds.given_back_on')->whereNull('refund_orders.given_back_on')
-                    ->where('refunds.created_at', '>', $after)->where('refunds.created_at', '<=', $until)))
+            ->whereNested(self::givenBackWithin($from, $to, $after, $until))
             ->orderBy('refunds.id')
             ->get(['refunds.*', 'refund_orders.given_back_on as order_given_back_on']);
         $answer = [];
@@ -198,6 +194,26 @@ final readonly class LedgerPeriods
         usort($answer, static fn (array $one, array $other): int => [$one['day'], $one['refund']->id] <=> [$other['day'], $other['refund']->id]);
 
         return $answer;
+    }
+
+    /**
+     * The one rule of the day a refund went back, as a condition on `refunds` joined to `refund_orders` by
+     * its reference, that the day falls in a period (D310): the day an admin recorded by hand, or else the
+     * day the payment company said for one ordered here, or else the day it was recorded.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`.
+     * @param  string  $after  The moment the period starts after, as the database compares it.
+     * @param  string  $until  The last moment of the period, as the database compares it.
+     * @return \Closure(QueryBuilder): QueryBuilder
+     */
+    private static function givenBackWithin(string $from, string $to, string $after, string $until): \Closure
+    {
+        return static fn (QueryBuilder $query): QueryBuilder => $query
+            ->whereBetween('refunds.given_back_on', [$from, $to])
+            ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereBetween('refund_orders.given_back_on', [$from, $to]))
+            ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereNull('refund_orders.given_back_on')
+                ->where('refunds.created_at', '>', $after)->where('refunds.created_at', '<=', $until));
     }
 
     /**
@@ -252,11 +268,7 @@ final readonly class LedgerPeriods
             ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
             ->leftJoinSub($lines, 'refunded_lines', 'refunded_lines.refund_id', '=', 'refunds.id')
             ->leftJoinSub($credits, 'refunded_credits', 'refunded_credits.refund_id', '=', 'refunds.id')
-            ->where(static fn (QueryBuilder $query): QueryBuilder => $query
-                ->whereBetween('refunds.given_back_on', [$from, $to])
-                ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereBetween('refund_orders.given_back_on', [$from, $to]))
-                ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereNull('refund_orders.given_back_on')
-                    ->where('refunds.created_at', '>', $after)->where('refunds.created_at', '<=', $until)))
+            ->whereNested(self::givenBackWithin($from, $to, $after, $until))
             ->selectRaw("case when refunds.given_back_on is not null then to_char(refunds.given_back_on, 'YYYY-MM')"
                 .' when refund_orders.given_back_on is not null then left(refund_orders.given_back_on, 7)'
                 .' else (select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where refunds.created_at < bounds.ends order by bounds.ends limit 1) end as month,'

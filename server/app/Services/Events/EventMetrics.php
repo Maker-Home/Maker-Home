@@ -37,22 +37,24 @@ final readonly class EventMetrics implements MetricSource
     public const int CEILING = 500;
 
     /**
-     * The statements one reading runs: the events, the settings once a process (the time zone and the
-     * currency), what the rules run for a batch (the courses, their age lines, their categories, their
-     * areas and tools, and the events' own categories and age lines), and the seats taken once (the
-     * registrations, the held seats, and the waiting lists' events and places).
+     * The statements one reading runs before the seats taken: the events, the settings once a process (the
+     * time zone and the currency), and what the rules run for a batch (the courses, their age lines, their
+     * categories, their areas and tools, and the events' own categories and age lines). The seats taken
+     * are counted once, in the statements their counters state ({@see SeatsTaken::statements()}).
      */
-    private const int STATEMENTS = 1 + 2 + 7 + 4;
+    private const int STATEMENTS = 1 + 2 + 7;
 
     /**
      * @param  EventRules  $rules  What each event is, its limit among it.
      * @param  EventSeats  $seats  How each event's seats stand.
+     * @param  SeatsTaken  $taken  What takes a seat, which states its statements.
      * @param  MembershipDays  $days  The organization's days.
      * @param  int  $ceiling  The most events one call reads.
      */
     public function __construct(
         private EventRules $rules,
         private EventSeats $seats,
+        private SeatsTaken $taken,
         private MembershipDays $days,
         private int $ceiling = self::CEILING,
     ) {}
@@ -76,7 +78,7 @@ final readonly class EventMetrics implements MetricSource
     #[\Override]
     public function statements(): int
     {
-        return self::STATEMENTS;
+        return self::STATEMENTS + $this->taken->statements();
     }
 
     /**

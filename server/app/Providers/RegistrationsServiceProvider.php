@@ -166,9 +166,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
-        $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys));
-        $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys));
-        $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys));
+        $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys), 1);
+        $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys), 1);
+        $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys), 2);
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventRegistration, fn (): EventPurchaseType => $this->app->make(EventPurchaseType::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventRegistration, fn (string $id): ?LinkSubject => $this->app->make(RegistrationLinks::class)->subject($id));
         $linkTypes = $this->app->make(SinglePurposeLinkTypes::class);

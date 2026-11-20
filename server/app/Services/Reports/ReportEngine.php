@@ -716,11 +716,12 @@ final readonly class ReportEngine
 
     /**
      * Each totaled column of whole numbers summed over some rows, by key: the engine adds up counts and
-     * nothing else.
+     * nothing else. A column whose cells are all empty, as a column a kept run was made before, totals
+     * empty too.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  list<ReportRowValues>  $rows  The rows.
-     * @return array<string, int>
+     * @return array<string, ?int>
      */
     private static function totals(ReportDefinition $definition, array $rows): array
     {
@@ -730,11 +731,15 @@ final readonly class ReportEngine
                 continue;
             }
             $sum = 0;
+            $empty = $rows !== [];
             foreach ($rows as $row) {
                 $value = $row->cells[$column->key] ?? null;
-                $sum += is_int($value) ? $value : 0;
+                if (is_int($value)) {
+                    $sum += $value;
+                    $empty = false;
+                }
             }
-            $totals[$column->key] = $sum;
+            $totals[$column->key] = $empty ? null : $sum;
         }
 
         return $totals;

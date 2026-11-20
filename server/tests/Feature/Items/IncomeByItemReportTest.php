@@ -105,21 +105,23 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         $first = $this->startAfresh();
         [, $holding] = $this->holding();
         $donation = $this->items->donation(2500);
+        $once = $this->items->soldOnce(1200);
         $payer = $this->people->person();
         $invoice = $this->raise($payer, [
             [InvoiceLineType::ItemTerm, $holding->public_id, 6000, [['State tax', 70000, 420]]],
             [InvoiceLineType::Donation, $donation->public_id, 2500, []],
             [InvoiceLineType::Donation, $payer->public_id, 800, []],
             [InvoiceLineType::Fee, $payer->public_id, 1000, []],
+            [InvoiceLineType::Fee, $once->public_id, 1200, []],
         ]);
-        $payment = $this->ledgerRows->pay($invoice, 6000 + 420 + 2500 + 800 + 1000 + 300);
+        $payment = $this->ledgerRows->pay($invoice, 6000 + 420 + 2500 + 800 + 1000 + 1200 + 300);
         $this->travel(1)->days();
         $last = $this->days()->today();
         [$term] = $this->linesOf($invoice);
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($term, 1070)])));
 
         $byType = 0;
-        $accounts = [MoneyReportWords::type(InvoiceLineType::ItemTerm), MoneyReportWords::type(InvoiceLineType::Donation)];
+        $accounts = [MoneyReportWords::type(InvoiceLineType::ItemTerm), MoneyReportWords::type(InvoiceLineType::Donation), MoneyReportWords::type(InvoiceLineType::Fee)];
         foreach ($this->app->make(IncomeByTypeReport::class)->rows($this->periodQuery($first, $last), 1000) as $row) {
             $net = $row->cells['net'];
             if (in_array($row->cells['account'], $accounts, true) && $net instanceof Money) {
@@ -127,8 +129,8 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
             }
         }
         // Of the refund's 1070, 1000 is of the term's price and 70 of its tax.
-        $this->assertSame(6000 - 1000 + 2500, $byType - 800, 'Income by type counts the donation of no item too.');
-        $this->assertSame([6000 - 1000 + 2500], self::amounts($this->report()->moneyTotals($this->periodQuery($first, $last))['net']));
+        $this->assertSame(6000 - 1000 + 2500 + 1200, $byType - 800 - 1000, 'Income by type counts the donation and the fee of no item too, and the item paid once as a fee.');
+        $this->assertSame([6000 - 1000 + 2500 + 1200], self::amounts($this->report()->moneyTotals($this->periodQuery($first, $last))['net']));
     }
 
     public function test_it_is_refused_without_the_permission_that_lists_the_payments_and_given_with_it(): void

@@ -179,11 +179,17 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
-        $this->at($next.' 00:00:00');
+        // Recorded in the month after the next, 400 handed back on the next month's first day counts in that
+        // month, and in neither of the others.
+        $lastOfNext = CarbonImmutable::parse($next)->endOfMonth()->format('Y-m-d');
+        $this->at(CarbonImmutable::parse($next)->addMonthNoOverflow()->format('Y-m-d').' 09:00:00');
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $next, 'Cash handed back.', null, ActedBy::system()));
 
-        $net = array_values(array_filter($this->app->make(IncomeByTypeReport::class)->moneyTotals(new ReportQuery($first, $last, $this->app->make(MembershipDays::class)->momentOf($last)))['net'], static fn (Money $money): bool => $money->currency === self::CURRENCY));
-        $this->assertCount(1, $net);
-        $this->assertSame($net[0]->amount, $this->collected($first)->value);
+        foreach ([[$first, $last], [$next, $lastOfNext]] as [$from, $to]) {
+            $net = array_values(array_filter($this->app->make(IncomeByTypeReport::class)->moneyTotals(new ReportQuery($from, $to, $this->app->make(MembershipDays::class)->momentOf($to)))['net'], static fn (Money $money): bool => $money->currency === self::CURRENCY));
+            $this->assertCount(1, $net);
+            $this->assertSame($net[0]->amount, $this->collected($from)->value, "The month of {$from}.");
+        }
     }
 
     public function test_a_reading_runs_no_more_statements_than_the_source_states(): void

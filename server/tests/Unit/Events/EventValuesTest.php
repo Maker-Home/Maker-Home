@@ -91,13 +91,14 @@ final class EventValuesTest extends TestCase
     {
         $taken = new SeatsTaken;
         $this->assertSame([1 => 0, 2 => 0], $taken->of([1, 2]));
-        $taken->add('one', static fn (array $keys): array => [1 => 2, 3 => 9]);
-        $taken->add('two', static fn (array $keys): array => [1 => 1, 2 => -4]);
+        $taken->add('one', static fn (array $keys): array => [1 => 2, 3 => 9], 1);
+        $taken->add('two', static fn (array $keys): array => [1 => 1, 2 => -4], 2);
 
         $this->assertSame([1 => 3, 2 => 0], $taken->of([1, 2]));
+        $this->assertSame(3, $taken->statements(), 'The statements every counter states.');
         $this->expectException(\LogicException::class);
 
-        $taken->add('one', static fn (array $keys): array => []);
+        $taken->add('one', static fn (array $keys): array => [], 0);
     }
 
     public function test_the_input_names_only_the_facts_of_an_event(): void

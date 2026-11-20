@@ -22,8 +22,9 @@ final readonly class ReportView
     /**
      * @param  list<ReportColumn>  $columns  The report's columns.
      * @param  list<ReportRowValues>  $rows  The rows the caller sees, grouped where asked.
-     * @param  array<string, int>  $totals  Each totaled column of whole numbers summed over those rows, by key.
-     * @param  ?array<string, int>  $previousTotals  The same of the period before; null where not asked.
+     * @param  array<string, ?int>  $totals  Each totaled column of whole numbers summed over those rows, by
+     *                                       key; null for a column whose cells are all empty.
+     * @param  ?array<string, ?int>  $previousTotals  The same of the period before; null where not asked.
      * @param  bool  $truncated  Whether the run found more rows than it keeps.
      * @param  array<string, array{person: Person, classes: list<VisibilityClass>}>  $shown  The people
      *                                                                                       shown, by

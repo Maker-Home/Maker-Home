@@ -68,7 +68,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
     {
         $event = $this->openEvent($this->monday()->modify('+4 days 18 hours'), 2);
         $before = $this->filled();
-        $this->app->make(SeatsTaken::class)->add('sample', static fn (array $keys): array => in_array($event->id, $keys, true) ? [$event->id => 5] : []);
+        $this->app->make(SeatsTaken::class)->add('sample', static fn (array $keys): array => in_array($event->id, $keys, true) ? [$event->id => 5] : [], 0);
 
         $after = $this->filled();
 
@@ -90,7 +90,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
     {
         $this->openEvent($this->monday()->modify('+1 day 9 hours'), 4);
         $this->openEvent($this->monday()->modify('+1 day 12 hours'), 4);
-        $source = new EventMetrics($this->app->make(EventRules::class), $this->app->make(EventSeats::class), $this->app->make(MembershipDays::class), 1);
+        $source = new EventMetrics($this->app->make(EventRules::class), $this->app->make(EventSeats::class), $this->app->make(SeatsTaken::class), $this->app->make(MembershipDays::class), 1);
 
         $this->assertTrue($this->filled($source)->valueIsMore);
         $this->assertFalse($this->filled()->valueIsMore, 'Under the ceiling the value is whole.');
@@ -123,6 +123,17 @@ final class SeatsFilledMetricTest extends EventsTestCase
         $this->filled($source);
 
         $this->assertGreaterThan(0, $statements);
+        $this->assertLessThanOrEqual($source->statements(), $statements);
+
+        $stated = $source->statements();
+        $this->app->make(SeatsTaken::class)->add('counted', static function (array $keys): array {
+            DB::table('events')->whereIn('id', $keys)->count();
+
+            return [];
+        }, 1);
+        $statements = 0;
+        $this->filled($source);
+        $this->assertSame($stated + 1, $source->statements(), 'A counter added states its own statements.');
         $this->assertLessThanOrEqual($source->statements(), $statements);
     }
 

@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * or ended with their unit still occupied, those expiring soon and the units of each item, each for
  * today and for a past day, with each number as its definition says, and a row about a holder given only
  * to a caller who may see that holder's account. The units of an item count the entries standing on its
- * waitlist, and a run kept before that count was shown reads it as empty.
+ * waitlist, and a run kept before that count was shown reads it, and its total, as empty.
  *
  * Each test builds one item with three units ten days ago: a holding of the first unit, recorded then,
  * had expired by then and its unit was confirmed empty today; the second unit is taken today by a holding
@@ -155,6 +155,10 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $this->assertSame(1, $cells['units'] ?? null);
         $this->assertArrayHasKey('waiting', $cells);
         $this->assertNull($cells['waiting']);
+        $totals = array_column((array) $read->json('result.totals'), 'value', 'column');
+        $this->assertIsInt($totals['units'] ?? null, 'A column with its cells kept is totaled.');
+        $this->assertArrayHasKey('waiting', $totals);
+        $this->assertNull($totals['waiting'], 'A column whose cells are all empty totals empty.');
     }
 
     public function test_a_run_for_a_past_day_gives_a_holder_only_to_a_caller_who_sees_their_account(): void

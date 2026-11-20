@@ -170,7 +170,7 @@ final class CalendarTest extends EventsTestCase
         $taken = 9;
         $this->app->make(SeatsTaken::class)->add('sample', static function (array $keys) use (&$taken, $class): array {
             return in_array($class->id, $keys, true) ? [$class->id => $taken] : [];
-        });
+        }, 0);
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $taken = 8;
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'many');

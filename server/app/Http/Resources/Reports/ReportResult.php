@@ -65,7 +65,7 @@ final readonly class ReportResult
     /**
      * Totals as cells: the counts, then each money column's amounts, one for each currency.
      *
-     * @param  array<string, int>  $totals  The counts, by column.
+     * @param  array<string, ?int>  $totals  The counts, by column; null for a column whose cells are all empty.
      * @param  array<string, list<Money>>  $money  The money totals, by column.
      * @return list<ReportCell>
      */

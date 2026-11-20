@@ -15,7 +15,8 @@ use App\Support\Reports\ReportRowValues;
 /**
  * What the storage reports say (docs/design.md SVC-7, REP-1): the written definition of each word the
  * three reports of holdings share, their columns, and a holding's row, and the definitions of the waiting
- * count and of income by item, so that each word is defined once and shown the same way in each.
+ * count, of income by item and of the included units, so that each word is defined once and shown the
+ * same way in each.
  */
 final class ItemReportWords
 {
@@ -50,10 +51,24 @@ final class ItemReportWords
     public static function incomeNumbers(): array
     {
         return [
-            new ReportNumber('Item', 'The item a line was for: the item of the holding it charged, or the item itself for one paid once. Items are named as they are now. A unit included with a plan, a role or a certification is charged nothing, so it brings no income and is not here.'),
+            new ReportNumber('Item', 'The item a line was for: the item of the holding it charged, or the item itself for one paid once. Items are named as they are now. A unit included with a plan, a role or a certification is charged nothing, so it brings no income and is not here. A line of an invoice brought by import is recorded against its payer, so money on it counts in income by type and under no item.'),
             new ReportNumber('Received', 'What payments paid of the price of the item\'s lines before tax, counted on the day each was received. Credit spent on such a line counts on the day it was spent, and what a void gave back of it as credit is taken from it on the day of the void. Taxes and credit are in income by type.'),
             new ReportNumber('Refunded', 'What refunds gave back of the price of the item\'s lines before tax, counted on the day the money went back.'),
             new ReportNumber('Net', 'What was received less what was refunded.'),
+        ];
+    }
+
+    /**
+     * The definitions of the words of the units included by plan, role and certification (SVC-11).
+     *
+     * @return list<ReportNumber>
+     */
+    public static function includedUnitNumbers(): array
+    {
+        return [
+            new ReportNumber('Type', 'What the units are included with: a plan, a role or a certification. Every row an item offers now is listed, and a row taken off since is listed for a day a holding was held under it.'),
+            new ReportNumber('Units', 'How many units the row gives: for a plan, to each membership on it, however many people it covers; for a role or a certification, to each person who holds it. Numbers and names are read as they are now, since a row keeps no record of when its number changed.'),
+            new ReportNumber('Held', 'The holdings on file by the end of the day, and not undone by then, that had a term given under the row covering the day.'),
         ];
     }
 

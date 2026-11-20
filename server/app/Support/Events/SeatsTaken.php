@@ -17,21 +17,34 @@ final class SeatsTaken
     /** @var array<string, Closure(list<int>): array<int, int>> Each counter, by its name. */
     private array $counters = [];
 
+    /** @var array<string, int> The most statements each counter runs for any number of events, by its name. */
+    private array $statements = [];
+
     /**
      * Add a counter.
      *
      * @param  string  $name  What it counts, such as `registrations`; once each.
      * @param  Closure(list<int>): array<int, int>  $counter  The seats it takes of some events, by their row
      *                                                        keys; an event it leaves out takes none.
+     * @param  int  $statements  The most statements it runs for any number of events.
      *
      * @throws \LogicException When a counter of that name was added already.
      */
-    public function add(string $name, Closure $counter): void
+    public function add(string $name, Closure $counter, int $statements): void
     {
         if (isset($this->counters[$name])) {
             throw new \LogicException("The counter of seats {$name} is added once.");
         }
         $this->counters[$name] = $counter;
+        $this->statements[$name] = $statements;
+    }
+
+    /**
+     * The most statements {@see of()} runs for any number of events: the sum of every counter's.
+     */
+    public function statements(): int
+    {
+        return array_sum($this->statements);
     }
 
     /**
