@@ -482,6 +482,7 @@ final class OperationReauthentications
         'listEventPublishers' => Reauthentication::None,
         'setEventPublisherDefaults' => Reauthentication::None,
         'markEventListingPosted' => Reauthentication::None,
+        'listAreaBusyTimes' => Reauthentication::None,
         'readEventInstructorPhoto' => Reauthentication::None,
         'readEventPicture' => Reauthentication::None,
         'readCalendarFeed' => Reauthentication::None,

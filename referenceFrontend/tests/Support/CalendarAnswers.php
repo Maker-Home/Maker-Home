@@ -7,7 +7,7 @@ namespace Tests\Support;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The calendar's answers as listEvents and listEventCategories give them, for the tests of the calendar's
+ * The calendar's answers as listEvents, listAreaBusyTimes and listEventCategories give them, for the tests of the calendar's
  * pages and of its lines, in placeholder words. A test scripts each through a transport that holds it to
  * the contract. Every moment is counted from the moment a test gives.
  */
@@ -112,6 +112,27 @@ final class CalendarAnswers
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
             ...$fields,
         ]);
+    }
+
+    /**
+     * A time an area is taken by a private event, as listAreaBusyTimes answers it: the area and the times
+     * alone.
+     *
+     * @param  string  $area  The area's name.
+     * @param  \DateTimeImmutable  $starts  When it is taken from.
+     * @param  int  $hours  How many hours it is taken.
+     * @param  string  $zone  The organization's time zone, in which its day is told.
+     * @return array<string, mixed>
+     */
+    public static function busyTime(string $area, \DateTimeImmutable $starts, int $hours = 3, string $zone = 'UTC'): array
+    {
+        return [
+            'etag' => '"l5b1e0c3f9a2d4e6f8a0b1c2d3e4f5a6b"',
+            'area' => ['id' => A::id('busyArea'), 'etag' => '"ra7d0a1cdb5d01d10b1fbc6eb116a9f23"', 'name' => $area],
+            'startsAt' => $starts->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+            'endsAt' => $starts->modify('+'.$hours.' hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+            'day' => $starts->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
+        ];
     }
 
     /**

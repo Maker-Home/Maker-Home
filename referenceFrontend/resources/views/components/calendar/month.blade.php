@@ -8,19 +8,27 @@
     as `Y-m-d`), and in the big month every line is drawn on every day it meets on, so a class of several
     meetings stands on each.
 
+    In the big month, each time an area is taken by a private event (`busyTimes`, EVT-26) is drawn on its
+    day after the day's events as the words "Private event", no link, with when and where in its title and
+    after the words for a screen reader. The marks of the small month are the events' alone.
+
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
     `target`, given where the calendar is a part of its page, is what each line of the big month names,
     as a line of the list does. `stepTarget` names the parts the arrows redraw in place, the whole
     calendar, which are plain links where the page draws none of them.
 --}}
-@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref', 'target' => null, 'stepTarget' => null])
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'busyTimes' => [], 'linked' => [], 'previousHref', 'nextHref', 'target' => null, 'stepTarget' => null])
 @php
     $byDay = [];
     foreach ($events as $event) {
         foreach ($event->days as $eventDay) {
             $byDay[$eventDay][] = $event;
         }
+    }
+    $busyByDay = [];
+    foreach ($busyTimes as $busy) {
+        $busyByDay[$busy->day()][] = $busy;
     }
     $weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 @endphp
@@ -52,6 +60,9 @@
                                     <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
                                     @foreach ($dayEvents as $event)
                                         <a class="mh-month__event" href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>{{ $event->title }}</a>
+                                    @endforeach
+                                    @foreach ($busyByDay[$day->date->format('Y-m-d')] ?? [] as $busy)
+                                        <span class="mh-month__event mh-month__event--busy" title="{{ $busy->whenAndWhere() }}" data-testid="calendarMonthBusy">Private event<span class="visually-hidden"> {{ $busy->whenAndWhere() }}</span></span>
                                     @endforeach
                                 </div>
                             @elseif ($day->on && $day->inMonth && in_array($day->date->format('Y-m-d'), $linked, true))

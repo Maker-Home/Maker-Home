@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
+use App\Http\Requests\Calendar\ListAreaBusyTimesRequest;
 use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Requests\Events\CancelEventRequest;
 use App\Http\Requests\Events\ChangeEventRequest;
@@ -42,7 +43,7 @@ use Tests\Support\Events\SetUpForEvents;
 abstract class EventsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the two tags binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, SetEventInstructorsRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ReadManagedEventNeighborsRequest::class];
+    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, SetEventInstructorsRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ListAreaBusyTimesRequest::class, ReadManagedEventNeighborsRequest::class];
 
     protected SetUpForEvents $ground;
 

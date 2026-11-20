@@ -66,6 +66,7 @@ abstract class AdminScreenTestCase extends TestCase
         // permission to run reports alone says, so a test of what Export offers scripts the catalogue itself.
         $this->api->fallback('GET', '/api/v1/reports', 403, A::refusal('permissionMissing', 'You may not list the reports.', permission: 'reports.report.run'));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
         // How public checkout stands, which a paying form reads to draw the check it asks: open, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"r9f15c8fa3597f5980383226fbabd486a"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
         // The visitor's home reads the mailing lists that take a sign-up for its card.

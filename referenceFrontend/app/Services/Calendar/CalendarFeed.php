@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Calendar;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\AreaBusyTime;
 use App\ApiClient\CalendarEvent as Answer;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\EventRegistration;
@@ -16,6 +17,7 @@ use App\Enums\CalendarView;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Calendar\CalendarBusyTime;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMonth;
@@ -42,9 +44,15 @@ use Psr\Log\LoggerInterface;
  * takes from the server's `yours` whether they may register and whether they are registered; a visitor's
  * address that names Mine is read without it, so a visitor's calendar is the same with it or without.
  *
+ * In the Month and Week views of a calendar that is not filtered, it also calls listAreaBusyTimes for the
+ * same span (EVT-26): the times areas are taken by private events, which the calendar draws as blocks that
+ * say "Private event". A private event is no class, not free, of no category, needs no sign-up and is
+ * nobody's own, so a chip shows none, and the list of what is coming shows none since nobody can come.
+ *
  * When the events cannot be read, the calendar says it cannot be shown now, never that nothing is on.
  * When the categories cannot be read, the calendar is drawn with no category's chip, and a category the
- * address names is dropped, as one the organization does not offer is.
+ * address names is dropped, as one the organization does not offer is. When the busy times cannot be
+ * read, the calendar is drawn without them.
  */
 final readonly class CalendarFeed
 {
@@ -112,7 +120,44 @@ final readonly class CalendarFeed
             }
         }
 
-        return new CalendarShown($lines, $categories, null, $query, $today, $page, $more, $signedIn);
+        $busyTimes = $query->view !== CalendarView::List && ! $query->isFiltered() ? $this->busyTimes($span, $zone) : [];
+
+        return new CalendarShown($lines, $categories, null, $query, $today, $page, $more, $signedIn, $busyTimes);
+    }
+
+    /**
+     * The times areas are taken by private events in the span, every page of them, in the server's order.
+     *
+     * @param  CalendarSpan  $span  The days.
+     * @param  \DateTimeZone  $zone  The organization's time zone, in which each is drawn.
+     * @return list<CalendarBusyTime> None where they cannot be read.
+     */
+    private function busyTimes(CalendarSpan $span, \DateTimeZone $zone): array
+    {
+        $busyTimes = [];
+        $cursor = null;
+        for ($page = 0; $page < self::MOST_PAGES; $page++) {
+            try {
+                $answer = $this->api->listAreaBusyTimes($span->fromDay(), $span->untilDay(), $cursor, self::PAGE);
+            } catch (UnexpectedAnswer $failure) {
+                $this->log->warning('The busy times of areas could not be read', ['reason' => $failure->getMessage()]);
+
+                return [];
+            }
+            if ($answer instanceof Refusal) {
+                $this->refusals->forPerson($answer, 'listAreaBusyTimes');
+                $this->log->warning('The busy times of areas could not be read', ['reason' => $answer->error->code]);
+
+                return [];
+            }
+            array_push($busyTimes, ...array_map(static fn (AreaBusyTime $busy): CalendarBusyTime => new CalendarBusyTime($busy->area->name, $busy->startsAt->setTimezone($zone), $busy->endsAt->setTimezone($zone), $busy->day), $answer->items));
+            $cursor = $answer->nextCursor;
+            if ($cursor === null) {
+                break;
+            }
+        }
+
+        return $busyTimes;
     }
 
     /**

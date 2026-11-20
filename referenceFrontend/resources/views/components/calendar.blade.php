@@ -13,9 +13,11 @@
     the lines as the server answered them for the address, already filtered by the server, the
     categories, and the link to the month after the list. Nothing here filters, counts or prices. Where it
     is given, it stands for `events`, `categories`, `unavailable`, `more`, `today`, `query` and `page`,
-    which the component page passes one by one. Where the server could not be read (`unavailable` is not
+    which the component page passes one by one, and for `busyTimes`, the times areas are taken by private
+    events (EVT-26), which the Month and the Week draw as blocks that say "Private event" and the list of
+    what is coming never draws. Where the server could not be read (`unavailable` is not
     null), the calendar says it cannot be shown now, with the server's words where it gave some, and never
-    that nothing is on. With nothing on, it says "Nothing is on the calendar yet."; with a filter on and
+    that nothing is on. With neither an event nor a block on, it says "Nothing is on the calendar yet."; with a filter on and
     nothing matching, "No results." and "Show everything".
 
     The month marks each day on which a line has a meeting. The line under the list, `more`, leads on
@@ -47,7 +49,7 @@
     chosen on the calendar. It is inside the whole calendar, so a press that redraws it in place carries the
     category it now shows. Where the organization's read did not answer, the line is not drawn.
 --}}
-@props(['target' => null, 'feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false])
+@props(['target' => null, 'feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false, 'busyTimes' => []])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -60,11 +62,13 @@
         $query = $feed->query;
         $page = $feed->page;
         $signedIn = $feed->signedIn;
+        $busyTimes = $feed->busyTimes;
     }
     $today ??= \DateTimeImmutable::createFromInterface($clock->now())->setTimezone($organization->zone());
     $query ??= \App\Support\Calendar\CalendarQuery::fromQuery(request()->query());
     $page ??= request()->url();
     $view = $views ? $query->view : \App\Enums\CalendarView::List;
+    $busyTimes = $view === \App\Enums\CalendarView::List ? [] : $busyTimes;
     $daysOn = [];
     foreach ($events as $event) {
         foreach ($event->days as $day) {
@@ -109,11 +113,11 @@
             </x-empty>
         @else
             @if ($view === \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" big :target="$target" :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" :busy-times="$busyTimes" big :target="$target" :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
 
-            @if ($events === [])
+            @if ($events === [] && $busyTimes === [])
                 @if ($query->isFiltered())
                     <x-empty icon="calendar-event" testid="calendarEmpty">
                         No results.
@@ -123,9 +127,9 @@
                     <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
                 @endif
             @elseif ($view === \App\Enums\CalendarView::Week)
-                <x-calendar.list :events="$events" :prefix="$id" :days="$month->currentWeek()" :target="$target" />
+                <x-calendar.list :events="$events" :busy-times="$busyTimes" :prefix="$id" :days="$month->currentWeek()" :target="$target" />
             @else
-                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :prefix="$id" :target="$target" :pictures="$view === \App\Enums\CalendarView::List" />
+                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :busy-times="$busyTimes" :prefix="$id" :target="$target" :pictures="$view === \App\Enums\CalendarView::List" />
             @endif
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
                 <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>

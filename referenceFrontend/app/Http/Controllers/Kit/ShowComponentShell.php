@@ -43,6 +43,7 @@ final readonly class ShowComponentShell
             'refusal' => $this->samples->refusal(),
             'today' => $this->samples->today(),
             'events' => $this->samples->events($this->urls->route('kit.shell', ['area' => $area], false)),
+            'busyTimes' => $this->samples->busyTimes(),
             'items' => $this->samples->items(),
             'itemPicture' => $this->samples->itemPicture(),
         ]);

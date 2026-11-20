@@ -1864,6 +1864,15 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     text-decoration: none;
 }
 
+/* A time an area is taken by a private event: drawn as a line, muted, and no link, so it does not answer a hover. */
+.mh-event--busy,
+.mh-event--busy:hover {
+    background: var(--mh-raised);
+    border-color: var(--mh-line);
+    color: var(--mh-muted);
+    cursor: default;
+}
+
 .mh-event__body,
 .mh-event__price {
     display: flex;
@@ -2282,6 +2291,13 @@ a.mh-month__day:hover {
     .mh-month__event:hover {
         background: var(--mh-tint-strong);
         color: var(--tblr-body-color);
+    }
+
+    .mh-month__event--busy,
+    .mh-month__event--busy:hover {
+        background: var(--mh-raised);
+        color: var(--mh-muted);
+        cursor: default;
     }
 }
 

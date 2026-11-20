@@ -11063,6 +11063,37 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the times areas are taken by private uses.
+     *
+     * `GET /api/v1/areaBusyTimes`, public.
+     *
+     * @param  string  $from  The span's first day, where the organization is.
+     * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAreaBusyTimes(string $from, string $until, ?string $cursor = null, ?int $limit = null): AreaBusyTimeList|Refusal
+    {
+        $query = [];
+        $query['from'] = $from;
+        $query['until'] = $until;
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/areaBusyTimes', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AreaBusyTimeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read the photo an instructor of an event gave, as the file.
      *
      * `GET /api/v1/events/{eventId}/instructors/{personId}/photo`, public.

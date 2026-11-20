@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The operations of the calendar tag (docs/design.md EVT-2, EVT-16, EVT-11): the published events, one
- * event's page, its picture and the photo each of its instructors gave, which anyone may read, and any site may show. A member reads the events for members whole, and anyone
+ * The operations of the calendar tag (docs/design.md EVT-2, EVT-16, EVT-11, EVT-26): the published events, one
+ * event's page, its picture and the photo each of its instructors gave, and the times areas are taken by
+ * private uses, which anyone may read, and any site may show. A member reads the events for members whole, and anyone
  * else in a short form. Loaded under /api/v1 in the api group.
  */
 
@@ -11,6 +12,7 @@ declare(strict_types=1);
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Controllers\Api\Calendar\ListAreaBusyTimes;
 use App\Http\Controllers\Api\Calendar\ListEvents;
 use App\Http\Controllers\Api\Calendar\ReadEvent;
 use App\Http\Controllers\Api\Calendar\ReadEventInstructorPhoto;
@@ -23,6 +25,13 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/events', [ListEvents::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+]);
+// A private use of an area, with nothing of it but the area and its times (EVT-26).
+Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

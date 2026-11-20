@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
  * filters, each optional, whether only what is still to come is listed, and the page.
  */
 #[Describes('The span\'s first day, where the organization is.', field: 'from')]
-#[Describes('Its last day, where the organization is: not before from, and at most 92 days after it.', field: 'until', checkedBeyondRules: true)]
+#[Describes('Its last day, where the organization is: not before from, and at most '.self::MOST_DAYS.' days after it.', field: 'until', checkedBeyondRules: true)]
 #[Describes('Only events that name this category.', field: 'categoryId')]
 #[Describes('Only events of this type.', field: 'type')]
 #[Describes('Only classes of this course.', field: 'courseId')]
@@ -45,9 +45,7 @@ use Illuminate\Validation\Validator;
 final class ListEventsRequest extends ApiRequest
 {
     use PagedRequest;
-
-    /** The most days a span lasts past its first. */
-    public const int MOST_DAYS = 92;
+    use SpanOfDays;
 
     /**
      * The span, the filters, then the page.
@@ -58,8 +56,7 @@ final class ListEventsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'from' => ['required', 'string', EventFields::DAY_FORMAT],
-            'until' => ['required', 'string', EventFields::DAY_FORMAT],
+            ...$this->spanRules(),
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'type' => ['sometimes', Rule::enum(EventType::class)],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
@@ -74,25 +71,13 @@ final class ListEventsRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: the span ends on or after its first day, at most 92 days after it.
+     * The checks the rules cannot state: the span's ({@see SpanOfDays}).
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [
-            'until' => function (Validator $validator): void {
-                $from = $this->input('from');
-                $until = $this->input('until');
-                if (! $validator->errors()->isEmpty() || ! is_string($from) || ! is_string($until)) {
-                    return;
-                }
-                $days = (int) round(((new \DateTimeImmutable($until.' 12:00', new \DateTimeZone('UTC')))->getTimestamp() - (new \DateTimeImmutable($from.' 12:00', new \DateTimeZone('UTC')))->getTimestamp()) / 86400);
-                if ($days < 0 || $days > self::MOST_DAYS) {
-                    $validator->errors()->add('until', 'The span ends on or after its first day, and at most '.self::MOST_DAYS.' days after it.');
-                }
-            },
-        ];
+        return $this->spanChecks();
     }
 
     /**
@@ -109,8 +94,8 @@ final class ListEventsRequest extends ApiRequest
         $needsTeacher = $this->validated('needsTeacher');
 
         return new CalendarFilter(
-            from: (string) $this->validated('from'),
-            until: (string) $this->validated('until'),
+            from: $this->firstDay(),
+            until: $this->lastDay(),
             categoryId: $text('categoryId'),
             type: $type === null ? null : EventType::from($type),
             courseId: $text('courseId'),

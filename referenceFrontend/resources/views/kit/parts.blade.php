@@ -2,7 +2,8 @@
     The parts the component page shows, in whichever layout or shell draws it (kit/components.blade.php,
     kit/shell.blade.php): first the kit's own Bootstrap parts, then each part of the frontend's own kit
     (resources/views/components) in each of its states, with sample words. $refusal is a refusal of the
-    type the API gives, $events a few lines of the calendar counted from $today, $items two sample items
+    type the API gives, $events a few lines of the calendar counted from $today, $busyTimes a time an area
+    is taken by a private event, which the sample calendar's month and week draw, $items two sample items
     of the Store for the item tile, and $itemPicture the picture drawn for the first
     (App\Support\Kit\ComponentSamples).
 --}}
@@ -389,7 +390,7 @@
 <section class="mh-kit-part" aria-labelledby="calendarsTitle" data-testid="calendars">
     <h2 class="mh-kit-part__title" id="calendarsTitle">The calendar</h2>
     <p class="mh-kit-part__line">With sample events, and as every page draws it until events can be read: empty, and with a filter on that nothing matches.</p>
-    <x-calendar :events="$events" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
+    <x-calendar :events="$events" :busy-times="$busyTimes" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
         <x-card title="Members pay less" id="sampleMembersCard" level="3">
             <p class="text-secondary">Members take most classes at a lower price.</p>
             <a class="btn btn-outline-secondary" href="{{ $here }}">Sign in</a>

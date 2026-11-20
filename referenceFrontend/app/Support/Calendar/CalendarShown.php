@@ -6,8 +6,8 @@ namespace App\Support\Calendar;
 
 /**
  * What one page's calendar draws, as App\Services\Calendar\CalendarFeed read it from the server: the lines,
- * the organization's categories for the chips, the address it answers, today, and the link to the month
- * after the list. `<x-calendar :feed="...">` takes it whole.
+ * the times areas are taken by private events, the organization's categories for the chips, the address it
+ * answers, today, and the link to the month after the list. `<x-calendar :feed="...">` takes it whole.
  */
 final readonly class CalendarShown
 {
@@ -42,6 +42,10 @@ final readonly class CalendarShown
      * @param  ?array{href: string, label: string}  $more  The link under the list to the month after the
      *                                                     last one listed; null where there is none.
      * @param  bool  $signedIn  Whether a person is signed in, for whom the chip Mine is drawn.
+     * @param  list<CalendarBusyTime>  $busyTimes  The times areas are taken by private events, in the order
+     *                                             the server listed them; none in the list of what is
+     *                                             coming, on a filtered calendar, or where they could not
+     *                                             be read.
      */
     public function __construct(
         public array $events,
@@ -52,5 +56,6 @@ final readonly class CalendarShown
         public string $page,
         public ?array $more,
         public bool $signedIn = false,
+        public array $busyTimes = [],
     ) {}
 }

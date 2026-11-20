@@ -16,6 +16,7 @@ use App\Enums\CalendarTone;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Calendar\CalendarBusyTime;
 use App\Support\Calendar\CalendarEvent;
 use Psr\Clock\ClockInterface;
 
@@ -81,6 +82,19 @@ final readonly class ComponentSamples
             new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Laser cutter basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60.00', 'members $35.00', 'Join the waitlist', false),
             new CalendarEvent($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55.00', 'members $40.00', 'Register', true, lacks: ['Needs a sample certification']),
         ];
+    }
+
+    /**
+     * One time an area is taken by a private event, on a day beside the sample lines, which the sample
+     * calendar's month and week draw as a block that says "Private event".
+     *
+     * @return list<CalendarBusyTime>
+     */
+    public function busyTimes(): array
+    {
+        $day = $this->today()->setTime(0, 0)->modify('+4 days');
+
+        return [new CalendarBusyTime('Room one', $day->setTime(9, 0), $day->setTime(12, 0), $day->format('Y-m-d'))];
     }
 
     /**

@@ -30,6 +30,8 @@ return [
     'App\\Http\\Resources\\Billing\\BillingUpcomingRenewal' => null,
     'App\\Http\\Resources\\Billing\\BillingUpcomingRenewalList' => null,
     'App\\Http\\Resources\\Blasts\\Blast' => null,
+    'App\\Http\\Resources\\Calendar\\AreaBusyTime' => null,
+    'App\\Http\\Resources\\Calendar\\AreaBusyTimeList' => null,
     'App\\Http\\Resources\\Calendar\\CalendarEvent' => null,
     'App\\Http\\Resources\\Calendar\\CalendarEventList' => null,
     'App\\Http\\Resources\\Certifications\\Certification' => null,

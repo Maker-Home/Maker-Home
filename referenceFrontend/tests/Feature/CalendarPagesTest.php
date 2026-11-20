@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Psr\Log\LoggerInterface;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\MemoryLogger;
 
 /**
  * The calendar on the three pages that draw it, the visitor's home, the member's home and `/events`, fed
@@ -15,7 +17,9 @@ use Tests\Support\CalendarAnswers as C;
  * fee, an online class, a class of four meetings, a night that was canceled and a fair whose sign-up is
  * elsewhere; and for a member, the classes for members at the member's price. Every word of a line is
  * from the answer; each chip is passed to the server; nothing is filtered, counted or priced here; and a
- * calendar the server could not give says it cannot be shown, never that nothing is on.
+ * calendar the server could not give says it cannot be shown, never that nothing is on. The month and
+ * the week of a calendar that is not filtered draw each time an area is taken by a private event, as
+ * listAreaBusyTimes answers it, as a block that says "Private event" and links to nothing.
  */
 final class CalendarPagesTest extends PortalTestCase
 {
@@ -268,5 +272,64 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertSame(3, substr_count($html, '>A class of three</a>'), 'The big month draws it on each of its days.');
         $this->assertStringContainsString('Class · 3 '.$first->format('l').'s', $html, 'The list on a phone draws it once, with its count.');
         $this->assertSame(1, substr_count($html, 'class="mh-event"'));
+    }
+
+    public function test_the_month_asks_for_the_busy_times_of_its_span_and_draws_private_event_in_the_days_box_with_no_link(): void
+    {
+        $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month');
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $first->modify('+2 days')->setTime(18, 0))]));
+        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $first->modify('+3 days')->setTime(9, 0))]));
+
+        $html = (string) $this->get('/?view=month')->assertOk()->getContent();
+
+        $calls = $this->api->callsTo('GET', '/api/v1/areaBusyTimes');
+        $this->assertCount(1, $calls);
+        $this->assertSame([$this->lastListed()['from'], $this->lastListed()['until']], [$calls[0]['query']['from'], $calls[0]['query']['until']], 'It asks the span the events are asked for.');
+        $this->assertStringContainsString('<span class="mh-month__event mh-month__event--busy" title="9:00 am to 12:00 pm · Wood shop" data-testid="calendarMonthBusy">Private event<span class="visually-hidden"> 9:00 am to 12:00 pm · Wood shop</span></span>', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="calendarBusy"'), 'The list on a phone draws it too.');
+        $this->assertDoesNotMatchRegularExpression('#<a[^>]*>\s*Private event#', $html, 'It is no link.');
+        $this->assertSame(1, substr_count($html, 'data-mh-modal>A sample class</a>'));
+    }
+
+    public function test_the_week_draws_the_block_with_its_time_and_area_not_a_link_among_the_days_events_in_order_of_start(): void
+    {
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(0, 0);
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $today->setTime(8, 0)), C::event('evening', 'Evening class', $today->setTime(18, 0))]));
+        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
+
+        $html = (string) $this->get('/?view=week')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#Morning class.*<div class="mh-event mh-event--busy" data-testid="calendarBusy">\s*<span class="mh-event__body">\s*<span class="mh-event__title">Private event</span>\s*<span class="mh-event__meta">12:00 pm to 3:00 pm · Wood shop</span>\s*</span>\s*</div>.*Evening class#s', $html);
+    }
+
+    public function test_the_list_and_a_filtered_month_never_ask_for_the_busy_times(): void
+    {
+        $this->get('/')->assertOk();
+        $this->get('/?view=month&show=free')->assertOk();
+        $this->get('/?view=week&show=classes')->assertOk();
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areaBusyTimes'));
+    }
+
+    public function test_busy_times_that_cannot_be_read_draw_the_events_and_no_block_and_are_logged(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(18, 0);
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $today)]));
+        $this->api->answer('GET', '/api/v1/areaBusyTimes', 503, A::refusal('unavailable'));
+
+        $response = $this->get('/?view=week')->assertOk();
+
+        $response->assertSee('A sample class')->assertDontSee('Private event');
+        $this->assertTrue($log->has('warning', 'The busy times of areas could not be read'));
+    }
+
+    public function test_a_span_with_blocks_alone_draws_no_empty_state(): void
+    {
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(9, 0);
+        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today)]));
+
+        $this->get('/?view=week')->assertOk()->assertSee('Private event')->assertDontSee('Nothing is on the calendar yet.');
     }
 }
