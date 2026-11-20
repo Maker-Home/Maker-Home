@@ -48,7 +48,8 @@ final class AccessWordsTest extends TestCase
             'certificationMissing' => ['Not certified', 'Ask an admin'],
             'certificationExpired' => ['Cert expired', 'Renew to use this'],
         ];
-        $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
+        // A scan off is worded with how long the session ran, by its own test below.
+        $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()), static fn (string $reason): bool => ! in_array($reason, ['', 'sessionEnded'], true))));
 
         foreach ($expected as $reason => [$line1, $line2]) {
             $refusal = AccessReason::from($reason);
@@ -207,6 +208,13 @@ final class AccessWordsTest extends TestCase
         $this->assertSame(['Not certified', 'Take Tour'], [$tool->line1, $tool->line2], 'A tool\'s own.');
         $this->assertSame(['Not certified', 'Wood shop'], [$anyOne->line1, $anyOne->line2], 'None held of an area\'s.');
         $this->assertSame(['Cert expired', 'Renew to use this'], [$expired->line1, $expired->line2], 'A required one expired.');
+    }
+
+    public function test_a_scan_off_is_never_worded_without_how_long_the_session_ran(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        AccessWords::of(AccessAnswer::refused(AccessReason::SessionEnded), 'Sample Member One');
     }
 
     public function test_a_refusal_never_carries_the_empty_reason(): void

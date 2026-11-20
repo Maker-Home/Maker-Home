@@ -36,7 +36,7 @@ use Tests\Support\FakeActorContext;
  * The three reports of the access record and the tools (docs/design.md REP-4, REP-9, ACC-3, ACC-12,
  * ACC-13), each worked out at the run: the entries by day of the week and hour, with the people who made
  * them, kept to an area where asked; the refused checks by the reader's words for their reason, the most
- * first; and each tool's hours out of service in a period, its area's marks and those above it counted,
+ * first, a scan that ended a session not among them; and each tool's hours out of service in a period, its area's marks and those above it counted,
  * overlapping marks once, read from the audit trail. A steward who holds the access permissions for one
  * area alone is refused all three, and the time out of service costs the same statements for ten tools as
  * for one.
@@ -103,6 +103,7 @@ final class AccessReportsTest extends ReportsTestCase
         $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 5), AccessReason::AgreementMissing);
         $this->check(null, [], $this->moment(-1, 9, 6), AccessReason::CredentialUnknown);
         $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 7));
+        $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 8), AccessReason::SessionEnded);
         $admin = $this->recordReader();
 
         $all = $this->runReport('accessRefusals', ['from' => $this->day(-1), 'to' => $this->day(0)], $admin);
@@ -112,7 +113,7 @@ final class AccessReportsTest extends ReportsTestCase
             ['reason' => 'Dues not paid', 'refusals' => 3],
             ['reason' => 'Waiver not signed or Waiver not set up', 'refusals' => 1],
             ['reason' => 'Code not known', 'refusals' => 1],
-        ], $this->rows($all), 'An allowed check is not counted; a check at no place is.');
+        ], $this->rows($all), 'An allowed check and a scan that ended a session are not counted; a check at no place is.');
         $this->assertSame([['column' => 'refusals', 'value' => 5, 'currency' => null]], self::withoutTags($all->json('result.totals')));
         $this->assertSame(['Dues not paid', 'Waiver not signed or Waiver not set up'], array_column($this->rows($kept), 'reason'), 'Kept to an area, a check at no place is left out.');
     }

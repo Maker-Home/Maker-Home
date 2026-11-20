@@ -7,6 +7,7 @@ namespace App\Services\Access;
 use App\Enums\Access\ToolSessionEndReason;
 use App\Models\Access\AccessRecord;
 use App\Models\Access\ToolSession;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -28,14 +29,16 @@ use Psr\Log\LoggerInterface;
  * The tool sessions (docs/design.md ACC-9, ACC-8, ACC-24, P5, P6): the one writer of `tool_sessions`. It
  * opens a session, extends one and ends one, and reads the open session of a tool and of a key, and pages
  * of sessions. Only the access check opens or extends a session, on the one decider's yes, and ends one
- * by a scan off; a reader ends its own by {@see end()}; the hardware part ends a reader's open session
- * when the reader is revoked, retired or set up again ({@see stopOpenedBy()}). Nothing else writes one,
+ * by a scan off; a reader ends its own by {@see end()}; a reader's open session ends as stopped when its
+ * key is revoked, or the reader is moved, taken from its place, retired or set up again
+ * ({@see stopOpenedBy()}), and a tool's when the tool is retired ({@see stopAt()}); a loader of past
+ * records writes ended ones ({@see writeEnded()}). Nothing else writes one,
  * and no job ends one: a session not ended by its limit ended then, as {@see ToolSessionState}
  * reads it.
  *
  * A session is open while no end is heard and its limit has not come, as SQL in {@see OPEN_SQL}, the one
- * place every look-up of an open session takes it from. Every write takes the tool's row for update
- * first and the session's row after it, in the caller's transaction: the credential's claim, then the
+ * place every look-up of an open session takes it from. Every write but a past session's takes the tool's
+ * row for update first and the session's row after it, in the caller's transaction: the credential's claim, then the
  * tool's row, then a session's row, everywhere, so two scans at one tool take turns and never both find
  * it free, and a scan off and a reader's end of one session end it once.
  *
@@ -289,9 +292,17 @@ final readonly class ToolSessions
 
     /**
      * End, now and as stopped, every open session some keys opened: the keys of a reader being revoked,
-     * retired or set up again, which can no longer speak for its tool, in the caller's transaction, each
-     * under its tool's row and then its own. A session already ended, or past its limit, is left as it is.
-     * The caller has its actor set.
+     * moved, taken from its place, retired or set up again, which can no longer speak for its tool, in the
+     * caller's transaction. A session already ended, or past its limit, is left as it is. The caller has
+     * its actor set.
+     *
+     * The tools are taken for update first, in the order of their row keys: each tool a key's hardware is
+     * located at now, where a check from that key could be opening a session, and each tool a key has an
+     * open session at. Only then are the sessions read, so a check that opened one at the tool meanwhile
+     * has committed, and its session is ended too. A caller that locks a key's row does so after this, as
+     * the check does: the check takes the tool's row and then, by writing its record and its session, a
+     * share of the key's row, so a revoke that took the key's row first would wait on the tool while the
+     * check waited on the key.
      *
      * @param  list<int>  $keyIds  The keys, by row key.
      */
@@ -300,16 +311,94 @@ final readonly class ToolSessions
         if ($keyIds === [] || ! $this->kept()) {
             return;
         }
+        $keyIds = array_values(array_unique($keyIds));
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $openAt = ToolSession::query()->whereIn('integration_key_id', $keyIds)->select('tool_id');
+        self::whereOpen($openAt, $now);
+        $tools = Tool::query()
+            ->where(static function (Builder $either) use ($keyIds, $openAt): void {
+                $either->whereIn('id', Hardware::query()->whereNotNull('hardware.tool_id')
+                    ->whereIn('hardware.id', IntegrationKey::query()->whereIn('id', $keyIds)->whereNotNull('hardware_id')->select('hardware_id'))
+                    ->select('hardware.tool_id'))
+                    ->orWhereIn('id', $openAt);
+            })
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         $query = ToolSession::query()->whereIn('integration_key_id', $keyIds);
         self::whereOpen($query, $now);
         foreach ($query->orderBy('tool_id')->orderBy('id')->get() as $session) {
-            $tool = Tool::query()->whereKey($session->tool_id)->lockForUpdate()->first() ?? throw new \LogicException('A tool is never deleted.');
+            $tool = $tools->get($session->tool_id) ?? Tool::query()->whereKey($session->tool_id)->lockForUpdate()->first() ?? throw new \LogicException('A tool is never deleted.');
             $locked = ToolSession::query()->whereKey($session->id)->lockForUpdate()->first() ?? throw new \LogicException('A session is never deleted.');
             if ($locked->ended_at === null) {
                 $this->ended($locked, $tool, ToolSessionEndReason::Stopped, $now);
             }
         }
+    }
+
+    /**
+     * End, now and as stopped, the session open at a tool being retired, in the caller's transaction,
+     * which holds the tool's row. None is left open by then, since a tool is retired only once no hardware
+     * is located at it and moving or retiring a reader ends its session; this keeps it so whatever else
+     * changes. The caller has its actor set.
+     *
+     * @param  Tool  $tool  The tool, locked.
+     */
+    public function stopAt(Tool $tool): void
+    {
+        if (! $this->kept()) {
+            return;
+        }
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $query = ToolSession::query()->where('tool_id', $tool->id);
+        self::whereOpen($query, $now);
+        foreach ($query->orderBy('id')->lockForUpdate()->get() as $session) {
+            $this->ended($session, $tool, ToolSessionEndReason::Stopped, $now);
+        }
+    }
+
+    /**
+     * Write a session that was opened and ended in the past, as a loader of past records writes it: the
+     * one way a session is written other than by the check, a reader's end and a stop, and reached by no
+     * operation. It is written in the caller's transaction, ended or run to its limit, never open, at the
+     * moments the loader gives. The caller has its actor set.
+     *
+     * @param  Tool  $tool  Its tool, whose mode it takes.
+     * @param  Person  $person  Whom it was for.
+     * @param  IntegrationKey  $key  The hardware's key that opened it.
+     * @param  AccessRecord  $opened  The allowed check that opened it, saved.
+     * @param  \DateTimeImmutable  $startedAt  When it started.
+     * @param  \DateTimeImmutable  $endsBy  Its limit.
+     * @param  ?ToolSessionEndReason  $reason  How it ended; null where no end was heard and its limit ended it.
+     * @param  ?\DateTimeImmutable  $endedAt  When it ended, between its start and its limit; null with no reason.
+     * @param  ?AccessRecord  $scannedOffBy  The check of the scan that ended it, for a scan off alone.
+     *
+     * @throws \InvalidArgumentException For a session that would be open now, an end outside its start and
+     *                                   its limit, or a check of a scan off with no scan off.
+     */
+    public function writeEnded(Tool $tool, Person $person, IntegrationKey $key, AccessRecord $opened, \DateTimeImmutable $startedAt, \DateTimeImmutable $endsBy, ?ToolSessionEndReason $reason, ?\DateTimeImmutable $endedAt, ?AccessRecord $scannedOffBy = null): ToolSession
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        if ($startedAt > $endsBy || ($reason === null ? ($endedAt !== null || $endsBy > $now) : ($endedAt === null || $endedAt < $startedAt || $endedAt > $endsBy || $endedAt > $now))) {
+            throw new \InvalidArgumentException('A past session ended between its start and its limit, or ran to a limit that has passed.');
+        }
+        if (($scannedOffBy !== null) !== ($reason === ToolSessionEndReason::ScannedOff)) {
+            throw new \InvalidArgumentException('A session scanned off names the check of that scan, and no other does.');
+        }
+        $session = new ToolSession([
+            'tool_id' => $tool->id,
+            'person_id' => $person->id,
+            'integration_key_id' => $key->id,
+            'opened_by_access_record_id' => $opened->id,
+            'mode' => $tool->sessionMode(),
+            'started_at' => $startedAt,
+            'ends_by' => $endsBy,
+            'ended_at' => $endedAt,
+            'end_reason' => $reason,
+            'end_reported_at' => $endedAt,
+            'ended_by_access_record_id' => $scannedOffBy?->id,
+        ]);
+        $session->save();
+
+        return $session;
     }
 
     /**

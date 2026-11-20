@@ -29,10 +29,14 @@ final readonly class AccessCheckAnswer
      *                         notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An
      *                             allowed answer at a tool opens a session, or extends the holder's own
-     *                             on a tool that runs on only, and gives its id; a scan off by the holder
-     *                             at the reader that opened it, on a tool that runs on and off, gives the
-     *                             same id and ends it. Empty where the check touched no session, as at an
-     *                             area or for a refusal, and a caller ends no session for an empty id.
+     *                             on a tool that runs on only, and gives its id. A scan off by the holder
+     *                             at the reader that opened it, on a tool that runs on and off, ends it
+     *                             and is answered not allowed, with reason `sessionEnded`, the same id,
+     *                             "Session ended" and how long it ran: a reader that holds that session
+     *                             switches its tool off, and one that does not hold it leaves its tool as
+     *                             it is, so an answer that is not allowed never switches a tool on. Empty
+     *                             where the check touched no session, as at an area or for any other
+     *                             refusal, and a caller ends no session for an empty id.
      * @param  int  $seconds  How long the session runs from now, in seconds: the tool's time, for a
      *                        session opened or extended. 0 for a scan off, which ended it, and where no
      *                        session was opened, when the caller holds its latch for the time in its

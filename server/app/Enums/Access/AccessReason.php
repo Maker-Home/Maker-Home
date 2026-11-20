@@ -47,6 +47,14 @@ enum AccessReason: string
     /** The tool asked about has an open session that this scan does not belong to: someone else's, or the holder's at another reader of the tool (ACC-9). */
     case InUse = 'inUse';
 
+    /**
+     * Not a refusal of the person: the holder's scan again at the reader that opened their session at a
+     * tool that runs on and off ended it (ACC-9). The decider is not asked, since ending opens nothing, so
+     * the check never answers allowed for it: a reader that holds the session switches its tool off, and
+     * one that does not leaves it as it is. It is no failure and changes nobody's standing.
+     */
+    case SessionEnded = 'sessionEnded';
+
     /** A class pass shown outside every window of its class's meetings: before the next opens, or after the last has closed (EVT-34). */
     case PassNotValidNow = 'passNotValidNow';
 
@@ -95,7 +103,7 @@ enum AccessReason: string
         return match ($this) {
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
-            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::InUse, self::PassNotValidNow, self::PassNotValidHere,
+            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
             self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
             self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired => false,
         };

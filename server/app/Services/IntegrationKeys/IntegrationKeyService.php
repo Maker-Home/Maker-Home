@@ -18,6 +18,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
+use App\Services\Access\ToolSessions;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -46,7 +47,8 @@ use Psr\Clock\ClockInterface;
  * and the secret's hash, and a presented key is found by its short id and compared by the hash, in
  * constant time, with the same work done for a short id that names no key. Replacing a key gives it a
  * new secret in one step, so the old text stops working at once, and makes the replacer its maker.
- * Revoking it ends it now; a revoked key, like one past its end, is refused at its next call. Making a
+ * Revoking it ends it now, and every tool session it opened that is still open; a revoked key, like one
+ * past its end, is refused at its next call. Making a
  * key announces `integrationKey.created`, replacing it `integrationKey.replaced` and revoking it
  * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker; a key
  * made is announced with whether it reads personal data and whether it signs people in (`firstParty`),
@@ -93,6 +95,7 @@ final readonly class IntegrationKeyService
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
      * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
+     * @param  ToolSessions  $sessions  Ends the open tool sessions of a key revoked.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -107,6 +110,7 @@ final readonly class IntegrationKeyService
         private RuntimeEnvironment $environment,
         private KeySecretCheck $secrets,
         private DevelopmentCredentials $development,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -281,13 +285,17 @@ final readonly class IntegrationKeyService
 
     /**
      * Revoke a key now: it is refused from its next call. A key already revoked, by the time it is
-     * locked, is left as it is and not announced again. The caller has its actor set.
+     * locked, is left as it is and not announced again. Every tool session the key opened that is still
+     * open ends now, as stopped, in the same transaction, since a reader whose key no longer works cannot
+     * end it itself (ACC-9): the sessions are ended before the key's row is locked, the tools' rows first,
+     * in the order the access check takes them. The caller has its actor set.
      *
      * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      */
     public function revoke(IntegrationKey $key): void
     {
         $this->connections->connection()->transaction(function () use ($key): void {
+            $this->sessions->stopOpenedBy([$key->id]);
             $locked = $this->locked($key);
             if ($locked === null || $locked->revoked_at !== null) {
                 return;

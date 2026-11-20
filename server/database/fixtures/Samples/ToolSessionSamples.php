@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessReason;
 use App\Enums\Access\ToolSessionEndReason;
 use App\Enums\Access\ToolSessionMode;
 use App\Models\Access\AccessRecord;
@@ -17,20 +18,20 @@ use App\Services\Access\ToolSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessQuestion;
 use App\Support\Areas\AreaChain;
-use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
  * The sessions at the sample tools over the past {@see DAYS_BACK} days (docs/design.md ACC-9): for each
  * sample person the one decider lets into a sample tool now, a few sessions at the sample tools it lets
  * them into, as the bench reader's key asked, each with the allowed record of the check that opened it. Each ended: by
- * Done, by a scan off at a tool that runs on and off, with the record of that scan, or by the reader's
+ * Done, by a scan off at a tool that runs on and off, with the record of that scan, not allowed, or by the reader's
  * timer at its limit; and the first session at each tool that runs on only was left to run to its limit,
  * with no end heard. None is open. A person the decider lets into no sample tool has no session, so the
  * set holds as many as the standings, waivers and certifications of the sample people allow.
  * Two sessions at one tool never overlap, those of an earlier load included. The sessions were opened and
  * ended at those past moments, so they are written as the check and the reader would have written them,
- * and not through the check, which takes only the moment now. A person the bench reader's key has opened a
+ * through the sessions' one writer of past sessions, and not through the check, which takes only the
+ * moment now. A person the bench reader's key has opened a
  * session for already is given no more, so a second load adds nothing.
  */
 final readonly class ToolSessionSamples implements SampleChapter
@@ -47,7 +48,7 @@ final readonly class ToolSessionSamples implements SampleChapter
     /**
      * @param  AccessBenchFixture  $bench  The bench reader, its key and the sample tools.
      * @param  IntegrationKeyService  $keys  The bench reader's key.
-     * @param  ToolSessions  $sessions  Whether sessions are kept yet.
+     * @param  ToolSessions  $sessions  Whether sessions are kept yet, and the one writer of the past ones.
      * @param  AccessDecision  $decision  Whether a person was let into a tool at a moment.
      */
     public function __construct(
@@ -209,51 +210,38 @@ final readonly class ToolSessionSamples implements SampleChapter
     private function write(Tool $tool, Person $person, IntegrationKey $key, \DateTimeImmutable $at, \DateTimeImmutable $limit, int $minutes, bool $leftToLimit, int $turn): void
     {
         $opened = $this->record($tool, $person, $key, $at);
-        $session = new ToolSession([
-            'tool_id' => $tool->id,
-            'person_id' => $person->id,
-            'integration_key_id' => $key->id,
-            'opened_by_access_record_id' => $opened->id,
-            'mode' => $tool->sessionMode(),
-            'started_at' => $at,
-            'ends_by' => $limit,
-            'ended_at' => null,
-            'end_reason' => null,
-            'end_reported_at' => null,
-            'ended_by_access_record_id' => null,
-        ]);
-        if (! $leftToLimit) {
-            $reasons = $tool->sessionMode() === ToolSessionMode::OnAndOff
-                ? [ToolSessionEndReason::Done, ToolSessionEndReason::ScannedOff, ToolSessionEndReason::TimeUp]
-                : [ToolSessionEndReason::Done, ToolSessionEndReason::TimeUp];
-            $reason = $reasons[$turn % count($reasons)];
-            $ended = $reason === ToolSessionEndReason::TimeUp ? $limit : min($limit, $at->modify('+'.$minutes.' minutes'));
-            $session->ended_at = CarbonImmutable::instance($ended);
-            $session->end_reason = $reason;
-            $session->end_reported_at = CarbonImmutable::instance($ended);
-            if ($reason === ToolSessionEndReason::ScannedOff) {
-                $session->ended_by_access_record_id = $this->record($tool, $person, $key, $ended)->id;
-            }
+        if ($leftToLimit) {
+            $this->sessions->writeEnded($tool, $person, $key, $opened, $at, $limit, null, null);
+
+            return;
         }
-        $session->save();
+        $reasons = $tool->sessionMode() === ToolSessionMode::OnAndOff
+            ? [ToolSessionEndReason::Done, ToolSessionEndReason::ScannedOff, ToolSessionEndReason::TimeUp]
+            : [ToolSessionEndReason::Done, ToolSessionEndReason::TimeUp];
+        $reason = $reasons[$turn % count($reasons)];
+        $ended = $reason === ToolSessionEndReason::TimeUp ? $limit : min($limit, $at->modify('+'.$minutes.' minutes'));
+        $scannedOffBy = $reason === ToolSessionEndReason::ScannedOff ? $this->record($tool, $person, $key, $ended, AccessReason::SessionEnded) : null;
+        $this->sessions->writeEnded($tool, $person, $key, $opened, $at, $limit, $reason, $ended, $scannedOffBy);
     }
 
     /**
-     * The allowed record of a check at a tool by the bench reader's key, at a moment.
+     * The record of a check at a tool by the bench reader's key, at a moment: allowed, or for a scan off
+     * not allowed, with its reason, as the check records one.
      *
      * @param  Tool  $tool  The tool.
      * @param  Person  $person  The person.
      * @param  IntegrationKey  $key  The bench reader's key.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?AccessReason  $reason  Why it was not allowed; null for an allowed check.
      */
-    private function record(Tool $tool, Person $person, IntegrationKey $key, \DateTimeImmutable $at): AccessRecord
+    private function record(Tool $tool, Person $person, IntegrationKey $key, \DateTimeImmutable $at, ?AccessReason $reason = null): AccessRecord
     {
         $record = new AccessRecord([
             'integration_key_id' => $key->id,
             'person_id' => $person->id,
             'credential_type' => AccessCredentialType::Badge,
-            'allowed' => true,
-            'reason' => null,
+            'allowed' => $reason === null,
+            'reason' => $reason,
             'checked_at' => $at,
             'tool_id' => $tool->id,
             'area_id' => null,

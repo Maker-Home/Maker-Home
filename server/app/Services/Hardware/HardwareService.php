@@ -59,9 +59,9 @@ use Psr\Clock\ClockInterface;
  * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
  * code used.
  *
- * Revoking revokes the key, and the record stays: setting it up again brings it back. Revoking, retiring
- * and setting up again each end, as stopped, the open tool session the piece's key opened, in the act's
- * own transaction, since a reader whose key no longer works cannot end it itself. Retiring is for
+ * Revoking revokes the key, and the record stays: setting it up again brings it back. Revoking, retiring,
+ * setting up again, moving a piece and taking it from its place each end, as stopped, the open tool
+ * session the piece's key opened, in the act's own transaction, since a reader whose key no longer works cannot end it itself. Retiring is for
  * hardware that is gone: its key is revoked, a waiting code stops working, and nothing is done with it
  * any more but reading it. Every act reads the piece again under a lock inside its transaction and
  * decides from that copy, and writes nothing where nothing changes, so one change is one audit entry
@@ -99,7 +99,7 @@ final readonly class HardwareService
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
      * @param  KeyColumns  $keyColumns  Writes who added a piece and who started its set-up.
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
-     * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as they are revoked.
+     * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as it is moved or taken from its place.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -440,7 +440,8 @@ final readonly class HardwareService
 
     /**
      * Locate a piece at a tool or an area, in place of where it was, never touching its key. Being there
-     * already changes nothing. The caller has its actor set.
+     * already changes nothing. A move ends, as stopped, the open tool session the piece's key opened, since
+     * a reader no longer at its tool cannot speak for it (ACC-9). The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  Tool|Area  $location  Where it goes, of a type its type allows, not retired and locked, so two
@@ -460,6 +461,7 @@ final readonly class HardwareService
             if ($this->isFull($location)) {
                 return self::locationFull();
             }
+            $this->stopSessionsOf($locked);
             $locked->tool_id = $toolId;
             $locked->area_id = $areaId;
 
@@ -468,7 +470,8 @@ final readonly class HardwareService
     }
 
     /**
-     * Locate a piece nowhere, never touching its key. A piece located nowhere is left as it is. The caller
+     * Locate a piece nowhere, never touching its key. A piece located nowhere is left as it is. A piece
+     * taken from a tool ends, as stopped, the open tool session its key opened there (ACC-9). The caller
      * has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
@@ -477,7 +480,10 @@ final readonly class HardwareService
      */
     public function clearLocation(Hardware $hardware): Hardware|Refusal
     {
-        return $this->act($hardware, static function (Hardware $locked): Hardware {
+        return $this->act($hardware, function (Hardware $locked): Hardware {
+            if ($locked->tool_id !== null) {
+                $this->stopSessionsOf($locked);
+            }
             $locked->tool_id = null;
             $locked->area_id = null;
 
@@ -668,18 +674,29 @@ final readonly class HardwareService
     }
 
     /**
-     * Revoke every key of a piece that is not revoked yet, ending first, as stopped, every open tool session
-     * one of them opened: a reader that can no longer speak for its tool holds it in use no longer (ACC-9).
+     * Revoke every key of a piece that is not revoked yet. Revoking a key ends, as stopped, every open tool
+     * session it opened ({@see IntegrationKeyService::revoke()}): a reader that can no longer speak for its
+     * tool holds it in use no longer (ACC-9).
      *
      * @param  Hardware  $hardware  The piece, locked.
      */
     private function revokeKeysOf(Hardware $hardware): void
     {
-        $keys = IntegrationKey::query()->where('hardware_id', $hardware->id)->whereNull('revoked_at')->orderBy('id')->get()->all();
-        $this->sessions->stopOpenedBy(array_values(array_map(static fn (IntegrationKey $key): int => $key->id, $keys)));
-        foreach ($keys as $key) {
+        foreach (IntegrationKey::query()->where('hardware_id', $hardware->id)->whereNull('revoked_at')->orderBy('id')->get() as $key) {
             $this->keys->revoke($key);
         }
+    }
+
+    /**
+     * End, as stopped, every open tool session a piece's keys opened, as it is moved or taken from its
+     * place: a reader no longer at its tool cannot speak for it (ACC-9).
+     *
+     * @param  Hardware  $hardware  The piece, locked.
+     */
+    private function stopSessionsOf(Hardware $hardware): void
+    {
+        $keys = IntegrationKey::query()->where('hardware_id', $hardware->id)->orderBy('id')->pluck('id')->all();
+        $this->sessions->stopOpenedBy(array_values(array_map(static fn (mixed $id): int => (int) $id, $keys)));
     }
 
     /**

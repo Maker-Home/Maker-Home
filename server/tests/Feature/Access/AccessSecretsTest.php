@@ -69,7 +69,7 @@ final class AccessSecretsTest extends AccessTestCase
             $answers[] = $this->check($code, $reader['headers'])->assertStatus(200);
             $this->travel(1)->minutes();
         }
-        $this->assertSame([true, true, true, false], array_map(static fn (TestResponse $answer): mixed => $answer->json('allowed'), $answers));
+        $this->assertSame([true, false, true, false], array_map(static fn (TestResponse $answer): mixed => $answer->json('allowed'), $answers), 'Opened, scanned off, opened again, and a code nobody holds.');
         $sessionId = (string) $answers[2]->json('sessionId');
         $answers[] = $this->callOperation('PUT', '/api/v1/toolSessions/'.$sessionId.'/end', ['reason' => 'done'], $reader['headers'])->assertStatus(204);
         $answers[] = $this->callOperation('GET', '/api/v1/toolSessions?toolId='.$tool, headers: $admin['headers'])->assertStatus(200)->assertJsonCount(2, 'items');

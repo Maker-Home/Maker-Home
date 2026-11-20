@@ -28,7 +28,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * inside it and their tools, as the tree stands now ({@see AccessAreaFilter}); not kept to one, it counts
  * every refused check, a check made where the reader was at no tool or area among them. It is compared
  * with the period before. A row is about a reason and names nobody, so it holds no personal data, and no
- * row holds what was scanned, which the record does not keep; it is read from the access record alone,
+ * row holds what was scanned, which the record does not keep. A scan that ended a session at a tool is
+ * recorded not allowed, but refuses nobody, and is not counted. It is read from the access record alone,
  * in one statement through the record's index on the moment of each check, and stores nothing.
  *
  * A steward may hold the record's permission for their own areas alone; a count over every area would
@@ -45,13 +46,15 @@ final readonly class AccessRefusalsReport implements WholeReport
 
     /**
      * The statement of the rows, after the areas inside the one asked where one is. Its bindings, in
-     * order: the period's first moment and its last, then the most rows.
+     * order: the period's first moment and its last, then the most rows. A scan off, recorded not allowed
+     * with reason `sessionEnded` ({@see AccessReason::SessionEnded}), refuses nobody and is left out.
      */
     private const string ROWS = <<<'SQL'
         SELECT access_records.reason, count(*) AS refusals
         FROM access_records
         LEFT JOIN tools ON tools.id = access_records.tool_id
-        WHERE NOT access_records.allowed AND access_records.checked_at >= ? AND access_records.checked_at <= ?
+        WHERE NOT access_records.allowed AND access_records.reason <> 'sessionEnded'
+            AND access_records.checked_at >= ? AND access_records.checked_at <= ?
         SQL;
 
     /** The end of the statement. */
@@ -103,7 +106,7 @@ final readonly class AccessRefusalsReport implements WholeReport
     {
         return [
             new ReportNumber('Reason', 'Why the check was refused, in the words a reader shows for it now, whatever it showed then. Where a reader words one reason in more than one way, by what else the check found, each way is given. A reason no check was refused for in the period has no row.'),
-            new ReportNumber('Refusals', 'The checks in the period that were refused for that reason. Kept to an area, only the checks at it, at an area inside it, or at a tool of either, as the areas stand now; otherwise every refused check, one made where the reader was at no tool or area included.'),
+            new ReportNumber('Refusals', 'The checks in the period that were refused for that reason. Kept to an area, only the checks at it, at an area inside it, or at a tool of either, as the areas stand now; otherwise every refused check, one made where the reader was at no tool or area included. A scan that ended a session at a tool refuses nobody and is not counted.'),
         ];
     }
 

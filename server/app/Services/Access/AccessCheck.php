@@ -68,8 +68,11 @@ use Psr\Log\LoggerInterface;
  * A tool with no open session is asked about free, and an allowed check opens a session in the tool's
  * mode for the tool's time, answered with its id and its seconds. A session opened by the calling key for
  * the person whose credential it is, with no refusal of the credential, is that person's scan again: on
- * and off, it is a scan off, which asks no decider since ending opens nothing, is recorded as allowed and
- * ends the session, answered with its id, no seconds and how long it ran; on only, the decider is asked
+ * and off, it is a scan off, which asks no decider since ending opens nothing, and so is never allowed:
+ * it is answered `sessionEnded`, not allowed, with its id, no seconds and how long it ran, is recorded with
+ * that reason, and ends the session, whoever the person now is. A reader that holds the session switches
+ * its tool off on that answer; one that does not leaves it as it is, so nothing switches a tool on but the
+ * decider's yes. It is no failure of the key and changes nobody's standing. On only, the decider is asked
  * with the tool free, and an allowed check extends it by the tool's time as it stands now, while a refusal
  * leaves it to run to its own end. Any other open session, another person's or this person's at another
  * reader of the tool, makes the tool in use, which the decider refuses naming nobody. Hardware at an area
@@ -149,7 +152,7 @@ final readonly class AccessCheck
                 && $session->integration_key_id === $key->id && $session->person_id === $person->id;
             $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
             $answer = $scanOff
-                ? AccessAnswer::allowed()
+                ? AccessAnswer::refused(AccessReason::SessionEnded)
                 : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
             if (! $holders) {
                 $session = null;
@@ -177,6 +180,11 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
+        if ($scanOff) {
+            $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
+
+            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id);
+        }
         $lines = AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
         if ($lockedTool === null || $person === null || ! $answer->allowed) {
             return new AccessCheckOutcome($answer, $lines);
@@ -185,11 +193,6 @@ final readonly class AccessCheck
             $opened = $this->sessions->open($lockedTool, $person, $key, $record, $at);
 
             return new AccessCheckOutcome($answer, $lines, $opened->public_id, $lockedTool->sessionSeconds());
-        }
-        if ($scanOff) {
-            $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
-
-            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id);
         }
         $this->sessions->extend($session, $lockedTool, $key, $person, $at);
 

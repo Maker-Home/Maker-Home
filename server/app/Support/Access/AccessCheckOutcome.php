@@ -12,7 +12,7 @@ namespace App\Support\Access;
 final readonly class AccessCheckOutcome
 {
     /**
-     * @param  AccessAnswer  $answer  The decider's answer, or the allowing answer of a scan off, which asks no decider.
+     * @param  AccessAnswer  $answer  The decider's answer, or for a scan off, which asks no decider, the answer `sessionEnded`, never allowed.
      * @param  AccessLines  $lines  The words for it.
      * @param  string  $sessionId  The public id of the session the check opened, extended or ended; empty where it touched none.
      * @param  int  $seconds  How long the session now runs from the check, in seconds; 0 where it opened or extended none.

@@ -440,6 +440,8 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         foreach ([1, 4] as $levels) {
             $chain = $this->chain($this->keeper['headers'], $levels);
             $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
+            // On only, so the second scan is decided in full, as an extension, and is no scan off.
+            $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly'], $this->keeper['headers'])->assertStatus(200);
             $this->setLines('areas/'.$chain[0], ['withGuardian', 'alone', 'alone']);
             $reader = $this->readerAt('tool', $tool);
             $this->scan($this->badgeOf($guardian), $this->readerAt('area', $chain[$levels - 1]))->assertJsonPath('allowed', true);

@@ -29,8 +29,10 @@ use App\Services\Access\AccessDecision;
  * the place does not let in says from what age it does, or to ask an admin where no age does or the date of
  * birth is missing; a guardian not present says the guardian scans first, or to ask an admin where none is
  * on record. A tool in use says so, naming nobody, and to try again later. A scan that ends a session at a
- * tool says the session ended, and how long it ran: hours and minutes, minutes alone below an hour, and
- * under a minute below one. It decides nothing: it words what the decider answered.
+ * tool, answered `sessionEnded` and never allowed, says the session ended, and how long it ran: hours and
+ * minutes, minutes alone below an hour, and under a minute below one, so it is worded by
+ * {@see sessionEnded()} alone, which knows the length. It decides nothing: it words what the decider
+ * answered.
  */
 final readonly class AccessWords
 {
@@ -56,7 +58,8 @@ final readonly class AccessWords
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only for a
      *                                    pass refused before its next window; null where there is none.
      *
-     * @throws \LogicException For a pass refused before its next window with no moment of the check.
+     * @throws \LogicException For a pass refused before its next window with no moment of the check, and for
+     *                         a scan off, worded with its length by {@see sessionEnded()}.
      */
     public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
@@ -116,7 +119,8 @@ final readonly class AccessWords
      * @param  bool  $noGuardianOnRecord  Whether no guardian is on record, or there is nowhere for one to scan in, read only for `guardianRequired`.
      * @param  bool  $registrationRefunded  Whether everything paid for the registration went back, read only for `registrationCanceled` of a class not canceled.
      *
-     * @throws \LogicException For the empty reason, which no refusal has; and for a next window with no moment of the check.
+     * @throws \LogicException For the empty reason, which no refusal has; for a scan off, worded with its
+     *                         length by {@see sessionEnded()}; and for a next window with no moment of the check.
      */
     public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $waiverNotSetUp = false, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false, bool $registrationRefunded = false): AccessLines
     {
@@ -152,6 +156,7 @@ final readonly class AccessWords
             AccessReason::GuardianRequired => new AccessLines('Guardian needed', $noGuardianOnRecord ? 'Ask an admin' : 'Guardian scans first'),
             AccessReason::CertificationMissing => new AccessLines(self::needed($shortfall) ?? 'Not certified', self::missing($shortfall)),
             AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
+            AccessReason::SessionEnded => throw new \LogicException('A scan off is worded with how long the session ran, by sessionEnded().'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
     }

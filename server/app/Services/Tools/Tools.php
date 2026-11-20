@@ -11,6 +11,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\PlaceAgeLines;
+use App\Services\Access\ToolSessions;
 use App\Services\Access\ToolSessionsTable;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
@@ -48,6 +49,7 @@ final readonly class Tools
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      * @param  PlaceAgeLines  $ageLines  Gives a new tool each band's default line.
      * @param  ToolSessionsTable  $sessionsTable  Whether a tool keeps how its sessions run yet.
+     * @param  ToolSessions  $sessions  Ends the session open at a tool retired.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -56,6 +58,7 @@ final readonly class Tools
         private KeyColumns $keyColumns,
         private PlaceAgeLines $ageLines,
         private ToolSessionsTable $sessionsTable,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -158,7 +161,8 @@ final readonly class Tools
     }
 
     /**
-     * Retire a tool now. One retired already is left as it is. The caller has its actor set.
+     * Retire a tool now. One retired already is left as it is. A session open at it ends now, as stopped
+     * (ACC-9). The caller has its actor set.
      *
      * @param  Tool  $tool  The tool the path named.
      * @return Tool|Refusal The tool as it now stands, or a refusal with code `stillInUse` while hardware
@@ -178,6 +182,7 @@ final readonly class Tools
                     'Hardware that is not retired is located at the tool.',
                 );
             }
+            $this->sessions->stopAt($stored);
             $stored->retired_at = $this->now();
             $stored->save();
 
