@@ -37,12 +37,16 @@ abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
     /** The day the clock first stood at, `Y-m-d`, which every day of the test is counted from. */
     private string $firstDay;
 
+    /** The highest id of the job queue when the test started: the jobs above it are the test's own. */
+    private int $jobsBefore;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->freezeTime();
         $this->firstDay = $this->fixture->day(0);
+        $this->jobsBefore = (int) DB::table('jobs')->max('id');
     }
 
     /**
@@ -184,6 +188,15 @@ abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
     protected function cover(): void
     {
         $this->actors->actingAs(FakeActorContext::job('scheduledJob:coverIncludedItems'), fn (): mixed => $this->app->call([new CoverIncludedItems, 'handle']));
+    }
+
+    /**
+     * Remove the jobs this test has queued so far, so that what it looks for next is only what is queued
+     * after this. The jobs other tests left are not the test's and stay.
+     */
+    protected function forgetQueuedJobs(): void
+    {
+        DB::table('jobs')->where('id', '>', $this->jobsBefore)->delete();
     }
 
     /**

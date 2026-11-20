@@ -11,6 +11,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Tests\Support\Database\TableCounts;
 
 /**
  * The base of every test that boots the server application.
@@ -18,7 +19,9 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * Each test gets a freshly booted application. A test of the Feature suite also gets the run's own
  * database (Tests\TestRun): made the first time a Feature test starts, migrated once, dropped when the
  * run ends. There is no cleanup between tests: residue is by design, so a test makes what it needs under
- * names of its own and never depends on what another left. Time comes from `ClockInterface`, bound to
+ * names of its own and never depends on what another left. With `MH_TEST_ROWS_LEFT=1` the run fails each
+ * Feature test class that leaves the run's database holding more rows in a table than its first test
+ * found, naming the tables, to find a class that leaves what it should not. Time comes from `ClockInterface`, bound to
  * Carbon, so `travelTo()` moves it. A Unit test that needs no application extends PHPUnit's own TestCase.
  */
 abstract class TestCase extends LaravelTestCase
@@ -31,6 +34,9 @@ abstract class TestCase extends LaravelTestCase
      */
     #[\Override]
     public $mockConsoleOutput = false;
+
+    /** @var array<class-string, array<string, int>> Each class's rows when its first test started, while MH_TEST_ROWS_LEFT is set. */
+    private static array $rowsAtStart = [];
 
     /**
      * Boot the application, after making the run's database when this test needs it.
@@ -83,6 +89,41 @@ abstract class TestCase extends LaravelTestCase
             $this->refreshApplication();
             $this->app->make(Kernel::class)->rerouteSymfonyCommandEvents();
         }
+
+        if ($this->usesDatabase() && self::countsRowsLeft() && ! isset(self::$rowsAtStart[static::class])) {
+            self::$rowsAtStart[static::class] = TableCounts::of(TestRun::current()->name);
+        }
+    }
+
+    /**
+     * While MH_TEST_ROWS_LEFT is set, fail the class when it left a table of the run's database holding
+     * more rows than its first test found.
+     *
+     * @throws \RuntimeException Naming each table that rose, with its counts.
+     */
+    #[\Override]
+    public static function tearDownAfterClass(): void
+    {
+        parent::tearDownAfterClass();
+        if (! isset(self::$rowsAtStart[static::class])) {
+            return;
+        }
+        $risen = TableCounts::risen(self::$rowsAtStart[static::class], TableCounts::of(TestRun::current()->name));
+        unset(self::$rowsAtStart[static::class]);
+        if ($risen !== []) {
+            $tables = array_map(static fn (string $table, array $counts): string => $table.' '.$counts[0].' to '.$counts[1], array_keys($risen), $risen);
+            throw new \RuntimeException(static::class.' left rows in the run\'s database: '.implode(', ', $tables).'.');
+        }
+    }
+
+    /**
+     * Whether the run counts the rows each Feature test class leaves (MH_TEST_ROWS_LEFT).
+     */
+    private static function countsRowsLeft(): bool
+    {
+        $value = (string) getenv('MH_TEST_ROWS_LEFT');
+
+        return $value !== '' && $value !== '0';
     }
 
     /**

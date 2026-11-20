@@ -26,7 +26,6 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * On each due day an included holding is covered again or not (docs/design.md SVC-11, SVC-3, SVC-4): the
@@ -49,7 +48,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertInstanceOf(RecurringItem::class, $onTime);
         $this->assertInstanceOf(RecurringItem::class, $late);
         $this->paidAgain($membership, 50, 21);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDay(21);
         $this->writer()->end($late);
@@ -121,7 +120,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
         $this->assertInstanceOf(MembershipPlanChange::class, $changes->change($membership, $smaller, PlanChangeTimeframe::TermEnd, (string) $preview->atTermEnd, null, ActedBy::personOrSystem($this->people->person()), true, true));
         $this->paidAgain($membership, 50, 21);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDay(21);
         $this->cover();
@@ -153,7 +152,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         [$member, $membership] = $this->onPlan($plan);
         $holding = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $holding);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDay(23);
         $this->cover();
@@ -173,7 +172,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $item = $this->including($plan, 3);
         [$member, $membership] = $this->onPlan($plan);
         $taken = [$this->take($member, $item)->holding, $this->take($member, $item)->holding, $this->take($member, $item)->holding];
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->setIncluded($item, [$plan->public_id => 1]);
         foreach ($taken as $holding) {
@@ -254,7 +253,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $later = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $earliest);
         $this->assertInstanceOf(RecurringItem::class, $later);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
         $this->setIncluded($item, [$plan->public_id => 1]);
         $due = (string) $this->app->make(RecurringItemReader::class)->view($earliest)->facts->nextDueOn();
         $this->assertLessThan($this->dayOf(90), $due, 'The one included earliest falls due first.');
@@ -282,7 +281,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         [$member] = $this->onPlan($plan);
         $holding = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $holding);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDay(21);
         $this->cover();

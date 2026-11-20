@@ -14,17 +14,24 @@ use Database\Fixtures\FrontendFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Database\DatabaseOfItsOwn;
 use Tests\TestCase;
 use Tests\TestRun;
 
 /**
  * The `mh db` commands' own answers, through artisan against the run's own database.
  *
+ * A command commits what it writes, since it runs outside any transaction of the test's. So a test whose
+ * command writes rows, as loading the samples does, runs in a database of its own that it makes and drops,
+ * and the run's database is left as the test found it.
+ *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
 final class DatabaseCommandsTest extends TestCase
 {
+    use DatabaseOfItsOwn;
+
     public function test_the_framework_tables_and_the_step_record_exist_after_migrating(): void
     {
         foreach (['cache', 'cache_locks', 'jobs', 'failed_jobs', 'sessions', 'migration_steps'] as $table) {
@@ -46,27 +53,13 @@ final class DatabaseCommandsTest extends TestCase
 
     public function test_status_of_a_database_not_yet_installed_shows_nothing_applied(): void
     {
-        $scratch = TestRun::current()->name.'e';
-        $guard = $this->lockedServerConnection($scratch);
-        $connectionName = DB::getDefaultConnection();
-        $setting = "database.connections.{$connectionName}.database";
-        $original = config($setting);
-        try {
-            $guard->exec('CREATE DATABASE "'.$scratch.'"');
-            config([$setting => $scratch]);
-            DB::purge($connectionName);
-
+        $this->inDatabaseOfItsOwn('e', false, function (): void {
             [$exitCode, $output] = $this->runCommand('mh:db:status');
 
             $this->assertSame(0, $exitCode, $output);
             $this->assertStringContainsString('0 migrations applied', $output);
             $this->assertStringContainsString('No migration has deferred steps.', $output);
-        } finally {
-            DB::disconnect($connectionName);
-            config([$setting => $original]);
-            DB::purge($connectionName);
-            $guard->exec('DROP DATABASE IF EXISTS "'.$scratch.'" WITH (FORCE)');
-        }
+        });
     }
 
     public function test_install_refuses_a_database_that_has_tables(): void
@@ -141,49 +134,55 @@ final class DatabaseCommandsTest extends TestCase
         $this->assertStringContainsString('refused in production', $samplesOutput);
     }
 
+    #[Group('slow')]
     public function test_the_samples_register_the_development_frontend_once_however_often_they_are_loaded(): void
     {
-        [$firstExitCode, $firstOutput] = $this->runCommand('mh:db:load-samples');
-        $clients = DB::table('oauth_clients')->count();
-        [$secondExitCode, $secondOutput] = $this->runCommand('mh:db:load-samples');
+        $this->inDatabaseOfItsOwn('s', true, function (): void {
+            [$firstExitCode, $firstOutput] = $this->runCommand('mh:db:load-samples');
+            $clients = DB::table('oauth_clients')->count();
+            [$secondExitCode, $secondOutput] = $this->runCommand('mh:db:load-samples');
 
-        $this->assertSame([0, 0], [$firstExitCode, $secondExitCode], $firstOutput.$secondOutput);
-        $this->assertStringContainsString(FrontendFixture::DEVELOPMENT_CLIENT_ID, $secondOutput);
-        $this->assertSame($clients, DB::table('oauth_clients')->count());
-        $this->assertSame(1, DB::table('oauth_clients')->where('public_id', FrontendFixture::DEVELOPMENT_CLIENT_ID)->count());
+            $this->assertSame([0, 0], [$firstExitCode, $secondExitCode], $firstOutput.$secondOutput);
+            $this->assertStringContainsString(FrontendFixture::DEVELOPMENT_CLIENT_ID, $secondOutput);
+            $this->assertSame($clients, DB::table('oauth_clients')->count());
+            $this->assertSame(1, DB::table('oauth_clients')->where('public_id', FrontendFixture::DEVELOPMENT_CLIENT_ID)->count());
+        });
     }
 
+    #[Group('slow')]
     public function test_the_samples_say_in_one_line_when_the_site_is_reached_by_an_address_and_load_all_the_same(): void
     {
-        config(['app.url' => 'https://server.localhost:8192']);
-        [$localExitCode, $localOutput] = $this->runCommand('mh:db:load-samples');
-        // The development client is one for the whole run, so the address it gains here is rolled back.
-        DB::beginTransaction();
+        $this->inDatabaseOfItsOwn('a', true, function (): void {
+            config(['app.url' => 'https://server.localhost:8192']);
+            [$localExitCode, $localOutput] = $this->runCommand('mh:db:load-samples');
+            // The development client is one for the whole database, so the address it gains here is rolled back.
+            DB::beginTransaction();
 
-        try {
-            config(['app.url' => 'https://192.0.2.1:8192']);
-            [$addressExitCode, $addressOutput] = $this->runCommand('mh:db:load-samples');
-            config(['app.development.second_address' => '192.0.2.1']);
-            [$bothExitCode, $bothOutput] = $this->runCommand('mh:db:load-samples');
-        } finally {
-            DB::rollBack();
-            config(['app.development.second_address' => null]);
-        }
-        config(['app.url' => 'https://127.0.0.1:8192']);
-        [$loopbackExitCode, $loopbackOutput] = $this->runCommand('mh:db:load-samples');
+            try {
+                config(['app.url' => 'https://192.0.2.1:8192']);
+                [$addressExitCode, $addressOutput] = $this->runCommand('mh:db:load-samples');
+                config(['app.development.second_address' => '192.0.2.1']);
+                [$bothExitCode, $bothOutput] = $this->runCommand('mh:db:load-samples');
+            } finally {
+                DB::rollBack();
+                config(['app.development.second_address' => null]);
+            }
+            config(['app.url' => 'https://127.0.0.1:8192']);
+            [$loopbackExitCode, $loopbackOutput] = $this->runCommand('mh:db:load-samples');
 
-        $this->assertSame([0, 0, 0], [$localExitCode, $addressExitCode, $loopbackExitCode], $localOutput.$addressOutput.$loopbackOutput);
-        $this->assertStringNotContainsString('MH_DEV_ADDRESS', $localOutput);
-        $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-        $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $addressOutput);
-        $this->assertStringContainsString('Loaded the sample data.', $addressOutput);
-        $this->assertSame(0, $bothExitCode, $bothOutput);
-        $this->assertSame(1, substr_count($bothOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-        $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
-        $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
-        $this->assertStringNotContainsString('192.0.2.1', $addressOutput);
-        $this->assertSame(1, substr_count($loopbackOutput, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
-        $this->assertStringNotContainsString('https://127.0.0.1', $loopbackOutput);
+            $this->assertSame([0, 0, 0], [$localExitCode, $addressExitCode, $loopbackExitCode], $localOutput.$addressOutput.$loopbackOutput);
+            $this->assertStringNotContainsString('MH_DEV_ADDRESS', $localOutput);
+            $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $addressOutput);
+            $this->assertStringContainsString('Loaded the sample data.', $addressOutput);
+            $this->assertSame(0, $bothExitCode, $bothOutput);
+            $this->assertSame(1, substr_count($bothOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
+            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
+            $this->assertStringNotContainsString('192.0.2.1', $addressOutput);
+            $this->assertSame(1, substr_count($loopbackOutput, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
+            $this->assertStringNotContainsString('https://127.0.0.1', $loopbackOutput);
+        });
     }
 
     public function test_release_off_a_terminal_needs_force(): void
@@ -222,15 +221,7 @@ final class DatabaseCommandsTest extends TestCase
         $this->assertDirectoryExists(base_path('database/migrations'), 'The release touched the checkout.');
         $this->assertIsInt($this->app->make(DatabaseHostDisk::class)->measure()->freeBytes, 'The probe is back in the released database.');
 
-        $scratch = TestRun::current()->name.'d';
-        $guard = $this->lockedServerConnection($scratch);
-        $connectionName = DB::getDefaultConnection();
-        $setting = "database.connections.{$connectionName}.database";
-        $original = config($setting);
-        try {
-            $guard->exec('CREATE DATABASE "'.$scratch.'"');
-            config([$setting => $scratch]);
-            DB::purge($connectionName);
+        $this->inDatabaseOfItsOwn('d', false, function (): void {
             [$installExitCode, $installOutput] = $this->runCommand('mh:db:install');
 
             $this->assertSame(0, $installExitCode, $installOutput);
@@ -241,12 +232,7 @@ final class DatabaseCommandsTest extends TestCase
             $owner = DB::scalar('SELECT current_user');
             $this->assertSame($owner, $probe->owner);
             $this->assertSame('{'.$owner.'=X/'.$owner.'}', $probe->acl, 'The probe is executable by more than its owner.');
-        } finally {
-            DB::disconnect($connectionName);
-            config([$setting => $original]);
-            DB::purge($connectionName);
-            $guard->exec('DROP DATABASE IF EXISTS "'.$scratch.'" WITH (FORCE)');
-        }
+        });
     }
 
     public function test_a_name_that_matches_several_migrations_or_none_is_refused(): void
@@ -331,25 +317,5 @@ final class DatabaseCommandsTest extends TestCase
     private function migrationFiles(string $folder): array
     {
         return array_map(basename(...), glob($folder.'/migrations/*.php') ?: []);
-    }
-
-    /**
-     * A connection to the database server holding the lock of a database's name, so that another run's
-     * reaper, which drops a database of a run's name whose lock is free, leaves it alone; the test drops
-     * the database itself when done.
-     *
-     * @param  string  $name  The database's name.
-     */
-    private function lockedServerConnection(string $name): \PDO
-    {
-        $connection = new \PDO(
-            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname=postgres',
-            (string) getenv('MH_DB_USERNAME'),
-            (string) getenv('MH_DB_PASSWORD'),
-            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
-        );
-        $connection->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$name]);
-
-        return $connection;
     }
 }

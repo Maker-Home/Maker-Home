@@ -27,7 +27,6 @@ use App\Support\Items\ItemChange;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -58,7 +57,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
 
         $this->assertSame($roleRow->id, $this->app->make(IncludedUnits::class)->roomFor($item, $family['adult'], $this->dayOf(0), $underRole)?->with->row->id, 'The adult\'s unit is asked about under its own row first.');
         $this->paidAgain($family['membership'], 800, 21);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
         foreach ([$underPlan, $underRole] as $holding) {
             $this->onDueDay($holding);
             $this->cover();
@@ -80,7 +79,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertInstanceOf(RecurringItem::class, $left);
         [$planRow, $roleRow] = [$this->rowOf($item, 'plan_id'), $this->rowOf($item, 'role_id')];
         $this->assertSame($planRow->id, $this->periodsOf($left)[0]->item_included_unit_id);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDay(21);
         $this->cover();
@@ -141,7 +140,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         foreach ([$steward, $other] as $holder) {
             $this->paidAgain($this->app->make(MembershipStandings::class)->personOn($holder, $this->dayOf(0))->membership ?? throw new \LogicException('A member has a membership.'), (int) $lastPaid, 21);
         }
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         $this->onDueDay($first);
         $this->assertSame(Standing::Grace, $this->app->make(MembershipStandings::class)->personOn($steward, $due)->standing, 'The holder\'s membership is in grace on the due day.');
@@ -167,7 +166,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertFalse($this->rowOf($item, 'role_id')->offered, 'Kept, as no longer offered.');
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedWith.role.id', $role->public_id)->assertJsonPath('paidThrough', $paidThrough);
         $this->assertInstanceOf(Charge::class, $this->take($steward, $item)->charge, 'It gives no room.');
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
         $this->onDueDay($holding);
         $this->cover();
         $this->cover();

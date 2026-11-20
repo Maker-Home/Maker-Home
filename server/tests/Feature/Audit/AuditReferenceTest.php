@@ -8,18 +8,25 @@ use App\Contracts\ActorContext;
 use App\Services\Audit\AuditFingerprinter;
 use App\Support\Audit\AuditPathViolation;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedLink;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
+use Tests\Support\Database\DatabaseOfItsOwn;
 use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
  * A column that refers to another row enters the trail as the referred record's public id, under its
  * API-side name, and never as a row key (docs/design.md SEC-10, AUD-9).
+ *
+ * Its test that takes seconds is in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class AuditReferenceTest extends TestCase
 {
+    use DatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -65,17 +72,23 @@ final class AuditReferenceTest extends TestCase
         }
     }
 
+    #[Group('slow')]
     public function test_a_reference_to_a_working_tables_row_is_recorded_as_changed_with_no_value(): void
     {
-        $jobId = DB::table('jobs')->insertGetId(['queue' => 'auditTest', 'payload' => '{}', 'attempts' => 0, 'available_at' => 0, 'created_at' => 0]);
+        // The link holds the job it names from being deleted, so both are made in a database of the test's
+        // own: the run's job queue keeps no job of this test's and no row that holds one there.
+        $this->inDatabaseOfItsOwn('r', true, function (): void {
+            AuditTestTables::ensure();
+            $jobId = DB::table('jobs')->insertGetId(['queue' => 'auditTest', 'payload' => '{}', 'attempts' => 0, 'available_at' => 0, 'created_at' => 0]);
 
-        $link = DB::transaction(fn (): AuditedLink => Things::link(['label' => 'queued', 'job_id' => $jobId]));
+            $link = DB::transaction(fn (): AuditedLink => Things::link(['label' => 'queued', 'job_id' => $jobId]));
 
-        /** @var object{changes: string} $entry */
-        $entry = DB::table('audit_entries')->where('record_public_id', $link->public_id)->first();
-        /** @var list<array<string, mixed>> $changes */
-        $changes = json_decode($entry->changes, true, 8, JSON_THROW_ON_ERROR);
-        $this->assertContains(['field' => 'jobId', 'auditClass' => 'ordinary'], $changes);
+            /** @var object{changes: string} $entry */
+            $entry = DB::table('audit_entries')->where('record_public_id', $link->public_id)->first();
+            /** @var list<array<string, mixed>> $changes */
+            $changes = json_decode($entry->changes, true, 8, JSON_THROW_ON_ERROR);
+            $this->assertContains(['field' => 'jobId', 'auditClass' => 'ordinary'], $changes);
+        });
     }
 
     public function test_an_undeclared_reference_is_refused_at_the_save(): void

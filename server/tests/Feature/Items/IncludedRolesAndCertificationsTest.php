@@ -123,7 +123,7 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
         $underCertification = $this->take($instructor, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $underRole);
         $this->assertInstanceOf(RecurringItem::class, $underCertification);
-        DB::table('jobs')->delete();
+        $this->forgetQueuedJobs();
 
         foreach ([[6, $instructor, $underCertification, $certification->name], [10, $steward, $underRole, $role->name]] as [$day, $holder, $holding, $name]) {
             $this->onDay($day);
