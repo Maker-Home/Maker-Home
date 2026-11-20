@@ -5,24 +5,36 @@ declare(strict_types=1);
 namespace Tests\Support\Payments;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipPlanChanges;
+use App\Services\PaymentReports\RefundOrders;
+use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeWorker;
+use App\Support\ActedBy;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
@@ -57,6 +69,20 @@ use Tests\Support\StaticSettings;
  * - `recordCharge` (payer, reference, amount, line, part): records a charge's payment of one line as the
  *   worker does, paying the line up to its part with the rest awaiting a decision, and prints the
  *   payment's public id, or the refusal's code.
+ * - `carryOutTaken` (charge, token): as `carryOut`, over a company that took the charge already and whose
+ *   answer was lost, so the worker finds it taken when it reads it.
+ * - `settleByHand` (charge, company's id, day): settles a stuck charge by hand as taken, in the
+ *   operation's transaction as a person, and prints the charge's state, or the refusal's code.
+ * - `carryOutRefund` (order): works a refund as the worker's job does, over a fake payment company of its
+ *   own that holds no charge, so the company refuses it and it fails, and prints the order's state.
+ * - `release` (payment, admin): releases the payment's credit awaiting a decision as the admin, and prints
+ *   `released`, `nothing` where nothing awaits, or the refusal's code.
+ * - `orderRefund` (payment, admin, amount): orders and confirms a refund of the amount, naming no lines, as
+ *   the admin, and prints the order's public id, or the refusal's code.
+ * - `changePlan` (membership): asks, as its holder, to change the membership to the plan it is on at the
+ *   end of its term, and prints `changed`, or the refusal's code.
+ * - `void` (invoice, line, admin): voids the whole of the line as the admin, and prints `voided`, or the
+ *   refusal's code.
  */
 final class ConcurrentPaymentsWork
 {
@@ -105,8 +131,15 @@ final class ConcurrentPaymentsWork
             'order' => self::ordering($app, $values[0]),
             'merge' => self::merging($app, $values[0], $values[1]),
             'carryOut' => self::carrying($app, $company, $values[0], $values[1]),
+            'carryOutTaken' => self::carrying($app, $company, $values[0], $values[1], true),
             'changePayer' => self::changingPayer($app, $values[0], $values[1]),
             'recordCharge' => self::recordingCharge($app, $values),
+            'settleByHand' => self::settlingByHand($app, $values[0], $values[1], $values[2]),
+            'carryOutRefund' => self::carryingOutRefund($app, $values[0]),
+            'release' => self::releasing($app, $values[0], $values[1]),
+            'orderRefund' => self::orderingRefund($app, $values[0], $values[1], (int) $values[2]),
+            'changePlan' => self::changingPlan($app, $values[0]),
+            'void' => self::voiding($app, $values[0], $values[1], $values[2]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -173,12 +206,17 @@ final class ConcurrentPaymentsWork
      * @param  FakePaymentCompany  $company  Its own fake company.
      * @param  string  $chargeId  The charge's public id.
      * @param  string  $token  The token its method has, which the company holds.
+     * @param  bool  $taken  Whether the company took the charge already, its answer lost.
      * @return \Closure(): string The work, answering what it prints.
      */
-    private static function carrying(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
+    private static function carrying(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+        if ($taken) {
+            $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
+            $company->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
+        }
         $worker = $app->make(ChargeWorker::class);
 
         return static function () use ($worker, $company, $chargeId): string {
@@ -213,6 +251,164 @@ final class ConcurrentPaymentsWork
 
             return $answer instanceof Refusal ? $answer->code->value : $answer->public_id;
         };
+    }
+
+    /**
+     * Settle a stuck charge by hand as taken, as the operation does.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $chargeId  The charge's public id.
+     * @param  string  $companyReference  The company's own id for it.
+     * @param  string  $day  The day it was taken, `Y-m-d`.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the charge is not there.
+     */
+    private static function settlingByHand(Application $app, string $chargeId, string $companyReference, string $day): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
+        $worker = $app->make(ChargeWorker::class);
+        $database = $app->make(ConnectionInterface::class);
+
+        return static function () use ($worker, $database, $charge, $companyReference, $day): string {
+            $answer = $database->transaction(static fn (): Charge|Refusal => $worker->settleByHand($charge, $companyReference, $day));
+
+            return $answer instanceof Refusal ? $answer->code->value : $answer->state->value;
+        };
+    }
+
+    /**
+     * Work a refund as the worker's job does, over a company that holds no charge.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $orderId  The order's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     */
+    private static function carryingOutRefund(Application $app, string $orderId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
+        $worker = $app->make(RefundWorker::class);
+
+        return static function () use ($worker, $orderId): string {
+            $worker->carryOut($orderId);
+
+            return (new RefundOrder)->newQuery()->where('public_id', $orderId)->firstOrFail()->state->value;
+        };
+    }
+
+    /**
+     * Release a payment's credit awaiting a decision as an admin.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $paymentId  The payment's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     */
+    private static function releasing(Application $app, string $paymentId, string $adminId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $payment = self::payment($paymentId);
+        $admin = self::person($adminId);
+        $ledger = $app->make(Ledger::class);
+
+        return static function () use ($ledger, $payment, $admin): string {
+            $answer = $ledger->releaseCredit($payment, 'Keep it.', ActedBy::person($admin));
+
+            return match (true) {
+                $answer instanceof Refusal => $answer->code->value,
+                $answer === null => 'nothing',
+                default => 'released',
+            };
+        };
+    }
+
+    /**
+     * Order and confirm a refund naming no lines as an admin.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $paymentId  The payment's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @param  int  $amount  What goes back, in minor units.
+     * @return \Closure(): string The work, answering what it prints.
+     */
+    private static function orderingRefund(Application $app, string $paymentId, string $adminId, int $amount): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $payment = self::payment($paymentId);
+        $by = ActedBy::person(self::person($adminId));
+        $orders = $app->make(RefundOrders::class);
+
+        return static function () use ($orders, $payment, $by, $amount): string {
+            $order = $orders->order($payment, new Money($amount, $payment->currency), null, 'The treasurer refunds it.', $by);
+            $confirmed = $order instanceof Refusal ? $order : $orders->confirm($order, $by);
+
+            return $confirmed instanceof Refusal ? $confirmed->code->value : $confirmed->public_id;
+        };
+    }
+
+    /**
+     * Ask, as its holder, to change a membership to the plan it is on, at the end of its term.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $membershipId  The membership's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the membership is not there.
+     */
+    private static function changingPlan(Application $app, string $membershipId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $membership = (new Membership)->newQuery()->where('public_id', $membershipId)->first() ?? throw new \RuntimeException('No such membership.');
+        $plan = (new Plan)->newQuery()->whereKey($membership->plan_id)->firstOrFail();
+        $holder = (new Person)->newQuery()->whereKey($membership->person_id)->firstOrFail();
+        $changes = $app->make(MembershipPlanChanges::class);
+        $day = $app->make(MembershipDays::class)->today();
+
+        return static function () use ($changes, $membership, $plan, $holder, $day): string {
+            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::TermEnd, $day, null, ActedBy::person($holder), true, true);
+
+            return $answer instanceof Refusal ? $answer->code->value : 'changed';
+        };
+    }
+
+    /**
+     * Void the whole of a line as an admin.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $invoiceId  The invoice's public id.
+     * @param  string  $lineId  The line's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the invoice or the line is not there.
+     */
+    private static function voiding(Application $app, string $invoiceId, string $lineId, string $adminId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $invoice = (new Invoice)->newQuery()->where('public_id', $invoiceId)->first() ?? throw new \RuntimeException('No such invoice.');
+        $line = (new InvoiceLine)->newQuery()->where('public_id', $lineId)->first() ?? throw new \RuntimeException('No such line.');
+        $by = ActedBy::person(self::person($adminId));
+        $ledger = $app->make(Ledger::class);
+        $database = $app->make(ConnectionInterface::class);
+
+        return static function () use ($ledger, $database, $invoice, $line, $by): string {
+            $answer = $database->transaction(static fn (): mixed => $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Ended.', $by));
+
+            return $answer instanceof Refusal ? $answer->code->value : 'voided';
+        };
+    }
+
+    /**
+     * A payment by public id.
+     *
+     * @param  string  $publicId  The payment's public id.
+     *
+     * @throws \RuntimeException When there is none.
+     */
+    private static function payment(string $publicId): Payment
+    {
+        return (new Payment)->newQuery()->where('public_id', $publicId)->first() ?? throw new \RuntimeException('No such payment.');
     }
 
     /**

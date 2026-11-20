@@ -62,7 +62,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->freezeTime();
     }
 
-    public function test_a_renewal_whose_line_was_voided_while_its_charge_was_out_pays_nothing_and_its_payer_is_told_it_is_held(): void
+    public function test_a_renewal_whose_line_was_voided_while_its_charge_was_out_pays_nothing_and_its_payer_is_told_it_is_refunded(): void
     {
         ['payment' => $payment, 'line' => $line] = $this->voidedWhileOut();
 
@@ -75,15 +75,15 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
         $told = $this->told($payment);
         $this->assertCount(1, $told);
-        $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.held', $told[0]['origin']);
+        $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.refunding', $told[0]['origin']);
         $this->assertSame([
             'name' => 'Not Applied Payer',
             'organization' => $told[0]['target']->parameters['organization'],
             'amount' => '$13.00',
             'reason' => "{$line->words} was already paid or is no longer owed.",
-            'outcome' => '$13.00 is held as credit until an admin decides whether to refund it or let you spend it.',
+            'outcome' => '$13.00 is being refunded to the payment method you used.',
         ], $told[0]['target']->parameters);
-        $this->assertNotNull($this->queue()->reader()->find($payment->publicId()), 'It waits in the treasurer\'s queue.');
+        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Refunded at once, it never waits in the treasurer\'s queue.');
     }
 
     public function test_a_charge_of_two_lines_one_paid_another_way_pays_the_other_in_full_and_the_rest_awaits(): void
@@ -105,7 +105,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertSame([800, true, "{$second->words} was already paid or is no longer owed."], [$credit->amount, $credit->awaiting_decision, $credit->reason]);
         $this->assertSame([LedgerNotices::PAYMENT_RECEIVED, LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'A part sends the receipt and the message.');
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
-        $this->assertSame(['$18.00', '$8.00 is held as credit until an admin decides whether to refund it or let you spend it.'], [$this->told($payment)[0]['target']->parameters['amount'], $this->told($payment)[0]['target']->parameters['outcome']]);
+        $this->assertSame(['$18.00', '$8.00 is being refunded to the payment method you used.'], [$this->told($payment)[0]['target']->parameters['amount'], $this->told($payment)[0]['target']->parameters['outcome']]);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount, 'The rest is not credit to spend.');
     }
 
@@ -166,25 +166,23 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
     public function test_the_queue_leaves_out_a_payment_while_refunds_under_way_hold_all_that_awaits_and_lists_one_they_hold_part_of(): void
     {
-        ['payment' => $whole] = $this->voidedWhileOut();
-        ['payment' => $part] = $this->voidedWhileOut();
+        ['payment' => $part] = $this->voidedWhileOut('neverWorks');
         $reader = $this->queue()->reader();
         $count = $reader->count();
 
-        $this->systemRefund($whole, 1300);
-        $this->systemRefund($part, 500);
+        ['payment' => $whole] = $this->voidedWhileOut('pending');
+        $this->confirmed($part, 500);
 
         $this->assertNull($reader->find($whole->publicId()), 'A refund under way holds all of it, so it waits for that refund.');
         $this->assertNotNull($reader->find($part->publicId()), 'One holding part leaves the rest to the treasurer.');
-        $this->assertSame($count - 1, $reader->count());
+        $this->assertSame($count, $reader->count());
         $this->assertSame(1, count(array_filter($reader->items(), static fn (QueueFact $item): bool => $item->recordId->value === $part->public_id)), 'Listed once.');
     }
 
     public function test_the_outcome_is_read_when_the_message_is_sent_and_only_a_refund_ordered_by_nobody_is_being_refunded(): void
     {
         ['payment' => $bySystem] = $this->voidedWhileOut();
-        ['payment' => $byPerson] = $this->voidedWhileOut();
-        $this->systemRefund($bySystem, 1300);
+        ['payment' => $byPerson] = $this->voidedWhileOut('neverWorks', 'succeeded');
         $this->confirmed($byPerson, 1300);
 
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $bySystem->public_id);
@@ -203,7 +201,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
     public function test_a_refund_naming_no_lines_of_a_part_takes_the_credit_awaiting_and_no_line_so_nothing_is_left_to_release(): void
     {
-        ['payment' => $payment, 'lines' => [$given]] = $this->part();
+        ['payment' => $payment, 'lines' => [$given]] = $this->part('neverWorks', 'succeeded');
         [$admin] = $this->admin();
 
         $order = $this->confirmed($payment, 800);
@@ -220,7 +218,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
     public function test_a_refund_naming_no_lines_larger_than_the_credit_takes_it_whole_and_the_rest_from_the_lines(): void
     {
-        ['payment' => $payment, 'lines' => [$given]] = $this->part();
+        ['payment' => $payment, 'lines' => [$given]] = $this->part('neverWorks', 'succeeded');
 
         $order = $this->confirmed($payment, 1000);
         $this->assertSame(800, $this->fresh($order)->credit_amount);
@@ -234,7 +232,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
     public function test_an_order_naming_the_credit_awaiting_a_decision_takes_it(): void
     {
-        ['payment' => $payment] = $this->part();
+        ['payment' => $payment] = $this->part('neverWorks', 'succeeded');
         [$admin] = $this->admin();
 
         $order = $this->orders()->order($payment, $this->ledgerRows->money(800), null, 'The rest goes back.', ActedBy::person($admin), credit: $this->creditOf($payment));
@@ -284,32 +282,36 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
     /**
      * A charge of two lines of 1000 and 800 whose second was paid in cash while the charge was out, so the
-     * charge paid the first and left 800 awaiting a decision.
+     * charge paid the first and left 800 awaiting a decision, which was refunded at once.
      *
+     * @param  string  $refunds  How the refund made at once ends at the company.
+     * @param  ?string  $later  How a refund of the charge ordered after it ends; null for the same.
      * @return array{payment: Payment, lines: list<InvoiceLine>}
      */
-    private function part(): array
+    private function part(string $refunds = 'succeeded', ?string $later = null): array
     {
         $plugin = $this->fakePlugin();
-        $payer = $this->payer($plugin);
+        $payer = $this->payer($plugin, $refunds);
         $invoice = $this->ledgerRows->invoice($payer, [1000, 800]);
         $lines = $this->linesOf($invoice);
         $charge = $this->outCharge($invoice);
         $this->asPayment($this->ledger()->recordPayment(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Cash, 'outside.'.$this->unknownId()->value, $this->ledgerRows->day(0), [$lines[1]])));
         $payment = $this->settled($charge);
         $this->assertSame(800, $this->creditOf($payment)->amount);
+        $this->company->refundsEnd[$charge->public_id] = $later ?? $refunds;
 
         return ['payment' => $payment, 'lines' => $lines];
     }
 
     /**
      * A renewal's charge of one line of 1300, sent with no answer, whose line was voided before its answer was
-     * read, so the charge recorded nothing of it.
+     * read, so the charge recorded nothing of it and refunded it at once.
      *
-     * @param  string  $refunds  How a refund to the payer's method ends at the company.
+     * @param  string  $refunds  How the refund made at once ends at the company.
+     * @param  ?string  $later  How a refund of the charge ordered after it ends; null for the same.
      * @return array{payment: Payment, charge: Charge, invoice: Invoice, line: InvoiceLine, payer: Person}
      */
-    private function voidedWhileOut(string $refunds = 'succeeded'): array
+    private function voidedWhileOut(string $refunds = 'succeeded', ?string $later = null): array
     {
         $plugin = $this->fakePlugin();
         $payer = $this->payer($plugin, $refunds);
@@ -319,7 +321,10 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $void = DB::transaction(fn (): mixed => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 1300, 'Ended.', ActedBy::person($this->people->person())));
         $this->assertNotInstanceOf(Refusal::class, $void);
 
-        return ['payment' => $this->settled($charge), 'charge' => $this->stored(Charge::class)->whereKey($charge->id)->sole(), 'invoice' => $invoice, 'line' => $line, 'payer' => $payer];
+        $payment = $this->settled($charge);
+        $this->company->refundsEnd[$charge->public_id] = $later ?? $refunds;
+
+        return ['payment' => $payment, 'charge' => $this->stored(Charge::class)->whereKey($charge->id)->sole(), 'invoice' => $invoice, 'line' => $line, 'payer' => $payer];
     }
 
     /**

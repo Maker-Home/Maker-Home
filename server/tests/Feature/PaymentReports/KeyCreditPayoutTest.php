@@ -232,7 +232,8 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
 
     /**
      * A payment a fake plugin took through a charge that succeeded, whose line's handler threw, so it is kept
-     * whole as credit awaiting a decision.
+     * whole as credit awaiting a decision: the company declined the refund ordered at once, so it waits for
+     * the treasurer.
      *
      * @return array{payment: Payment, payer: Person}
      */
@@ -240,7 +241,9 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
     {
         $plugin = $this->fakePlugin();
         $payer = $this->people->person(name: 'Awaiting Payer');
-        $this->payments->savedMethod($payer, $plugin, $this->fakeMethod());
+        $method = $this->fakeMethod();
+        $this->company->methodRefundsEnd[$method->token] = 'neverWorks';
+        $this->payments->savedMethod($payer, $plugin, $method);
         $invoice = $this->ledgerRows->invoice($payer, [1800], type: InvoiceLineType::ClassSeat, forId: 'SampleSeat'.substr($this->unknownId()->value, 0, 12));
         $handler = $this->seats ??= $this->handlerOf(InvoiceLineType::ClassSeat);
         $handler->throws = true;

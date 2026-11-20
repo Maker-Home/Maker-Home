@@ -232,12 +232,17 @@ final readonly class RefundOrders
      * @param  ?Credit  $credit  A credit of the payer it pays out through the payment, as a move down made
      *                           now pays out the credit it left (PAY-41): the whole amount is then of it,
      *                           with no lines; null for an ordinary refund.
+     * @param  bool  $ofAwaitingCredit  Whether the whole amount is of the payment's credit awaiting a decision
+     *                                  alone, with no lines and no credit named, whether or not the payment paid
+     *                                  lines, as a refund at once orders it ({@see AutomaticRefunds}); false
+     *                                  for every other order.
      * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
      *                             plugin here, `paymentDisputed` for one whose charge is disputed, open or
      *                             lost, `pluginNotOffered` where its plugin can no longer be asked,
      *                             `currencyRefused` for another currency, `unknownReference` for a line the
      *                             payment did not pay, `refundTooLarge` for more than is left of it, of the
-     *                             credit named, or of what the payment still holds, `partRefundNotOffered`
+     *                             credit named, of the credit awaiting a decision for an order of it alone,
+     *                             or of what the payment still holds, `partRefundNotOffered`
      *                             for less than its charge took where the plugin gives back only the whole,
      *                             `paidThroughStays` for a yes to moving the paid-through day back on
      *                             anything but the whole of a term's dues, or `notFound` for a payer merged
@@ -245,9 +250,10 @@ final readonly class RefundOrders
      *
      * @throws \LogicException When the amount is not above nothing, the payment's payer is not on file, or a
      *                         credit is named with lines, with a yes to moving the paid-through day back, or
-     *                         of another payer.
+     *                         of another payer, or an order of the awaiting credit alone names lines, a credit
+     *                         or a yes to moving the paid-through day back.
      */
-    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, ActedBy $by, bool $movesPaidThroughBack = false, ?Credit $credit = null): RefundOrder|Refusal
+    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, ActedBy $by, bool $movesPaidThroughBack = false, ?Credit $credit = null, bool $ofAwaitingCredit = false): RefundOrder|Refusal
     {
         if ($amount->amount <= 0) {
             throw new \LogicException('A refund is above nothing.');
@@ -255,8 +261,11 @@ final readonly class RefundOrders
         if ($credit !== null && ($lines !== null || $movesPaidThroughBack || $credit->payer_person_id !== $payment->payer_person_id)) {
             throw new \LogicException('A refund that pays out a credit of its payment\'s payer names no line and moves no paid-through day.');
         }
+        if ($ofAwaitingCredit && ($lines !== null || $credit !== null || $movesPaidThroughBack)) {
+            throw new \LogicException('A refund of the credit awaiting a decision alone names no line, no credit and moves no paid-through day.');
+        }
 
-        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit): RefundOrder|Refusal {
+        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit, $ofAwaitingCredit): RefundOrder|Refusal {
             if (! $this->lockPayersOf($payment)) {
                 return StandardRefusals::notFound();
             }
@@ -274,7 +283,10 @@ final readonly class RefundOrders
             if ($amount->amount > $this->stillHolds($payment)) {
                 return self::tooLarge();
             }
-            if ($credit !== null) {
+            if ($ofAwaitingCredit) {
+                $fromCredit = $amount->amount;
+                $parts = $fromCredit > $this->creditLeftOf($payment) ? self::tooLarge() : [];
+            } elseif ($credit !== null) {
                 $fromCredit = $amount->amount;
                 $parts = $fromCredit > $this->namedCreditLeft($payment, $credit) ? self::tooLarge() : [];
             } elseif ($lines === null) {

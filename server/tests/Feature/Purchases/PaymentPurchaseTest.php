@@ -21,10 +21,10 @@ final class PaymentPurchaseTest extends PurchasesTestCase
         $started = $this->purchases->made([1800]);
         $this->type->throws = true;
 
-        [$id] = $this->pay($started);
+        [$id] = $this->pay($started, refunds: 'neverWorks');
 
         $payment = $this->stored(Payment::class)->where('reference', $this->checkoutOf($id)->charge_reference)->sole();
-        $this->assertNotNull($this->app->make(PaymentsAwaitingDecision::class)->find($payment->publicId()), 'The treasurer\'s queue holds it.');
+        $this->assertNotNull($this->app->make(PaymentsAwaitingDecision::class)->find($payment->publicId()), 'The refund made at once was declined, so the treasurer\'s queue holds it.');
         [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $purchase = $this->stand($started);
 

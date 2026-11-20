@@ -80,6 +80,7 @@ final readonly class RefundWorker
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  StuckAge  $stuck  Whether a refund is stuck.
+     * @param  AutomaticRefunds  $atOnce  Which orders were made at once, and what follows when one fails.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -92,6 +93,7 @@ final readonly class RefundWorker
         private ClockInterface $clock,
         private LoggerInterface $log,
         private StuckAge $stuck,
+        private AutomaticRefunds $atOnce,
     ) {}
 
     /**
@@ -298,7 +300,9 @@ final readonly class RefundWorker
     /**
      * A refund that succeeded: on the ledger under the order's id, by the admin who ordered it, or by nobody
      * for a refund the system ordered itself, taking first
-     * the credit the order names, where it names one.
+     * the credit the order names, where it names one. A refund made at once takes the payment's credit
+     * awaiting a decision first, never a line the payment paid, and tells the payer nothing more, since
+     * `payment.unapplied` told them ({@see AutomaticRefunds::isAtOnce()}).
      *
      * @param  RefundOrder  $order  The order, locked.
      * @param  string  $companyReference  The company's own id for it.
@@ -319,8 +323,9 @@ final readonly class RefundWorker
         }
         $madeBy = $this->orderedBy($order);
         $credit = $order->credit_id === null ? null : Credit::query()->whereKey($order->credit_id)->first();
+        $atOnce = AutomaticRefunds::isAtOnce($order);
         try {
-            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, creditFirst: $credit === null && $order->credit_amount > 0, credit: $credit, creditUpTo: $order->credit_amount);
+            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, creditFirst: $atOnce || ($credit === null && $order->credit_amount > 0), credit: $credit, creditUpTo: $order->credit_amount, tell: ! $atOnce);
         } catch (\Throwable $thrown) {
             $recorded = $thrown;
         }
@@ -350,7 +355,8 @@ final readonly class RefundWorker
     }
 
     /**
-     * A refund that failed: nothing went back, and what it held of the payment is free.
+     * A refund that failed: nothing went back, and what it held of the payment is free. Of a refund made at
+     * once, the payer is told where the credit awaits a decision again ({@see AutomaticRefunds::failed()}).
      *
      * @param  RefundOrder  $order  The order, locked.
      * @param  PaymentFailureReason  $reason  Why.
@@ -361,6 +367,9 @@ final readonly class RefundWorker
         $order->fill(['state' => PaymentReportsRefundState::Failed, 'failure_reason' => $reason, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $order->save();
         $this->log->warning('Refund failed', ['refundOrderId' => $order->public_id, 'reason' => $reason->value]);
+        if (AutomaticRefunds::isAtOnce($order)) {
+            $this->atOnce->failed($order);
+        }
     }
 
     /**

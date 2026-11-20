@@ -166,7 +166,8 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
     /**
      * A payment a fake plugin took through a charge that succeeded, whose line's handler threw, so it is
-     * kept whole as credit awaiting a decision.
+     * kept whole as credit awaiting a decision: the company declined the refund ordered at once, so it waits
+     * for the treasurer, and a refund of the charge ordered after that ends as the test says.
      *
      * @param  string  $refunds  How a refund of the charge ends at the company.
      * @return array{payment: Payment, plugin: InstalledPlugin, payer: Person}
@@ -176,7 +177,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person(name: 'Awaiting Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = $refunds;
+        $this->company->methodRefundsEnd[$method->token] = 'neverWorks';
         $this->payments->savedMethod($payer, $plugin, $method);
         $invoice = $this->ledgerRows->invoice($payer, [1800], type: InvoiceLineType::ClassSeat, forId: 'SampleSeat'.substr($this->unknownId()->value, 0, 12));
         $handler = $this->seats ??= $this->handlerOf(InvoiceLineType::ClassSeat);
@@ -184,6 +185,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $charge = $this->payments->charge($invoice);
         $this->work();
         $handler->throws = false;
+        $this->company->refundsEnd[$charge->public_id] = $refunds;
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertTrue($this->creditOf($payment)->awaiting_decision);

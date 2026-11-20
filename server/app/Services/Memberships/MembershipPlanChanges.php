@@ -359,7 +359,7 @@ final readonly class MembershipPlanChanges
      */
     private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, ActedBy $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
     {
-        $stored = $this->held($membership);
+        $stored = $this->held($membership, true);
         $this->lockLedger($stored);
         $refusal = $this->refusal($stored, $to, $anyPlan);
         if ($refusal !== null) {
@@ -794,17 +794,27 @@ final readonly class MembershipPlanChanges
 
     /**
      * A membership's row read again under its lock, after its people: the people first, then the membership,
-     * the order a merge and a cancellation take them in.
+     * the order a merge and a cancellation take them in. Where the change will take the ledger locks, the
+     * rows of every payer those take are held with the holder's, all in the order of their keys, so no row is
+     * taken out of that order later ({@see lockLedger()}).
      *
      * @param  Membership  $membership  The membership as the caller holds it.
+     * @param  bool  $withPayers  Whether the payers of the lines that may pay for today's term, and the
+     *                            membership's payer, are held too.
      *
      * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
      */
-    private function held(Membership $membership): Membership
+    private function held(Membership $membership, bool $withPayers = false): Membership
     {
         $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
         $holder = Person::query()->whereKey($holderId)->firstOrFail();
-        $this->people->hold($holder);
+        $payers = [];
+        if ($withPayers) {
+            $current = Membership::query()->whereKey($membership->id)->firstOrFail();
+            $keys = $this->ledger->payerKeysOfLines($this->linesHolding($current, $this->days->today()), [$this->payerOf($current)->id]);
+            $payers = array_values(Person::query()->whereKey(array_values(array_diff($keys, [$holder->id])))->orderBy('id')->get()->all());
+        }
+        $this->people->hold($holder, ...$payers);
         $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
         if ($stored->person_id !== $holder->id) {
             throw new RecordGone('The membership was moved to another person while its plan was being changed.');

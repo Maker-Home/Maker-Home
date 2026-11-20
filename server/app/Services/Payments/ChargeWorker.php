@@ -37,10 +37,13 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\PaymentReports\AutomaticRefunds;
 use App\Services\Purchases\PurchasePlacing;
 use App\Support\ActedBy;
+use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
+use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsQueue;
@@ -84,8 +87,9 @@ use Psr\Log\LoggerInterface;
  * the day the payment company took it, so the same charge recorded twice is one payment. Each line is paid
  * up to its part of the charge, and what a line no longer owes of its part is kept as a credit awaiting the
  * treasurer's decision, with its reason (PAY-24); a charge whose purchase could not be placed is kept whole
- * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). Where its payer was
- * merged into another person, it is recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
+ * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). What a payment could
+ * not apply is then refunded at once to the method that paid, in the same transaction
+ * ({@see AutomaticRefunds}). Where its payer was merged into another person, it is recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
  * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
  * a follow-up that throws never undoes a payment received (decision 11).
  *
@@ -142,6 +146,7 @@ final readonly class ChargeWorker
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  StuckAge  $stuck  Whether a charge is stuck.
+     * @param  AutomaticRefunds  $refunds  Orders at once the refund of what a payment could not apply.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -163,6 +168,7 @@ final readonly class ChargeWorker
         private ClockInterface $clock,
         private LoggerInterface $log,
         private StuckAge $stuck,
+        private AutomaticRefunds $refunds,
     ) {}
 
     /**
@@ -262,8 +268,10 @@ final readonly class ChargeWorker
         }
         if ($companyReference !== null) {
             $this->placing->lockForCharge($charge);
+            $this->lockPayerRows($charge);
+        } else {
+            $this->lockPayerRow($charge);
         }
-        $this->lockPayerRow($charge);
         $fresh = $this->fresh($charge);
         if ($fresh->reported_outcome !== null && $fresh->state->isSettled()) {
             return $this->settleContradicted($fresh, $companyReference, $takenOn);
@@ -599,8 +607,10 @@ final readonly class ChargeWorker
             if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
+                $this->lockPayerRows($charge);
+            } else {
+                $this->lockPayerRow($charge);
             }
-            $this->lockPayerRow($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state->isSettled()) {
                 return;
@@ -659,7 +669,9 @@ final readonly class ChargeWorker
      * A charge that succeeded: on the ledger as a payment of its lines on the day its company took it, each
      * paid up to its part and the rest kept as a credit awaiting a decision, or kept whole that way with the
      * purchase's reason where its purchase could not be placed (PAY-24); for the person kept where its payer
-     * was merged; and its follow-up told under a savepoint.
+     * was merged; what it could not apply ordered at once to be refunded to the method that paid
+     * ({@see AutomaticRefunds::ofUnapplied()}), unless it is a placed purchase's whose payment fell back
+     * whole; and its follow-up told under a savepoint.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
@@ -685,7 +697,7 @@ final readonly class ChargeWorker
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
         do {
             $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true);
-            $recorded = $notPlaced === null ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment, $notPlaced);
+            $recorded = $this->lockLedgerOf($payer, $ordered) ? ($notPlaced === null ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment, $notPlaced)) : StandardRefusals::notFound();
             $kept = $recorded instanceof Refusal && $recorded->code === RefusalCode::NotFound ? $this->keptOf($payer) : null;
             if ($kept !== null) {
                 $this->log->info('A charge\'s payer was merged, and its payment is recorded for the person kept', ['chargeId' => $charge->public_id]);
@@ -697,6 +709,11 @@ final readonly class ChargeWorker
         }
         $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
         $charge->save();
+        // What the payment could not apply goes back at once to the method that paid (PAY-24), but for a
+        // purchase that was placed and whose payment fell back whole, which waits for the treasurer.
+        if ($placed !== true || $this->reader->paymentView($recorded)->paid !== []) {
+            $this->refunds->ofUnapplied($recorded);
+        }
         $this->entries->clearForCharge($charge);
         if ($saved !== null) {
             $this->saveEntered($charge, $payer, $saved);
@@ -863,6 +880,55 @@ final readonly class ChargeWorker
         $into = $standing?->merged_into_person_id;
 
         return $into === null ? null : Person::query()->whereKey($into)->first();
+    }
+
+    /**
+     * Take, before the payment is recorded, the row and then the ledger lock of every payer of the charge's
+     * lines and of its payer, in the order of their keys, the payer's own row taken as a payment takes it
+     * at its place in that order ({@see Ledger::lockPayersOf()}): so the refund ordered at once after it
+     * takes the same locks again, never in another order, and no row is taken out of the order a merge, a
+     * void and a refund take them.
+     *
+     * @param  Person  $payer  Who the payment is recorded for.
+     * @param  list<InvoiceLine>  $lines  The charge's lines.
+     * @return bool False where one of them was merged into another person meanwhile, which the caller
+     *              answers as the ledger answers it, by recording it for the person kept.
+     *
+     * @throws \RuntimeException When another write holds a lock too long.
+     */
+    private function lockLedgerOf(Person $payer, array $lines): bool
+    {
+        try {
+            $this->ledger->lockPayersOf($lines, [$payer->id], $payer->id);
+        } catch (PayerNoLongerStands) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Read the row of the charge's payer and of every payer of its lines before the charge's own, in the
+     * order of their keys, the payer's taken as a payment takes it ({@see Ledger::lockRowsOf()}), for a
+     * charge whose payment is to be recorded: so a merge, which takes two rows in that order, and another
+     * charge whose lines name this payer never meet it the other way round. Where one of them was merged
+     * meanwhile, the payer's row alone is read shared, as for any other outcome, and the recording finds
+     * the person kept.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function lockPayerRows(Charge $charge): void
+    {
+        $payer = Charge::query()->whereKey($charge->id)->value('person_id');
+        if (! is_int($payer)) {
+            // A purchase's charge before its buyer is on record has no payer and no lines yet.
+            return;
+        }
+        try {
+            $this->ledger->lockRowsOf(array_map(static fn (array $pair): InvoiceLine => $pair[1], $this->parts($charge)), [$payer], $payer);
+        } catch (PayerNoLongerStands) {
+            $this->lockPayerRow($charge);
+        }
     }
 
     /**

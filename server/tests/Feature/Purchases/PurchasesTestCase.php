@@ -103,14 +103,15 @@ abstract class PurchasesTestCase extends CheckoutsTestCase
      *
      * @param  StartedPurchase  $started  The purchase and its secret.
      * @param  string  $outcome  The outcome the fake's entry chooses.
+     * @param  string  $refunds  How a refund of its charge ends at the company, as the fake's entry chooses.
      * @return array{0: string, 1: string} The checkout's id and secret.
      */
-    protected function pay(StartedPurchase $started, string $outcome = 'succeeded'): array
+    protected function pay(StartedPurchase $started, string $outcome = 'succeeded', string $refunds = 'succeeded'): array
     {
         $begun = $this->startCheckout($started)->assertStatus(201);
         $id = (string) $begun->json('checkout.id');
         $secret = (string) $begun->json('secret');
-        $this->complete($id, $secret, $outcome)->assertStatus(202);
+        $this->complete($id, $secret, $outcome, ['refundOutcome' => $refunds])->assertStatus(202);
         $this->work();
 
         return [$id, $secret];

@@ -20,8 +20,9 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * A purchase paid for and not given, whose payment is kept as credit awaiting a decision (docs/design.md
- * PAY-2, PAY-41): the treasurer gives the money back to the card it came from, from that credit.
+ * A purchase paid for and not given, whose refund made at once the company declined, so its payment is kept
+ * as credit awaiting a decision (docs/design.md PAY-2, PAY-24, PAY-41): the treasurer gives the money back to
+ * the card it came from, from that credit.
  */
 final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
 {
@@ -29,10 +30,12 @@ final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([1800]);
         $this->type->throws = true;
-        [$id] = $this->pay($started);
+        [$id] = $this->pay($started, refunds: 'neverWorks');
         $purchase = $this->stand($started);
         $this->assertSame(PurchaseState::Unfulfilled, $this->app->make(Purchases::class)->stateOf($purchase));
         $charge = $this->stored(Charge::class)->where('public_id', $this->checkoutOf($id)->charge_reference)->sole();
+        // The company declined the refund made at once; the treasurer's is given.
+        $this->company->refundsEnd[$charge->public_id] = 'succeeded';
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertSame(1800, $this->app->make(LedgerReader::class)->balance($buyer)->awaitingDecision->amount);

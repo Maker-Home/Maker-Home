@@ -117,7 +117,8 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
             ['orderRefund', [$term['payment']->public_id, $admin, '2500']],
         ]);
 
-        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value], true);
+        // The change refused finds the refund held, too large, or no longer the refund it was shown.
+        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::Malformed->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them orders money back: {$change}, {$ordinary}.");
         $held = (int) $this->stored(RefundOrder::class)->where('payment_id', $term['payment']->id)->whereIn('state', RefundHolds::underWay())->sum('amount');
         $this->assertLessThanOrEqual(2500, $held, 'Never more than the payment took.');
@@ -278,7 +279,8 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
      */
     private function assertOneGivesBack(array $term, string $change, string $ordinary): void
     {
-        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value], true);
+        // The change refused finds the refund held, too large, or no longer the refund it was shown.
+        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::Malformed->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them gives money back: {$change}, {$ordinary}.");
         $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
         $this->assertLessThanOrEqual(2500, $figures->credited + $this->heldOfLine($term['line']), 'Never more than the line charged.');

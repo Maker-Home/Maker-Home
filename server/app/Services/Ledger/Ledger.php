@@ -389,7 +389,7 @@ final readonly class Ledger
      * the lines, as for a payment recorded by mistake. A credit it names, as the refund of a move down made
      * now names the credit the change left, is taken before all of them. It moves no paid-through day and changes what is
      * owed on no line (R164). It announces `payment.refunded`, and tells the payer unless it answers a
-     * dispute, which the payer began.
+     * dispute, which the payer began, or is a refund made at once that the payer was told of already.
      *
      * @param  Payment  $payment  The payment it gave back of.
      * @param  string  $reference  The system's own reference for it, unique: the same refund recorded again is the first one.
@@ -409,6 +409,8 @@ final readonly class Ledger
      *                           anything else, as what is left of it, what a refund on its way holds of it
      *                           included: the credit a move down made now left (PAY-41), or the payment's own
      *                           credit awaiting a decision (PAY-24); null for none.
+     * @param  bool  $tell  Whether the payer is told by `refund.made`; false for a refund made at once of what
+     *                      a payment could not apply, of which `payment.unapplied` told them (PAY-24).
      * @return Refund|Refusal A refusal with code `notFound` for a payer merged into another person while it
      *                        was on its way, and no other. One recorded before with the same reference is
      *                        answered as it is.
@@ -417,7 +419,7 @@ final readonly class Ledger
      *                         nothing, the payment's payer is not on file, the reference names a refund of
      *                         another payment, or the credit named is another payer's.
      */
-    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?ActedBy $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null, ?int $creditUpTo = null): Refund|Refusal
+    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?ActedBy $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null, ?int $creditUpTo = null, bool $tell = true): Refund|Refusal
     {
         $this->refuseImport();
         if ($by === null) {
@@ -432,7 +434,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo): Refund {
+            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo, $tell): Refund {
                 // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
                 // a change of plan take them, so none of them gives the same money back meanwhile.
                 $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
@@ -500,7 +502,7 @@ final readonly class Ledger
                 if ($rest > 0) {
                     $this->log->error('Money went back of a payment that its lines and its credit could not take, and is kept on the refund as not applied', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'unapplied' => $rest]);
                 }
-                $this->refunded($row, $payment, $payer, $disputeKey === null);
+                $this->refunded($row, $payment, $payer, $disputeKey === null && $tell);
 
                 return $row;
             });
@@ -787,9 +789,8 @@ final readonly class Ledger
 
         try {
             return $this->database->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
-                foreach ($payers as $payer) {
-                    $this->lock($payer);
-                }
+                // Every row first, then every ledger lock, each in key order, as every other write takes them.
+                $this->lockPayersOf([], array_values(array_map(static fn (Person $payer): int => $payer->id, $payers)));
                 $lines = $this->reader->linesOf($invoice);
                 $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
                 $open = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ! $figures[$line->id]->void));
@@ -1743,11 +1744,56 @@ final readonly class Ledger
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  list<int>  $payerKeys  The row keys of more payers to lock with them.
+     * @param  ?int  $forChangeKey  The row key of the one payer whose row is taken as a payment takes it
+     *                              ({@see lockRowsOf()}); null for none.
      *
      * @throws PayerNoLongerStands When one of them was merged into another person, or is not on file.
      * @throws \RuntimeException When another write of their rows holds a lock past the wait.
      */
-    public function lockPayersOf(array $lines, array $payerKeys = []): void
+    public function lockPayersOf(array $lines, array $payerKeys = [], ?int $forChangeKey = null): void
+    {
+        // Every payer's row first, then every ledger lock, as a merge takes them: a write that holds a payer's
+        // row to change it, as a change of plan holds the membership's holder, and then asks these locks,
+        // never waits on a write that holds a ledger lock here and waits for that row.
+        foreach ($this->lockRowsOf($lines, $payerKeys, $forChangeKey) as $key) {
+            $this->lockKey($key);
+        }
+    }
+
+    /**
+     * Take the row of every payer of some lines, and of some more payers, in the order of their keys, as a
+     * merge takes them, for the transaction: each under a shared lock, but for one, which a payment is
+     * recorded for, taken as a write that changes the person takes it (`for no key update`) at its own
+     * place in that order, so no row is ever taken out of order. Called inside a transaction; a row taken
+     * already is taken again at no cost.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  list<int>  $payerKeys  The row keys of more payers.
+     * @param  ?int  $forChangeKey  The row key of the payer whose row is taken for a change; null for none.
+     * @return list<int> The payers' row keys, in order.
+     *
+     * @throws PayerNoLongerStands When one of them was merged into another person, or is not on file.
+     */
+    public function lockRowsOf(array $lines, array $payerKeys = [], ?int $forChangeKey = null): array
+    {
+        $keys = $this->payerKeysOfLines($lines, $payerKeys);
+        foreach ($keys as $key) {
+            $this->standing($key, $key === $forChangeKey);
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The row keys of every payer of some lines, and of some more payers, in the order of their keys, each
+     * once: whose rows and ledger locks {@see lockPayersOf()} takes, for a writer that must take the rows
+     * itself first, in that one order.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  list<int>  $payerKeys  The row keys of more payers.
+     * @return list<int>
+     */
+    public function payerKeysOfLines(array $lines, array $payerKeys = []): array
     {
         $keys = $payerKeys;
         foreach ($lines as $line) {
@@ -1755,15 +1801,8 @@ final readonly class Ledger
         }
         $keys = array_values(array_unique($keys));
         sort($keys);
-        // Every payer's row first, then every ledger lock, as a merge takes them: a write that holds a payer's
-        // row to change it, as a change of plan holds the membership's holder, and then asks these locks,
-        // never waits on a write that holds a ledger lock here and waits for that row.
-        foreach ($keys as $key) {
-            $this->standing($key);
-        }
-        foreach ($keys as $key) {
-            $this->lockKey($key);
-        }
+
+        return $keys;
     }
 
     /**

@@ -11,6 +11,8 @@ use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
 use App\Models\Payments\Charge;
 use App\Models\Purchases\Purchase;
 use App\Models\Purchases\PurchaseLine;
@@ -35,7 +37,7 @@ use Tests\Support\TableText;
  */
 final class PurchaseGroundTest extends PurchasesTestCase
 {
-    public function test_a_type_that_fails_while_placing_leaves_the_payment_as_a_credit_awaiting_a_decision(): void
+    public function test_a_type_that_fails_while_placing_keeps_the_payment_as_a_credit_and_refunds_it_at_once(): void
     {
         $started = $this->purchases->made([1800]);
         $this->type->throws = true;
@@ -62,8 +64,10 @@ final class PurchaseGroundTest extends PurchasesTestCase
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
         $told = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === LedgerNotices::PAYMENT_UNAPPLIED));
         $this->assertCount(1, $told, 'The buyer is told once.');
-        $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.held', $told[0]['origin']);
-        $this->assertSame([$purchase->unfulfilled_reason, '$18.00 is held as credit until an admin decides whether to refund it or let you spend it.'], [$told[0]['target']->parameters['reason'], $told[0]['target']->parameters['outcome']]);
+        $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.refunding', $told[0]['origin']);
+        $this->assertSame([$purchase->unfulfilled_reason, '$18.00 is being refunded to the payment method you used.'], [$told[0]['target']->parameters['reason'], $told[0]['target']->parameters['outcome']]);
+        $refund = $this->stored(Refund::class)->where('payment_id', $payment->id)->sole();
+        $this->assertSame([1800, null], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->where('credit_id', $credit->id)->sum('amount'), $refund->made_by_person_id], 'Refunded at once of the credit, by nobody.');
     }
 
     public function test_a_type_that_cannot_give_it_is_unfulfilled_with_its_reason(): void

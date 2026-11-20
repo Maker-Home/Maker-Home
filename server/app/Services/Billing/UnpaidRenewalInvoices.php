@@ -11,9 +11,11 @@ use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
@@ -25,6 +27,8 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,7 +41,11 @@ use Psr\Log\LoggerInterface;
  *
  * A line is followed up once: one that a case has ever held, open or closed, opens none again, and a
  * thing has one open case, so a second term not paid joins the case already open. A line a renewal's
- * charge was ordered for is not one of these, since the charge's own outcome opens its case; nor is one a
+ * charge was ordered for is not one of these, since the charge's own outcome opens its case, but for a
+ * charge that succeeded and whose payment paid nothing of the line, as where its handler threw (PAY-24),
+ * once nothing of that payment's credit awaits a decision any more (the refund made at once took it, or
+ * the treasurer refunded or released it): that term is followed up here the same way, whatever way its
+ * membership renews. While the credit awaits, the refund under way or the treasurer's queue follows it. Nor is one a
  * charge on its way pays, one whose term has ended ({@see EndedTerms}), or one of an invoice an import
  * brought. The case is recovered when the invoice is paid by any means, and has ended when the term ends
  * unpaid, as any case is. Nothing here charges anything or asks anything of a payment company.
@@ -109,7 +117,7 @@ final readonly class UnpaidRenewalInvoices
             return false;
         }
         $membership = Membership::query()->where('public_id', $line->for_record)->first();
-        if ($membership === null || ! $this->byInvoice->renewsByInvoice($membership)) {
+        if ($membership === null || (! $this->byInvoice->renewsByInvoice($membership) && ! $this->givenBackUnpaid($line))) {
             return false;
         }
 
@@ -152,14 +160,71 @@ final readonly class UnpaidRenewalInvoices
     }
 
     /**
-     * Whether a renewal's charge was ordered for a line, so that its own outcome follows it up.
+     * Whether a renewal's charge was ordered for a line, so that its own outcome follows it up. A charge
+     * that succeeded and whose payment paid nothing of the line (its handler threw, so the money was kept as
+     * a credit awaiting a decision, PAY-24) is followed up by that credit while any of it awaits: by the
+     * refund made at once, and where that fails or cannot be made, by the treasurer. Once nothing of it
+     * awaits, refunded whole or released, it follows up nothing and does not count.
      *
      * @param  InvoiceLine  $line  The line.
      */
     private function charged(InvoiceLine $line): bool
     {
         return ChargeLine::query()->where('invoice_line_id', $line->id)
-            ->whereIn('charge_id', Charge::query()->where('origin', PaymentsChargeOrigin::Renewal->value)->select('id'))
+            ->whereIn('charge_id', $this->renewalCharges()->whereNotIn('id', $this->settledPayingNothingOf($line)))
             ->exists();
+    }
+
+    /**
+     * Whether a renewal's charge of a line succeeded, its payment paid nothing of the line, and nothing of
+     * that payment's credit awaits a decision any more: so the term is unpaid as a renewal by invoice is, the
+     * money is no longer held here, and it is followed up the same way, whatever way the membership renews.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function givenBackUnpaid(InvoiceLine $line): bool
+    {
+        return $this->settledPayingNothingOf($line) !== [];
+    }
+
+    /**
+     * The renewals' charges, as a read of their row keys.
+     *
+     * @return Builder<Charge>
+     */
+    private function renewalCharges(): Builder
+    {
+        return Charge::query()->where('origin', PaymentsChargeOrigin::Renewal->value)->select('id');
+    }
+
+    /**
+     * The row keys of the renewals' charges of a line that succeeded, whose payment paid nothing of it, and
+     * of whose payment's credit nothing awaits a decision any more: refunds took all of it, or the treasurer
+     * released it. While a refund of it is under way, or it failed or could not be made, the credit awaits.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @return list<int>
+     */
+    private function settledPayingNothingOf(InvoiceLine $line): array
+    {
+        $charges = Charge::query()->where('origin', PaymentsChargeOrigin::Renewal->value)->where('state', PaymentsChargeState::Succeeded->value)
+            ->whereIn('id', ChargeLine::query()->select('charge_id')->where('invoice_line_id', $line->id))
+            ->whereNotExists(static function (QueryBuilder $paid) use ($line): void {
+                $paid->selectRaw('1')->from('payment_allocations')->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')
+                    ->whereColumn('payments.reference', 'charges.public_id')->where('payment_allocations.invoice_line_id', $line->id);
+            })->get(['id', 'public_id']);
+        $settled = [];
+        foreach ($charges as $charge) {
+            $payment = Payment::query()->where('reference', $charge->public_id)->first();
+            if ($payment === null) {
+                continue;
+            }
+            $awaiting = array_filter($this->reader->creditsOf($payment), static fn (array $credit): bool => $credit['awaiting'] && $credit['left'] > 0);
+            if ($awaiting === []) {
+                $settled[] = $charge->id;
+            }
+        }
+
+        return $settled;
     }
 }

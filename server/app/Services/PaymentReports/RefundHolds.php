@@ -14,7 +14,7 @@ use App\Models\PaymentReports\RefundOrderLine;
 /**
  * What refunds confirmed and not yet settled hold (docs/design.md PAY-5, PAY-10, PAY-41): of a line, of the
  * credit a payment left, and of a credit an order names, as a move down made now names the credit it left;
- * and whether the system's own refund of a payment's credit is under way or went back (PAY-24).
+ * and whether the refund made at once of a payment's credit is under way or went back (PAY-24).
  * The ledger's writer asks it before it voids a line or releases a credit, its reader before it counts a
  * credit to spend, and {@see RefundOrders} before it orders or confirms one. It reads the orders alone, so the writer that asks
  * it needs nothing else of refunds. Read under the payer's ledger lock to be relied on.
@@ -100,16 +100,15 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * Whether a refund that nobody ordered, of the credit a payment left, is under way or succeeded: an order
-     * of the payment that names no credit, takes some of its credit, and names no person and no key.
+     * Whether a refund made at once of the credit a payment left is under way or succeeded: an order of the
+     * payment that {@see AutomaticRefunds::isAtOnce()} names one.
      *
      * @param  Payment  $payment  The payment.
      */
     #[\Override]
     public function creditRefundedBySystem(Payment $payment): bool
     {
-        return RefundOrder::query()->where('payment_id', $payment->id)->whereNull('credit_id')->where('credit_amount', '>', 0)
-            ->whereNull('ordered_by_person_id')->whereNull('ordered_by_integration_key_id')
+        return AutomaticRefunds::constrainToAtOnce(RefundOrder::query()->where('payment_id', $payment->id))
             ->whereIn('state', [...self::underWay(), PaymentReportsRefundState::Succeeded->value])->exists();
     }
 
