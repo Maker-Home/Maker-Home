@@ -24,6 +24,8 @@ final readonly class MembershipPlanChangePreview
      * @param  PlanChangeRefund|null  $now  For a move down, what it gives back if it takes effect now, how much of that is refunded to the payment method that paid, and how much is left as credit. Null for any other.
      * @param  string  $renewalOn  The next billing day after the change made today, when the membership next renews.
      * @param  Money  $renewalPrice  The new plan's price for one term before tax: what each renewal on it charges.
+     * @param  Money  $creditApplied  What of the payer's credit comes off what the change made today charges: the least of the credit they may spend now and the price's total above nothing; 0 for a move down, which charges nothing.
+     * @param  Money  $amountDue  What the saved payment method is charged for the change made today: the price's total above nothing, less the credit that comes off, which changeMembershipPlan is sent as expectedTotal; 0 for a move down.
      */
     public function __construct(
         public PlanSummary $fromPlan,
@@ -36,6 +38,8 @@ final readonly class MembershipPlanChangePreview
         public ?PlanChangeRefund $now,
         public string $renewalOn,
         public Money $renewalPrice,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -58,6 +62,8 @@ final readonly class MembershipPlanChangePreview
             now: (Decode::field($data, 'now')) === null ? null : PlanChangeRefund::fromArray(Decode::asObject(Decode::field($data, 'now'))),
             renewalOn: Decode::asString(Decode::field($data, 'renewalOn')),
             renewalPrice: Money::fromArray(Decode::asObject(Decode::field($data, 'renewalPrice'))),
+            creditApplied: Money::fromArray(Decode::asObject(Decode::field($data, 'creditApplied'))),
+            amountDue: Money::fromArray(Decode::asObject(Decode::field($data, 'amountDue'))),
         );
     }
 
@@ -79,6 +85,8 @@ final readonly class MembershipPlanChangePreview
         $fields['now'] = $this->now === null ? null : $this->now->toArray();
         $fields['renewalOn'] = $this->renewalOn;
         $fields['renewalPrice'] = $this->renewalPrice->toArray();
+        $fields['creditApplied'] = $this->creditApplied->toArray();
+        $fields['amountDue'] = $this->amountDue->toArray();
 
         return $fields;
     }

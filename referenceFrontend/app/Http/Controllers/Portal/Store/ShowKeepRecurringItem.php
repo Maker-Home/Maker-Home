@@ -87,13 +87,14 @@ final readonly class ShowKeepRecurringItem
         }
         $from = RecurringPage::tryFrom(FormInput::query($request, RecurringPage::FIELD) ?? '') ?? RecurringPage::Store;
         $renewal = $holding->yours?->renewal;
-        $methods = $renewal !== null && $renewal->charges ? $this->api->listPersonPaymentMethods($token->personId) : null;
+        // A card is asked only where the card is charged: the renewal charges, and the credit leaves something to pay.
+        $methods = $renewal !== null && $renewal->charges && $renewal->amountDue->amount > 0 ? $this->api->listPersonPaymentMethods($token->personId) : null;
 
         return new Response($this->views->make('portal.store.keep', [
             'holding' => $holding,
             'renewal' => $renewal,
             'none' => self::none($holding, $token->personId),
-            'shown' => $renewal === null ? null : AmountShown::field($renewal->total),
+            'shown' => $renewal === null ? null : AmountShown::field($renewal->amountDue),
             'method' => $methods instanceof PaymentsSavedMethodList ? ($methods->items[0] ?? null) : null,
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'from' => $from,

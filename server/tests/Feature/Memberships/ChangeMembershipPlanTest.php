@@ -30,6 +30,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Billing\BillingDays;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
@@ -211,6 +212,52 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame($payer->id, $told[0]['target']->recipient->person?->id);
         $this->assertSame('The card was declined. Save another card to try again.', $told[0]['target']->parameters['reason']);
         $this->callOperation('POST', $this->previews($membership), ['planId' => $family->public_id], $as)->assertStatus(200)->assertJsonPath('takesEffect', 'now');
+    }
+
+    public function test_a_move_up_spends_the_payers_credit_first_and_charges_the_rest(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'start' => $start, 'last' => $last, 'today' => $today] = $this->upgrade();
+        [, $as] = $this->signedIn(person: $payer);
+        [, , $due] = $this->expected($start, $last, $today, 2500, 4000);
+        $this->assertGreaterThan(300, $due);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($payer, new Money(300, 'USD'), 'A sample credit.')));
+
+        $this->callOperation('POST', $this->previews($membership), ['planId' => $family->public_id], $as)->assertStatus(200)
+            ->assertJsonPath('price.total.amount', $due)->assertJsonPath('creditApplied.amount', 300)->assertJsonPath('amountDue.amount', $due - 300);
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today, 'expectedTotal' => ['amount' => $due, 'currency' => 'USD']], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $due - 300);
+        $made = $this->callOperation('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202);
+
+        $this->assertSame($due - 300, $this->stored(Charge::class)->where('public_id', $made->json('chargeId'))->sole()->amount);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($payer));
+        $this->work();
+        $this->read($membership, $as)->assertJsonPath('plan.id', $family->public_id);
+    }
+
+    public function test_a_move_up_the_credit_covers_is_applied_at_once_with_no_charge(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
+        [, $as] = $this->signedIn(person: $payer);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($payer, new Money(10000, 'USD'), 'A sample credit.')));
+
+        $made = $this->callOperation('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202)
+            ->assertJsonPath('state', 'applied')->assertJsonPath('chargeId', null);
+
+        $this->read($membership, $as)->assertJsonPath('plan.id', $family->public_id);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($this->stored(Invoice::class)->where('public_id', $made->json('invoiceId'))->sole())->owed());
+    }
+
+    public function test_a_move_up_whose_charge_fails_gives_the_credit_it_spent_back(): void
+    {
+        ['payer' => $declined, 'membership' => $other, 'to' => $dearer, 'today' => $day] = $this->upgrade('neverWorks');
+        [, $theirs] = $this->signedIn(person: $declined);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($declined, new Money(300, 'USD'), 'A sample credit.')));
+        $this->callOperation('POST', $this->changes($other), $this->shown($other, ['planId' => $dearer->public_id, 'effectiveOn' => $day]), $theirs)->assertStatus(202);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($declined));
+        $this->work();
+
+        $this->assertSame(300, $this->app->make(LedgerReader::class)->spendableTotal($declined), 'The credit spent comes back.');
+        $this->read($other, $theirs)->assertJsonPath('pendingPlanChange', null);
     }
 
     public function test_the_credit_is_nothing_for_a_term_a_code_paid_whole_and_the_preview_equals_the_invoice(): void

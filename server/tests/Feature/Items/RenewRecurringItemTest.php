@@ -16,6 +16,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -101,6 +102,38 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->assertSame([], $this->dueFor($member, $endsOn), 'Not billed before its next due day.');
         $this->assertSame([$holding->public_id], $this->dueFor($member, $next), 'Billed by the schedule on its next due day, as a paid holding.');
         $this->assertTrue((new BillingDay($holding->counted_from))->isOn($next), 'Its next due day is a billing day.');
+    }
+
+    public function test_a_renewal_spends_the_payers_credit_first_and_charges_the_rest(): void
+    {
+        [$member, $holding] = $this->lapsed();
+        $this->onDay(25);
+        [, $own] = $this->signedIn(person: $member);
+        [, , $cost] = $this->expected($holding);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(1000, 'USD'), 'A sample credit.')));
+
+        $this->read($holding, $own)->assertJsonPath('yours.renewal.total.amount', $cost)->assertJsonPath('yours.renewal.creditApplied.amount', 1000)->assertJsonPath('yours.renewal.amountDue.amount', $cost - 1000);
+        $this->renew($holding, $own, ['expectedTotal' => ['amount' => $cost, 'currency' => 'USD']])->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $cost - 1000);
+        $this->renew($holding, $own)->assertStatus(202)->assertJsonPath('charge.amount.amount', $cost - 1000);
+
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member));
+        $this->work();
+        $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->figures([$this->lineOf($holding)->id])[$this->lineOf($holding)->id]->owed());
+    }
+
+    public function test_a_renewal_the_payers_credit_covers_is_given_at_once_with_no_charge(): void
+    {
+        [$member, $holding] = $this->lapsed();
+        $this->onDay(25);
+        [, $own] = $this->signedIn(person: $member);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(self::YEARLY, 'USD'), 'A sample credit.')));
+        $this->read($holding, $own)->assertJsonPath('yours.renewal.amountDue.amount', 0);
+
+        $this->renew($holding, $own)->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.state', 'active');
+
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->where('origin_key', 'like', RecurringItems::RENEWAL_ORIGIN_KEY_PREFIX.'%')->count(), 'No charge is ordered.');
+        $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
     }
 
     public function test_an_expired_holding_whose_unit_was_not_found_empty_is_renewed_the_same_way(): void

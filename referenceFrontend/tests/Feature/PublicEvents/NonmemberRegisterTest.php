@@ -19,6 +19,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\CreditAnswers;
 use Tests\Support\RefundStates;
 
 /**
@@ -800,7 +801,7 @@ final class NonmemberRegisterTest extends PortalTestCase
      */
     private function purchase(array $fields = []): array
     {
-        return [
+        return CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"rd7b9f25bef04d2033202ca090968827b"', 'type' => 'eventRegistration', 'state' => 'open',
             'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
@@ -809,7 +810,7 @@ final class NonmemberRegisterTest extends PortalTestCase
             'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
             ...$fields,
-        ];
+        ]);
     }
 
     /**

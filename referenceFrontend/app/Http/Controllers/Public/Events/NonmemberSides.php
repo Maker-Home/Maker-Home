@@ -232,7 +232,7 @@ final readonly class NonmemberSides
             email: $email,
             lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [])),
             code: $code,
-            shown: AmountShown::field($total),
+            shown: AmountShown::field($purchase->amountDue),
         );
     }
 

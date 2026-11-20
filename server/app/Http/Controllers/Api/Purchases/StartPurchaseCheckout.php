@@ -26,9 +26,11 @@ use App\Support\Refusal;
  * the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. The card
  * entered is saved where the purchase's type saves it, unless the buyer on record has a saved method
  * already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase
- * that no longer holds is taken off, and the checkout is for the total without it. A start sends the total
- * the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for now is not
- * that amount it is refused `priceChanged` with the new total, and nothing is written.
+ * that no longer holds is taken off, and the checkout is for the total without it. A buyer on record's credit
+ * comes off the total (PAY-32): the first checkout keeps it as the purchase's hold, so nothing else spends it,
+ * and the checkout is for the rest, `amountDue`; one the credit covers is completed instead. A start sends
+ * what is due as the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for
+ * now is not that amount it is refused `priceChanged` with the new amount, and nothing is written.
  */
 final readonly class StartPurchaseCheckout
 {

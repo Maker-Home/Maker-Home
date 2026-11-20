@@ -94,10 +94,10 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 2500);
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member), 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'The old field registers nothing.');
-        $made = $this->callOperation('POST', $path, ['eventId' => $event->public_id], $as)->assertStatus(201)
+        $made = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
 

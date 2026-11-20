@@ -53,7 +53,7 @@ final class StoreIncludedTest extends CheckoutTestCase
      */
     private static function renewal(int $cents): array
     {
-        return ['startsOn' => S::day('+0 days'), 'endsOn' => S::day('+12 days'), 'total' => S::money($cents), 'charges' => $cents > 0, 'includedWith' => null];
+        return ['startsOn' => S::day('+0 days'), 'endsOn' => S::day('+12 days'), 'total' => S::money($cents), 'charges' => $cents > 0, 'includedWith' => null, 'creditApplied' => S::money(0), 'amountDue' => S::money($cents)];
     }
 
     /**
@@ -231,6 +231,22 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->assertStringContainsString('data-testid="recurringAmount" data-label="Amount">Included</td>', $card);
         $this->assertStringNotContainsString('data-testid="keepRecurring"', $card);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote is yours until '.MembershipWords::day(S::day('+12 days')).'.', $html);
+    }
+
+    public function test_keep_it_with_credit_shows_it_below_the_total_and_carries_what_is_due(): void
+    {
+        $this->signInAsMember();
+        $this->scriptHolding(['creditApplied' => S::money(500), 'amountDue' => S::money(1500)] + self::renewal(2000));
+
+        $this->get(self::keepPage())->assertOk()->assertSeeInOrder(['Total', '$20.00', 'Credit', '−$5.00', 'You pay', '$15.00', 'Charged to your Visa ending in 4242.', 'name="shownTotal" value="1500 USD"', 'Keep it for $15.00'], false);
+    }
+
+    public function test_keep_it_the_credit_covers_asks_no_card_and_carries_nothing_due(): void
+    {
+        $this->signInAsMember();
+        $this->scriptHolding(['creditApplied' => S::money(2000), 'amountDue' => S::money(0)] + self::renewal(2000), withCard: false);
+        $this->get(self::keepPage())->assertOk()->assertSee('data-testid="keepForm"', false)->assertSee('name="shownTotal" value="0 USD"', false)
+            ->assertDontSee('data-testid="keepNoCard"', false)->assertDontSee('data-testid="keepCard"', false);
     }
 
     public function test_a_free_keep_sends_a_total_of_nothing(): void

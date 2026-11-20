@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Donations;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -102,7 +103,13 @@ final readonly class GiveDonation
         $kept = new KeptPurchase($started->purchase->id, $started->secret, $onRecord, $onRecord ? null : $email);
         $this->purchases->keep($kept);
         $page = ShowDonation::page($this->urls, $kept->id);
-        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->price->total), $started->purchase->savesMethod, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
+        if ($started->purchase->amountDue->amount === 0) {
+            // The giver's credit covers it: it is completed, with no card, and its page thanks them (PAY-32).
+            $completed = $this->api->completePurchase($kept->id, new CompletePurchaseRequest($started->secret), self::keyFor($key, 'completion'));
+
+            return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonate::FORM, $backTo) : new RedirectResponse($page, 303);
+        }
+        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->amountDue), $started->purchase->savesMethod, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
         if (! is_string($checkout)) {
             return $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', ShowDonate::FORM, $backTo);
         }

@@ -473,6 +473,9 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_import_card_names_each_imported_membership_and_is_not_drawn_for_a_record_no_import_keeps(): void
     {
+        // The answer's moment and the one the page is held to are read from one stopped clock, so a minute
+        // that turns between them changes neither.
+        $this->freezeTime();
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonRefresh, PermissionKey::MembersMembershipView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [
             self::membership('MemberMemberMember0001', ['inChargeElsewhere' => true, 'lastBroughtAt' => self::at('-3 hours')]),

@@ -277,6 +277,6 @@ final class CalendarYoursTest extends RegistrationsTestCase
      */
     private function register(Person $person, Event $event, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 }

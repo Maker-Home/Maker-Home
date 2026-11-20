@@ -154,8 +154,9 @@ final readonly class StartEventPurchase
                 return new RedirectResponse($backTo, 303);
             }
         }
-        if ($purchase->price->total->amount > 0) {
-            $started = $this->pay->pay($request, $purchase->id, $secret, AmountShown::answered($purchase->price->total), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+        // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
+        if ($purchase->amountDue->amount > 0) {
+            $started = $this->pay->pay($request, $purchase->id, $secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
 
             return is_string($started)
                 ? new RedirectResponse($started, 303)

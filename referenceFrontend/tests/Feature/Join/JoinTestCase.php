@@ -9,6 +9,7 @@ use App\Services\Purchases\PurchaseSessions;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CreditAnswers;
 
 /**
  * What the tests of joining online share: the API faked by route, and the answers of the plans, of a
@@ -89,7 +90,7 @@ abstract class JoinTestCase extends CheckoutTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
-        return [
+        return CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"r91c94ef85ae2bafd0fe66e3d74f7ffcc"',
             'type' => 'membership',
@@ -110,7 +111,7 @@ abstract class JoinTestCase extends CheckoutTestCase
             'completedAt' => $state === 'completed' ? A::MOMENT : null,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null,
             ...$fields,
-        ];
+        ]);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
+use App\Contracts\Ledger\CreditHolds;
 use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PluginState;
@@ -84,6 +85,7 @@ final readonly class LedgerReader
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a credit they name.
      * @param  PayerLegalNames  $legalNames  The payer's legal name an invoice or a payment keeps.
+     * @param  CreditHolds  $holds  What the purchases open now hold of a payer's credit.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -92,6 +94,7 @@ final readonly class LedgerReader
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
         private PayerLegalNames $legalNames,
+        private CreditHolds $holds,
     ) {}
 
     /**
@@ -496,7 +499,8 @@ final readonly class LedgerReader
      * The credits a payment left, the oldest first: what it paid beyond what was owed, what voids of the
      * lines it paid gave back of it, or the whole of it where it could not be applied. Each comes with what
      * is left of it and whether it awaits a decision. One that awaits is left all it was, less what
-     * refunds took of it; any other is left what is left of it to spend ({@see creditsToSpend()}).
+     * refunds took of it; any other is left what is left of it to spend ({@see creditsToSpend()}), what
+     * purchases open now hold of it counted as left.
      *
      * @param  Payment  $payment  The payment.
      * @return list<array{credit: Credit, left: int, awaiting: bool}>
@@ -513,7 +517,8 @@ final readonly class LedgerReader
         $spendable = [];
         foreach (array_unique(array_map(static fn (Credit $credit): int => $credit->payer_person_id, $credits)) as $payerKey) {
             $payer = Person::query()->whereKey($payerKey)->first();
-            foreach ($payer === null ? [] : $this->creditsToSpend($payer) as ['credit' => $credit, 'left' => $left]) {
+            // What purchases hold is still the payment's credit: a refund of it takes it back as it is.
+            foreach ($payer === null ? [] : $this->leftToSpend($payer, false, 0) as ['credit' => $credit, 'left' => $left]) {
                 $spendable[$credit->id] = $left;
             }
         }
@@ -650,17 +655,61 @@ final readonly class LedgerReader
      * The credits of a payer that still have something to spend, the oldest first, each with what is left
      * of it: what it was, less what was spent of it and what refunds took back of it. A payout is taken
      * from the oldest first, as a spend is. A credit awaiting a decision is left out until it is released
-     * (PAY-41). A credit an import brought is left out: it is spent on nothing and paid out to nobody until
-     * the design says it may be (MIG-2, PAY-41). What a refund on its way holds of a credit it names, as the
-     * refund of a move down made now holds the credit the change left, is left out of that credit, and a
-     * payout is never taken from it (PAY-41); the writer that records that refund asks to keep it.
+     * (PAY-41); once released it is spent as any credit is. A credit an import brought is left out: it is
+     * spent on nothing and paid out to nobody until the design says it may be (MIG-2, PAY-41). What a refund
+     * on its way holds of a credit it names, as the refund of a move down made now holds the credit the
+     * change left, is left out of that credit, and a payout is never taken from it (PAY-41); the writer that
+     * records that refund asks to keep it. What the purchases open now hold of the payer's credit
+     * ({@see CreditHolds}) is left out after that, from the oldest credit first, so nothing else spends it or
+     * pays it out while they are open; the purchase being placed asks that its own hold is not, and the
+     * recording of a refund keeps every hold, since the money it records went back.
      *
      * @param  Person  $payer  The payer.
-     * @param  bool  $keepHeld  Whether what refunds on their way hold is counted as left, as only the
-     *                          recording of such a refund asks.
+     * @param  bool  $keepHeld  Whether what refunds on their way hold, and what purchases hold, is counted as
+     *                          left, as only the recording of such a refund asks.
+     * @param  ?int  $exceptPurchaseKey  The row key of the purchase whose own hold is counted as left, as its
+     *                                   placing spends it; null for none.
      * @return list<array{credit: Credit, left: int}>
      */
-    public function creditsToSpend(Person $payer, bool $keepHeld = false): array
+    public function creditsToSpend(Person $payer, bool $keepHeld = false, ?int $exceptPurchaseKey = null): array
+    {
+        return $this->leftToSpend($payer, $keepHeld, $keepHeld ? 0 : $this->holds->heldOf($payer->id, $exceptPurchaseKey));
+    }
+
+    /**
+     * What a payer may spend now in all, in minor units: what {@see creditsToSpend()} leaves, added up. The
+     * one figure every preview and every charge takes its credit from, so what a page shows comes off is
+     * what is spent.
+     *
+     * @param  Person  $payer  The payer.
+     */
+    public function spendableTotal(Person $payer): int
+    {
+        return array_sum(array_map(static fn (array $credit): int => $credit['left'], $this->creditsToSpend($payer)));
+    }
+
+    /**
+     * What of a payer's credit comes off an amount to charge, in minor units: the least of what they may
+     * spend now ({@see spendableTotal()}) and the amount; nothing for an amount of nothing or less.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  int  $charge  What would be charged before credit, in minor units.
+     */
+    public function creditApplied(Person $payer, int $charge): int
+    {
+        return $charge <= 0 ? 0 : min($charge, $this->spendableTotal($payer));
+    }
+
+    /**
+     * The credits of a payer that still have something to spend, as {@see creditsToSpend()} works them out,
+     * with an amount that purchases hold left out from the oldest first.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  bool  $keepHeld  Whether what refunds on their way hold is counted as left.
+     * @param  int  $purchasesHold  What purchases hold of the credit, left out; nothing for none.
+     * @return list<array{credit: Credit, left: int}>
+     */
+    private function leftToSpend(Person $payer, bool $keepHeld, int $purchasesHold): array
     {
         $credits = array_values($this->spendable(Credit::query()->where('payer_person_id', $payer->id))->where('brought_by_import', false)->orderBy('id')->get()->all());
         $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
@@ -678,6 +727,9 @@ final readonly class LedgerReader
             $fromPayouts = min($remaining, $paidOut);
             $paidOut -= $fromPayouts;
             $remaining -= $fromPayouts;
+            $forPurchases = min(max(0, $remaining), $purchasesHold);
+            $purchasesHold -= $forPurchases;
+            $remaining -= $forPurchases;
             $remaining += $keepHeld ? $holding : 0;
             if ($remaining > 0) {
                 $left[] = ['credit' => $credit, 'left' => $remaining];

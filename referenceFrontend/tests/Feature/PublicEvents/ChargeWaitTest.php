@@ -17,6 +17,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CountedPause;
+use Tests\Support\CreditAnswers;
 
 /**
  * The press that registers and charges the saved card waits for the charge (docs/design.md PAY-16,
@@ -170,10 +171,10 @@ final class ChargeWaitTest extends PortalTestCase
                 'runsOutBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
-            $this->api->answer('POST', '/api/v1/priceQuotes', 200, [
+            $this->api->answer('POST', '/api/v1/priceQuotes', 200, CreditAnswers::off($money, [
                 'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
-            ]);
+            ]));
         }
     }
 

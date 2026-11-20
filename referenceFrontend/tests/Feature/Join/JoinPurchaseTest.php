@@ -197,6 +197,42 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'name="shownTotal" value="5000 USD"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay $50.00</button>']);
     }
 
+    public function test_a_buyers_credit_is_shown_below_the_total_and_pay_carries_what_is_due(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 1200, 'currency' => 'USD'], 'amountDue' => ['amount' => 3800, 'currency' => 'USD']]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+        $this->assertInOrder($html, ['Total', '$50.00', 'Credit', '−$12.00', 'You pay', '$38.00', 'name="shownTotal" value="3800 USD"', 'Pay $38.00</button>']);
+    }
+
+    public function test_a_joining_the_buyers_credit_covers_is_finished_with_no_payment(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $covered = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+        $this->assertInOrder($covered, ['Credit', '−$50.00', 'You pay', '$0.00', 'Your credit covers it, so there is nothing to pay.', 'Finish joining']);
+        $this->assertStringNotContainsString('name="shownTotal"', $covered);
+    }
+
+    public function test_a_joining_paid_with_credit_says_so_and_that_its_receipt_is_on_its_way(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+
+        $this->get($this->purchasePath())->assertOk()->assertSee('It was paid with your credit, and your receipt is on its way to your email.');
+    }
+
+    public function test_a_free_joining_promises_no_receipt(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 0));
+
+        $this->get($this->purchasePath())->assertOk()->assertSee('Welcome. Your membership has started.')->assertDontSee('receipt is on its way');
+    }
+
     public function test_a_total_changed_since_the_page_was_drawn_draws_it_again_with_the_servers_words_and_a_press_without_the_total_calls_nothing(): void
     {
         $this->keepPurchase();

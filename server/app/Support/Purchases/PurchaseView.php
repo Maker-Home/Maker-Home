@@ -12,8 +12,8 @@ use App\Support\PublicId;
 /**
  * A purchase as read now (docs/design.md PAY-2): the record, where it stands, its lines as priced, each
  * agreement it asks with whether it is signed, the checkout last begun for it, what completing it made,
- * whether a charge for it is going through, and whether the discount code kept with it is applied.
- * whether a charge for it is going through, and, for one that could not be given, where its money is.
+ * whether a charge for it is going through, whether the discount code kept with it is applied, for one that
+ * could not be given, where its money is, and what of its buyer's credit comes off it.
  */
 final readonly class PurchaseView
 {
@@ -28,6 +28,7 @@ final readonly class PurchaseView
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its lines are priced
      *                                     with it; false where the code no longer holds and they are priced without it.
      * @param  ?PurchaseRefund  $refund  Where its money is, for one unfulfilled; null otherwise.
+     * @param  int  $creditApplied  What of its buyer's credit comes off its total, in minor units.
      */
     public function __construct(
         public Purchase $purchase,
@@ -39,5 +40,6 @@ final readonly class PurchaseView
         public bool $paymentUnderWay,
         public bool $discountCodeApplied,
         public ?PurchaseRefund $refund,
+        public int $creditApplied = 0,
     ) {}
 }

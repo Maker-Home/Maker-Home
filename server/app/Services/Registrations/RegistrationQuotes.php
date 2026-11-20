@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Ledger\InvoiceLineType;
@@ -12,11 +13,14 @@ use App\Services\Events\EventBook;
 use App\Support\Ledger\DueItem;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
+use App\Support\Registrations\SeatCharge;
 
 /**
  * An event's seat and its materials as things anyone may ask the price of (docs/design.md EVT-3, PAY-17),
- * the registrations part's two entries in {@see QuotableThings}: named by the event's id, the seat at the
- * member's price, which is what a member's registration pays, and the materials at the event's fee. Only
+ * the registrations part's two entries in {@see QuotableThings}: named by the event's id, each priced by
+ * the one rule registering bills a seat by ({@see RegistrationChecks::seatCharge()}), for the person the
+ * ask is for as registering prices them ({@see RegistrationChecks::priceFor()}), or at the member's price
+ * where it is for nobody, so what a page shows before it registers is what is charged. Only
  * an event people register for here that is published, not canceled and not over is answered; a draft, a
  * private event and one with no such price are answered as nothing.
  */
@@ -24,18 +28,19 @@ final readonly class RegistrationQuotes
 {
     /**
      * @param  EventBook  $events  The events.
+     * @param  RegistrationChecks  $checks  Which price the person a seat is for pays.
      */
-    public function __construct(private EventBook $events) {}
+    public function __construct(private EventBook $events, private RegistrationChecks $checks) {}
 
     /**
-     * A seat at the event an ask names, at the member's price.
+     * A seat at the event an ask names, at the price the person it is for pays.
      *
      * @param  QuoteAsk  $ask  The event's public id; an ask with an amount names nothing.
      */
     public function seat(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $price = $event === null ? null : $this->events->rulesOf($event)->memberPrice;
+        $price = $event === null ? null : $this->charge($event, $ask)->seat;
 
         return $event === null || $price === null ? null : new DueItem(InvoiceLineType::ClassSeat, $event->public_id, 'Seat at '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $price);
     }
@@ -48,9 +53,21 @@ final readonly class RegistrationQuotes
     public function materials(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $fee = $event === null ? null : $this->events->rulesOf($event)->materialsFee;
+        $fee = $event === null ? null : $this->charge($event, $ask)->materialsFee;
 
         return $event === null || $fee === null || $fee->amount <= 0 ? null : new DueItem(InvoiceLineType::MaterialsFee, $event->public_id, 'Materials for '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $fee);
+    }
+
+    /**
+     * What one seat at an event bills the person an ask is for, by the rule registering bills it by; the
+     * member's price where it is for nobody.
+     *
+     * @param  Event  $event  The event.
+     * @param  QuoteAsk  $ask  The ask.
+     */
+    private function charge(Event $event, QuoteAsk $ask): SeatCharge
+    {
+        return RegistrationChecks::seatCharge($this->events->rulesOf($event), $ask->for === null ? EventPriceFor::Member : $this->checks->priceFor($ask->for));
     }
 
     /**

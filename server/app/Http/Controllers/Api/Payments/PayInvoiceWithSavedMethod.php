@@ -9,25 +9,28 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Http\Requests\Payments\PayInvoiceWithSavedMethodRequest;
+use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
+use App\Http\Resources\Payments\PaymentsInvoicePayment;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeMatters;
-use App\Services\Payments\Charger;
+use App\Services\Payments\CreditFirstCharges;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerReferences;
+use App\Support\Ledger\ShownTotal;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
-use Illuminate\Http\Request;
 
 /**
  * Charge an invoice to its payer's saved payment method (docs/design.md PAY-16, PAY-19, D197): the charge
- * is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer is
+ * is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer holds
  * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an
  * admin's role gives it: a household's payer never charges another person's saved method, and is
@@ -44,12 +47,19 @@ use Illuminate\Http\Request;
  * permissions, and the charge is recorded under the key (API-22); until the migration that keeps the key
  * has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, and an invoice
  * whose lines a charge not yet settled is already paying is answered with that charge, so a second press
- * charges nothing more (API-4, PAY-16).
+ * charges nothing more (API-4, PAY-16). The answer is 202 whether or not a charge was ordered.
+ *
+ * The payer's credit is spent on the invoice first, under their ledger lock, and the charge is for what is
+ * left (PAY-32), by the rule every charge spends credit by ({@see CreditFirstCharges}): the answer says what
+ * the credit paid, `creditApplied`. Where it pays the invoice in full, no charge is ordered, `charge` is
+ * null, and the lines paid in full run their handlers at once. The amount the caller was shown,
+ * `expectedTotal`, where it is sent, is what the method is charged, worked out under the same lock, or the
+ * call is refused `priceChanged` and nothing is spent or charged.
  */
 final readonly class PayInvoiceWithSavedMethod
 {
     /**
-     * @param  Charger  $charger  Orders the charge.
+     * @param  CreditFirstCharges  $charges  Spends the payer's credit first and orders the charge of what is left.
      * @param  LedgerReader  $ledger  The invoice's lines and its payer.
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
      * @param  ActedByCaller  $actors  Who pays: the caller's person, or an integration key.
@@ -58,7 +68,7 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  ChargeMatters  $matters  Whether that caller may charge for the matters of the lines that still owe.
      */
     public function __construct(
-        private Charger $charger,
+        private CreditFirstCharges $charges,
         private LedgerReader $ledger,
         private PaymentsReader $reader,
         private ActedByCaller $actors,
@@ -70,24 +80,24 @@ final readonly class PayInvoiceWithSavedMethod
     /**
      * Order the charge.
      *
-     * @param  Request  $request  The call, which takes no input.
+     * @param  PayInvoiceWithSavedMethodRequest  $request  The amount the caller was shown, where sent.
      * @param  Invoice  $invoiceId  The invoice the path named.
-     * @return PaymentsCharge|Refusal A refusal with code `notFound` for a caller who is not the invoice's
-     *                                payer and does not hold the permission for every record;
-     *                                `permissionMissing`, naming it, for such a caller who lacks the
-     *                                permission of a matter a line that still owes belongs to;
-     *                                `secondFactorNeeded` where only their powers are not live;
-     *                                `currencyRefused` for an invoice in another currency than the
-     *                                organization charges in now; `nothingOwed` for an invoice nothing
-     *                                is owed on;
-     *                                `noSavedMethod` for a payer with no saved method;
-     *                                `pluginNotOffered` where the method's plugin charges nothing now;
-     *                                `inChargeElsewhere` for a line of something another system bills;
-     *                                `noCredential` for a caller who is neither a person on file nor a
-     *                                key; `unavailable` for a key while the update that keeps it has not
-     *                                run.
+     * @return PaymentsInvoicePayment|Refusal A refusal with code `notFound` for a caller who is not the invoice's
+     *                                        payer and does not hold the permission for every record;
+     *                                        `permissionMissing`, naming it, for such a caller who lacks the
+     *                                        permission of a matter a line that still owes belongs to;
+     *                                        `secondFactorNeeded` where only their powers are not live;
+     *                                        `currencyRefused` for an invoice in another currency than the
+     *                                        organization charges in now; `nothingOwed` for an invoice nothing
+     *                                        is owed on; `priceChanged` where what would be charged is not
+     *                                        `expectedTotal`; `noSavedMethod` for a payer with no saved method;
+     *                                        `pluginNotOffered` where the method's plugin charges nothing now;
+     *                                        `inChargeElsewhere` for a line of something another system bills;
+     *                                        `noCredential` for a caller who is neither a person on file nor a
+     *                                        key; `unavailable` for a key while the update that keeps it has not
+     *                                        run.
      */
-    public function __invoke(Request $request, Invoice $invoiceId): PaymentsCharge|Refusal
+    public function __invoke(PayInvoiceWithSavedMethodRequest $request, Invoice $invoiceId): PaymentsInvoicePayment|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
@@ -122,19 +132,33 @@ final readonly class PayInvoiceWithSavedMethod
         if ($view->owed() === 0) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'Every line of the invoice owes nothing.');
         }
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder(
+        // What comes off and what is charged, under the payer's ledger lock, taken before the charge's rows.
+        $figures = $this->charges->toApply($payer, $lines);
+        if ($figures instanceof Refusal) {
+            return $figures;
+        }
+        $shown = $request->expectedTotal();
+        $order = new ChargeOrder(
             $payer,
             $lines,
             PaymentsChargeOrigin::InvoicePayment,
             'Invoice '.LedgerReferences::of($invoiceId->public_id),
             payerPresent: ! $forPayer,
             orderedBy: $forPayer ? $by : null,
-        ));
-        if ($charge instanceof Refusal) {
-            return $charge;
+        );
+        $changed = $shown === null || $this->charges->answersAsItIs($order) ? null : ShownTotal::refusal($shown, $figures['due'], $invoiceId->currency);
+        if ($changed !== null) {
+            return $changed;
+        }
+        $paid = $this->charges->charge($order);
+        if ($paid instanceof Refusal) {
+            return $paid;
         }
 
-        return PaymentsCharge::of($this->reader->chargeView($charge));
+        return new PaymentsInvoicePayment(
+            $paid->charge === null ? null : PaymentsCharge::of($this->reader->chargeView($paid->charge)),
+            new Money($paid->creditApplied, $invoiceId->currency),
+        );
     }
 
     /**

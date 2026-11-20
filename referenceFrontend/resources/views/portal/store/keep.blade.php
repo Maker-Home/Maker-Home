@@ -20,11 +20,16 @@
     $what = $holding->item->name.($holding->unit !== null ? ' '.$holding->unit->number : '');
 @endphp
 <x-layouts.portal :title="ShowKeepRecurringItem::TITLE" width="reading">
-    @if ($renewal !== null && (! $renewal->charges || $method !== null))
-        <x-modal-page :title="$holding->item->name" id="keepRecurring" testid="keepForm" :save="$renewal->charges ? 'Keep it for '.MembershipWords::money($renewal->total) : 'Keep it'"
+    @php($pays = $renewal !== null && $renewal->charges && $renewal->amountDue->amount > 0)
+    @if ($renewal !== null && (! $pays || $method !== null))
+        <x-modal-page :title="$holding->item->name" id="keepRecurring" testid="keepForm" :save="$pays ? 'Keep it for '.MembershipWords::money($renewal->amountDue) : 'Keep it'"
                       :back="$back" :action="route('portal.store.keepIt', ['recurringItemId' => $holding->id])" :refusal="$faults->refusalFor(KeepRecurringItem::FORM)">
             <p class="mb-0" data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }}.</p>
-            @if ($renewal->charges)
+            @if ($renewal->creditApplied->amount > 0)
+                <p class="d-flex justify-content-between mt-2 mb-1" data-testid="keepTotal"><span>Total</span><span>{{ MembershipWords::money($renewal->total) }}</span></p>
+                <x-credit-off :credit="$renewal->creditApplied" :due="$renewal->amountDue" testid="keep" class="mb-0" />
+            @endif
+            @if ($pays)
                 <p class="text-secondary small mt-2 mb-0" data-testid="keepCard">Charged to your {{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}.</p>
             @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keepKey }}">
@@ -51,7 +56,7 @@
                     <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Close</a>
                 </footer>
             @else
-                <p data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }} for {{ MembershipWords::money($renewal->total) }}.</p>
+                <p data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }} for {{ MembershipWords::money($renewal->amountDue) }}.</p>
                 <p data-testid="keepNoCard">You have no saved card. Save one, then come back here.</p>
                 <form method="post" action="{{ route('portal.store.keepSaveMethod', ['recurringItemId' => $holding->id]) }}" data-mh-page data-testid="keepSaveCardForm">
                     @csrf

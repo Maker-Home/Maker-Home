@@ -5,7 +5,8 @@
     taxes and the total, then, while no payment is under way, the discount code (<x-discount-code>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
     to with "Change it"; once all are signed the one button that pays or finishes; while payments cannot be taken it says so instead; then "Choose
-    another plan", which lets this joining go and goes back to the plans. Completed: a member now, and what
+    another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
+    receipt is on its way where something was paid, by card or with their credit, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
     started, in the server's words, then where the money is as the server says it (RefundWords), with "Done". Every press is a plain form and works with script off. The
@@ -25,6 +26,8 @@
     $state = $purchase?->state;
     $refusal = $faults->refusalFor($form);
     $total = $purchase?->price->total;
+    // What the card is charged: the total less the buyer's credit that comes off, as the server says (PAY-32).
+    $due = $purchase?->amountDue;
     $planPage = $purchase !== null ? route('join.plan', ['planId' => $purchase->subject->id], false) : route('join', [], false);
     $title = match ($state) {
         PurchaseState::Completed => 'You are a member',
@@ -39,7 +42,11 @@
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif ($state === PurchaseState::Completed)
-        <div class="alert alert-success" role="status" data-testid="joinDone">Welcome. Your membership has started, and your receipt is on its way to your email.</div>
+        <div class="alert alert-success" role="status" data-testid="joinDone">{{ match (true) {
+            $purchase->price->total->amount === 0 => 'Welcome. Your membership has started.',
+            $purchase->amountDue->amount === 0 => 'Welcome. Your membership has started. It was paid with your credit, and your receipt is on its way to your email.',
+            default => 'Welcome. Your membership has started, and your receipt is on its way to your email.',
+        } }}</div>
         <x-card title="What comes next" id="joinNextTitle" testid="joinNext">
             <ol class="mb-0">
                 @unless ($onRecord)
@@ -96,6 +103,7 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-2"><span>Total</span><span data-testid="joinTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
+            <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="join" class="mb-2" />
             @if ($codeOpen)
                 <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
                                  :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage" />
@@ -129,14 +137,14 @@
                 </form>
             </x-card>
         @endif
-        <x-card title="{{ $total->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay" part="joinPay">
+        <x-card title="{{ $due->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay" part="joinPay">
             @if (! $ready)
                 <p class="mb-0" data-testid="joinSignFirst">Sign each agreement above first. Then you can pay.</p>
-            @elseif ($total->amount === 0)
+            @elseif ($due->amount === 0)
                 <form method="post" action="{{ route('join.completion', ['purchaseId' => $purchase->id], false) }}" data-testid="joinFinishForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                    <p>There is nothing to pay.</p>
+                    <p>{{ $purchase->creditApplied->amount > 0 ? 'Your credit covers it, so there is nothing to pay.' : 'There is nothing to pay.' }}</p>
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinFinish">Finish joining</button>
                 </form>
             @elseif ($guardRefusal !== null)
@@ -147,9 +155,9 @@
                 <form method="post" action="{{ route('join.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="joinPayForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($total) }}">
+                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
-                    <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($total->amount, $total->currency) }}</button>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
                 </form>
             @endif
         </x-card>

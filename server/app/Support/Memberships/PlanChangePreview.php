@@ -41,6 +41,8 @@ final readonly class PlanChangePreview
      *                             the payment method that paid the present term, in minor units; the rest
      *                             stays as credit. Nothing for any other.
      * @param  ?Payment  $refundFrom  The payment it goes back through; null where nothing goes back.
+     * @param  int  $creditApplied  What of the payer's credit comes off what the change made today charges, in
+     *                              minor units (PAY-32); nothing where it charges nothing.
      */
     public function __construct(
         public Plan $from,
@@ -56,7 +58,33 @@ final readonly class PlanChangePreview
         public Person $payer,
         public int $refundAmount = 0,
         public ?Payment $refundFrom = null,
+        public int $creditApplied = 0,
     ) {}
+
+    /**
+     * The same preview with what of the payer's credit comes off what the change made today charges.
+     *
+     * @param  int  $credit  The credit, in minor units: no more than what it charges.
+     *
+     * @throws \LogicException For credit below nothing or above what it charges.
+     */
+    public function withCredit(int $credit): self
+    {
+        if ($credit < 0 || $credit > max(0, $this->dueNow())) {
+            throw new \LogicException('The credit that comes off a change is no more than what it charges.');
+        }
+
+        return new self($this->from, $this->to, $this->direction, $this->timeframe, $this->effectiveOn, $this->lines, $this->atTermEnd, $this->refundTo, $this->renewalOn, $this->renewalPrice, $this->payer, $this->refundAmount, $this->refundFrom, $credit);
+    }
+
+    /**
+     * What the saved method is charged for the change made today, in minor units: what it charges, less the
+     * payer's credit that comes off; nothing for a move down.
+     */
+    public function amountDue(): int
+    {
+        return max(0, $this->dueNow()) - $this->creditApplied;
+    }
 
     /**
      * What the change made today charges, with tax: the two lines added up; below nothing for a move down,

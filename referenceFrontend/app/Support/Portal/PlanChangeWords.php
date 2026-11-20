@@ -24,16 +24,14 @@ final class PlanChangeWords
     public const string SHOWN = 'shownTotal';
 
     /**
-     * What a review's Confirm carries back as the amount the change charges: the preview's total where it
-     * is above nothing, and nothing otherwise, which a move down always sends, as the API asks.
+     * What a review's Confirm carries back as the amount the change charges: what is due, the preview's total
+     * above nothing less the payer's credit that comes off, which is nothing for a move down, as the API asks.
      *
      * @param  MembershipPlanChangePreview  $preview  The preview.
      */
     public static function shownTotal(MembershipPlanChangePreview $preview): string
     {
-        $total = $preview->price->total;
-
-        return AmountShown::field($total->amount > 0 ? $total : new Money(0, $total->currency));
+        return AmountShown::field($preview->amountDue);
     }
 
     /**
@@ -47,15 +45,15 @@ final class PlanChangeWords
     }
 
     /**
-     * What a change made at once charges today, or that it charges nothing.
+     * What a change made at once charges the card today, its credit taken off, or that it charges nothing.
      *
      * @param  MembershipPlanChangePreview  $preview  The preview.
      * @param  bool  $own  Whether the member reads it about their own plan, or an admin about another's.
      */
     public static function dueNow(MembershipPlanChangePreview $preview, bool $own = true): string
     {
-        if ($preview->price->total->amount > 0) {
-            return ($own ? 'You pay ' : 'The payer is charged ').MembershipWords::money($preview->price->total).' today.';
+        if ($preview->amountDue->amount > 0) {
+            return ($own ? 'You pay ' : 'The payer is charged ').MembershipWords::money($preview->amountDue).' today.';
         }
 
         return ($own ? 'Your plan' : 'The plan').' changes today. Nothing is charged.';

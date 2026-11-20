@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
@@ -54,6 +55,15 @@ use Illuminate\Http\Request;
  * code forgets it, and the page is then drawn as it is for anybody. The call sends the amount the page
  * drew as `expectedTotal`; where the server refuses it as `priceChanged`, the page is drawn again from a
  * fresh read, with the server's words at the top of the side and the code kept.
+ *
+ * Without a code, a press with the saved card sends back the amount the price quote gave for the card,
+ * their credit taken off (PAY-32, {@see MemberSide::SHOWN_FIELD}), as `expectedTotal`, so the saved card is
+ * charged only what the page showed; where the server refuses it as `priceChanged`, the page is drawn again
+ * with the server's words. The quote is for everyone the page had ticked, each seat priced for its person,
+ * and the form says whom ({@see MemberSide::SHOWN_FOR_FIELD}); people brought along are charged nothing. A
+ * press that ticks other people than the page priced registers nobody: the page is drawn again with who
+ * was ticked, its amount quoted for them, and {@see PARTY_PRICED} at the top of the side, so the next press
+ * sends the amount for the whole party.
  */
 final readonly class RegisterForEvent
 {
@@ -65,6 +75,9 @@ final readonly class RegisterForEvent
 
     /** What the panel says where nobody is ticked. */
     public const string NOBODY = 'Choose who is attending.';
+
+    /** What the panel says where the press ticked other people than the amount it showed was for. */
+    public const string PARTY_PRICED = 'Check the amount for everyone you chose, then register again.';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -117,9 +130,22 @@ final readonly class RegisterForEvent
         }
         $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
+        $guests = $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field;
+        // The quote's amount, sent back where it is for everyone the press registers; where it was for
+        // other people, the page is drawn again with the amount for them, and nothing is sent.
+        $shown = FormInput::filled($request, MemberSide::SHOWN_FIELD);
+        if ($walkIn === null && $shown !== null) {
+            if ($this->pricedFor($request, $token->personId) !== self::sorted($coming)) {
+                $this->feedback->refused(new ShownRefusal(RefusalCode::PriceChanged->value, self::PARTY_PRICED), MemberSide::REGISTER_FORM);
+                $request->flashExcept(['_token']);
+
+                return new RedirectResponse($backTo, 303);
+            }
+            $expected = AmountShown::sent($shown);
+        }
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {
@@ -172,7 +198,15 @@ final readonly class RegisterForEvent
         }
         $this->walkIns->pressed($eventId);
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
-        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($purchase->purchase->price->total), $page, $checkoutKey);
+        if ($purchase->purchase->amountDue->amount === 0) {
+            // The member's credit covers it: it is completed, with no card (PAY-32).
+            $completed = $this->api->completePurchase($purchase->purchase->id, new CompletePurchaseRequest($purchase->secret), substr(hash('sha256', $key.'completion'), 0, 32));
+
+            return $completed instanceof Refusal
+                ? $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::REGISTER_FORM, $backTo)
+                : $this->outcome->done($request, $backTo, self::DONE);
+        }
+        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($purchase->purchase->amountDue), $page, $checkoutKey);
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);
         }
@@ -197,9 +231,38 @@ final readonly class RegisterForEvent
             return null;
         }
         $code = $this->api->readEventWalkInCode($walkIn->id, $walkIn->secret);
-        $amount = $code instanceof Refusal ? null : WalkInCodes::amount($code);
+        $amount = $code instanceof Refusal ? null : WalkInCodes::due($code);
 
         return $amount !== null && WalkInCodes::shownAs($amount) === $shown ? WalkInCodes::expected($amount) : null;
+    }
+
+    /**
+     * Whom the amount the form carries back was quoted for ({@see MemberSide::SHOWN_FOR_FIELD}), in order
+     * of their ids: the person alone where the form names nobody.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $ownId  The person signed in.
+     * @return list<string>
+     */
+    private function pricedFor(Request $request, string $ownId): array
+    {
+        $sent = array_values(array_filter(explode(',', FormInput::text($request, MemberSide::SHOWN_FOR_FIELD)), static fn (string $id): bool => $id !== ''));
+
+        return self::sorted($sent === [] ? [$ownId] : $sent);
+    }
+
+    /**
+     * Some ids, each once, in order.
+     *
+     * @param  list<string>  $ids  The ids.
+     * @return list<string>
+     */
+    private static function sorted(array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
     }
 
     /**

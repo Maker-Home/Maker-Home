@@ -15,6 +15,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
 use App\Support\Ledger\InvoiceView;
 use App\Support\Ledger\LedgerReferences;
@@ -27,7 +28,9 @@ use App\Support\PublicId;
  * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
  * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,
  * and the admin who raised it by hand is the admin class (SEC-10). The payer is named whole, by id and
- * name, so it is given only to a caller who may see both (R129).
+ * name, so it is given only to a caller who may see both (R129). Read alone, it also says what of the payer's
+ * credit would come off paying it with the saved method now, and what the method would be charged (PAY-32),
+ * which payInvoiceWithSavedMethod is sent as `expectedTotal`.
  */
 final readonly class LedgerInvoice implements PersonRecordAnswer
 {
@@ -52,6 +55,8 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
      * @param  ?PublicId  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  ?Money  $creditApplied  What of the payer's credit would come off paying it with the saved method now: the least of the credit they may spend and what the lines that would be charged owe. Read alone; null in a row.
+     * @param  ?Money  $amountDue  What the payer's saved method would be charged for it now, the credit taken off, which payInvoiceWithSavedMethod is sent as expectedTotal. Read alone; null in a row.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -74,14 +79,19 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
         #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $raisedByIntegrationKeyId,
+        /** @var Money */
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?Money $creditApplied = null,
+        /** @var Money */
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?Money $amountDue = null,
     ) {}
 
     /**
      * The answer for an invoice as read.
      *
      * @param  InvoiceView  $view  The invoice with its lines and what they come to.
+     * @param  ?array{credit: int, due: int}  $credit  What of the payer's credit would come off paying it now, and what would be charged, in minor units; null for a row of a list.
      */
-    public static function of(InvoiceView $view): self
+    public static function of(InvoiceView $view, ?array $credit = null): self
     {
         $invoice = $view->invoice;
         $currency = $invoice->currency;
@@ -107,6 +117,8 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->brought_by_import,
             $view->raisedBy?->publicId(),
             $view->raisedByIntegrationKeyId,
+            $credit === null ? null : new Money($credit['credit'], $currency),
+            $credit === null ? null : new Money($credit['due'], $currency),
         );
     }
 

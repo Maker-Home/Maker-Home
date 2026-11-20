@@ -35,7 +35,7 @@ use App\Support\Memberships\Money;
 final class StartPurchaseCheckoutRequest extends ApiRequest
 {
     /** What the contract says of the total the caller was shown. */
-    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'readPurchase, or the answer that opened the purchase, gave it as price.total'.ExpectedTotalField::WORDS_AFTER;
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'readPurchase, or the answer that opened the purchase, gave it as amountDue'.ExpectedTotalField::WORDS_AFTER;
 
     /**
      * The fields.

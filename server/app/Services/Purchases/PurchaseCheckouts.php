@@ -24,11 +24,13 @@ use App\Support\Refusal;
 
 /**
  * Beginning a checkout of a purchase (docs/design.md PAY-2, PAY-9, PAY-16, PAY-17, SEC-12): under the type's
- * locks and the purchase's, it asks in order that the purchase is open and that no charge for it is under
- * way; it takes off a discount code that no longer holds and keeps the price without it; it asks that there
- * is something to pay, that every required agreement is signed and what its type refuses now; it holds the
- * total to the one the caller was shown ({@see ShownTotal}) and claims the use of the code it keeps; then it
- * begins a checkout of the purchase's whole total, which asks all that beginning a checkout asks, the guard among them. A purchase may have
+ * locks and the purchase's, and then its buyer's ledger lock, it asks in order that the purchase is open and
+ * that no charge for it is under way; it takes off a discount code that no longer holds and keeps the price
+ * without it; it asks that there is something to pay once the buyer's credit comes off (PAY-32), that every
+ * required agreement is signed and what its type refuses now; it holds what is due, the total less that
+ * credit, to the amount the caller was shown ({@see ShownTotal}) and claims the use of the code it keeps; it
+ * keeps that credit as the purchase's hold ({@see PurchaseCredits}); then it begins a checkout of what is due,
+ * which asks all that beginning a checkout asks, the guard among them. A purchase may have
  * several checkouts, one after another. Any refusal undoes all of it with the operation's transaction.
  *
  * The card entered is saved where the purchase's type saves it, unless the buyer on record has a saved
@@ -43,6 +45,7 @@ final readonly class PurchaseCheckouts
      * @param  Checkouts  $checkouts  Begins the checkout.
      * @param  PaymentMethods  $methods  Whether the buyer has a saved method.
      * @param  PurchasePrices  $prices  Takes off a discount code that no longer holds.
+     * @param  PurchaseCredits  $credits  What of the buyer's credit comes off it, and its hold.
      */
     public function __construct(
         private Purchases $purchases,
@@ -50,6 +53,7 @@ final readonly class PurchaseCheckouts
         private Checkouts $checkouts,
         private PaymentMethods $methods,
         private PurchasePrices $prices,
+        private PurchaseCredits $credits,
     ) {}
 
     /**
@@ -70,8 +74,9 @@ final readonly class PurchaseCheckouts
      *                                 to price it without a code that no longer holds, `nothingOwed`,
      *                                 `agreementNeeded`, what its type answers, `malformed` for a buyer not
      *                                 on record who asks to save the card, `methodAlreadySaved`,
-     *                                 `priceChanged` with the total where it is not the one shown, and each
-     *                                 refusal of beginning a checkout.
+     *                                 `priceChanged` with what is due where it is not the amount shown,
+     *                                 `notFound` for a buyer merged into another person, and each refusal of
+     *                                 beginning a checkout.
      */
     public function begin(Purchase $purchase, InstalledPlugin $plugin, bool $saveMethod, ?string $returnAddress, ?string $cancelAddress, ?string $state, CheckoutAttempt $attempt, ?string $challengeAnswer, ?Person $startedBy, Money $shown): StartedCheckout|Refusal
     {
@@ -80,6 +85,11 @@ final readonly class PurchaseCheckouts
             $type->lockForPlacing($this->purchases->facts($purchase));
         }
         $locked = $this->purchases->locked($purchase);
+        // The buyer's ledger lock is taken before a discount code's, as raising an invoice and claiming a code take them.
+        $credit = $this->credits->toApply($locked);
+        if ($credit instanceof Refusal) {
+            return $credit;
+        }
         $refused = $this->purchases->refusalToPayFirst($locked)
             ?? $this->prices->dropDeadCode($locked)
             ?? $this->nothingToPay($locked)
@@ -92,10 +102,12 @@ final readonly class PurchaseCheckouts
         if ($saving instanceof Refusal) {
             return $saving;
         }
-        $changed = ShownTotal::refusal($shown, $locked->total_amount, $locked->currency) ?? $this->claimed($locked, $shown);
+        $changed = ShownTotal::refusal($shown, $locked->total_amount - $this->credit($locked), $locked->currency) ?? $this->claimed($locked, $shown);
         if ($changed !== null) {
             return $changed;
         }
+        // What comes off is kept as its hold, so the checkout is for the rest and nothing else spends it.
+        $this->credits->hold($locked, $this->credit($locked));
 
         return $this->checkouts->begin(new CheckoutBeginning(
             $facts->buyer,
@@ -132,20 +144,35 @@ final readonly class PurchaseCheckouts
         }
 
         return $this->prices->dropDeadCode($purchase)
-            ?? ShownTotal::refusal($shown, $purchase->total_amount, $purchase->currency)
+            ?? ShownTotal::refusal($shown, $purchase->total_amount - $this->credit($purchase), $purchase->currency)
             ?? $this->prices->claim($purchase);
     }
 
     /**
-     * The refusal of a purchase with nothing to pay, which is completed instead; null where it has
-     * something to pay.
+     * What of its buyer's credit comes off a purchase as it is priced now, under the buyer's lock taken
+     * already in the transaction.
      *
-     * @param  Purchase  $purchase  The purchase, locked, priced as it is paid.
+     * @param  Purchase  $purchase  The purchase, locked.
+     *
+     * @throws \LogicException When the buyer, held under their lock, is found merged, which the lock rules out.
+     */
+    private function credit(Purchase $purchase): int
+    {
+        $credit = $this->credits->toApply($purchase);
+
+        return $credit instanceof Refusal ? throw new \LogicException('A buyer held under their lock is not merged meanwhile.') : $credit;
+    }
+
+    /**
+     * The refusal of a purchase with nothing to pay, which is completed instead: its total, less the credit
+     * that comes off it, is nothing; null where it has something to pay.
+     *
+     * @param  Purchase  $purchase  The purchase, locked, priced as it is paid, its buyer's lock taken.
      */
     private function nothingToPay(Purchase $purchase): ?Refusal
     {
-        if ($purchase->total_amount === 0) {
-            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay. Complete it instead.', 'The purchase\'s total is nothing: complete it with completePurchase.');
+        if ($purchase->total_amount - $this->credit($purchase) === 0) {
+            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay. Complete it instead.', 'The purchase\'s amountDue is nothing, its total or the buyer\'s credit covering it: complete it with completePurchase.');
         }
 
         return null;

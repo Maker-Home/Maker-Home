@@ -12,9 +12,9 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
 
 /**
- * What a change of plan sends as `expectedTotal`, as a client gets it from the preview: the preview's total
- * where it is above nothing, and an amount of 0 for a move down, a change that charges nothing, or one the
- * preview refuses.
+ * What a change of plan sends as `expectedTotal`, as a client gets it from the preview: what is due, the
+ * preview's total above nothing less the payer's credit, and an amount of 0 for a move down, a change that
+ * charges nothing, or one the preview refuses.
  */
 final class ShownPlanChange
 {
@@ -29,9 +29,9 @@ final class ShownPlanChange
     public static function of(MembershipPlanChanges $changes, Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect): Money
     {
         $preview = $takesEffect === null ? $changes->preview($membership, $to, true, true) : null;
-        $due = $preview instanceof PlanChangePreview ? $preview->dueNow() : 0;
+        $due = $preview instanceof PlanChangePreview ? $preview->amountDue() : 0;
 
-        return new Money(max(0, $due), $to->price_currency);
+        return new Money($due, $to->price_currency);
     }
 
     /**

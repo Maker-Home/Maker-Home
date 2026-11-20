@@ -12,6 +12,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\CreditFirstCharges;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -31,12 +32,14 @@ final readonly class AdjustInvoice
      * @param  LedgerReader  $reader  The line, and the invoice for the answer.
      * @param  ActedByCaller  $actors  Who makes it: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether an adjustment keeps the key that made it yet.
+     * @param  CreditFirstCharges  $credits  What of the payer's credit would come off paying it now, for the answer.
      */
     public function __construct(
         private Ledger $ledger,
         private LedgerReader $reader,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
+        private CreditFirstCharges $credits,
     ) {}
 
     /**
@@ -74,6 +77,8 @@ final readonly class AdjustInvoice
             return $adjusted;
         }
 
-        return LedgerInvoice::of($this->reader->view($invoiceId));
+        $view = $this->reader->view($invoiceId);
+
+        return LedgerInvoice::of($view, $this->credits->ofInvoice($view));
     }
 }

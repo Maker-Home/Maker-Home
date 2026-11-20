@@ -20,6 +20,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -377,14 +378,14 @@ final class WaitlistLinksTest extends PortalTestCase
         $money = C::money($total);
         $lines = $total === 0 ? [] : [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]];
 
-        return [
+        return CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"r2e337b9ad4c5ede8da054936f90ca8f4"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
             'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r16ab289c414dba66078714070e3319e7"', 'name' => 'Sample class'], 'quantity' => 2,
             'price' => ['lines' => $lines, 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
-        ];
+        ]);
     }
 
     /**

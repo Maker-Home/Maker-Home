@@ -38,6 +38,8 @@ final readonly class Purchase
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled; null unless it was.
      * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
      * @param  ?PurchaseRefund  $refund  Where the money of one that could not be given is: being refunded, refunded, held as credit until an admin decides, or released as credit to spend; null unless it is unfulfilled.
+     * @param  Money  $creditApplied  What of the buyer's credit comes off its total: what it holds from its first checkout or its completion, no more than its total; while it is open and holds none, the least of the credit the buyer may spend now and its total; 0 for a buyer not on record.
+     * @param  Money  $amountDue  What its checkout is for: its total less the credit that comes off, which startPurchaseCheckout is sent as expectedTotal; at 0 it is completed with completePurchase instead.
      */
     public function __construct(
         public PublicId $id,
@@ -58,6 +60,8 @@ final readonly class Purchase
         public ?\DateTimeInterface $canceledAt,
         public bool $paymentUnderWay,
         public ?PurchaseRefund $refund,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -69,6 +73,7 @@ final readonly class Purchase
     {
         $purchase = $view->purchase;
         $nothing = new Money(0, $purchase->currency);
+        $price = $view->lines === [] ? new PricingQuote([], $nothing, $nothing, $nothing) : PricingQuote::of($view->lines);
 
         return new self(
             $purchase->publicId(),
@@ -77,7 +82,7 @@ final readonly class Purchase
             $purchase->expires_at,
             PurchaseSubject::of($purchase),
             $purchase->quantity,
-            $view->lines === [] ? new PricingQuote([], $nothing, $nothing, $nothing) : PricingQuote::of($view->lines),
+            $price,
             $view->discountCodeApplied,
             $purchase->saves_method,
             array_map(PurchaseAgreement::of(...), $view->agreements),
@@ -89,6 +94,8 @@ final readonly class Purchase
             $purchase->canceled_at,
             $view->paymentUnderWay,
             $view->refund === null ? null : PurchaseRefund::of($view->refund),
+            new Money($view->creditApplied, $purchase->currency),
+            new Money($price->total->amount - $view->creditApplied, $purchase->currency),
         );
     }
 }

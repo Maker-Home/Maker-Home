@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\RegistrationRestsOn;
 use App\Support\Api\ShownRefusal;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\NoShowAppealWords;
 
 /**
@@ -125,6 +126,12 @@ final readonly class MemberSide
     /** The form's field that carries the amount the page drew from an event walk-in code's read. */
     public const string AMOUNT_FIELD = 'walkInAmount';
 
+    /** The form's field that carries the amount the page drew from the price quote for the card ({@see AmountShown}). */
+    public const string SHOWN_FIELD = 'shown';
+
+    /** The form's field that carries whom the price quote of {@see SHOWN_FIELD} was for: their ids, or nothing for the person alone. */
+    public const string SHOWN_FOR_FIELD = 'shownFor';
+
     /** What the side says where the server did not say what the event is to the person. */
     public const string UNKNOWN_WORDS = 'Whether you can register cannot be told just now. Try again in a minute.';
 
@@ -166,9 +173,17 @@ final readonly class MemberSide
      * @param  ?string  $walkInAmount  For a person let in with an event walk-in code, the amount the button
      *                                 says, drawn from the code's read, as the form carries it back
      *                                 ({@see WalkInCodes::shownAs()}); null otherwise.
+     * @param  ?array{0: string, 1: string}  $walkInCredit  The credit that comes off the price, the code's read's
+     *                                                      or the quote's, and what they pay, in words, drawn
+     *                                                      below the price; null where none comes off.
      * @param  ?string  $noShowWords  "No-show" or "Excused", where the server marks the person's registration a no-show; null otherwise.
      * @param  bool  $appealOffered  Whether Appeal is offered beside it ({@see NoShowAppealWords::offered()}).
      * @param  ?string  $appealStatus  The appeal on file, in words ("Appeal sent"); null where none is.
+     * @param  ?string  $shown  For a person registering without a code, the amount the price quote gave for the
+     *                          card, as the form carries it back ({@see AmountShown}); null otherwise.
+     * @param  string  $shownFor  Whom that amount is for: the ids of the person and the children ticked,
+     *                            or nothing for the person alone, as the form carries it back
+     *                            ({@see SHOWN_FOR_FIELD}).
      */
     public function __construct(
         public string $state,
@@ -197,6 +212,9 @@ final readonly class MemberSide
         public ?string $noShowWords = null,
         public bool $appealOffered = false,
         public ?string $appealStatus = null,
+        public ?array $walkInCredit = null,
+        public ?string $shown = null,
+        public string $shownFor = '',
     ) {}
 
     /**

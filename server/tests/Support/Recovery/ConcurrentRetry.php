@@ -71,7 +71,7 @@ final class ConcurrentRetry
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         $retries = $app->make(RecoveryRetries::class);
-        $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): Charge|Refusal => $retries->retryByHand($case, $admin));
+        $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): Charge|Refusal|null => $retries->retryByHand($case, $admin));
         $person = $answer instanceof Charge ? (new Person)->newQuery()->whereKey($answer->person_id)->value('public_id') : null;
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : (string) $person);
     }

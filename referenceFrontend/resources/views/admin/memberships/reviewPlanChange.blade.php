@@ -31,10 +31,11 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
+            <x-credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
             @if (PlanChangeWords::isDown($preview))
                 <p class="text-secondary">This is a move to a lower-priced plan. Choose when it takes effect.</p>
             @else
-                @if ($preview->price->total->amount > 0)
+                @if ($preview->amountDue->amount > 0)
                     <p class="text-secondary">Charged to the payer's saved card. The plan changes as soon as the payment goes through.</p>
                 @endif
                 <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>

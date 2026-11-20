@@ -33,6 +33,8 @@ final readonly class Purchase
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled; null unless it was.
      * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
      * @param  PurchaseRefund|null  $refund  Where the money of one that could not be given is: being refunded, refunded, held as credit until an admin decides, or released as credit to spend; null unless it is unfulfilled.
+     * @param  Money  $creditApplied  What of the buyer's credit comes off its total: what it holds from its first checkout or its completion, no more than its total; while it is open and holds none, the least of the credit the buyer may spend now and its total; 0 for a buyer not on record.
+     * @param  Money  $amountDue  What its checkout is for: its total less the credit that comes off, which startPurchaseCheckout is sent as expectedTotal; at 0 it is completed with completePurchase instead.
      */
     public function __construct(
         public string $id,
@@ -54,6 +56,8 @@ final readonly class Purchase
         public ?\DateTimeImmutable $canceledAt,
         public bool $paymentUnderWay,
         public ?PurchaseRefund $refund,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -85,6 +89,8 @@ final readonly class Purchase
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
             paymentUnderWay: Decode::asBool(Decode::field($data, 'paymentUnderWay')),
             refund: (Decode::field($data, 'refund')) === null ? null : PurchaseRefund::fromArray(Decode::asObject(Decode::field($data, 'refund'))),
+            creditApplied: Money::fromArray(Decode::asObject(Decode::field($data, 'creditApplied'))),
+            amountDue: Money::fromArray(Decode::asObject(Decode::field($data, 'amountDue'))),
         );
     }
 
@@ -115,6 +121,8 @@ final readonly class Purchase
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
         $fields['paymentUnderWay'] = $this->paymentUnderWay;
         $fields['refund'] = $this->refund === null ? null : $this->refund->toArray();
+        $fields['creditApplied'] = $this->creditApplied->toArray();
+        $fields['amountDue'] = $this->amountDue->toArray();
 
         return $fields;
     }

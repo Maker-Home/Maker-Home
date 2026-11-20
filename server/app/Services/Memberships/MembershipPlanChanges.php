@@ -175,8 +175,15 @@ final readonly class MembershipPlanChanges
             return $refusal;
         }
         $preview = $this->priced($membership, $to, null);
+        if ($preview instanceof Refusal) {
+            return $preview;
+        }
+        if ($preview->direction === PlanChangeDirection::Down && $mayMoveDown instanceof Refusal) {
+            return $mayMoveDown;
+        }
 
-        return $preview instanceof PlanChangePreview && $preview->direction === PlanChangeDirection::Down && $mayMoveDown instanceof Refusal ? $mayMoveDown : $preview;
+        // The payer's credit comes off what the change made today charges, as the change itself works it out.
+        return $preview->withCredit($this->ledgerReader->creditApplied($preview->payer, max(0, $preview->dueNow())));
     }
 
     /**
@@ -431,8 +438,13 @@ final readonly class MembershipPlanChanges
             throw new PlanChangeRefused($priced);
         }
         // What the invoice raised from these lines would charge, under the locks the charge takes, held to
-        // the amount shown before anything is raised: what it owes, and nothing for one that owes none (PAY-16).
-        $changed = ShownTotal::refusal($shown, max(0, $priced->dueNow()), $to->price_currency);
+        // the amount shown before anything is raised: what it owes less the payer's credit that comes off it,
+        // and nothing for one that owes none (PAY-16, PAY-32).
+        $credit = $this->ledger->creditToApply($priced->payer, max(0, $priced->dueNow()));
+        if ($credit instanceof Refusal) {
+            throw new PlanChangeRefused($credit);
+        }
+        $changed = ShownTotal::refusal($shown, max(0, $priced->dueNow()) - $credit, $to->price_currency);
         if ($changed !== null) {
             throw new PlanChangeRefused($changed);
         }
@@ -440,6 +452,12 @@ final readonly class MembershipPlanChanges
         $invoice = $this->ledger->raise(new NewInvoice($priced->payer, LedgerInvoiceType::PlanChange, $priced->lines, $day, originKey: $originKey, chargeOrdered: true));
         if ($invoice instanceof Refusal) {
             throw new PlanChangeRefused($invoice);
+        }
+        // The payer's credit is spent on it first; where it pays the charge line in full, the change is
+        // applied by that line's handler, and nothing is charged.
+        $spent = $credit > 0 ? $this->ledger->spendCredit($invoice, $credit) : 0;
+        if ($spent instanceof Refusal) {
+            throw new PlanChangeRefused($spent);
         }
         $change->refresh();
         $change->invoice_id = $invoice->id;

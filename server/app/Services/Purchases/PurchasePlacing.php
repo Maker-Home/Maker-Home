@@ -25,6 +25,7 @@ use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Ledger\NewInvoice;
 use App\Support\People\NewPerson;
+use App\Support\Purchases\CreditChanged;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PlacingFailed;
 use App\Support\Purchases\PurchaseFacts;
@@ -78,6 +79,9 @@ final readonly class PurchasePlacing
     /** Why a purchase whose placing threw on its last try, or whose payment no try could apply, is not given. */
     public const string NOT_CREATED = 'What was bought could not be created.';
 
+    /** Why a purchase is not given where less of the credit it held could be spent as it was placed. */
+    public const string CREDIT_CHANGED = 'Your credit changed before the payment arrived.';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction and its savepoints. Its default connection is asked at each call.
      * @param  Purchases  $purchases  The purchases.
@@ -92,6 +96,7 @@ final readonly class PurchasePlacing
      * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
+     * @param  PurchaseCredits  $credits  What of the buyer's credit comes off it, and what it holds.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -107,6 +112,7 @@ final readonly class PurchasePlacing
         private DiscountRedemptions $redemptions,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private PurchaseCredits $credits,
     ) {}
 
     /**
@@ -198,14 +204,17 @@ final readonly class PurchasePlacing
     }
 
     /**
-     * Complete a purchase with nothing to pay, in its own transaction: the type's locks, the purchase's,
-     * every check of paying it, then placing it with no charge, and telling the type it was placed. Where
-     * it cannot be placed, the transaction is rolled back and nothing of it is kept.
+     * Complete a purchase with nothing to pay, in its own transaction: the type's locks, the purchase's, its
+     * buyer's ledger lock, every check of paying it, then placing it with no charge, and telling the type it
+     * was placed. Nothing to pay is a total of nothing, or one its buyer's credit covers (PAY-32): that credit
+     * is kept as its hold and spent on its invoice as it is placed, and no checkout, charge or receipt is
+     * made. Where it cannot be placed, the transaction is rolled back and nothing of it is kept.
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
-     * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay, priced
-     *                              without a discount code that no longer holds, or where the code's use
-     *                              cannot be claimed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`
+     * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay once the
+     *                              buyer's credit comes off, priced without a discount code that no longer
+     *                              holds, or where the code's use cannot be claimed; `notFound` for a buyer
+     *                              merged into another person; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`
      *                              or what its type answers; `priceUnavailable` or `currencyRefused` where the
      *                              price quote refuses to price it without that code; `unavailable` where its
      *                              type answers that it cannot be given.
@@ -224,13 +233,19 @@ final readonly class PurchasePlacing
                 if ($fresh->completed_at !== null || $fresh->unfulfilled_reason !== null) {
                     return $this->purchases->view($fresh);
                 }
+                // The buyer's ledger lock first, before a code's, so what comes off of their credit stands.
+                $credit = $this->credits->toApply($fresh);
+                if ($credit instanceof Refusal) {
+                    return $credit;
+                }
                 // A code that no longer holds is taken off first, so a purchase it made free is now one to pay.
                 $refused = $this->purchases->refusalToPayFirst($fresh) ?? $this->prices->dropDeadCode($fresh);
                 if ($refused !== null) {
                     return $refused;
                 }
-                if ($fresh->total_amount > 0) {
-                    return self::paymentNeeded();
+                $credit = $this->credits->toApply($fresh);
+                if ($credit instanceof Refusal || $fresh->total_amount - $credit > 0) {
+                    return $credit instanceof Refusal ? $credit : self::paymentNeeded();
                 }
                 $refused = $this->purchases->refusalToPay($fresh);
                 if ($refused !== null) {
@@ -239,6 +254,8 @@ final readonly class PurchasePlacing
                 if ($this->prices->claim($fresh) !== null) {
                     return self::paymentNeeded();
                 }
+                // The buyer's credit covers it: it is kept as its hold, which placing it spends.
+                $this->credits->hold($fresh, $credit);
                 $placed = $this->tryPlacing($this->purchases->facts($fresh), null, 1, false);
                 if (! $placed instanceof Person) {
                     throw new PlacingFailed('A purchase with nothing to pay could not be given.', $placed);
@@ -322,6 +339,12 @@ final readonly class PurchasePlacing
 
                 return $placed->payer;
             });
+        } catch (CreditChanged $changed) {
+            // Less of the credit it held could be spent: nothing of it is given, whatever the try.
+            $facts->purchase->refresh();
+            $this->log->error('A purchase\'s buyer had less of the credit it held as it was placed, so it is not given', ['purchaseId' => $facts->purchase->public_id, 'held' => $changed->held, 'spent' => $changed->spent]);
+
+            return new PurchaseNotGiven(null, self::CREDIT_CHANGED);
         } catch (\Throwable $thrown) {
             $facts->purchase->refresh();
             $this->log->error('A purchase\'s type failed while placing it', ['purchaseId' => $facts->purchase->public_id, 'try' => $try, 'last' => $last, ...self::whereThrown($thrown)]);
@@ -361,8 +384,8 @@ final readonly class PurchasePlacing
 
     /**
      * The steps after the type placed a purchase: its signatures, its invoice from its own lines and then
-     * the donation added, as each was priced, the charge's lines, what it made, and its claim of a code
-     * given its payer.
+     * the donation added, as each was priced, the credit it held spent on it, the charge's lines for what is
+     * left, what it made, and its claim of a code given its payer.
      *
      * @param  PurchaseFacts  $facts  The purchase.
      * @param  PlacedPurchase  $placed  What the type made.
@@ -370,6 +393,7 @@ final readonly class PurchasePlacing
      *
      * @throws \LogicException When the type answers another number of things to bill than the purchase has lines, or the ledger refuses the invoice.
      * @throws \RuntimeException When a signature the purchase requires is refused or names no version.
+     * @throws CreditChanged When less of the credit it held could be spent than it held.
      */
     private function complete(PurchaseFacts $facts, PlacedPurchase $placed, ?Charge $charge): void
     {
@@ -387,12 +411,26 @@ final readonly class PurchasePlacing
             if ($facts->donation !== null) {
                 $lines[] = $facts->donation;
             }
-            $invoice = $this->ledger->raise(new NewInvoice($placed->payer, $placed->invoiceType, $lines, $this->days->today(), originKey: 'purchase:'.$purchase->public_id, chargeOrdered: $charge !== null));
+            $held = $this->credits->held($purchase);
+            // An invoice its credit pays tells nobody it is raised, as one whose charge is ordered with it.
+            $invoice = $this->ledger->raise(new NewInvoice($placed->payer, $placed->invoiceType, $lines, $this->days->today(), originKey: 'purchase:'.$purchase->public_id, chargeOrdered: $charge !== null || $held > 0));
             if ($invoice instanceof Refusal) {
                 throw new \LogicException("The ledger refused a purchase's invoice: {$invoice->devMessage}");
             }
             $purchase->invoice_id = $invoice->id;
             $made[] = new PurchaseMadeItem(PurchaseMadeType::Invoice, $invoice->public_id);
+            // The credit it held is spent first, its own hold not left out; the charge pays the rest.
+            $spent = $held > 0 ? $this->ledger->spendCredit($invoice, $held, $purchase->id) : 0;
+            if ($spent instanceof Refusal) {
+                throw new \LogicException("The ledger refused to spend a purchase's credit: {$spent->devMessage}");
+            }
+            if ($spent < $held) {
+                throw new CreditChanged($held, $spent);
+            }
+            if ($charge === null && $spent > 0 && $this->reader->view($invoice)->owed() === 0) {
+                // Paid wholly by credit: the receipt a payment would send says so.
+                $this->ledger->tellPaidWithCredit($invoice);
+            }
             if ($charge !== null) {
                 $this->giveLines($charge, $this->reader->linesOf($invoice));
             }

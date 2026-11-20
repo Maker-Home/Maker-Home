@@ -4,7 +4,9 @@
     they owe with the next charge, and the saved card with Replace and Remove, or Save a card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
-    where it passed to this person ($invoice->reassigned), with Pay with your saved card and Pay with a new card, and "Also save the card
+    where it passed to this person ($invoice->reassigned), with Pay with your saved card, which names what the card is charged
+    once their credit comes off and the credit under it, as the invoice's own read says ($dues), and carries that amount back, or
+    Pay with your credit where the credit pays it all, and Pay with a new card, and "Also save the card
     for renewals" ticked where the invoice pays for a membership's term; and the invoices and the payments, which
     are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
@@ -24,6 +26,8 @@
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Portal\Payments\ShowPayments')
 @use('App\Http\Controllers\Portal\Payments\PayWithNewCard')
+@use('App\Http\Controllers\Portal\Payments\PayWithSavedMethod')
+@use('App\Support\Payments\AmountShown')
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Support\Portal\MembershipChoices')
 @php
@@ -128,10 +132,19 @@
                         <p @class(['mb-2', 'text-danger' => $invoice->overdue, 'text-secondary' => ! $invoice->overdue])>{{ $invoice->overdue ? 'Overdue since' : 'Due' }} {{ MembershipWords::day($invoice->dueOn) }}</p>
                         <div class="d-flex flex-wrap gap-2">
                             @if ($method !== null)
+                                @php($read = $dues[$invoice->id] ?? null)
                                 <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm" data-mh-page>
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['savedMethod'] ?? '' }}">
-                                    <button type="submit" class="btn btn-primary">Pay {{ $money($invoice->owed) }} with your saved card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
+                                    @if ($read !== null)
+                                        <input type="hidden" name="{{ PayWithSavedMethod::SHOWN }}" value="{{ AmountShown::field($read->amountDue) }}">
+                                        <x-credit-off :credit="$read->creditApplied" :due="$read->amountDue" testid="invoiceToPay" />
+                                    @endif
+                                    @if ($read !== null && $read->amountDue->amount === 0)
+                                        <button type="submit" class="btn btn-primary">Pay with your credit<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
+                                    @else
+                                        <button type="submit" class="btn btn-primary">Pay {{ $money($read->amountDue ?? $invoice->owed) }} with your saved card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
+                                    @endif
                                 </form>
                             @endif
                             <form method="post" action="{{ route('portal.payments.payWithNewCard', ['invoiceId' => $invoice->id]) }}" data-testid="payWithNewCardForm" data-mh-page>

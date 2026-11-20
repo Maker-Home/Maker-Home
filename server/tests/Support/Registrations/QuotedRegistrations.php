@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Ledger\DueItem;
+use App\Support\Memberships\Money;
+use App\Support\Pricing\QuotableThings;
+use App\Support\Pricing\QuoteAsk;
+
+/**
+ * The amount a member's page shows before it registers them, worked out as the price quote works it out
+ * (docs/design.md EVT-3, PAY-17, PAY-32): a seat, and the materials fee where the event has one, for each
+ * person the call registers, each priced for that person by the quote's own entries, with the donation and the discount code it sends, priced together, the payer's
+ * credit taken off. A registration with anything to pay sends it as `expectedTotal`, or is refused, so the
+ * tests that register through the operation send it as a client does. It is asked of the quote's own
+ * service, so a test that counts the refusals of a code counts only the registration's.
+ */
+trait QuotedRegistrations
+{
+    /**
+     * The field `expectedTotal` as the page sends it, the quote's `amountDue`; empty where the event costs
+     * nothing or the quote refuses, which the registration then refuses in its own words.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $payer  Who pays: the caller.
+     * @param  list<string>  $childIds  The public ids of the children the call registers with the person, each seat priced for its person.
+     * @param  ?string  $code  The discount code the call sends; null for none.
+     * @param  ?array{itemPriceId: string, amount?: array{amount: int, currency: string}}  $donation  The donation the call sends; null for none.
+     * @return array<string, array{amount: int, currency: string}>
+     */
+    protected function shownTotal(Event $event, Person $payer, array $childIds = [], ?string $code = null, ?array $donation = null): array
+    {
+        $things = $this->app->make(QuotableThings::class);
+        $day = $this->app->make(MembershipDays::class)->today();
+        $people = [$payer, ...array_map(fn (string $id): Person => $this->app->make(PersonRecords::class)->find($id) ?? throw new \LogicException('A child named is on file.'), $childIds)];
+        $items = [];
+        foreach ($people as $person) {
+            foreach ([InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee] as $type) {
+                $item = $things->find($type, new QuoteAsk($event->public_id, null, $day, $person));
+                if ($item !== null) {
+                    $items[] = $item;
+                }
+            }
+        }
+        if (array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $items)) <= 0 && $donation === null) {
+            return [];
+        }
+        if ($donation !== null) {
+            $amount = isset($donation['amount']) ? new Money($donation['amount']['amount'], $donation['amount']['currency']) : null;
+            $item = $things->find(InvoiceLineType::Donation, new QuoteAsk($donation['itemPriceId'], $amount, $day));
+            if ($item === null) {
+                return [];
+            }
+            $items[] = $item;
+        }
+        $lines = $this->app->make(PriceQuotes::class)->quote(new PriceRequest($items, $day, $payer->public_id, $code));
+        if (! is_array($lines) || $lines === []) {
+            return [];
+        }
+        $total = 0;
+        foreach ($lines as $line) {
+            $total += $line->total()->amount;
+        }
+        $currency = $lines[0]->total()->currency;
+        $due = $total - $this->app->make(LedgerReader::class)->creditApplied($payer, $total);
+
+        return ['expectedTotal' => ['amount' => $due, 'currency' => $currency]];
+    }
+}

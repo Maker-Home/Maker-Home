@@ -107,7 +107,7 @@ final readonly class ShowBuyItem
             'route' => ['itemId' => $item->id, 'itemPriceId' => $price->id] + ($chosen === null ? [] : [self::AMOUNT => $chosen]),
             'chosen' => $chosen,
             'preview' => $preview instanceof Refusal ? null : $preview,
-            'shown' => $preview instanceof Refusal ? null : AmountShown::field($preview->total),
+            'shown' => $preview instanceof Refusal ? null : AmountShown::field($preview->amountDue),
             'previewRefused' => $preview instanceof Refusal ? $this->refusals->forPerson($preview, 'previewItemTake') : null,
             'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,

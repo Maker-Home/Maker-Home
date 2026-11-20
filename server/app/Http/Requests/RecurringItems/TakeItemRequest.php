@@ -28,7 +28,7 @@ use App\Support\Memberships\Money;
 final class TakeItemRequest extends ApiRequest
 {
     /** What the contract says of the amount the caller was shown. */
-    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'previewItemTake of the same price and amount gave it as total'.ExpectedTotalField::WORDS_AFTER;
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'previewItemTake of the same price and amount gave it as amountDue'.ExpectedTotalField::WORDS_AFTER;
 
     /**
      * The fields.

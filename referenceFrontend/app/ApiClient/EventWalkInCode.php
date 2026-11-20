@@ -26,6 +26,8 @@ final readonly class EventWalkInCode
      * @param  EventWalkInCodeYours|null  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  CalendarEvent|null  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
      * @param  Money|null  $price  The total the caller is charged for the code's one seat, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. An amount of 0 where there is nothing to pay. Left out wherever the event is left out, and where the price cannot be said now, as where the price quote is refused: no amount is then shown, and the person pays at the checkout, which shows its own total.
+     * @param  Money|null  $creditApplied  What of the caller's credit comes off that total: the least of the credit they may spend now and the total, and 0 to a caller who is not signed in. Given wherever the price is.
+     * @param  Money|null  $amountDue  What the caller's payment method is charged for the seat: the total less the credit that comes off, which registering with the code sends as expectedTotal. Given wherever the price is.
      */
     public function __construct(
         public string $id,
@@ -40,6 +42,8 @@ final readonly class EventWalkInCode
         public ?EventWalkInCodeYours $yours,
         public ?CalendarEvent $event,
         public ?Money $price,
+        public ?Money $creditApplied,
+        public ?Money $amountDue,
     ) {}
 
     /**
@@ -64,6 +68,8 @@ final readonly class EventWalkInCode
             yours: ($data['yours'] ?? null) === null ? null : EventWalkInCodeYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             event: ($data['event'] ?? null) === null ? null : CalendarEvent::fromArray(Decode::asObject($data['event'] ?? null)),
             price: ($data['price'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['price'] ?? null)),
+            creditApplied: ($data['creditApplied'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['creditApplied'] ?? null)),
+            amountDue: ($data['amountDue'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['amountDue'] ?? null)),
         );
     }
 
@@ -87,6 +93,8 @@ final readonly class EventWalkInCode
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['event'] = $this->event === null ? null : $this->event->toArray();
         $fields['price'] = $this->price === null ? null : $this->price->toArray();
+        $fields['creditApplied'] = $this->creditApplied === null ? null : $this->creditApplied->toArray();
+        $fields['amountDue'] = $this->amountDue === null ? null : $this->amountDue->toArray();
 
         return $fields;
     }

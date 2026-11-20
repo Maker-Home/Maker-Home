@@ -61,8 +61,9 @@ final readonly class TakeWaitlistSeat
         }
         $purchase = $started->purchase;
         $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
-        if ($purchase->price->total->amount > 0) {
-            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->price->total), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+        // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
+        if ($purchase->amountDue->amount > 0) {
+            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

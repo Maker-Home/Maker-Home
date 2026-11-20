@@ -187,8 +187,12 @@ final readonly class RecurringItems
             return $refusal;
         }
         $quote = $this->quoted($item, $term, $holder, $this->payerOf($holder), $this->billingDayOf($holder, $item), $amount, $item->numbered ? $this->waitlists->freeTo($item, $holder) : null);
+        if ($quote instanceof Refusal) {
+            return $quote;
+        }
+        $price = $quote[0];
 
-        return $quote instanceof Refusal ? $quote : $quote[0];
+        return $price->withCredit($this->ledgerReader->creditApplied($price->payer, $price->charge()));
     }
 
     /**
@@ -236,8 +240,12 @@ final readonly class RecurringItems
         }
         [$days, $cost, $billingDay, $cover] = $this->renewalPart($view);
         $line = $this->priced($this->renewalLine($view, $cost, $days), $days->startsOn, $view->payer);
+        if ($line instanceof Refusal) {
+            return $line;
+        }
+        $price = new ItemTakePrice($days, $line, $view->payer, $billingDay, null, $cover?->with);
 
-        return $line instanceof Refusal ? $line : new ItemTakePrice($days, $line, $view->payer, $billingDay, null, $cover?->with);
+        return $price->withCredit($this->ledgerReader->creditApplied($view->payer, $price->charge()));
     }
 
     /**
@@ -609,6 +617,7 @@ final readonly class RecurringItems
         }
         [$price, $cover] = $quote;
         $days = $price->days ?? throw new \LogicException('A recurring price pays for days.');
+        $price = $this->withCredit($take, $price);
         $this->heldToShown($take, $price);
         $holding = new RecurringItem([
             'item_id' => $item->id,
@@ -640,7 +649,7 @@ final readonly class RecurringItems
         }
         $words = ItemLineWords::of($item, $term->term, $unit?->number);
 
-        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, self::naming($price->line, $holding->public_id, $words), $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer)));
+        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, self::naming($price->line, $holding->public_id, $words), $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer), $price->creditApplied));
     }
 
     /**
@@ -695,7 +704,12 @@ final readonly class RecurringItems
         if ($charges && $notToCharge !== null) {
             throw new TakeRefused($notToCharge);
         }
-        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount : 0, $line->total()->currency);
+        // The payer's credit comes off what it charges, read under their lock, as the read's own path works it.
+        $credit = $this->ledger->creditToApply($view->payer, $charges ? $line->total()->amount : 0);
+        if ($credit instanceof Refusal) {
+            throw new TakeRefused($credit);
+        }
+        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount - $credit : 0, $line->total()->currency);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }
@@ -705,7 +719,7 @@ final readonly class RecurringItems
             return new ItemTaken($stored, null);
         }
 
-        return new ItemTaken($stored, $this->charged($by, $view->holder, $item, $view->payer, $line, $view->words(), self::RENEWAL_ORIGIN_KEY_PREFIX.$this->randomId(), $days->startsOn, $waitWords));
+        return new ItemTaken($stored, $this->charged($by, $view->holder, $item, $view->payer, $line, $view->words(), self::RENEWAL_ORIGIN_KEY_PREFIX.$this->randomId(), $days->startsOn, $waitWords, $credit));
     }
 
     /**
@@ -816,19 +830,21 @@ final readonly class RecurringItems
         if ($quote instanceof Refusal) {
             throw new TakeRefused($quote);
         }
-        $price = $quote[0];
+        $price = $this->withCredit($take, $quote[0]);
         $this->heldToShown($take, $price);
         if (! $price->charges()) {
             return new ItemTaken(null, null);
         }
 
-        return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $price->line, $price->line->item->words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer)));
+        return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $price->line, $price->line->item->words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer), $price->creditApplied));
     }
 
     /**
-     * Raise a take's invoice of one line and order its charge to the saved method of the person who pays,
-     * recorded under whoever orders it for them. While a charge an earlier take of the same item for the
-     * same person ordered is not settled, nothing is charged (PAY-16).
+     * Raise a take's invoice of one line, spend the payer's credit on it, and order the charge of what is
+     * left to the saved method of the person who pays, recorded under whoever orders it for them (PAY-32).
+     * Where the credit pays the line in full, no charge is ordered: the line's handler gives what it pays
+     * for at once. While a charge an earlier take of the same item for the same person ordered is not
+     * settled, nothing is charged (PAY-16).
      *
      * @param  ActedBy  $actor  Who acts.
      * @param  Person  $holder  Who holds it, or will.
@@ -839,11 +855,14 @@ final readonly class RecurringItems
      * @param  string  $originKey  The origin key of the invoice and the charge.
      * @param  string  $onDay  The day it is raised on, `Y-m-d`.
      * @param  string  $waitWords  The words that refuse it while that earlier charge is not settled.
+     * @param  int  $credit  What of the payer's credit comes off it, read under their lock
+     *                       ({@see Ledger::creditToApply()}), in minor units.
+     * @return ?Charge The charge ordered; null where the credit paid the line in full.
      *
      * @throws TakeRefused Where nobody acts, with `paymentUnderWay` while that earlier charge is not
      *                     settled, or where the ledger or the charger refuses.
      */
-    private function charged(ActedBy $actor, Person $holder, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay, string $waitWords): Charge
+    private function charged(ActedBy $actor, Person $holder, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay, string $waitWords, int $credit): ?Charge
     {
         if ($actor->isSystem()) {
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
@@ -853,6 +872,15 @@ final readonly class RecurringItems
         if ($invoice instanceof Refusal) {
             throw new TakeRefused($invoice);
         }
+        $spent = $credit > 0 ? $this->ledger->spendCredit($invoice, $credit) : 0;
+        if ($spent instanceof Refusal) {
+            throw new TakeRefused($spent);
+        }
+        if ($this->ledgerReader->view($invoice)->owed() <= 0) {
+            $this->log->info('A take paid in full with credit, with no charge', ['originKey' => $originKey, 'credit' => $spent]);
+
+            return null;
+        }
         $orderedBy = $actor->isPerson($payer) ? null : $actor;
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::ItemTaken, $words, $orderedBy === null, $originKey, $orderedBy));
         if ($charge instanceof Refusal) {
@@ -860,6 +888,25 @@ final readonly class RecurringItems
         }
 
         return $charge;
+    }
+
+    /**
+     * A take's price with what of the payer's credit comes off what it charges, read under the payer's lock
+     * ({@see Ledger::creditToApply()}): nothing where it is given without charge.
+     *
+     * @param  ItemTake  $take  The take.
+     * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
+     *
+     * @throws TakeRefused With `notFound` where the payer was merged into another person.
+     */
+    private function withCredit(ItemTake $take, ItemTakePrice $price): ItemTakePrice
+    {
+        $credit = $this->ledger->creditToApply($price->payer, $take->withoutCharge ? 0 : $price->charge());
+        if ($credit instanceof Refusal) {
+            throw new TakeRefused($credit);
+        }
+
+        return $price->withCredit($credit);
     }
 
     /**
@@ -1044,9 +1091,10 @@ final readonly class RecurringItems
     }
 
     /**
-     * Hold a take that carries the amount its caller was shown to what it would charge, worked out under
-     * the item's lock before anything is written: nothing where it is given without charge, included, or
-     * priced at nothing ({@see ShownTotal}). An assignment carries none, and is not held.
+     * Hold a take that carries the amount its caller was shown to what it would charge the saved method,
+     * worked out under the item's lock and the payer's before anything is written: what it charges less the
+     * payer's credit that comes off, and nothing where it is given without charge, included, or priced at
+     * nothing ({@see ShownTotal}). An assignment carries none, and is not held.
      *
      * @param  ItemTake  $take  The take.
      * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
@@ -1059,7 +1107,7 @@ final readonly class RecurringItems
             return;
         }
         $total = $price->line->total();
-        $refusal = ShownTotal::refusal($take->expectedTotal, $take->withoutCharge || ! $price->charges() ? 0 : $total->amount, $total->currency);
+        $refusal = ShownTotal::refusal($take->expectedTotal, $take->withoutCharge ? 0 : $price->amountDue(), $total->currency);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }

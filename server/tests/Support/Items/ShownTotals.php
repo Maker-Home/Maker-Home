@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 trait ShownTotals
 {
     /**
-     * A take's body as a client sends it: the price and any amount chosen, with the total the preview of the
-     * same take gives the same caller now, or an amount of 0 where the preview refuses.
+     * A take's body as a client sends it: the price and any amount chosen, with what is due that the preview of the
+     * same take gives the same caller now, its credit taken off,, or an amount of 0 where the preview refuses.
      *
      * @param  string  $personId  The public id of the person who would hold it.
      * @param  array<string, mixed>  $body  The price, and any amount chosen.
@@ -25,7 +25,7 @@ trait ShownTotals
     protected function shownTake(string $personId, array $body, array $headers): array
     {
         unset($headers['Idempotency-Key']);
-        $total = $this->callOperation('POST', '/api/v1/people/'.$personId.'/itemTakePreviews', $body, $headers)->json('total');
+        $total = $this->callOperation('POST', '/api/v1/people/'.$personId.'/itemTakePreviews', $body, $headers)->json('amountDue');
 
         return [...$body, 'expectedTotal' => is_array($total) ? $total : ['amount' => 0, 'currency' => 'USD']];
     }
@@ -41,7 +41,7 @@ trait ShownTotals
     protected function shownRenewal(string $recurringItemId, array $headers): array
     {
         unset($headers['Idempotency-Key']);
-        $total = $this->callOperation('GET', '/api/v1/recurringItems/'.$recurringItemId, headers: $headers)->json('yours.renewal.total');
+        $total = $this->callOperation('GET', '/api/v1/recurringItems/'.$recurringItemId, headers: $headers)->json('yours.renewal.amountDue');
 
         return ['expectedTotal' => is_array($total) ? $total : ['amount' => 0, 'currency' => 'USD']];
     }

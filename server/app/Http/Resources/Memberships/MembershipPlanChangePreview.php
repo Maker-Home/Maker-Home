@@ -17,8 +17,9 @@ use App\Support\Memberships\PlanChangePreview;
  * D306): the plan it moves from and to, which way it goes, the credit and the charge of the change made today
  * and their total, and the next renewal. A move up or the same takes effect today and its total is charged now.
  * A move down is given both ways, for an admin to choose: the day it takes effect at the end of the paid term,
- * and what a change made now gives back. It holds nothing: the same ask on another day can be answered
- * otherwise.
+ * and what a change made now gives back. Then what of the payer's credit comes off what the change made today
+ * charges, and what the saved method is charged for the rest (PAY-32). It holds nothing: the same ask on
+ * another day can be answered otherwise.
  */
 final readonly class MembershipPlanChangePreview
 {
@@ -33,6 +34,8 @@ final readonly class MembershipPlanChangePreview
      * @param  ?PlanChangeRefund  $now  For a move down, what it gives back if it takes effect now, how much of that is refunded to the payment method that paid, and how much is left as credit. Null for any other.
      * @param  string  $renewalOn  The next billing day after the change made today, when the membership next renews.
      * @param  Money  $renewalPrice  The new plan's price for one term before tax: what each renewal on it charges.
+     * @param  Money  $creditApplied  What of the payer's credit comes off what the change made today charges: the least of the credit they may spend now and the price's total above nothing; 0 for a move down, which charges nothing.
+     * @param  Money  $amountDue  What the saved payment method is charged for the change made today: the price's total above nothing, less the credit that comes off, which changeMembershipPlan is sent as expectedTotal; 0 for a move down.
      */
     public function __construct(
         public PlanSummary $fromPlan,
@@ -45,6 +48,8 @@ final readonly class MembershipPlanChangePreview
         public ?PlanChangeRefund $now,
         #[Format(StringFormat::Date)] public string $renewalOn,
         public Money $renewalPrice,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -65,6 +70,8 @@ final readonly class MembershipPlanChangePreview
             $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue(-$preview->dueNow(), $preview->renewalPrice->currency)), $preview->refundTo, Money::of(new MoneyValue($preview->refundAmount, $preview->renewalPrice->currency))),
             $preview->renewalOn,
             Money::of($preview->renewalPrice),
+            Money::of(new MoneyValue($preview->creditApplied, $preview->renewalPrice->currency)),
+            Money::of(new MoneyValue($preview->amountDue(), $preview->renewalPrice->currency)),
         );
     }
 }

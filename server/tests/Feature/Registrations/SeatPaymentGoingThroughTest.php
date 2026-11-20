@@ -36,7 +36,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         [$id, $secret] = $this->paying($event, [], $as);
 
         $this->buy($event, [], $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')->assertJsonPath('error.message', self::WORDS);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'One charge.');
@@ -52,7 +52,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
-        $first = $this->callOperation('POST', $path, ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $first = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
         $this->assertFalse($charge->state->isSettled(), 'The first charge is not settled yet.');
 

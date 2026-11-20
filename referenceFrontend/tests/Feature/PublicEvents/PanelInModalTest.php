@@ -21,6 +21,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CountedPause;
+use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -260,10 +261,10 @@ final class PanelInModalTest extends PortalTestCase
                 'runsOutBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
-            $this->api->answer('POST', '/api/v1/priceQuotes', 200, [
+            $this->api->answer('POST', '/api/v1/priceQuotes', 200, CreditAnswers::off($money, [
                 'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
-            ]);
+            ]));
         }
     }
 

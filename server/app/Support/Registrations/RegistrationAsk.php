@@ -34,11 +34,12 @@ final readonly class RegistrationAsk
      * @param  bool  $withoutCharge  Whether an admin gives it at no charge; an admin's otherwise leaves an invoice to pay.
      * @param  int  $guestCount  How many guests the person the call names brings, 0 to 8; none is named.
      * @param  ?EventWalkInCode  $walkInCode  The event walk-in code the person registers with, its secret proven; null for none.
-     * @param  ?Money  $expectedTotal  What the person was shown the seat with the code costs, tax included, which the call charges or is refused; null without a code.
+     * @param  ?Money  $expectedTotal  What the person was shown the call costs, tax included and their credit taken off, which the call charges or is refused; null where none was sent.
      * @param  ?IntegrationKey  $registrarKey  The integration key that registers, with an admin's reason; null where a person registers.
      * @param  ?string  $discountCode  The discount code the person typed, as typed; null for none.
      * @param  ?string  $donationPriceId  The public id of the donation item's price paid once a donation goes toward, as it arrived; null for no donation.
      * @param  ?Money  $donationAmount  The amount of the donation, where its price has none; null where it has its own, or for no donation.
+     * @param  bool  $shownTotalRequired  Whether a call that would charge, or spend credit, must carry the amount the person was shown, as a member's own registration with their saved method must; false where the caller is the system's own.
      *
      * @throws \InvalidArgumentException When a person's own registration is given at no charge, when a child is
      *                                   named twice or is the person, when not exactly one of a person and a
@@ -60,6 +61,7 @@ final readonly class RegistrationAsk
         public ?string $discountCode = null,
         public ?string $donationPriceId = null,
         public ?Money $donationAmount = null,
+        public bool $shownTotalRequired = false,
     ) {
         if (($registrar === null) === ($registrarKey === null)) {
             throw new \InvalidArgumentException('A registration is made by a person or by an integration key, and by one of them alone.');

@@ -4930,14 +4930,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function quotePrice(QuotePriceRequest $body): PricingQuote|Refusal
+    public function quotePrice(QuotePriceRequest $body): PricingQuoteWithCredit|Refusal
     {
         $response = $this->transport->send('POST', '/api/v1/priceQuotes', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PricingQuote::fromArray(Decode::asObject($response->object()));
+        return PricingQuoteWithCredit::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5199,20 +5199,21 @@ final readonly class ApiClient
      * `POST /api/v1/invoices/{invoiceId}/savedMethodCharges`, permission money.invoice.pay.
      *
      * @param  string  $invoiceId  The invoice's id.
+     * @param  PayInvoiceWithSavedMethodRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function payInvoiceWithSavedMethod(string $invoiceId, string $idempotencyKey): PaymentsCharge|Refusal
+    public function payInvoiceWithSavedMethod(string $invoiceId, PayInvoiceWithSavedMethodRequest $body, string $idempotencyKey): PaymentsInvoicePayment|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/savedMethodCharges', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/savedMethodCharges', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PaymentsCharge::fromArray(Decode::asObject($response->object()));
+        return PaymentsInvoicePayment::fromArray(Decode::asObject($response->object()));
     }
 
     /**

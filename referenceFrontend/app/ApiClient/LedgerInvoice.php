@@ -58,6 +58,8 @@ final readonly class LedgerInvoice
         public bool $broughtByImport,
         public ?string $raisedByPersonId,
         public ?string $raisedByIntegrationKeyId,
+        public ?Money $creditApplied,
+        public ?Money $amountDue,
     ) {}
 
     /**
@@ -91,6 +93,8 @@ final readonly class LedgerInvoice
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
             raisedByPersonId: ($data['raisedByPersonId'] ?? null) === null ? null : Decode::asString($data['raisedByPersonId'] ?? null),
             raisedByIntegrationKeyId: ($data['raisedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['raisedByIntegrationKeyId'] ?? null),
+            creditApplied: ($data['creditApplied'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['creditApplied'] ?? null)),
+            amountDue: ($data['amountDue'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['amountDue'] ?? null)),
         );
     }
 
@@ -123,6 +127,8 @@ final readonly class LedgerInvoice
         $fields['broughtByImport'] = $this->broughtByImport;
         $fields['raisedByPersonId'] = $this->raisedByPersonId;
         $fields['raisedByIntegrationKeyId'] = $this->raisedByIntegrationKeyId;
+        $fields['creditApplied'] = $this->creditApplied === null ? null : $this->creditApplied->toArray();
+        $fields['amountDue'] = $this->amountDue === null ? null : $this->amountDue->toArray();
 
         return $fields;
     }

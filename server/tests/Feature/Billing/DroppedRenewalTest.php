@@ -7,21 +7,26 @@ namespace Tests\Feature\Billing;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Enums\Recovery\RecoveryCause;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\BillingDay;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A renewal's charge dropped unsent because its method ended or a line owes less is ordered again once,
  * at once, for what still owes, on the payer's saved method now (docs/design.md PAY-8, PAY-16, PAY-22):
  * the payer who replaced the card pays once on the new one; after an admin recorded part, the second
  * charge is for the rest; a payer who removed the card has a case opened for each thing. A charge ordered
- * again is never ordered a third time.
+ * again is never ordered a third time. The order made again spends the payer's credit first (PAY-32): credit
+ * that came in meanwhile pays part and the card the rest, or pays it all, and then nothing is charged and no
+ * case opens.
  */
 final class DroppedRenewalTest extends BillingTestCase
 {
@@ -95,7 +100,7 @@ final class DroppedRenewalTest extends BillingTestCase
         [, $as] = $this->signedIn(person: $payer);
 
         $paid = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
-        $this->assertNotSame($renewal->public_id, $paid->json('id'), 'The payer\'s own payment goes ahead.');
+        $this->assertNotSame($renewal->public_id, $paid->json('charge.id'), 'The payer\'s own payment goes ahead.');
         $this->travel(5)->minutes();
         $this->settle();
         $this->work();
@@ -103,9 +108,49 @@ final class DroppedRenewalTest extends BillingTestCase
         $charges = $this->charges($payer);
         $this->assertCount(2, $charges);
         $this->assertSame([PaymentsChargeState::Dropped, PaymentsDropReason::Replaced->value], [$charges[0]->state, $charges[0]->detail]);
-        $this->assertSame([PaymentsChargeState::Succeeded, $paid->json('id')], [$charges[1]->state, $charges[1]->public_id]);
+        $this->assertSame([PaymentsChargeState::Succeeded, $paid->json('charge.id')], [$charges[1]->state, $charges[1]->public_id]);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame([], $this->cases->opened);
+    }
+
+    public function test_credit_that_came_in_meanwhile_is_spent_first_and_the_card_charged_the_rest(): void
+    {
+        [$payer, $invoice, $first] = $this->waitingRenewal();
+        $replaced = $this->app->make(PaymentMethods::class)->replace($payer, $this->plugin, $this->fakeMethod());
+        $this->assertInstanceOf(PaymentMethod::class, $replaced);
+        $this->given($payer, 1000);
+
+        $this->sendAgain();
+
+        $charges = $this->charges($payer);
+        $this->assertCount(2, $charges);
+        $this->assertSame([PaymentsChargeState::Succeeded, 1500, $first->origin_key.':again'], [$charges[1]->state, $charges[1]->amount, $charges[1]->origin_key]);
+        $this->assertSame([0, 0], [$this->app->make(LedgerReader::class)->view($invoice)->owed(), $this->app->make(LedgerReader::class)->spendableTotal($payer)]);
+        $this->assertSame([], $this->cases->opened);
+    }
+
+    public function test_credit_that_pays_the_whole_renewal_orders_nothing_again_and_opens_no_case(): void
+    {
+        [$payer, $invoice] = $this->waitingRenewal();
+        $this->app->make(PaymentMethods::class)->replace($payer, $this->plugin, $this->fakeMethod());
+        $this->given($payer, 3000);
+
+        $this->sendAgain();
+
+        $this->assertCount(1, $this->charges($payer), 'Nothing is charged again.');
+        $this->assertSame([0, 500], [$this->app->make(LedgerReader::class)->view($invoice)->owed(), $this->app->make(LedgerReader::class)->spendableTotal($payer)]);
+        $this->assertSame([], $this->cases->opened);
+    }
+
+    /**
+     * Give a person credit to spend.
+     *
+     * @param  Person  $person  The person.
+     * @param  int  $amount  How much, in minor units.
+     */
+    private function given(Person $person, int $amount): void
+    {
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($person, $this->ledgerRows->money($amount), 'A sample credit.')));
     }
 
     /**

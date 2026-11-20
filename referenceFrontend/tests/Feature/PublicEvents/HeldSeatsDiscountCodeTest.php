@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -277,7 +278,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     {
         $money = C::money(3500);
 
-        return [
+        return CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"r38d35d659da32bb4978e63758cba4437"', 'type' => 'eventRegistration', 'state' => 'open',
             'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
@@ -289,7 +290,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
             'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
             ...$fields,
-        ];
+        ]);
     }
 
     /**

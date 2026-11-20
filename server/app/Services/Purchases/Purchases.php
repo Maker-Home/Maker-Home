@@ -101,6 +101,7 @@ final readonly class Purchases
      * @param  LoggerInterface  $log  The log.
      * @param  DiscountRedemptions  $redemptions  Whether the discount code kept with a purchase still holds.
      * @param  PurchaseRefunds  $refunds  Where the money of one unfulfilled is.
+     * @param  PurchaseCreditColumn  $creditColumn  Whether a purchase keeps what of its buyer's credit it holds yet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -118,6 +119,7 @@ final readonly class Purchases
         private LoggerInterface $log,
         private DiscountRedemptions $redemptions,
         private PurchaseRefunds $refunds,
+        private PurchaseCreditColumn $creditColumn,
     ) {}
 
     /**
@@ -206,12 +208,12 @@ final readonly class Purchases
             }
         }
         $now = $this->days->now();
-        if ($emailDigest !== null && $this->openQuery($now)->where('email_digest', $emailDigest)->whereExists(static function (QueryBuilder $checkout): void {
+        if ($emailDigest !== null && self::openAt($now)->where('email_digest', $emailDigest)->whereExists(static function (QueryBuilder $checkout): void {
             $checkout->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id');
         })->count() >= $this->settings->integer(PurchasesSettings::OPEN_PER_EMAIL)) {
             return $this->overLimit('email');
         }
-        if ($this->openQuery($now)->where('address_digest', $addressDigest)->count() >= $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS)) {
+        if (self::openAt($now)->where('address_digest', $addressDigest)->count() >= $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS)) {
             return $this->overLimit('address');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
@@ -230,6 +232,8 @@ final readonly class Purchases
             'saves_method' => $new->savesMethod,
             'currency' => $currency,
             'total_amount' => array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines)),
+            // Written only once its column is there: it holds nothing until its first checkout.
+            ...($this->creditColumn->isThere() ? ['credit_applied' => 0] : []),
             'expires_at' => $new->expiresAt,
             'completed_at' => null,
             'canceled_at' => null,
@@ -355,7 +359,31 @@ final readonly class Purchases
             $this->chargeUnderWay($purchase),
             $codeApplied,
             $this->refunds->of($purchase, $state),
+            $this->creditApplied($purchase, $state, $facts->buyer, array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines))),
         );
+    }
+
+    /**
+     * What of its buyer's credit comes off a purchase as read now (docs/design.md PAY-32), worked out as its
+     * checkout and its completion work it out ({@see PurchaseCredits}): what it holds, no more than its total;
+     * for one open that holds none, the least of what the buyer may spend now and its total; nothing for a
+     * buyer not on record, for one no longer open that held none, and while the column is pending.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  PurchaseState  $state  Where it stands.
+     * @param  ?Person  $buyer  The buyer on record; null for none.
+     * @param  int  $total  Its total as read, in minor units.
+     */
+    private function creditApplied(Purchase $purchase, PurchaseState $state, ?Person $buyer, int $total): int
+    {
+        if (! $this->creditColumn->isThere() || $buyer === null || $total <= 0) {
+            return 0;
+        }
+        if ($purchase->credit_applied > 0) {
+            return min($purchase->credit_applied, $total);
+        }
+
+        return $state === PurchaseState::Open ? $this->ledger->creditApplied($buyer, $total) : 0;
     }
 
     /**
@@ -769,7 +797,7 @@ final readonly class Purchases
      */
     public function openNow(): Builder
     {
-        return $this->openQuery($this->days->now());
+        return self::openAt($this->days->now());
     }
 
     /**
@@ -808,13 +836,14 @@ final readonly class Purchases
     }
 
     /**
-     * The purchases open now: neither completed, canceled nor unfulfilled, and with their time ahead or a
-     * charge for them not settled.
+     * The purchases open at a moment: neither completed, canceled nor unfulfilled, and with their time ahead
+     * or a charge for them not settled. The one query of an open purchase, which what a purchase holds of
+     * its buyer's credit asks too ({@see PurchaseCreditHolds}).
      *
      * @param  \DateTimeImmutable  $now  The time now.
      * @return Builder<Purchase>
      */
-    private function openQuery(\DateTimeImmutable $now): Builder
+    public static function openAt(\DateTimeImmutable $now): Builder
     {
         $unsettled = self::unsettled();
 

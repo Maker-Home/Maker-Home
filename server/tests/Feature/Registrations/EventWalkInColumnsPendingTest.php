@@ -49,7 +49,7 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
             });
             $this->app->instance(EventWalkInCodeColumns::class, new EventWalkInCodeColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$memberAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+            $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$memberAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
             $this->answered($registered, 201, 'a member by saved method');
             $opened = $this->answered($this->buyWith($event, null), 201, 'a visitor opens a purchase');
             $checkout = $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);

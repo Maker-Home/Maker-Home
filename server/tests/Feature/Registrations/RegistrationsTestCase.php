@@ -44,6 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Events\SetUpForEvents;
+use Tests\Support\Registrations\QuotedRegistrations;
 
 /**
  * The base of the registrations part's integration and operation tests: the payments part's base, with its
@@ -53,6 +54,8 @@ use Tests\Support\Events\SetUpForEvents;
  */
 abstract class RegistrationsTestCase extends PaymentsTestCase
 {
+    use QuotedRegistrations;
+
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [PagedListRequest::class, RegisterForEventRequest::class, CancelRegistrationRequest::class, RegisterPersonForEventRequest::class];
 

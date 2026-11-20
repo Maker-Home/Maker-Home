@@ -149,7 +149,7 @@ final class RemoveNoShowFeeMigrationTest extends LedgerTestCase
         $ids['invoice_lines'] = $this->unknownId()->value;
         DB::table('invoice_lines')->insert([...$line, 'public_id' => $ids['invoice_lines'], 'position' => 1, 'type' => 'noShowFee', 'words' => 'Missed a class']);
 
-        $purchase = DB::table('purchases')->insertGetId(['public_id' => $this->unknownId()->value, 'type' => 'item', 'secret_fingerprint' => 'f', 'subject_type' => 'item', 'subject_reference' => 'r', 'subject_name' => 'A thing', 'quantity' => 1, 'address_digest' => 'd', 'saves_method' => false, 'currency' => self::CURRENCY, 'total_amount' => 1200, 'expires_at' => $now->addHour(), 'created_at' => $now, 'updated_at' => $now]);
+        $purchase = DB::table('purchases')->insertGetId(['public_id' => $this->unknownId()->value, 'type' => 'item', 'secret_fingerprint' => 'f', 'subject_type' => 'item', 'subject_reference' => 'r', 'subject_name' => 'A thing', 'quantity' => 1, 'address_digest' => 'd', 'saves_method' => false, 'currency' => self::CURRENCY, 'total_amount' => 1200, 'credit_applied' => 0, 'expires_at' => $now->addHour(), 'created_at' => $now, 'updated_at' => $now]);
         $ids['purchase_lines'] = $this->unknownId()->value;
         DB::table('purchase_lines')->insert(['public_id' => $ids['purchase_lines'], 'purchase_id' => $purchase, 'position' => 0, 'type' => 'noShowFee', 'for_reference' => 'r', 'words' => 'Missed a class', 'list_amount' => 1200, 'adjustments' => '[]', 'taxes' => '[]', 'created_at' => $now, 'updated_at' => $now]);
 

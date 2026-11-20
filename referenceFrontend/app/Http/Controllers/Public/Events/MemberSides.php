@@ -14,12 +14,14 @@ use App\ApiClient\EventWalkInCode;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Money;
+use App\ApiClient\Omitted;
 use App\ApiClient\PaymentMethodType;
 use App\ApiClient\PaymentsSavedMethod;
 use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\QuotePriceRequest;
+use App\ApiClient\QuotePriceRequestItems;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RegistrationNoShow;
@@ -36,6 +38,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\AttendanceWords;
 use App\Support\Portal\NoShowAppealWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -50,7 +53,10 @@ use Psr\Clock\ClockInterface;
  * - **What the event is to them:** `yours`: registered, how it stands and whether they may cancel it
  *   now; free to register; or what is missing, in the words registering would refuse with.
  * - **The amount on the button:** quotePrice, for the seat and for the materials fee where each is more
- *   than nothing, the two totals added, since one invoice holds both lines.
+ *   than nothing, priced together, since one invoice holds both lines: what the card is charged, its
+ *   `amountDue`, with "Credit" and "You pay" under the price where the quote says some of the person's credit
+ *   comes off (PAY-32). The form carries that amount back ({@see MemberSide::SHOWN_FIELD}), and the press that
+ *   registers the person alone sends it as `expectedTotal`, so the saved card is charged only that.
  * - **The saved card:** listPersonPaymentMethods, the one their payments are charged to; beside it, or
  *   alone where they have none, another card, typed at the checkout (R524).
  * - **A seat held for another card:** where the last press paid with a card that is not saved
@@ -139,7 +145,9 @@ final readonly class MemberSides
     public function of(Request $request, CalendarEvent $event, EventPanel $panel, FormFaults $faults, ?EventWalkInCode $code = null): MemberSide
     {
         $walkIn = $code?->yours;
-        $amount = $code === null ? null : WalkInCodes::amount($code);
+        // What the card is charged: the code's price less the person's credit, as its read says (PAY-32).
+        $amount = $code === null ? null : WalkInCodes::due($code);
+        $credit = $code?->creditApplied !== null && $code->creditApplied->amount > 0 && $amount !== null ? [MoneyAmount::shown($code->creditApplied->amount, $code->creditApplied->currency), MoneyAmount::shown($amount->amount, $amount->currency)] : null;
         $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
         $terms = $event->terms;
         if ($terms !== null && $event->yours !== null && $event->yours->registrationId !== null) {
@@ -211,7 +219,7 @@ final readonly class MemberSides
                 return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
             }
 
-            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, false, walkInAmount: $amount);
+            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, false, walkInAmount: $amount, walkInCredit: $credit);
         }
         $entry = WaitlistWords::standing($yours->waitlistEntry) ? $yours->waitlistEntry : null;
         if ($entry !== null && ($entry->state === WaitlistEntryState::Offered || ! $yours->mayRegister)) {
@@ -230,7 +238,9 @@ final readonly class MemberSides
             return self::side(self::missingState($yours->missing), $key, $closing, $refusal, $done, $yours->missing->words ?? self::CANNOT);
         }
 
-        return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, NonmemberSides::takesChildren($event), $entry?->id);
+        $children = NonmemberSides::takesChildren($event);
+
+        return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, $children, $entry?->id, people: $children ? $this->party($request) : null);
     }
 
     /**
@@ -246,28 +256,37 @@ final readonly class MemberSides
      * @param  ?string  $toSign  The page that signs the waiver still to sign; null for none offered.
      * @param  bool  $children  Whether a guardian chooses who is coming.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list whose seat is open to them; null for none.
-     * @param  ?Money  $walkInAmount  For a person let in with an event walk-in code, what registering costs
-     *                                them as the code's read says, in place of a quote; null otherwise.
+     * @param  ?Money  $walkInAmount  For a person let in with an event walk-in code, what registering charges
+     *                                their card as the code's read says, in place of a quote; null otherwise.
+     * @param  ?array{0: string, 1: string}  $walkInCredit  For that person, the credit that comes off the code's
+     *                                                      price and what they pay, in words; null where none comes off.
+     *                                                      For anyone else, the quote's is drawn.
+     * @param  ?list<string>  $people  Whom the quote prices a seat for: the person and the children
+     *                                 ticked when the last press was drawn back ({@see party()}); null
+     *                                 for the person alone.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, ?string $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, ?string $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null): MemberSide
     {
         $method = null;
         $button = 'Register';
+        $quoted = null;
         if ($paid) {
             $saved = $this->savedMethod();
             if ($saved instanceof ShownRefusal) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $saved->message);
             }
-            $amount = $walkInAmount === null ? $this->quoted($event) : MoneyAmount::shown($walkInAmount->amount, $walkInAmount->currency);
-            if ($amount instanceof ShownRefusal) {
-                return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $amount->message);
+            $quoted = $walkInAmount === null ? $this->quoted($event, $people) : null;
+            if ($quoted instanceof ShownRefusal) {
+                return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $quoted->message);
             }
             $method = $saved === null ? null : self::methodWords($saved);
-            $button = 'Register and pay '.$amount;
+            $button = 'Register and pay '.($walkInAmount !== null ? MoneyAmount::shown($walkInAmount->amount, $walkInAmount->currency) : ($quoted['words'] ?? ''));
         }
+        $quotedDue = $quoted['due'] ?? null;
 
         return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $children ? $this->who() : [], toSign: $toSign, paid: $paid,
-            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount));
+            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
+            walkInCredit: $walkInCredit ?? ($quoted['credit'] ?? null), shown: $quotedDue === null ? null : AmountShown::field($quotedDue), shownFor: implode(',', $people ?? []));
     }
 
     /**
@@ -354,12 +373,15 @@ final readonly class MemberSides
      * @param  ?string  $waitlistWords  What the waiting list is to them; null for nothing.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list; null for none.
      * @param  ?string  $walkInAmount  The amount drawn from an event walk-in code's read, as the form carries it back; null for none.
+     * @param  ?array{0: string, 1: string}  $walkInCredit  The credit that comes off the price, the code's or the quote's, and what is paid, in words; null for none.
      * @param  ?RegistrationNoShow  $noShow  Their registration as a no-show, as `yours` answers it; null for none.
      * @param  ?\DateTimeImmutable  $now  Now, for whether it may still be appealed; null where no no-show is given.
+     * @param  ?string  $shown  The amount the quote gave for the card, as the form carries it back ({@see AmountShown}); null for none.
+     * @param  string  $shownFor  Whom that amount is for, as the form carries it back: their ids, or nothing for the person alone.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = ''): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount,
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow));
     }
 
@@ -446,36 +468,56 @@ final readonly class MemberSides
 
     /**
      * What registering costs the person, as the server quotes it: the seat and the materials fee, each
-     * where it is more than nothing, the totals added.
+     * where it is more than nothing, for each person registered, priced together as the invoice prices them,
+     * with what of their credit comes off and what the card is charged (PAY-32). The server prices each
+     * seat for whom it is, the person or a child named by `personId`, as registering charges it. People
+     * brought along take a seat and are charged nothing, so they are not priced.
      *
      * @param  CalendarEvent  $event  The event.
-     * @return string|ShownRefusal The amount in words ("$160"); the server's refusal where it would not quote.
+     * @param  ?list<string>  $people  Who is registered: the person, or the children ticked with or without
+     *                                 them; null for the person alone.
+     * @return array{words: string, due: ?Money, credit: ?array{0: string, 1: string}}|ShownRefusal What the
+     *                                                                                              button says ("$60", or "Free"), the
+     *                                                                                              amount the card is charged, which the
+     *                                                                                              form carries back, null where nothing
+     *                                                                                              was quoted, and the credit that comes
+     *                                                                                              off and what is paid, in words, null
+     *                                                                                              where none comes off; the server's
+     *                                                                                              refusal where it would not quote.
      */
-    private function quoted(CalendarEvent $event): string|ShownRefusal
+    private function quoted(CalendarEvent $event, ?array $people = null): array|ShownRefusal
     {
         $prices = $event->prices;
         $price = $event->priceFor === EventPriceFor::Member ? $prices?->member : $prices?->nonmember;
         $fee = $prices?->materialsFee;
         $asks = [];
-        if ($price !== null && $price->amount > 0) {
+        // A party's seats may each be at another price, so a seat is asked where either price is above nothing.
+        $anyPrice = $people === null ? ($price !== null && $price->amount > 0) : (($prices?->member->amount ?? 0) > 0 || ($prices?->nonmember->amount ?? 0) > 0);
+        if ($anyPrice) {
             $asks[] = InvoiceLineType::ClassSeat;
         }
         if ($fee !== null && $fee->amount > 0) {
             $asks[] = InvoiceLineType::MaterialsFee;
         }
-        $total = null;
-        foreach ($asks as $type) {
-            $quote = $this->api->quotePrice(new QuotePriceRequest($type, $event->id));
-            if ($quote instanceof Refusal) {
-                return $this->refusals->forPerson($quote, 'quotePrice');
-            }
-            if ($total !== null && $total->currency !== $quote->total->currency) {
-                return new ShownRefusal(RefusalCode::Unexpected->value, MemberSide::UNKNOWN_WORDS);
-            }
-            $total = new Money(($total->amount ?? 0) + $quote->total->amount, $quote->total->currency);
+        if ($asks === []) {
+            return ['words' => 'Free', 'due' => null, 'credit' => null];
         }
+        // The person's own seat names nobody, so it is priced for the caller; a child's names the child.
+        $own = $this->who()[0]['id'] ?? null;
+        $items = [];
+        foreach ($people ?? [$own] as $id) {
+            foreach ($asks as $type) {
+                $items[] = new QuotePriceRequestItems($type, $event->id, personId: $id === null || $id === $own ? Omitted::Field : $id);
+            }
+        }
+        $quote = $this->api->quotePrice($people === null && count($asks) === 1 ? new QuotePriceRequest($asks[0], $event->id) : new QuotePriceRequest(items: $items));
+        if ($quote instanceof Refusal) {
+            return $this->refusals->forPerson($quote, 'quotePrice');
+        }
+        $due = $quote->amountDue;
+        $credit = $quote->creditApplied->amount > 0 ? [MoneyAmount::shown($quote->creditApplied->amount, $quote->creditApplied->currency), MoneyAmount::shown($due->amount, $due->currency)] : null;
 
-        return $total === null ? 'Free' : MoneyAmount::shown($total->amount, $total->currency);
+        return ['words' => MoneyAmount::shown($due->amount, $due->currency), 'due' => $due, 'credit' => $credit];
     }
 
     /**
@@ -489,6 +531,25 @@ final readonly class MemberSides
     private function signing(string $eventId, string $documentId, int $version): string
     {
         return $this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $version, AgreementReturn::EVENT => $eventId], false);
+    }
+
+    /**
+     * Whom the last press, drawn back, had ticked of those who may come ({@see who()}), in the order of
+     * that list, so the quote prices everyone it would register; null where nothing was drawn back or
+     * nobody was ticked, for the person alone.
+     *
+     * @param  Request  $request  The page's request, with what the last press left.
+     * @return ?list<string>
+     */
+    private function party(Request $request): ?array
+    {
+        $ticked = $request->old('who');
+        if (! is_array($ticked)) {
+            return null;
+        }
+        $party = array_values(array_filter(array_map(static fn (array $coming): string => $coming['id'], $this->who()), static fn (string $id): bool => in_array($id, $ticked, true)));
+
+        return $party === [] ? null : $party;
     }
 
     /**

@@ -53,7 +53,7 @@ final readonly class EventWalkInCodeAnswers
      * @param  EventBook  $book  The event's prices as they stand.
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
-     * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing.
+     * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and the reader's credit to spend.
      */
     public function __construct(
         private EventWalkInCodes $codes,
@@ -100,6 +100,8 @@ final readonly class EventWalkInCodeAnswers
         $shown = $theirs && $event->published_at !== null && ! $event->private;
         $answer = $shown ? $this->events->calendar([$event], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
         $price = $shown ? $this->charged($event, $reader) : null;
+        // The reader's credit comes off it, as registering with the code works it out (PAY-32).
+        $credit = $price === null ? null : new MoneyAnswer($reader === null ? 0 : $this->ledger->creditApplied($reader, $price->amount), $price->currency);
 
         return new EventWalkInCodeAnswer(
             $code->publicId(),
@@ -110,6 +112,8 @@ final readonly class EventWalkInCodeAnswers
             yours: $reader === null ? null : $this->yours($code, $reader),
             event: $answer,
             price: $price,
+            creditApplied: $credit,
+            amountDue: $price === null || $credit === null ? null : new MoneyAnswer($price->amount - $credit->amount, $price->currency),
         );
     }
 

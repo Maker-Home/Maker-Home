@@ -31,6 +31,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Purchases\PurchaseCredits;
 use App\Services\Purchases\PurchasePrices;
 use App\Services\Purchases\Purchases;
 use App\Support\ActedBy;
@@ -102,6 +103,7 @@ final readonly class Checkouts
      * @param  Purchases  $purchases  The purchase a checkout pays, and whether it may be paid now.
      * @param  PurchaseTypes  $purchaseTypes  The locks of a purchase's type, taken before it is charged.
      * @param  PurchasePrices  $purchasePrices  Claims the use of the discount code kept with a purchase as its charge is ordered.
+     * @param  PurchaseCredits  $purchaseCredits  What a checkout of a purchase is for: its total less the credit it holds.
      * @param  KeyColumns  $keyColumns  Writes who started a checkout, the integration key's column once it is there.
      * @param  IntegrationKeyService  $keys  The integration key that started a checkout, which its charge names.
      * @param  ClockInterface  $clock  The time now.
@@ -124,6 +126,7 @@ final readonly class Checkouts
         private Purchases $purchases,
         private PurchaseTypes $purchaseTypes,
         private PurchasePrices $purchasePrices,
+        private PurchaseCredits $purchaseCredits,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
@@ -202,7 +205,8 @@ final readonly class Checkouts
                 return $allowed;
             }
             $reference = $this->ids->next()->value;
-            $amount = $beginning->purchase !== null ? new Money($beginning->purchase->total_amount, $beginning->purchase->currency) : new Money(array_sum(array_map(static fn (array $part): int => $part[1], $parts)), $this->ledger->currency());
+            // A purchase's checkout is for what is due: its total less the credit of its buyer it holds (PAY-32).
+            $amount = $beginning->purchase !== null ? new Money($this->purchaseCredits->due($beginning->purchase), $beginning->purchase->currency) : new Money(array_sum(array_map(static fn (array $part): int => $part[1], $parts)), $this->ledger->currency());
             $start = $this->beginAt($payments, $reference, $amount, $beginning->methodSaving->saves(), $beginning->description, $beginning->returnAddress, $beginning->cancelAddress, $beginning->state);
             if ($start instanceof Refusal) {
                 return $start;
@@ -565,7 +569,7 @@ final readonly class Checkouts
     /**
      * Order the charge of a checkout of a purchase, in the transaction that completes it: the type's locks
      * and the purchase's, then every check of paying it again, the checkout's amount held to the purchase's
-     * total, the use of the discount code kept with it claimed (PAY-17, R622), and the order of a charge
+     * total less the credit it holds, the use of the discount code kept with it claimed (PAY-17, R622), and the order of a charge
      * with no lines.
      *
      * @param  Checkout  $checkout  The checkout, locked.
@@ -610,8 +614,8 @@ final readonly class Checkouts
         if ($refused !== null) {
             return $refused;
         }
-        if ($locked->total_amount !== $checkout->amount) {
-            return new Refusal(RefusalCode::NothingOwed, 'What this costs has changed since this payment was begun. Start it again.', 'The purchase\'s total is no longer the amount the checkout was begun for.');
+        if ($this->purchaseCredits->due($locked) !== $checkout->amount) {
+            return new Refusal(RefusalCode::NothingOwed, 'What this costs has changed since this payment was begun. Start it again.', 'The purchase\'s total, less the credit it holds, is no longer the amount the checkout was begun for.');
         }
 
         return null;

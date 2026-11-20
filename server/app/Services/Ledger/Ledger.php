@@ -53,7 +53,6 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -859,18 +858,20 @@ final readonly class Ledger
     /**
      * Void an invoice whole (docs/design.md PAY-5, PAY-40): each of its lines not void yet is voided by
      * what is left of it, a row of its own with the reason, its lines that give back among them, so every
-     * line reads void and the invoice void. It is for an invoice that only its own lines have paid, such as
-     * a change of plan whose charge failed: what one of its lines gave another is undone with them, so it
-     * leaves no credit, no debt and nothing given back. No handler runs, and nothing a handler did is undone.
-     * An invoice void whole already is answered as it stands, and nothing is written.
+     * line reads void and the invoice void. It is for an invoice that only its own lines and credit have
+     * paid, such as a change of plan whose charge failed: what one of its lines gave another is undone with
+     * them, so it leaves no debt and nothing given back of them, and what credit paid of a line comes back as
+     * credit to the payer whose credit it was, a row that names the line (PAY-32). No handler runs, and
+     * nothing a handler did is undone. An invoice void whole already is answered as it stands, and nothing is
+     * written.
      *
      * @param  Invoice  $invoice  The invoice.
      * @param  string  $reason  Why, kept on each void.
      * @param  ?Person  $madeBy  The admin who voids it; null for the system.
-     * @return Invoice|Refusal A refusal with code `paymentUnderWay` where a payment or credit spent paid any of
-     *                         a line not void yet, or a charge not yet settled pays one, since what they paid
-     *                         would have to come back; or `notFound` for a payer merged into another person
-     *                         while it was on its way.
+     * @return Invoice|Refusal A refusal with code `paymentUnderWay` where a payment paid any of a line not void
+     *                         yet, or a charge not yet settled pays one, since what they paid would have to
+     *                         come back; or `notFound` for a payer merged into another person while it was on
+     *                         its way.
      *
      * @throws \LogicException When an import run calls it, or a line of it that gives back left credit beyond
      *                         what the invoice's other lines took, which no void can take back.
@@ -885,10 +886,14 @@ final readonly class Ledger
             throw new \LogicException('An invoice\'s payer is always on file.');
         }
 
+        // Each payer whose credit paid a line too, whose ledger rows the credit given back writes: credit is
+        // spent by the invoice's present payer alone, so one is never added once the locks are taken.
+        $creditPayers = array_map(static fn (mixed $key): int => (int) $key, Credit::query()->whereIn('id', PaymentAllocation::query()->whereIn('invoice_line_id', InvoiceLine::query()->where('invoice_id', $invoice->id)->select('id'))->whereNotNull('credit_id')->select('credit_id'))->distinct()->pluck('payer_person_id')->all());
+
         try {
-            return $this->connections->connection()->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $reason, $madeBy, $payers, $creditPayers): Invoice|Refusal {
                 // Every ledger lock first, then every row, each in key order, as every other write takes them.
-                $this->lockPayersOf([], array_values(array_map(static fn (Person $payer): int => $payer->id, $payers)));
+                $this->lockPayersOf([], array_values([...array_map(static fn (Person $payer): int => $payer->id, $payers), ...$creditPayers]));
                 $lines = $this->reader->linesOf($invoice);
                 $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
                 $open = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ! $figures[$line->id]->void));
@@ -896,10 +901,9 @@ final readonly class Ledger
                     return $invoice;
                 }
                 $openKeys = array_map(static fn (InvoiceLine $line): int => $line->id, $open);
-                $paidFromOutside = PaymentAllocation::query()->whereIn('invoice_line_id', $openKeys)
-                    ->where(static fn (Builder $query): Builder => $query->whereNotNull('payment_id')->orWhereNotNull('credit_id'))->exists();
+                $paidFromOutside = PaymentAllocation::query()->whereIn('invoice_line_id', $openKeys)->whereNotNull('payment_id')->exists();
                 if ($paidFromOutside || $this->charges->paysAnyOf($open)) {
-                    return new Refusal(RefusalCode::PaymentUnderWay, 'A payment of this invoice is recorded or on its way, so it is not voided whole.', 'A payment, credit spent or a charge not yet settled pays a line of it; a void whole leaves no credit, so it takes only an invoice its own lines alone have paid.');
+                    return new Refusal(RefusalCode::PaymentUnderWay, 'A payment of this invoice is recorded or on its way, so it is not voided whole.', 'A payment or a charge not yet settled pays a line of it; a void whole gives back only credit spent, so it takes only an invoice its own lines and credit alone have paid.');
                 }
                 if (Credit::query()->whereIn('from_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $lines))->exists()) {
                     throw new \LogicException('A line of this invoice that gives back left credit, which a void whole cannot take back.');
@@ -915,6 +919,7 @@ final readonly class Ledger
                             'made_by_person_id' => $madeBy?->id,
                         ]);
                     }
+                    $this->creditSpentBack($line);
                 }
                 $this->log->info('Invoice voided whole', ['invoiceId' => $invoice->public_id, 'lines' => count($open)]);
 
@@ -959,39 +964,60 @@ final readonly class Ledger
     }
 
     /**
-     * Spend a payer's credit on what an invoice owes (PAY-41): the oldest credit first, each line in
-     * turn. A line it pays in full runs its handler; where one throws, that credit is left unspent, the fault
-     * is logged, and no further credit is spent.
+     * Spend a payer's credit on what an invoice owes (PAY-32, PAY-41): the oldest credit first, each line in
+     * turn, up to a most where one is given. It is the one spender of credit, for dues and for everything
+     * bought: what it may spend is what {@see LedgerReader::creditsToSpend()} leaves under the payer's lock,
+     * so a credit awaiting a decision and not released, an imported one, and what open purchases hold are
+     * left unspent, but the hold of the purchase being placed, which this spends. A line it pays in full runs
+     * its handler; where one throws, that credit is left unspent, the fault is logged, and no further credit
+     * is spent.
      *
      * @param  Invoice  $invoice  The invoice.
+     * @param  ?int  $most  The most to spend, in minor units; null for as much as the invoice owes.
+     * @param  ?int  $forPurchaseKey  The row key of the purchase being placed, whose own hold this spends;
+     *                                null for none.
+     * @param  ?list<int>  $onlyLineKeys  The row keys of the invoice's lines it pays, in the invoice's order, as
+     *                                    a charge of some of its lines spends it first; null for every line
+     *                                    that charges something.
      * @return int|Refusal How much was spent, in minor units; a refusal with code `inChargeElsewhere` for an
      *                     invoice an import brought that its source still bills
      *                     ({@see LedgerReader::billedAtSource()}), or `notFound` for a payer merged into
      *                     another person while it was on its way.
      *
-     * @throws \LogicException When an import run calls it, or the invoice's payer is not on file.
+     * @throws \LogicException When an import run calls it, the most is below nothing, or the invoice's payer
+     *                         is not on file.
      */
-    public function spendCredit(Invoice $invoice): int|Refusal
+    public function spendCredit(Invoice $invoice, ?int $most = null, ?int $forPurchaseKey = null, ?array $onlyLineKeys = null): int|Refusal
     {
         $this->refuseImport();
+        if ($most !== null && $most < 0) {
+            throw new \LogicException('The most credit to spend is not below nothing.');
+        }
         $payer = Person::query()->whereKey($invoice->presentPayerKey())->first();
         if ($payer === null) {
             throw new \LogicException('An invoice\'s payer is always on file.');
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($invoice, $payer): int|Refusal {
+            return $this->connections->connection()->transaction(function () use ($invoice, $payer, $most, $forPurchaseKey, $onlyLineKeys): int|Refusal {
                 $this->lock($payer);
                 if ($this->reader->billedAtSource($invoice)) {
                     return self::billedAtSourceRefusal();
                 }
                 $lines = $this->charging($invoice);
+                if ($onlyLineKeys !== null) {
+                    $lines = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => in_array($line->id, $onlyLineKeys, true)));
+                }
                 $spent = 0;
-                foreach ($this->reader->creditsToSpend($payer) as ['credit' => $credit, 'left' => $left]) {
+                foreach ($this->reader->creditsToSpend($payer, exceptPurchaseKey: $forPurchaseKey) as ['credit' => $credit, 'left' => $left]) {
+                    $room = $most === null ? $left : min($left, $most - $spent);
+                    if ($room <= 0) {
+                        break;
+                    }
                     try {
-                        $spent += $this->connections->connection()->transaction(function () use ($lines, $left, $credit): int {
+                        $spent += $this->connections->connection()->transaction(function () use ($lines, $room, $credit): int {
                             $before = $this->paidInFullOf($lines);
-                            $paid = $this->allocate($lines, $left, ['credit_id' => $credit->id]);
+                            $paid = $this->allocate($lines, $room, ['credit_id' => $credit->id]);
                             $this->runPaidInFull($lines, $before, null);
 
                             return $paid;
@@ -1002,12 +1028,62 @@ final readonly class Ledger
                         break;
                     }
                 }
+                if ($spent > 0) {
+                    $this->log->info('Credit spent on an invoice', ['payerPersonId' => $payer->public_id, 'invoiceId' => $invoice->public_id, 'spent' => $spent]);
+                }
 
                 return $spent;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
         }
+    }
+
+    /**
+     * Push the receipt of an invoice its payer's credit paid in full with no payment, inside the transaction
+     * that spent it (PAY-32): the same receipt a payment sends, saying it was paid with their credit, sent
+     * once it commits and only where the invoice still stands so ({@see LedgerNotices::PAID_WITH_CREDIT}).
+     *
+     * @param  Invoice  $invoice  The invoice.
+     */
+    public function tellPaidWithCredit(Invoice $invoice): void
+    {
+        $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAID_WITH_CREDIT, $invoice->public_id));
+    }
+
+    /**
+     * What of a payer's credit would come off a charge, read under the payer's lock, which it takes for the
+     * caller's transaction after the payer's payment-methods lock ({@see lockToCharge()}), so a caller takes
+     * it before any ledger lock or row of its own (PAY-32): the least of what they may spend now ({@see LedgerReader::creditApplied()})
+     * and the charge. A call that holds the amount its caller was shown to what it charges asks it, so the
+     * amount shown, the credit then spent on the invoice it raises ({@see spendCredit()}) and what the method
+     * is charged are worked out once, under the locks the charge takes, and no other write of the payer's
+     * credit comes between.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  int  $charge  What would be charged before credit, in minor units.
+     * @return int|Refusal In minor units; a refusal with code `notFound` for a payer merged into another person.
+     *
+     * @throws \LogicException Outside a transaction.
+     */
+    public function creditToApply(Person $payer, int $charge): int|Refusal
+    {
+        if ($this->connections->connection()->transactionLevel() === 0) {
+            throw new \LogicException('The credit a charge takes is read inside the transaction that charges it.');
+        }
+        if ($charge <= 0) {
+            return 0;
+        }
+        // The payer's payment-methods lock before their ledger lock, the one order (see the class's comment),
+        // since what is left is charged under it.
+        $this->lockToCharge($payer->id);
+        try {
+            $this->lock($payer);
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+
+        return $this->reader->creditApplied($payer, $charge);
     }
 
     /**
@@ -1705,6 +1781,27 @@ final readonly class Ledger
             $excess -= $part;
             if ($excess === 0) {
                 return;
+            }
+        }
+    }
+
+    /**
+     * Give back as credit what credit spent paid of a line just voided whole, to each payer whose credit it
+     * was, a credit for each that names the line, less what was given back of it before.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function creditSpentBack(InvoiceLine $line): void
+    {
+        $spent = [];
+        foreach (PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereNotNull('credit_id')->get() as $allocation) {
+            $payerKey = (int) Credit::query()->whereKey($allocation->credit_id)->value('payer_person_id');
+            $spent[$payerKey] = ($spent[$payerKey] ?? 0) + $allocation->amount;
+        }
+        foreach ($spent as $payerKey => $amount) {
+            $before = (int) Credit::query()->where('given_back_of_line_id', $line->id)->where('payer_person_id', $payerKey)->whereNull('from_payment_id')->whereNull('from_line_id')->sum('amount');
+            if ($amount - $before > 0) {
+                $this->create(new Credit, ['payer_person_id' => $payerKey, 'amount' => $amount - $before, 'currency' => $this->reader->currency(), 'reason' => "Credit from a voided line: {$line->words}", 'from_payment_id' => null, 'from_line_id' => null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
             }
         }
     }

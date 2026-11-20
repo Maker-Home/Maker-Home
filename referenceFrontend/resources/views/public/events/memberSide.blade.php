@@ -6,7 +6,9 @@
 
     - to register: one form, sent once, with who is coming for a guardian where the event takes a child, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
-      page, which comes back here), one wide button whose words carry the amount the server quotes, and the closing line from the
+      page, which comes back here), one wide button whose words carry the amount the server quotes for the card, its
+      amountDue for everyone ticked when the page was drawn, with "Credit" and "You pay" above the form where some of their credit comes off, the form carrying that amount
+      whom it is for back so the press is held to it, and the closing line from the
       terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
       form carries back, so the press charges the saved card no amount this page did not show; where the server names the waiver as still to sign, above the button the offer to sign it
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
@@ -67,12 +69,20 @@
     @if ($side->registers() && $side->waitlistWords !== null)
         <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
     @endif
+    @if ($side->registers() && $side->walkInCredit !== null)
+        <p class="d-flex justify-content-between mb-1" data-testid="eventCredit"><span>Credit</span><span>−{{ $side->walkInCredit[0] }}</span></p>
+        <p class="fw-bold d-flex justify-content-between" data-testid="eventDue"><span>You pay</span><span>{{ $side->walkInCredit[1] }}</span></p>
+    @endif
     @if ($side->registers())
         <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-mh-page data-testid="eventRegisterForm">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @if ($side->walkInAmount !== null)
                 <input type="hidden" name="{{ MemberSide::AMOUNT_FIELD }}" value="{{ $side->walkInAmount }}">
+            @endif
+            @if ($side->shown !== null)
+                <input type="hidden" name="{{ MemberSide::SHOWN_FIELD }}" value="{{ $side->shown }}">
+                <input type="hidden" name="{{ MemberSide::SHOWN_FOR_FIELD }}" value="{{ $side->shownFor }}">
             @endif
             <div role="group" aria-labelledby="eventYoursTitle">
                 @if ($side->who !== [])

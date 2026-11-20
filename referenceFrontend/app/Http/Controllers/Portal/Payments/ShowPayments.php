@@ -147,6 +147,7 @@ final readonly class ShowPayments
         $payments = $this->api->listPersonPayments($personId, null, self::LIST_LIMIT);
         $methods = $this->api->listPersonPaymentMethods($personId);
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
+        $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
 
@@ -158,7 +159,8 @@ final readonly class ShowPayments
             'invoicesRefused' => $invoices instanceof Refusal ? $this->refusals->forPerson($invoices, 'listPersonInvoices') : null,
             'payments' => $payments instanceof Refusal ? [] : $payments->items,
             'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonPayments') : null,
-            'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
+            'method' => $method,
+            'dues' => $method === null ? [] : $this->dues(array_values(array_filter($invoiceItems, self::owedOn(...)))),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'membership' => $told,
             'standing' => StandingWords::sentence($told),
@@ -170,6 +172,27 @@ final readonly class ShowPayments
             'payKeys' => $this->payKeys($request, array_values(array_filter($invoiceItems, self::owedOn(...)))),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
         ])->render());
+    }
+
+    /**
+     * Each invoice still owed on as read alone, which says what of the member's credit comes off paying it
+     * with the saved card and what the card is charged (PAY-32), by the invoice's id; an invoice whose read
+     * was refused is left out, and its button names what is owed.
+     *
+     * @param  list<LedgerInvoice>  $toPay  The invoices still owed on.
+     * @return array<string, LedgerInvoice>
+     */
+    private function dues(array $toPay): array
+    {
+        $dues = [];
+        foreach ($toPay as $invoice) {
+            $read = $this->api->readInvoice($invoice->id);
+            if ($read instanceof LedgerInvoice && $read->amountDue !== null && $read->creditApplied !== null) {
+                $dues[$invoice->id] = $read;
+            }
+        }
+
+        return $dues;
     }
 
     /**

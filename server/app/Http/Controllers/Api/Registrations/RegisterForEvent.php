@@ -57,7 +57,10 @@ use App\Support\Registrations\RegistrationAsk;
  * only that: where what the call would charge the person registered, the caller or a child, is not that
  * amount to the minor unit, it is refused `priceChanged` with that total, nothing is charged and the code
  * stays open.
- * Without a code the amount is not sent.
+ * Without a code the amount is sent too wherever anything is to pay, as the page that registers a member
+ * sends the price quote's `amountDue` for everyone it registers, the children and the guests with them,
+ * their credit taken off (PAY-32): the call is held to it the same way, refused `priceChanged` with nothing
+ * written where it differs, and refused `malformed`, with nothing written, where it is not sent.
  *
  * A person's own registration takes a discount code, `code`, and a donation given once, `donation`
  * (PAY-17, PAY-18). The code is applied to every seat and every materials fee of the call by the code's
@@ -109,8 +112,8 @@ final readonly class RegisterForEvent
      *                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
      *                                   `walkInCodeRefused` for an event walk-in code that does not let
      *                                   the person in, and `malformed` for one sent with a child or a
-     *                                   guest, or without `expectedTotal`, or for `expectedTotal` sent
-     *                                   without a code; `priceChanged` where what would be charged is not
+     *                                   guest, or without `expectedTotal`, and for a call without it
+     *                                   that has anything to pay; `priceChanged` where what would be charged is not
      *                                   `expectedTotal`; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
      *                                   among them; `codeRefused` for a discount code that cannot be used;
@@ -139,10 +142,8 @@ final readonly class RegisterForEvent
         }
         $sent = $request->walkInCode();
         $expected = $request->expectedTotal();
-        if (($sent === null) !== ($expected === null)) {
-            return $sent === null
-                ? StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'Sent only with an event walk-in code.'], 'expectedTotal is sent with walkInCode alone.')
-                : StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
+        if ($sent !== null && $expected === null) {
+            return StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
         }
         $address = AddressFacts::of($request)->callerAddress();
         $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, $address);
@@ -159,7 +160,7 @@ final readonly class RegisterForEvent
 
             return DiscountRedemptions::refused();
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount()));
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount(), shownTotalRequired: true));
         if ($made instanceof Refusal) {
             return $made;
         }

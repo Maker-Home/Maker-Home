@@ -281,8 +281,8 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $retries = $this->app->make(RecoveryRetries::class);
         $jobs = $this->waiting();
 
-        $first = DB::transaction(static fn (): Charge|Refusal => $retries->retryByHand($case, $admin));
-        $second = DB::transaction(static fn (): Charge|Refusal => $retries->retryByHand($case, $admin));
+        $first = DB::transaction(static fn (): Charge|Refusal|null => $retries->retryByHand($case, $admin));
+        $second = DB::transaction(static fn (): Charge|Refusal|null => $retries->retryByHand($case, $admin));
         try {
             DB::transaction(static function () use ($retries, $case, $admin): void {
                 $retries->retryByHand($case, $admin);
@@ -299,7 +299,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame($charge->payment_method_id, $first->payment_method_id);
         $this->assertSame($jobs + 1, $this->waiting(), 'One charge, one job.');
         $this->work();
-        $third = DB::transaction(static fn (): Charge|Refusal => $retries->retryByHand($case, $admin));
+        $third = DB::transaction(static fn (): Charge|Refusal|null => $retries->retryByHand($case, $admin));
         $this->assertInstanceOf(Charge::class, $third);
         $this->assertNotSame($first->public_id, $third->public_id, 'One retry after each charge of the case.');
     }
@@ -312,7 +312,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $case = $this->openCase($invoice, $charge);
         $this->ledgerRows->pay($invoice);
 
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(RecoveryRetries::class)->retryByHand($case, $admin));
+        $refused = DB::transaction(fn (): Charge|Refusal|null => $this->app->make(RecoveryRetries::class)->retryByHand($case, $admin));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('caseNotOpen', $refused->code->value);
@@ -333,7 +333,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame([PaymentsChargeState::Failed, PaymentsChargeState::Succeeded], $this->chargeStates($case));
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(RecoveryRetries::class)->retryByHand($case, $admin));
+        $refused = DB::transaction(fn (): Charge|Refusal|null => $this->app->make(RecoveryRetries::class)->retryByHand($case, $admin));
         $this->assertInstanceOf(Refusal::class, $refused);
     }
 }

@@ -17,7 +17,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Payments\Charger;
+use App\Services\Payments\CreditFirstCharges;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
@@ -33,7 +33,9 @@ use Psr\Log\LoggerInterface;
  * passed to a household's new payer is ordered again once, at once, for what still owes, on the saved
  * method now of whoever pays each line now, so a payer with a good card is sent no message of a failure
  * and a former payer's card is never charged for what passed to the new payer (MEM-2); where it cannot
- * be, each thing gets a case, of whoever pays it now, as with no saved method.
+ * be, each thing gets a case, of whoever pays it now, as with no saved method. The order made again spends
+ * the payer's credit first, by the rule every charge spends it by ({@see CreditFirstCharges}): where the credit
+ * pays the lines, nothing is charged and no case opens.
  * One dropped for any other reason opens none and is not ordered again: past its life, billed elsewhere,
  * its term ended, or given way to the payer's own payment. Opening only records, through
  * {@see RecoveryCases}; where the cases cannot be opened now the refusal is logged and the outcome stands.
@@ -48,13 +50,13 @@ final readonly class RenewalCases
 
     /**
      * @param  RecoveryCases  $cases  Opens each case.
-     * @param  Charger  $charger  Orders a dropped charge again.
+     * @param  CreditFirstCharges  $charges  Orders a dropped charge again, the payer's credit spent first.
      * @param  LedgerReader  $ledger  What each line still owes.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private RecoveryCases $cases,
-        private Charger $charger,
+        private CreditFirstCharges $charges,
         private LedgerReader $ledger,
         private LoggerInterface $log,
     ) {}
@@ -98,23 +100,60 @@ final readonly class RenewalCases
             return;
         }
         $key = (string) $charge->origin_key;
+        $orderedAgain = str_ends_with($key, self::AGAIN);
+        if (! $orderedAgain) {
+            // Each payer's ledger lock, as who pays the lines reads now, before the households' rows that say it.
+            foreach ($this->payersNow($owing) as $payerKey => $payerLines) {
+                $payerNow = Person::query()->whereKey($payerKey)->first();
+                if ($payerNow !== null) {
+                    $this->charges->toApply($payerNow, $payerLines);
+                }
+            }
+        }
         foreach ($this->byPayer($owing) as ['payer' => $payer, 'lines' => $lines]) {
-            if (str_ends_with($key, self::AGAIN)) {
+            if ($orderedAgain) {
                 $this->noSavedMethod($payer, $lines);
 
                 continue;
             }
             $againKey = ($payer->id === $charge->person_id ? $key : $key.':'.$payer->public_id).self::AGAIN;
-            $again = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, $charge->description, false, $againKey));
-            if ($again instanceof Charge) {
-                $this->log->info('A renewal\'s charge dropped unsent was ordered again', ['chargeId' => $charge->public_id, 'againId' => $again->public_id]);
+            $again = $this->charges->charge(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, $charge->description, false, $againKey));
+            if ($again instanceof Refusal) {
+                if ($again->code !== RefusalCode::NothingOwed) {
+                    $this->noSavedMethod($payer, $lines);
+                }
 
                 continue;
             }
-            if ($again->code !== RefusalCode::NothingOwed) {
-                $this->noSavedMethod($payer, $lines);
+            if ($again->charge === null) {
+                $this->log->info('A renewal\'s charge dropped unsent was paid from the payer\'s credit', ['chargeId' => $charge->public_id, 'credit' => $again->creditApplied]);
+
+                continue;
+            }
+            $this->log->info('A renewal\'s charge dropped unsent was ordered again', ['chargeId' => $charge->public_id, 'againId' => $again->charge->public_id, 'credit' => $again->creditApplied]);
+        }
+    }
+
+    /**
+     * Some lines grouped by who pays each as read now, without a lock, so each payer's ledger lock is taken
+     * before the households' rows ({@see byPayer()}).
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @return array<int, list<InvoiceLine>> By each payer's row key, in key order.
+     */
+    private function payersNow(array $lines): array
+    {
+        $invoices = Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $lines))->get()->keyBy('id');
+        $groups = [];
+        foreach ($lines as $line) {
+            $invoice = $invoices->get($line->invoice_id);
+            if ($invoice instanceof Invoice) {
+                $groups[$invoice->presentPayerKey()][] = $line;
             }
         }
+        ksort($groups);
+
+        return $groups;
     }
 
     /**

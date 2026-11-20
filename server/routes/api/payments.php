@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Payments\PayInvoiceWithSavedMethod;
@@ -48,12 +49,13 @@ Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaym
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoicePay),
+    // Its answer may hold no charge, so it names the payer the charge's fields are seen for.
+    CheckPermission::namingPerson(Permission::MoneyInvoicePay, VisibilityClass::Money, VisibilityClass::Name),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::PriceChanged, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,

@@ -47,6 +47,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $saves_method Whether the card entered is saved for later charges.
  * @property string $currency
  * @property int $total_amount What its lines cost in all, in minor units, as last priced.
+ * @property int $credit_applied What of its buyer's credit it holds, in minor units, written at its first
+ *                               checkout or its completion; it holds no more than its total.
  * @property CarbonImmutable $expires_at When it stops being payable.
  * @property ?CarbonImmutable $completed_at When its records were made.
  * @property ?CarbonImmutable $canceled_at When the buyer canceled it.
@@ -56,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('purchases')]
-#[Fillable(['type', 'secret_fingerprint', 'buyer_person_id', 'started_by_person_id', 'subject_type', 'subject_reference', 'subject_name', 'quantity', 'email_digest', 'address_digest', 'discount_code_id', 'saves_method', 'currency', 'total_amount', 'expires_at', 'completed_at', 'canceled_at', 'unfulfilled_reason', 'invoice_id'])]
+#[Fillable(['type', 'secret_fingerprint', 'buyer_person_id', 'started_by_person_id', 'subject_type', 'subject_reference', 'subject_name', 'quantity', 'email_digest', 'address_digest', 'discount_code_id', 'saves_method', 'currency', 'total_amount', 'credit_applied', 'expires_at', 'completed_at', 'canceled_at', 'unfulfilled_reason', 'invoice_id'])]
 final class Purchase extends Model implements AuditedRecord
 {
     use Audited;
@@ -88,6 +90,7 @@ final class Purchase extends Model implements AuditedRecord
             'saves_method' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,
             'total_amount' => AuditClass::Ordinary,
+            'credit_applied' => AuditClass::Ordinary,
             'expires_at' => AuditClass::Ordinary,
             'completed_at' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
@@ -131,6 +134,7 @@ final class Purchase extends Model implements AuditedRecord
             'discount_code_id' => 'integer',
             'saves_method' => 'boolean',
             'total_amount' => 'integer',
+            'credit_applied' => 'integer',
             'expires_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',

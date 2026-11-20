@@ -43,7 +43,7 @@ final class QuotePriceTest extends PricingTestCase
         $response = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => strtolower($code->code)]);
 
         $response->assertStatus(200);
-        $this->assertSame(['lines', 'beforeTax', 'tax', 'total'], array_keys((array) $response->json()));
+        $this->assertSame(['lines', 'beforeTax', 'tax', 'total', 'creditApplied', 'amountDue'], array_keys((array) $response->json()));
         $response->assertJsonPath('lines.0.type', 'membershipTerm')->assertJsonPath('lines.0.forId', $plan->public_id)->assertJsonPath('lines.0.words', $plan->name)
             ->assertJsonPath('lines.0.listPrice', ['amount' => 2500, 'currency' => 'USD'])
             ->assertJsonPath('lines.0.adjustments', [['amount' => ['amount' => -250, 'currency' => 'USD'], 'reason' => 'A sample discount']])

@@ -86,7 +86,8 @@ final class PlanChangeTest extends PortalTestCase
             'effectiveOn' => self::day('+0 days'),
             'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan, 20 of 30 days', -1667), $line('planChangeCharge', 'Family, 20 of 30 days', $charge)],
                 'beforeTax' => self::money($charge - 1667), 'tax' => self::money(0), 'total' => self::money($charge - 1667)],
-            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::day('+21 days'), 'renewalPrice' => self::money($up ? 4000 : 2500)];
+            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::day('+21 days'), 'renewalPrice' => self::money($up ? 4000 : 2500),
+            'creditApplied' => self::money(0), 'amountDue' => self::money(max(0, $charge - 1667))];
     }
 
     /**
@@ -164,6 +165,14 @@ final class PlanChangeTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#name="effectiveOn" value="'.self::day('+0 days').'"#', (string) $page->getContent());
         $page->assertSee('name="shownTotal" value="800 USD"', false);
         $page->assertSee('data-testid="confirmPlanForm" data-mh-page>', false);
+    }
+
+    public function test_the_review_with_credit_shows_it_below_the_total_and_confirm_carries_what_is_due(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('POST', self::api().'/planChangePreviews', 200, ['creditApplied' => self::money(300), 'amountDue' => self::money(500)] + self::preview(true));
+
+        $this->get('/portal/membership/plan/'.A::id('family'))->assertSeeInOrder(['You pay $5.00 today.', 'Total, tax included', '$8.00', 'Credit', '−$3.00', 'You pay', '$5.00', 'name="shownTotal" value="500 USD"'], false);
     }
 
     public function test_the_review_of_a_plan_of_the_same_price_says_nothing_is_charged(): void

@@ -142,6 +142,18 @@ final readonly class WalkInCodes
     }
 
     /**
+     * What registering with a code charges the person's card, from the code's own read: its `amountDue`, the
+     * price less the person's credit that comes off (docs/design.md PAY-32), where the read gives a price;
+     * otherwise as {@see amount()} answers it.
+     *
+     * @param  EventWalkInCode  $code  The code, as its read answered it with its secret.
+     */
+    public static function due(EventWalkInCode $code): ?Money
+    {
+        return $code->price !== null && $code->amountDue !== null ? $code->amountDue : self::amount($code);
+    }
+
+    /**
      * The amount drawn as the server takes it back, `expectedTotal` of a registration with the code; null
      * for an amount in no currency, which no read of the server gave and so is not sent.
      *

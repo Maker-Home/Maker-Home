@@ -17,6 +17,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\CreditFirstCharges;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
@@ -52,6 +53,7 @@ final readonly class RaiseInvoice
      * @param  PayerSight  $sight  Whether the caller may be given the payer.
      * @param  ActedByCaller  $actors  Who raises it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
+     * @param  CreditFirstCharges  $credits  What of the payer's credit would come off paying it now, for the answer.
      */
     public function __construct(
         private Ledger $ledger,
@@ -62,6 +64,7 @@ final readonly class RaiseInvoice
         private PayerSight $sight,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
+        private CreditFirstCharges $credits,
     ) {}
 
     /**
@@ -113,6 +116,8 @@ final readonly class RaiseInvoice
                 : $invoice;
         }
 
-        return LedgerInvoice::of($this->reader->view($invoice));
+        $view = $this->reader->view($invoice);
+
+        return LedgerInvoice::of($view, $this->credits->ofInvoice($view));
     }
 }

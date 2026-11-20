@@ -12,9 +12,9 @@ use App\Support\Memberships\Money;
 /**
  * The field `expectedTotal`, declared once for every call that charges an amount the server works out at
  * that call, where a read or a preview gave the caller that amount first (docs/design.md EVT-40, PAY-16):
- * an object of `amount`, a strict count of minor units, and `currency`. The call charges that amount or is
- * refused with `priceChanged` ({@see ShownTotal}), so it never charges an amount the
- * caller was not shown.
+ * an object of `amount`, a strict count of minor units, and `currency`. It is the amount after the payer's
+ * credit comes off (PAY-32), the read's `amountDue`. The call charges that amount or is refused with
+ * `priceChanged` ({@see ShownTotal}), so it never charges an amount the caller was not shown.
  */
 final class ExpectedTotalField
 {
@@ -31,10 +31,10 @@ final class ExpectedTotalField
     public const string CURRENCY_WORDS = 'An ISO 4217 currency code.';
 
     /** The start of what the contract says of the field, followed by the read that gave the amount. */
-    public const string WORDS_BEFORE = 'The amount the caller was shown, tax included, as ';
+    public const string WORDS_BEFORE = 'The amount the caller was shown, tax included and the payer\'s credit taken off, as ';
 
     /** The end of what the contract says of the field, after the read that gave the amount. */
-    public const string WORDS_AFTER = ', with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge, and nothing is charged or written.';
+    public const string WORDS_AFTER = ', with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is charged or written.';
 
     /**
      * The rules of the field.

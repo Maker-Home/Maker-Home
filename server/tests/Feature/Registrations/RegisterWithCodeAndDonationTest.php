@@ -13,6 +13,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Items\SendDonationReceipt;
 use App\Models\Items\Item;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -21,11 +22,13 @@ use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Registrations\Registration;
 use App\Services\Items\RecurringItemPaidLines;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\Registrations;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\PricingFixture;
@@ -43,7 +46,9 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
  * a failed charge frees the use, also where the call's first registration cost
  * nothing, and leaves nothing owed of the donation, while a use that left every seat costing nothing is kept; a confirmed registration canceled keeps the use; the donation
  * is one more line no code takes anything off, whose receipt follows the payment; and a call with an event
- * walk-in code is held to the total with both. The clock stands still, at the base's noon.
+ * walk-in code is held to the total with both. A member's credit comes off after the code, the donation line
+ * included, and the card is charged the rest, which the call is held to (PAY-32). The clock stands still, at
+ * the base's noon.
  */
 final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
 {
@@ -262,6 +267,25 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
 
         $this->registerWith($member, $event, $walkIn, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 2375);
+    }
+
+    public function test_credit_comes_off_the_total_with_the_code_and_the_donation_and_the_card_pays_the_rest(): void
+    {
+        $event = $this->openClass(seats: 5, member: 2500);
+        $member = $this->member();
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(1000, self::CURRENCY), 'A sample credit.')));
+        $code = $this->pricing->shareCode();
+        $gift = $this->items->donation(once: null, monthly: null);
+        $both = ['code' => $code->code, 'donation' => $this->donation($gift, 500)];
+
+        $this->registerWith($member, $event, null, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(409)
+            ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 1375);
+        $made = $this->registerWith($member, $event, null, [...$both, 'expectedTotal' => ['amount' => 1375, 'currency' => self::CURRENCY]])->assertStatus(201)
+            ->assertJsonPath('charge.amount.amount', 1375);
+
+        $invoice = $this->stored(Invoice::class)->whereKey($this->registrationOf($made)->invoice_id)->sole();
+        $this->assertSame([2375, 1375], [$this->app->make(LedgerReader::class)->view($invoice)->total(), $this->app->make(LedgerReader::class)->view($invoice)->owed()], 'The credit paid part of the discounted seat and the donation.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member));
     }
 
     /**

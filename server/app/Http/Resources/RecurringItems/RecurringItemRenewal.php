@@ -16,7 +16,8 @@ use App\Support\Memberships\Money as MoneyAmount;
  * SVC-11, PAY-33): the days it would pay for, from today to the day before its next billing day, what
  * would be charged for them, whether a charge would be ordered, and what it would be included with where
  * its holder has room under an item's included units, when its days end with the included term and it
- * totals nothing. Nothing is written.
+ * totals nothing; and what of the payer's credit comes off it, with what the saved method would be charged
+ * for the rest (PAY-32). Nothing is written.
  */
 final readonly class RecurringItemRenewal
 {
@@ -27,6 +28,8 @@ final readonly class RecurringItemRenewal
      * @param  Money  $total  What would be charged, tax included.
      * @param  bool  $charges  Whether a charge would be ordered; false where it is included or priced at nothing.
      * @param  ?IncludedWith  $includedWith  What it would be included with, without charge; null where it would be charged.
+     * @param  Money  $creditApplied  What of the payer's credit comes off what would be charged: the least of the credit they may spend now and the total; 0 where nothing would be charged.
+     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which renewRecurringItem is sent as expectedTotal.
      */
     public function __construct(
         #[Format(StringFormat::Date)] public string $startsOn,
@@ -34,6 +37,8 @@ final readonly class RecurringItemRenewal
         public Money $total,
         public bool $charges,
         public ?IncludedWith $includedWith,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -54,6 +59,8 @@ final readonly class RecurringItemRenewal
             Money::of($included ? new MoneyAmount(0, $price->line->total()->currency) : $price->line->total()),
             $price->charges(),
             $price->includedWith === null ? null : IncludedWith::of($price->includedWith),
+            Money::of(new MoneyAmount($price->creditApplied, $price->line->total()->currency)),
+            Money::of(new MoneyAmount($price->amountDue(), $price->line->total()->currency)),
         );
     }
 }

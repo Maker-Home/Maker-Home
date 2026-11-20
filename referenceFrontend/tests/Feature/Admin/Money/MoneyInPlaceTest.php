@@ -176,7 +176,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/invoices/'.A::id('invoice');
         $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
-        $this->api->answer('POST', $path, 202, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));
+        $this->api->answer('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
         $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 

@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\LetHoldGo;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CreditAnswers;
 
 /**
  * The seats being held, on the admins' page of an event (docs/design.md EVT-6, SEC-13): each hold with its
@@ -95,13 +96,13 @@ final class HoldsScreensTest extends EventsScreenTestCase
     {
         $money = C::money(0);
 
-        return [
+        return CreditAnswers::purchase([
             'id' => A::id($word),
             'etag' => '"r1122efbbccc875e7041cee1baa943f19"', 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
             'subject' => ['type' => 'event', 'id' => self::EVENT, 'etag' => '"r73a31530637268ba72c98b889e5db485"', 'name' => 'Sample class'], 'quantity' => $seats,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => $paying, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null,
-        ];
+        ]);
     }
 }

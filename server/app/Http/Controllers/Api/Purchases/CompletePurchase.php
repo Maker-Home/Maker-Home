@@ -13,7 +13,9 @@ use App\Support\Refusal;
 
 /**
  * Complete a purchase that has nothing to pay (docs/design.md PAY-2): the page that pays a purchase calls
- * it in place of a checkout where the price is nothing, as for a free event. What it bought is made at
+ * it in place of a checkout where nothing is due, as for a free event, or where the buyer's credit covers its
+ * total (PAY-32): that credit is then kept as its hold and spent on its invoice, with no checkout, charge or
+ * receipt, and its `amountDue` is nothing. What it bought is made at
  * once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is
  * claimed in the same transaction (PAY-17). A discount code kept with it that no longer holds is taken off
  * first, so a purchase it made free is then one with something to pay, `paymentNeeded`, as is one whose
@@ -40,8 +42,9 @@ final readonly class CompletePurchase
      *
      * @param  CompletePurchaseRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `paymentNeeded` where
-     *                                it has something to pay; `purchaseExpired` for one no longer open;
+     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret, or a buyer merged
+     *                                into another person; `paymentNeeded` where something is due once the
+     *                                buyer's credit comes off; `purchaseExpired` for one no longer open;
      *                                `paymentUnderWay` while a charge for it is not settled;
      *                                `agreementNeeded` naming each agreement still to sign;
      *                                `priceUnavailable` or `currencyRefused` where it cannot be priced

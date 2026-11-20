@@ -105,7 +105,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->invoiceOf($payer, [InvoiceLineType::MembershipTerm, InvoiceLineType::ClassSeat]);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('payer.id', $payer->public_id);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
     }
 
     public function test_a_line_already_paid_is_not_asked(): void
@@ -117,7 +117,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->ledgerRows->pay($invoice, 700);
         $as = $this->admin(StartingRoles::MEMBERSHIP);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('amount.amount', 900);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
     }
 
     public function test_a_raise_refused_is_answered_alike_for_a_real_payer_and_an_id_that_names_nobody(): void

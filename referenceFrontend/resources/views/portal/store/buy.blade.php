@@ -21,7 +21,9 @@
     $noneFree = $preview !== null && $preview->freeUnits !== null && $preview->freeUnits <= 0;
     $pathOnly = ['itemId' => $route['itemId'], 'itemPriceId' => $route['itemPriceId']];
     $verb = $item->donation ? 'Give' : 'Buy';
-    $press = $item->donation || StoreWords::once($price->term) || $preview === null || ! $preview->charges ? $verb : 'Buy and pay '.MembershipWords::money($preview->total);
+    // What the card is charged: the total less the credit that comes off, as the server says (PAY-32).
+    $pays = $preview !== null && $preview->charges && $preview->amountDue->amount > 0;
+    $press = $item->donation || StoreWords::once($price->term) || ! $pays ? $verb : 'Buy and pay '.MembershipWords::money($preview->amountDue);
 @endphp
 <x-layouts.portal :title="$verb" width="reading">
     <x-page-header :title="$verb" :back="route('portal.store.item', ['itemId' => $item->id])" :back-label="$item->name" />
@@ -52,13 +54,19 @@
                     @endif
                     <dt class="col-7">Charged now</dt>
                     <dd class="col-5 text-end fw-bold" data-testid="buyTotal">{{ MembershipWords::money($preview->total) }}</dd>
+                    @if ($preview->creditApplied->amount > 0)
+                        <dt class="col-7">Credit</dt>
+                        <dd class="col-5 text-end" data-testid="buyCredit">−{{ MembershipWords::money($preview->creditApplied) }}</dd>
+                        <dt class="col-7">You pay</dt>
+                        <dd class="col-5 text-end fw-bold" data-testid="buyDue">{{ MembershipWords::money($preview->amountDue) }}</dd>
+                    @endif
                     @unless (StoreWords::once($price->term))
                         <dt class="col-7">After that</dt>
                         <dd class="col-5 text-end" data-testid="buyAfter">{{ $priceWords }}</dd>
                     @endunless
                 </dl>
             @endif
-            @if (! $preview->charges || ($methodsRefused === null && $method !== null))
+            @if (! $pays || ($methodsRefused === null && $method !== null))
                 <form method="post" action="{{ route('portal.store.buyIt', $pathOnly) }}" data-mh-page data-testid="buyForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $buyKey }}">
@@ -68,7 +76,7 @@
                     @endif
                     <button type="submit" class="btn btn-primary w-100">{{ $press }}</button>
                 </form>
-                @if ($preview->charges)
+                @if ($pays)
                     <p class="text-secondary small mt-2 mb-0" data-testid="buyCard">Charged to your {{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}.</p>
                 @endif
             @elseif ($methodsRefused !== null)

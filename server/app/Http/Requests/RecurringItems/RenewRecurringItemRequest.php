@@ -23,7 +23,7 @@ use App\Support\Memberships\Money;
 final class RenewRecurringItemRequest extends ApiRequest
 {
     /** What the contract says of the amount the caller was shown. */
-    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'readRecurringItem gave it as yours.renewal.total'.ExpectedTotalField::WORDS_AFTER;
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'readRecurringItem gave it as yours.renewal.amountDue'.ExpectedTotalField::WORDS_AFTER;
 
     /**
      * The field.

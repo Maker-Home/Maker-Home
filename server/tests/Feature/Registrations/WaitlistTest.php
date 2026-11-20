@@ -197,7 +197,7 @@ final class WaitlistTest extends WaitlistTestCase
         $this->assertNull($this->entry($id)->ended_at);
         $this->cancelOne($registration);
         $this->offerSeats();
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame('accepted', $this->entry($id)->ended_as?->value, 'Registering with the saved card takes the seat.');
     }
 

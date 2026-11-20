@@ -34,7 +34,7 @@ use Illuminate\Validation\Rule;
 final class ChangeMembershipPlanRequest extends ApiRequest
 {
     /** What the contract says of what the change charges, as the caller was shown it. */
-    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'previewMembershipPlanChange gave it as price.total where that is above nothing, which a move down never is'.ExpectedTotalField::WORDS_AFTER;
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'previewMembershipPlanChange gave it as amountDue, 0 for a move down'.ExpectedTotalField::WORDS_AFTER;
 
     /**
      * The fields.

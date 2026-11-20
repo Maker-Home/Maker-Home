@@ -43,11 +43,11 @@ final class RegisterForEventRequest extends ApiRequest
     /** The most children registered along in one call. */
     public const int MOST_CHILDREN = 8;
 
-    /** The field of the amount the person was shown, sent with an event walk-in code. */
+    /** The field of the amount the person was shown. */
     public const string EXPECTED_TOTAL = ExpectedTotalField::FIELD;
 
     /** What the contract says of it. */
-    public const string EXPECTED_TOTAL_WORDS = 'The amount the person was shown for the seat, tax included, as the code\'s read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.';
+    public const string EXPECTED_TOTAL_WORDS = 'The amount the caller was shown, tax included and their credit taken off: with an event walk-in code, as the code\'s read gave it, amountDue, which such a call always sends or is refused with malformed; without one, as quotePrice gave it for everyone the call registers, children and guests included, amountDue, which a call with anything to pay, by credit or the saved method, always sends or is refused with malformed, nothing written. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged or written and a code stays open. A call that costs nothing is sent as an amount of 0.';
 
     /** The field of the discount code the person typed. */
     public const string CODE = 'code';
@@ -119,7 +119,7 @@ final class RegisterForEventRequest extends ApiRequest
     }
 
     /**
-     * The amount the person was shown, sent with an event walk-in code; null where none was sent.
+     * The amount the caller was shown; null where none was sent.
      */
     public function expectedTotal(): ?Money
     {

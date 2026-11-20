@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Ledger\CreditHolds;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
+use App\Services\Purchases\PurchaseCreditColumn;
+use App\Services\Purchases\PurchaseCreditHolds;
 use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\PurchasePathResolver;
 use App\Services\Purchases\PurchasePlacing;
@@ -40,12 +43,15 @@ use Illuminate\Support\ServiceProvider;
 final class PurchasesServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's registry.
+     * Bind the part's registry, and what its open purchases hold of their buyers' credit, which the ledger's
+     * reader asks ({@see CreditHolds}).
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(PurchaseTypes::class);
+        $this->app->singleton(PurchaseCreditColumn::class);
+        $this->app->bind(CreditHolds::class, PurchaseCreditHolds::class);
     }
 
     /**

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Payments\PayWithSavedMethod;
 use App\Http\Controllers\Portal\Payments\ShowCharge;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
 use Carbon\CarbonImmutable;
@@ -14,6 +16,7 @@ use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -126,7 +129,14 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
-        $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices ?? [$this->invoice(), $this->invoice(0)]));
+        $invoices ??= [$this->invoice(), $this->invoice(0)];
+        $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices));
+        foreach ($withMethod ? $invoices : [] as $invoice) {
+            // Each invoice still owed on is read alone, for what the saved card is charged once credit comes off.
+            if (($invoice['owed']['amount'] ?? 0) > 0) {
+                $this->api->answer('GET', '/api/v1/invoices/'.$invoice['id'], 200, CreditAnswers::off($invoice['owed'], $invoice));
+            }
+        }
         $this->api->answer('GET', $this->person().'/payments', 200, A::list($payments));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
     }
@@ -286,7 +296,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $key = str_repeat('cd', 16);
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, $this->charge('ordered'));
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 0, 'currency' => 'USD']]);
         $chargeId = A::id('charge');
 
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['idempotencyKey' => $key])
@@ -300,6 +310,36 @@ final class PaymentsTest extends CheckoutTestCase
         self::assertPortalPage($page);
         $page->assertSee('Your bank declined the card')->assertDontSee('payerMustAct');
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
+    }
+
+    public function test_credit_that_comes_off_an_invoice_is_drawn_and_the_press_is_held_to_what_the_card_is_charged(): void
+    {
+        $this->signInAsMember();
+        // The invoice's own read, scripted first, is the one the page reads.
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, ['etag' => '"r5489e20d03717386f196a689974f81a2"', ...$this->invoice(), 'creditApplied' => ['amount' => 1000, 'currency' => 'USD'], 'amountDue' => ['amount' => 1500, 'currency' => 'USD']]);
+        $this->scriptPage(invoices: [$this->invoice()]);
+
+        $page = (string) $this->get('/portal/payments')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="invoiceToPayCredit".*?−\$10\.00.*?data-testid="invoiceToPayDue".*?\$15\.00.*?Pay \$15\.00 with your saved card#s', $page);
+        $this->assertStringContainsString('name="'.PayWithSavedMethod::SHOWN.'" value="1500 USD"', $page);
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 1000, 'currency' => 'USD']]);
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['idempotencyKey' => str_repeat('cd', 16), PayWithSavedMethod::SHOWN => '1500 USD'])->assertStatus(303);
+        $this->assertSame(['expectedTotal' => ['amount' => 1500, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['body']);
+    }
+
+    public function test_an_invoice_the_credit_pays_in_full_is_paid_with_the_credit_and_says_so(): void
+    {
+        $this->signInAsMember();
+        // The invoice's own read, scripted first, is the one the page reads.
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, ['etag' => '"r5489e20d03717386f196a689974f81a2"', ...$this->invoice(), 'creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]);
+        $this->scriptPage(invoices: [$this->invoice()]);
+
+        $this->get('/portal/payments')->assertOk()->assertSee('Pay with your credit')->assertDontSee('Pay $0.00');
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => null, 'creditApplied' => ['amount' => 2500, 'currency' => 'USD']]);
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['idempotencyKey' => str_repeat('cd', 16), PayWithSavedMethod::SHOWN => '0 USD'])
+            ->assertStatus(303)->assertRedirect('/portal/payments')->assertSessionHas(AdminFeedback::DONE, PayWithSavedMethod::PAID_WITH_CREDIT);
     }
 
     public function test_a_charge_still_not_settled_says_so_and_checks_again_by_itself(): void

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Donations;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Purchase;
+use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\PurchaseSessions;
@@ -20,7 +22,9 @@ use Illuminate\Http\Request;
  * `POST /donate/{purchaseId}/checkouts`: the press on a donation's page that pays it once more, as the
  * joining's page does (docs/design.md PAY-18, PAY-2): it reads the purchase again, for whether it saves
  * the card entered, starts its checkout ({@see PurchaseCheckouts}) and sends the browser to the checkout
- * page, which comes back to the donation's page once it is paid. A refusal goes back to the donation's
+ * page, which comes back to the donation's page once it is paid. Where the giver's credit now covers the
+ * whole gift (PAY-32), its `amountDue` is nothing and the press completes it with no card
+ * (`completePurchase`), back to the donation's page, which thanks them. A refusal goes back to the donation's
  * page in the server's words. A purchase this session did not start goes to Donate.
  */
 final readonly class PayForDonation
@@ -56,6 +60,12 @@ final readonly class PayForDonation
         $purchase = $this->api->readPurchase($kept->id, $kept->secret);
         if (! $purchase instanceof Purchase) {
             return new RedirectResponse($page, 303);
+        }
+        if ($purchase->amountDue->amount === 0) {
+            // The credit covers it: completed with no card, as the page offered.
+            $completed = $this->api->completePurchase($kept->id, new CompletePurchaseRequest($kept->secret), FormInput::text($request, IdempotencyKeys::FIELD));
+
+            return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonation::FORM, $page) : new RedirectResponse($page, 303);
         }
         // The total the page drew, sent as it is: the server begins the checkout for it or refuses it. A form
         // that carries none is drawn again from a fresh read, and nothing is called.

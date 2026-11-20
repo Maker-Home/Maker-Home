@@ -12,7 +12,9 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Support\Ledger\LedgerAmounts;
@@ -25,9 +27,11 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The ledger's four notices to a payer (docs/design.md PAY-13, PAY-19, PAY-24, MSG-2, MIG-27), each sent by
- * a job the ledger pushes in the transaction that wrote its row, so a change rolled back tells nobody: a
- * payment received, with the receipt's reference; an invoice raised here and not paid in that transaction,
+ * The ledger's five notices to a payer (docs/design.md PAY-13, PAY-19, PAY-24, PAY-32, MSG-2, MIG-27), each
+ * sent by a job the ledger pushes in the transaction that wrote its row, so a change rolled back tells
+ * nobody: a payment received, with the receipt's reference; an invoice its payer's credit paid in full with
+ * no payment, as a purchase their credit covers is, the same receipt saying it was paid with their credit,
+ * with the invoice's reference; an invoice raised here and not paid in that transaction,
  * with its reference and the way to pay; a refund made; and a payment of which some could be applied to
  * nothing, with why and what becomes of the rest. None may be switched off, since each is about the
  * person's own money (NTF-3), and none is sent for a row an import brought.
@@ -45,6 +49,9 @@ final readonly class LedgerNotices
 
     /** A payment received. */
     public const string PAYMENT_RECEIVED = 'payment.received';
+
+    /** An invoice the payer's credit paid in full, with no payment. */
+    public const string PAID_WITH_CREDIT = 'invoice.paidWithCredit';
 
     /** A refund made. */
     public const string REFUND_MADE = 'refund.made';
@@ -70,7 +77,7 @@ final readonly class LedgerNotices
     ) {}
 
     /**
-     * The four, as the catalogue of notifications holds them.
+     * The five, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -81,6 +88,8 @@ final readonly class LedgerNotices
                 'Hello {name}. {organization} has created invoice {reference} for {amount}, due on {dueOn}. You can pay it at {payAt}.'),
             self::entry(self::PAYMENT_RECEIVED, 'Your payment to {organization}',
                 'Hello {name}. {organization} has received your payment of {amount}, receipt {reference}. Thank you.'),
+            self::entry(self::PAID_WITH_CREDIT, 'Your payment to {organization}',
+                'Hello {name}. {organization} has received your payment of {amount}, paid with your credit, receipt {reference}. Thank you.'),
             self::entry(self::REFUND_MADE, 'A refund from {organization}',
                 'Hello {name}. {organization} has refunded {amount} of your payment {reference}.'),
             self::entry(self::PAYMENT_UNAPPLIED, 'Your payment to {organization}',
@@ -91,19 +100,20 @@ final readonly class LedgerNotices
     /**
      * Send one notice about its record, where its reason still holds.
      *
-     * @param  string  $key  One of the four keys.
+     * @param  string  $key  One of the five keys.
      * @param  string  $recordId  The public id of its invoice, payment or refund.
      * @return bool Whether it was handed to the notifier: false for a record gone, one an import brought,
-     *              an invoice nothing is owed on any more, or a payment that left no credit awaiting a
-     *              decision.
+     *              an invoice nothing is owed on any more, an invoice its payer's credit did not pay in full,
+     *              or a payment that left no credit awaiting a decision.
      *
-     * @throws \LogicException For a key that is not one of the four, or a transaction open.
+     * @throws \LogicException For a key that is not one of the five, or a transaction open.
      */
     public function send(string $key, string $recordId): bool
     {
         $values = match ($key) {
             self::INVOICE_RAISED => $this->invoiceValues($recordId),
             self::PAYMENT_RECEIVED => $this->paymentValues($recordId),
+            self::PAID_WITH_CREDIT => $this->paidWithCreditValues($recordId),
             self::REFUND_MADE => $this->refundValues($recordId),
             self::PAYMENT_UNAPPLIED => $this->unappliedValues($recordId),
             default => throw new \LogicException("The ledger sends no notice {$key}."),
@@ -161,6 +171,31 @@ final readonly class LedgerNotices
         return $payer === null ? null : [$payer, [
             'reference' => LedgerReferences::of($payment->public_id),
             'amount' => LedgerAmounts::words(new Money($payment->amount, $payment->currency)),
+        ]];
+    }
+
+    /**
+     * What the receipt of an invoice its payer's credit paid in full says, where it still stands so: what
+     * the credit paid of it, and its reference.
+     *
+     * @param  string  $invoiceId  The invoice.
+     * @return ?array{0: Person, 1: array<string, string>}
+     */
+    private function paidWithCreditValues(string $invoiceId): ?array
+    {
+        $invoice = $this->reader->invoice($invoiceId);
+        if (! $invoice instanceof Invoice || $invoice->brought_by_import) {
+            return null;
+        }
+        $view = $this->reader->view($invoice);
+        $spent = (int) PaymentAllocation::query()->whereIn('invoice_line_id', InvoiceLine::query()->where('invoice_id', $invoice->id)->select('id'))->whereNotNull('credit_id')->sum('amount');
+        if ($view->owed() !== 0 || $spent <= 0) {
+            return null;
+        }
+
+        return [$view->payer, [
+            'reference' => LedgerReferences::of($invoice->public_id),
+            'amount' => LedgerAmounts::words(new Money($spent, $invoice->currency)),
         ]];
     }
 

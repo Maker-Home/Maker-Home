@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RateLimits\FailureLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Pricing\QuotePriceRequest;
 use App\Http\Resources\Pricing\PricingQuote;
+use App\Http\Resources\Pricing\PricingQuoteWithCredit;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Registrations\RegistrationChecks;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Pricing\QuotableThings;
@@ -28,6 +34,13 @@ use App\Support\Refusal;
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
  * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a
  * token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller.
+ * A seat at an event, and its materials, are priced as registering charges them, for whom each is: the
+ * caller signed in, or a child the caller may register named by `personId`, at the member's price for a
+ * person in good standing or in grace and at the nonmember's otherwise ({@see RegistrationChecks::seatCharge()});
+ * a caller signed in as nobody is quoted the member's price.
+ * A signed-in caller is also told what of their credit would come off the total and what their saved method
+ * would be charged (PAY-32), the amount a page that registers them shows and sends back; a caller signed in
+ * as nobody has none.
  *
  * A wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not yet begun,
  * not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is
@@ -44,6 +57,9 @@ final readonly class QuotePrice
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  FailureLimit  $failures  Records each refused guess against the caller's address.
      * @param  DiscountRedemptions  $redemptions  Whether a code is a guess.
+     * @param  LedgerReader  $ledger  What of the caller's credit comes off the total.
+     * @param  PersonRecords  $people  The caller signed in, whose credit it is, and each person a seat is for.
+     * @param  PermissionAnswer  $permissions  Whether the caller may register a person a seat is named for.
      */
     public function __construct(
         private PriceQuotes $quotes,
@@ -51,26 +67,39 @@ final readonly class QuotePrice
         private MembershipDays $days,
         private FailureLimit $failures,
         private DiscountRedemptions $redemptions,
+        private LedgerReader $ledger,
+        private PersonRecords $people,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
      * Price it.
      *
      * @param  QuotePriceRequest  $request  The thing or the items, and the code.
-     * @return PricingQuote|Refusal A refusal: `unknownReference` for a thing that is nothing of its type the
-     *                              public can buy by that id or amount; `codeRefused` for a code that cannot
-     *                              be used; `currencyRefused` for an amount in another currency;
-     *                              `priceUnavailable` for a price a rule could not work out.
+     * @return PricingQuoteWithCredit|Refusal A refusal: `unknownReference` for a thing that is nothing of its
+     *                                        type the public can buy by that id or amount; `codeRefused` for a
+     *                                        code that cannot be used; `currencyRefused` for an amount in another
+     *                                        currency; `unknownReference` naming `personId` for a person the
+     *                                        caller is not and may not register; `priceUnavailable` for a price a rule could not work out.
      *
      * @throws \LogicException When the price quote answers no line for what was asked, which it never does.
      */
-    public function __invoke(QuotePriceRequest $request): PricingQuote|Refusal
+    public function __invoke(QuotePriceRequest $request): PricingQuoteWithCredit|Refusal
     {
         $code = $request->code();
         $day = $this->days->today();
+        $caller = Caller::of($request);
+        $personId = $caller->signedInPersonId()?->value;
+        $signedIn = $personId === null ? null : $this->people->find($personId);
         $items = [];
         foreach ($request->items() as $position => $asked) {
-            $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day));
+            $for = $asked['personId'] === null ? $signedIn : $this->people->find($asked['personId']);
+            // A person named is the caller or one they may register, as registering asks; anyone else is
+            // answered as nobody, so the price tells nothing of another person's standing.
+            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->forRecord($caller, Permission::EventsRegistrationRegister, $for) !== true))) {
+                return new Refusal(RefusalCode::UnknownReference, 'That person is not one you can price a seat for.', 'personId names nobody the caller is or may register.', ["items.{$position}.personId" => 'Not a person you can register.']);
+            }
+            $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day, $for));
             if ($item === null) {
                 $field = $request->has('items') ? "items.{$position}.thingId" : 'thingId';
 
@@ -80,9 +109,8 @@ final readonly class QuotePrice
                 $items[] = $item;
             }
         }
-        $payerId = Caller::of($request)->signedInPersonId()?->value;
-        $guess = $code !== null && $this->redemptions->isGuess($code, $this->redemptions->payer($payerId), $day);
-        $lines = $this->quotes->quote(new PriceRequest($items, $day, $payerId, $code));
+        $guess = $code !== null && $this->redemptions->isGuess($code, $this->redemptions->payer($personId), $day);
+        $lines = $this->quotes->quote(new PriceRequest($items, $day, $personId, $code));
         if ($lines instanceof Refusal) {
             if ($lines->code === RefusalCode::CodeRefused && $guess) {
                 $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
@@ -94,6 +122,8 @@ final readonly class QuotePrice
             throw new \LogicException('The price quote answered no line for what was asked.');
         }
 
-        return PricingQuote::of($lines);
+        $quote = PricingQuote::of($lines);
+
+        return PricingQuoteWithCredit::of($quote, $signedIn === null ? 0 : $this->ledger->creditApplied($signedIn, $quote->total->amount));
     }
 }

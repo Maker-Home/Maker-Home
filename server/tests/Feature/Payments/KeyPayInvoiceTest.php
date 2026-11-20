@@ -49,9 +49,9 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->pay($payer['invoice'], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('amount.amount', 1500)->assertJsonPath('payer.id', $payer['person']->public_id)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer['person']->public_id)->assertJsonPath('charge.orderedByIntegrationKeyId', $made->key->public_id);
         $this->assertSame($first->json(), $this->pay($payer['invoice'], $headers)->assertStatus(202)->json(), 'The repeat answers the first.');
-        $this->pay($payer['invoice'], KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('id', $first->json('id'));
+        $this->pay($payer['invoice'], KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('charge.id', $first->json('charge.id'));
 
         $charge = $this->stored(Charge::class)->where('person_id', $payer['person']->id)->sole();
         $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present]);
@@ -74,7 +74,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->savedFake($maker, $plugin);
         $invoice = $this->ledgerRows->invoice($maker, [900]);
 
-        $this->pay($invoice, KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('payer.id', $maker->public_id);
+        $this->pay($invoice, KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('charge.payer.id', $maker->public_id);
 
         $charge = $this->stored(Charge::class)->where('person_id', $maker->id)->sole();
         $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present], 'A key is never the payer present.');

@@ -421,6 +421,22 @@ final class StoreTest extends CheckoutTestCase
         $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf((string) $page->getContent())));
     }
 
+    public function test_buying_with_credit_shows_it_below_what_is_charged_and_the_press_pays_and_sends_what_is_due(): void
+    {
+        $this->signInAsMember();
+        $this->scriptBuy(S::item('tote', 'Storage tote'), ['creditApplied' => S::money(100), 'amountDue' => S::money(150)] + S::preview(250));
+
+        $this->get(self::totePage())->assertSeeInOrder(['Charged now', '$2.50', 'Credit', '−$1.00', 'You pay', '$1.50', 'name="shownTotal" value="150 USD"', 'Buy and pay $1.50'], false);
+    }
+
+    public function test_buying_what_the_credit_covers_asks_no_card_and_a_buy_with_no_credit_draws_none(): void
+    {
+        $this->signInAsMember();
+        $this->scriptBuy(S::item('tote', 'Storage tote'), ['creditApplied' => S::money(250), 'amountDue' => S::money(0)] + S::preview(250), withMethod: false);
+        $this->get(self::totePage())->assertSeeInOrder(['Credit', '−$2.50', 'You pay', '$0.00', 'name="shownTotal" value="0 USD"', '>Buy</button>'], false)
+            ->assertDontSee('data-testid="buyNoCard"', false)->assertDontSee('data-testid="buyCard"', false);
+    }
+
     public function test_buying_where_tax_is_charged_shows_the_tax_between_the_price_and_what_is_charged(): void
     {
         $this->signInAsMember();

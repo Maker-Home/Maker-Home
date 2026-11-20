@@ -6,10 +6,14 @@ namespace App\Http\Controllers\Portal\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\Omitted;
+use App\ApiClient\PayInvoiceWithSavedMethodRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -17,13 +21,23 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/payments/invoices/{invoiceId}/savedMethodCharges`: pay one of the member's own invoices
- * with their saved card (docs/design.md POR-6, PAY-16, D222, `payInvoiceWithSavedMethod`). The charge is
+ * with their saved card (docs/design.md POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
+ * credit is spent first, and the form carries back the amount the page drew for the card, the invoice's
+ * `amountDue`, as `expectedTotal` ({@see AmountShown}), so the card is charged only what the page showed: where
+ * the server's figure has changed, it is refused in its words and nothing is charged. The charge is
  * ordered and carried out by a worker, so the browser goes on to the charge's page, which waits for it and
- * says what came of it before the person moves on. The form's key is sent once: a second press, and an
+ * says what came of it before the person moves on; where their credit paid it all, no charge is made, and the
+ * browser goes back to the Billing page, which says so. The form's key is sent once: a second press, and an
  * invoice a charge is already paying, are answered with that charge and charge nothing more.
  */
 final readonly class PayWithSavedMethod
 {
+    /** The form's field that carries back the amount the page drew for the card ({@see AmountShown}). */
+    public const string SHOWN = 'shown';
+
+    /** What the Billing page says where the member's credit paid the invoice in full. */
+    public const string PAID_WITH_CREDIT = 'Paid with your credit. Nothing was charged to your card.';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is paying.
@@ -52,11 +66,15 @@ final readonly class PayWithSavedMethod
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
-        $charge = $this->api->payInvoiceWithSavedMethod($invoiceId, PaymentForms::keyOf($request, $this->keys));
-        if ($charge instanceof Refusal) {
-            return $this->outcome->refused($request, $charge, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo, ['invoiceId' => $invoiceId]);
+        $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
+        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
+        if ($paid instanceof Refusal) {
+            return $this->outcome->refused($request, $paid, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo, ['invoiceId' => $invoiceId]);
+        }
+        if ($paid->charge === null) {
+            return $this->outcome->done($request, $backTo, self::PAID_WITH_CREDIT);
         }
 
-        return new RedirectResponse($this->urls->route('portal.payments.charge', ['chargeId' => $charge->id], false), 303);
+        return new RedirectResponse($this->urls->route('portal.payments.charge', ['chargeId' => $paid->charge->id], false), 303);
     }
 }

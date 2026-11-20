@@ -7,9 +7,14 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\Event;
+use App\Models\Ledger\Credit;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Support\Memberships\Money;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -22,7 +27,7 @@ use Tests\Support\Seams\FakePriceQuotes;
  * and the code stays open, the refusal saying and carrying what the call would charge. A guardian
  * registering a child is held to the child's price, and a price
  * changed between the read and the press is caught. The amount equal, and 0 for a free seat, register. The
- * amount is needed with a code and refused without one. Where the price quote is refused, the read gives
+ * amount is needed with a code. Where the price quote is refused, the read gives
  * no price, which is apart from a seat that costs nothing.
  */
 final class EventWalkInPriceShownTest extends EventWalkInsTestCase
@@ -58,6 +63,22 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $this->answered($this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 3100, 'currency' => self::CURRENCY]]), 201, 'the amount equal')->assertJsonPath('charge.amount.amount', 3100);
     }
 
+    public function test_the_read_takes_the_readers_credit_off_and_the_code_registers_for_what_is_due(): void
+    {
+        $event = $this->openClass(seats: 5);
+        $member = $this->member();
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(1000, self::CURRENCY), 'A sample credit.')));
+        $code = $this->code($event);
+        $read = $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $member)[1])->assertStatus(200)
+            ->assertJsonPath('price.amount', 2500)->assertJsonPath('creditApplied.amount', 1000)->assertJsonPath('amountDue.amount', 1500);
+        $anyone = $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']))->assertStatus(200);
+        $this->assertSame([0, $anyone->json('price.amount')], [$anyone->json('creditApplied.amount'), $anyone->json('amountDue.amount')], 'A caller not signed in has no credit.');
+
+        $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => $read->json('price')]), $event, $code, 1500);
+        $this->answered($this->registerWith($member, $event, $code), 201, 'what is due')->assertJsonPath('charge.amount.amount', 1500);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member));
+    }
+
     public function test_a_free_seat_is_sent_as_0_and_registers_and_anything_else_is_refused(): void
     {
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
@@ -68,24 +89,22 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $this->answered($this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]]), 201, 'a free seat sent as 0')->assertJsonPath('registrations.0.state', 'confirmed');
     }
 
-    public function test_the_amount_is_needed_with_a_code_well_formed_and_refused_without_one(): void
+    public function test_the_amount_is_needed_with_a_code_and_well_formed(): void
     {
         $event = $this->openClass(seats: 5);
         $member = $this->member();
         $code = $this->code($event);
         $charges = $this->stored(Charge::class)->count();
-        $shown = ['amount' => 2500, 'currency' => self::CURRENCY];
 
         foreach ([
             'missing with a code' => ['walkInCode' => $code],
             'an amount that is not a whole number' => ['walkInCode' => $code, 'expectedTotal' => ['amount' => '2500', 'currency' => self::CURRENCY]],
             'no currency' => ['walkInCode' => $code, 'expectedTotal' => ['amount' => 2500]],
-            'sent without a code' => ['expectedTotal' => $shown],
         ] as $case => $body) {
             $answer = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$body], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
             $this->answered($answer, 400, $case);
             $this->assertSame('malformed', $answer->json('error.code'), $case);
-            $this->assertArrayHasKey(str_starts_with($case, 'missing') || str_starts_with($case, 'sent') ? 'expectedTotal' : (str_starts_with($case, 'no') ? 'expectedTotal.currency' : 'expectedTotal.amount'), (array) $answer->json('error.fields'), $case);
+            $this->assertArrayHasKey(str_starts_with($case, 'missing') ? 'expectedTotal' : (str_starts_with($case, 'no') ? 'expectedTotal.currency' : 'expectedTotal.amount'), (array) $answer->json('error.fields'), $case);
         }
         $this->assertSame($charges, $this->stored(Charge::class)->count());
         $this->assertSame('open', $this->statusOf($code));

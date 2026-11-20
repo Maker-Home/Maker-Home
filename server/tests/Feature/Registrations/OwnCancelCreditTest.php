@@ -137,9 +137,9 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $person = $this->member(null);
         $given = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($person, new Money(self::PRICE, self::CURRENCY), 'A sample credit.'));
         $this->assertInstanceOf(Credit::class, $given);
+        // The admin's registration spends the person's credit on the invoice it leaves to pay (PAY-32).
         $registration = $this->owingRegistration($this->membersClass(price: self::PRICE), $person);
-        $spent = DB::transaction(fn (): int|Refusal => $this->app->make(Ledger::class)->spendCredit($this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole()));
-        $this->assertSame(self::PRICE, $spent);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole())->owed());
         $this->assertSame(0, $this->inCredit($person));
         [, $as] = $this->signedIn(person: $person);
 

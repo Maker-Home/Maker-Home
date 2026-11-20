@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\CreditAnswers;
 use Tests\Support\ItemAnswers as S;
 use Tests\Support\RefundStates;
 
@@ -83,7 +84,7 @@ final class DonateTest extends CheckoutTestCase
     {
         $money = S::money(2500);
 
-        return [
+        return CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"rb195323f8ec90c3978cd4c95456ea961"', 'type' => 'item', 'state' => $state, 'expiresAt' => A::MOMENT,
             'subject' => ['type' => 'item', 'id' => A::id('fund'), 'etag' => '"rce9746a6f4f697e62f62a22118c1b653"', 'name' => 'Space fund'], 'quantity' => 1,
@@ -94,7 +95,7 @@ final class DonateTest extends CheckoutTestCase
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The donation was withdrawn while the payment went through.' : null,
             'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => $state === 'completed' ? A::MOMENT : null, 'canceledAt' => null, ...$fields,
-        ];
+        ]);
     }
 
     /**
@@ -365,6 +366,53 @@ final class DonateTest extends CheckoutTestCase
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16), 'shownTotal' => '2500 USD'])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['headers']['Idempotency-Key']);
+    }
+
+    public function test_a_givers_credit_is_shown_below_the_total_and_give_carries_what_is_due(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['creditApplied' => ['amount' => 1000, 'currency' => 'USD'], 'amountDue' => ['amount' => 1500, 'currency' => 'USD']]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSeeInOrder(['Total', '$25.00', 'Credit', '−$10.00', 'You pay', '$15.00', 'name="shownTotal" value="1500 USD"', 'Give $15.00'], false);
+    }
+
+    public function test_a_signed_in_givers_credit_that_covers_the_gift_completes_it_with_no_checkout(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase('open', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase('completed'));
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly')])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
+
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
+    }
+
+    public function test_credit_that_came_to_cover_the_gift_is_given_with_no_card_and_never_draws_give_nothing(): void
+    {
+        $this->keepPurchase();
+        $covered = ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']];
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', $covered));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $html = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
+        $this->assertStringContainsString('Give with your credit', $html);
+        $this->assertStringNotContainsString('Give $0', $html);
+        $this->assertStringNotContainsString('data-testid="donationPayForm"', $html);
+
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase('completed', $covered));
+        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('ef', 16)])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
+    }
+
+    public function test_a_gift_paid_with_credit_says_so_and_that_its_receipt_is_on_its_way(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. It was paid with your credit, and your receipt is on its way to your email.');
     }
 
     public function test_a_donation_this_browser_did_not_start_cannot_be_found_here(): void

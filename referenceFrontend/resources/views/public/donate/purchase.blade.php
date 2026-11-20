@@ -4,7 +4,9 @@
     Expired or canceled: nothing was charged, and "Start again" to Donate. Unfulfilled: the server's words, then
     where the money is as the server says it (RefundWords).
     Open: while the payment is still going through, it says so; otherwise the gift line by line with the
-    total and the one button that pays it, or, while payments cannot be taken, what is so and no button.
+    total and the one button that pays it, or, while payments cannot be taken, what is so and no button. Where
+    the giver's credit covers it all (amountDue is nothing), the button gives it with the credit and no card,
+    never "Give $0", and the thanks then say it was paid with their credit; its receipt is sent all the same.
     Every press is a plain form and works with script off.
 --}}
 @use('App\ApiClient\PurchaseState')
@@ -18,6 +20,8 @@
     $state = $purchase?->state;
     $refusal = $faults->refusalFor(ShowDonation::FORM);
     $total = $purchase?->price->total;
+    // What the card is charged: the total less the giver's credit that comes off, as the server says (PAY-32).
+    $due = $purchase?->amountDue;
     $title = match ($state) {
         PurchaseState::Completed => 'Thank you',
         PurchaseState::Expired, PurchaseState::Canceled => 'Nothing was charged',
@@ -30,7 +34,7 @@
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif ($state === PurchaseState::Completed)
-        <div class="alert alert-success" role="status" data-testid="donationDone">Thank you. Your receipt is on its way to your email.</div>
+        <div class="alert alert-success" role="status" data-testid="donationDone">{{ $purchase->amountDue->amount === 0 && $purchase->creditApplied->amount > 0 ? 'Thank you. It was paid with your credit, and your receipt is on its way to your email.' : 'Thank you. Your receipt is on its way to your email.' }}</div>
     @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
         <x-card title="Nothing was charged" id="donationEndedTitle" testid="donationEnded">
             <p>Nothing was charged.</p>
@@ -57,7 +61,15 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-3"><span>Total</span><span data-testid="donationTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
-            @if ($guardRefusal !== null)
+            <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="donation" class="mb-3" />
+            @if ($due->amount === 0)
+                <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" data-testid="donationFinishForm" data-mh-page>
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    <p>Your credit covers this gift, so nothing is charged to a card.</p>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="donationFinish">Give with your credit</button>
+                </form>
+            @elseif ($guardRefusal !== null)
                 <x-refusal :refusal="$guardRefusal" />
             @elseif ($guardWords !== null)
                 <p class="mb-0" data-testid="donationGuard">{{ $guardWords }}</p>
@@ -65,9 +77,9 @@
                 <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="donationPayForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($total) }}">
+                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
                     <p class="form-hint">You type your card on the next page.</p>
-                    <button type="submit" class="btn btn-primary w-100" data-testid="donationPay">Give {{ MoneyAmount::shown($total->amount, $total->currency) }}</button>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="donationPay">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
                 </form>
             @endif
         </x-card>

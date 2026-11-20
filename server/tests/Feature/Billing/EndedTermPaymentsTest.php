@@ -124,8 +124,8 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         [, $as] = $this->signedIn(person: $holder);
 
         $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
-            ->assertStatus(202)->assertJsonPath('amount.amount', 900);
-        $charge = $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole();
+            ->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
+        $charge = $this->stored(Charge::class)->where('public_id', $charged->json('charge.id'))->sole();
         $this->assertSame([$toteLine->id], $this->stored(ChargeLine::class)->where('charge_id', $charge->id)->pluck('invoice_line_id')->all(), 'The ended line is left out of the charge.');
 
         $this->work();
@@ -179,12 +179,12 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $headers = [...$token, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
 
         $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('id', $charged->json('id'));
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('charge.id', $charged->json('charge.id'));
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
-        $this->assertSame([$tokenId], $this->madeInSessions((string) $charged->json('id')));
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $charged->json('charge.id')));
         $this->work();
-        $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole()->state);
+        $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->where('public_id', $charged->json('charge.id'))->sole()->state);
     }
 
     public function test_a_member_in_good_standing_and_a_membership_pending_its_first_term_still_pay(): void

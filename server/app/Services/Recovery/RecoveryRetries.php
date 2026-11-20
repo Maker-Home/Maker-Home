@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Ledger\Ledger;
 use App\Services\Payments\Charger;
+use App\Services\Payments\CreditFirstCharges;
 use App\Support\ActedBy;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Recovery\RecoveryRetryKeys;
@@ -40,6 +41,11 @@ use Psr\Log\LoggerInterface;
  * A retry's outcome is told back to {@see followUp()}: one that succeeded announces the case recovered
  * where its lines are paid; one that failed or was dropped opens no case and changes nothing, since where
  * the case stands is worked out from its charges.
+ *
+ * Every retry spends the payer's credit first, by the rule every charge spends it by
+ * ({@see CreditFirstCharges}): the lines that still owe are paid from the credit as far as it goes, and the
+ * method is charged the rest. Where the credit pays them all, nothing is charged and the case is announced
+ * recovered at once. The payer's ledger lock is taken before the household's row that says who pays now.
  */
 final readonly class RecoveryRetries
 {
@@ -49,7 +55,7 @@ final readonly class RecoveryRetries
     /**
      * @param  ConnectionResolverInterface  $connections  The transactions the schedule's retries are ordered in. Its default connection is asked at each call.
      * @param  RecoveryReader  $reader  Where each case stands, and its lines.
-     * @param  Charger  $charger  Orders the charge.
+     * @param  CreditFirstCharges  $charges  Spends the payer's credit first and orders the charge of what is left.
      * @param  RecoveryMoments  $moments  Announces a case recovered.
      * @param  RecoveryAnnouncements  $announcements  The claim that a retry day of a case was asked.
      * @param  ClockInterface  $clock  When a day is asked.
@@ -59,7 +65,7 @@ final readonly class RecoveryRetries
     public function __construct(
         private ConnectionResolverInterface $connections,
         private RecoveryReader $reader,
-        private Charger $charger,
+        private CreditFirstCharges $charges,
         private RecoveryMoments $moments,
         private RecoveryAnnouncements $announcements,
         private ClockInterface $clock,
@@ -73,12 +79,14 @@ final readonly class RecoveryRetries
      *
      * @param  RecoveryCase  $case  The case.
      * @param  Person  $orderedBy  The admin who orders it, named on the charge.
-     * @return Charge|Refusal A refusal with code `caseNotOpen` for a case that is recovered or ended, or
-     *                        any refusal of {@see Charger::chargeSavedMethod()}: `noSavedMethod` among them.
+     * @return Charge|Refusal|null The charge; null where the payer's credit paid what the case owes, so
+     *                             nothing was charged; a refusal with code `caseNotOpen` for a case that is
+     *                             recovered or ended, or any refusal of {@see Charger::chargeSavedMethod()}:
+     *                             `noSavedMethod` among them.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function retryByHand(RecoveryCase $case, Person $orderedBy): Charge|Refusal
+    public function retryByHand(RecoveryCase $case, Person $orderedBy): Charge|Refusal|null
     {
         $charges = $this->reader->chargesOf($case);
         $last = $charges === [] ? null : $charges[count($charges) - 1]->public_id;
@@ -112,15 +120,15 @@ final readonly class RecoveryRetries
                 if ($this->announcements->was($case->public_id, $moment)) {
                     continue;
                 }
-                $charge = $this->connections->connection()->transaction(fn (): Charge|Refusal|null => $this->announcements->claim($case->public_id, $moment, $this->clock->now())
+                $charge = $this->connections->connection()->transaction(fn (): Charge|Refusal|bool|null => $this->announcements->claim($case->public_id, $moment, $this->clock->now())
                     ? $this->order($case, RecoveryRetryKeys::onDay($case->public_id, $day), null)
-                    : null);
-                if ($charge === null) {
+                    : false);
+                if ($charge === false || $charge === null) {
                     continue;
                 }
                 if ($charge instanceof Charge) {
                     $ordered++;
-                } else {
+                } elseif ($charge instanceof Refusal) {
                     $this->log->info('A scheduled retry of a case was not ordered', ['recoveryCaseId' => $case->public_id, 'day' => $day, 'code' => $charge->code->value]);
                 }
             }
@@ -167,14 +175,17 @@ final readonly class RecoveryRetries
 
     /**
      * Order one retry of a case's lines that still owe, of the saved method of who pays for the case now:
-     * a household's present payer for a case of a household's membership.
+     * a household's present payer for a case of a household's membership. Their credit is spent on the lines
+     * first, and the method is charged the rest; where the credit pays them all, no charge is ordered and the
+     * case is announced recovered.
      *
      * @param  RecoveryCase  $case  The case.
      * @param  string  $originKey  What the retry is for.
      * @param  ?Person  $orderedBy  The admin who orders it; null for the system.
-     * @return Charge|Refusal A refusal with code `caseNotOpen`, or one of the charger's.
+     * @return Charge|Refusal|null The charge; null where the credit paid the lines; a refusal with code
+     *                             `caseNotOpen`, or one of the charger's or the spender's.
      */
-    private function order(RecoveryCase $case, string $originKey, ?Person $orderedBy): Charge|Refusal
+    private function order(RecoveryCase $case, string $originKey, ?Person $orderedBy): Charge|Refusal|null
     {
         if (! $this->reader->standing($case)->isOpen()) {
             return new Refusal(RefusalCode::CaseNotOpen, 'This payment problem is no longer open, so it is not tried again.', 'The case is recovered or ended.');
@@ -182,14 +193,27 @@ final readonly class RecoveryRetries
         $lines = $this->reader->linesOf($case);
         $owed = $this->reader->owedOf($lines);
         $owing = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($owed[$line->id] ?? 0) > 0));
-        // The payer's payment-methods lock before the household's row, the ledger's one order; then who pays
-        // now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        // The payer's payment-methods lock first, then their ledger lock as the credit to spend is read, then
+        // the household's row: the ledger's one order. A payer changed between the two is locked as the
+        // order takes them.
         $this->ledger->lockToCharge($case->presentPayerKey());
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy === null ? null : ActedBy::person($orderedBy)));
-        if ($charge instanceof Charge) {
-            $this->log->info('A case was retried', ['recoveryCaseId' => $case->public_id, 'chargeId' => $charge->public_id]);
+        $first = $this->charges->toApply($this->reader->payerOf($case), $owing);
+        if ($first instanceof Refusal) {
+            return $first;
         }
+        // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        $paid = $this->charges->charge(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy === null ? null : ActedBy::person($orderedBy)));
+        if ($paid instanceof Refusal) {
+            return $paid;
+        }
+        if ($paid->charge === null) {
+            $this->log->info('A case was paid from the payer\'s credit', ['recoveryCaseId' => $case->public_id, 'credit' => $paid->creditApplied]);
+            $this->moments->announceOver($case);
 
-        return $charge;
+            return null;
+        }
+        $this->log->info('A case was retried', ['recoveryCaseId' => $case->public_id, 'chargeId' => $paid->charge->public_id, 'credit' => $paid->creditApplied]);
+
+        return $paid->charge;
     }
 }

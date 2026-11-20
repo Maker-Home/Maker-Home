@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CreditAnswers;
 use Tests\TestCase;
 
 /**
@@ -42,14 +43,14 @@ final class WaitlistLinkTokenTest extends TestCase
         $personId = A::id('signedIn');
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $money = C::money(0);
-        $purchase = [
+        $purchase = CreditAnswers::purchase([
             'id' => $this->purchaseId,
             'etag' => '"rbede5e04e7ddc21faaffc58472d3cf23"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r3bd1122526dde93865d439a69c91a13e"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
-        ];
+        ]);
         $entry = ['id' => $this->entryId, 'etag' => '"r8cb445c169fb1b8f47299a1b7de6487f"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'offered', 'position' => 1,
             'offerExpiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 1800), 'offerShared' => false, 'createdAt' => A::MOMENT];
         Http::fake(function (SentRequest $sent) use ($personId, $purchase, $entry): PromiseInterface {

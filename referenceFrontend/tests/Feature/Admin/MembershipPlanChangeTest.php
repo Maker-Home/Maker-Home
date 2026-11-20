@@ -61,7 +61,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
         return ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Regular'], 'direction' => 'down',
             'takesEffect' => null, 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Regular', 1667 - $back)], 'beforeTax' => $money(-$back), 'tax' => $money(0), 'total' => $money(-$back)],
-            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money($back), 'refundTo' => $refundTo, 'refundAmount' => $money($refund)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)];
+            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money($back), 'refundTo' => $refundTo, 'refundAmount' => $money($refund)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500),
+            'creditApplied' => $money(0), 'amountDue' => $money(0)];
     }
 
     /**
@@ -130,11 +131,26 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
             'takesEffect' => 'now', 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Family', 2467)], 'beforeTax' => $money(800), 'tax' => $money(0), 'total' => $money(800)],
-            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000)]);
+            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000), 'creditApplied' => $money(0), 'amountDue' => $money(800)]);
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->assertOk()
             ->assertSeeInOrder(['Sample plan to Family', 'The payer is charged $8.00 today.', 'Unused days of Sample plan', '-$16.67', 'Family', '$24.67', 'The next renewal is on '.MembershipWords::day(self::on('+21 days')), 'Confirm'])
             ->assertDontSee('name="takesEffect"', false);
+    }
+
+    public function test_the_review_with_the_payers_credit_shows_it_below_the_total_and_confirm_carries_what_is_due(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
+            'takesEffect' => 'now', 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Family', 2467)], 'beforeTax' => $money(800), 'tax' => $money(0), 'total' => $money(800)],
+            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000), 'creditApplied' => $money(300), 'amountDue' => $money(500)]);
+
+        $this->get('/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->assertOk()
+            ->assertSeeInOrder(['The payer is charged $5.00 today.', 'Total, tax included', '$8.00', 'Credit', '−$3.00', 'You pay', '$5.00', 'name="shownTotal" value="500 USD"'], false);
     }
 
     public function test_the_review_of_a_move_down_offers_its_two_ways_and_sends_the_one_chosen_with_its_day(): void

@@ -34,12 +34,12 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
+        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
 
         $response->assertJsonPath('registrations.0.person.id', $member->public_id)->assertJsonPath('registrations.0.state', 'awaitingPayment')
             ->assertJsonPath('registrations.0.priceFor', 'member')->assertJsonPath('registrations.0.price.amount', 2500)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.payer.id', $member->public_id)->assertJsonPath('charge.amount.amount', 2500);
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)->assertJsonPath('registrations.0.id', $response->json('registrations.0.id'));
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('registrations.0.id', $response->json('registrations.0.id'));
         $this->assertSame(1, $this->stored(Registration::class)->where('person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$event->id => 1], $this->app->make(SeatsTaken::class)->of([$event->id]), 'The seat is taken from the moment the registration is made.');
@@ -61,9 +61,9 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $headers = [...$token, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)
+        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge.amount.amount', 2500);
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('charge.id', $response->json('charge.id'));
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
@@ -135,7 +135,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $hooks = DB::table('hook_outbox')->count();
         $jobs = DB::table('jobs')->count();
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
 
         $this->assertSame($registrations, $this->stored(Registration::class)->count());

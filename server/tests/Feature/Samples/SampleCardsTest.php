@@ -13,6 +13,7 @@ use App\Enums\People\ContactPointType;
 use App\Enums\Queues\QueueRecordType;
 use App\Models\People\Person;
 use App\Providers\IntegrationsServiceProvider;
+use App\Services\Events\EventBook;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Settings\StoredSettings;
@@ -34,6 +35,7 @@ use Illuminate\Support\Once;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Registrations\QuotedRegistrations;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
@@ -53,6 +55,7 @@ use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 final class SampleCardsTest extends ApiTestCase
 {
     use OnlyTheSamplePaymentPlugin;
+    use QuotedRegistrations;
 
     /** How many addresses this class has handed out. */
     private static int $addresses = 0;
@@ -87,7 +90,7 @@ final class SampleCardsTest extends ApiTestCase
         $refused = [];
         $made = null;
         foreach ($this->pricedClassesFor($signedIn['headers']) as $event) {
-            $answer = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
+            $answer = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventBook::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
             if ($answer->status() === 201) {
                 $made = $answer;
 

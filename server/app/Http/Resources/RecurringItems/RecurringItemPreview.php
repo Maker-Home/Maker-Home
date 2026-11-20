@@ -16,7 +16,8 @@ use App\Support\Memberships\Money as MoneyAmount;
  * PAY-33, PAY-70): the days of its first part of a term, up to the day before the next billing day or a
  * donation's whole first term, or none for a price paid once, its price before tax, its tax and its total, whether a charge would be ordered, how many units are free,
  * and what it would be included with (SVC-11): an included take's days end with its included term, and it
- * totals nothing and orders no charge. Nothing is written.
+ * totals nothing and orders no charge. Then what of the payer's credit comes off the total, and what the saved
+ * method would be charged for the rest (PAY-32). Nothing is written.
  */
 final readonly class RecurringItemPreview
 {
@@ -31,6 +32,8 @@ final readonly class RecurringItemPreview
      * @param  bool  $charges  Whether a charge would be ordered; false where it is priced at nothing.
      * @param  ?int  $freeUnits  How many units are free to the person now: those neither retired nor held, less those the waitlist asks, or for a person offered a unit, less the other offers alone; null for an item with no numbered units.
      * @param  ?IncludedWith  $includedWith  What the take would be included with, without charge; null where it would be charged as any take.
+     * @param  Money  $creditApplied  What of the payer's credit comes off what would be charged: the least of the credit they may spend now and the total; 0 where nothing would be charged.
+     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which takeItem is sent as expectedTotal.
      */
     public function __construct(
         #[Format(StringFormat::Date)] public ?string $startsOn,
@@ -41,6 +44,8 @@ final readonly class RecurringItemPreview
         public bool $charges,
         public ?int $freeUnits,
         public ?IncludedWith $includedWith,
+        public Money $creditApplied,
+        public Money $amountDue,
     ) {}
 
     /**
@@ -62,6 +67,8 @@ final readonly class RecurringItemPreview
             $price->charges(),
             $price->freeUnits,
             $price->includedWith === null ? null : IncludedWith::of($price->includedWith),
+            Money::of(new MoneyAmount($price->creditApplied, $nothing->currency)),
+            Money::of(new MoneyAmount($price->amountDue(), $nothing->currency)),
         );
     }
 }

@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CreditAnswers;
 
 /**
  * An event walk-in registering and paying on their own phone (docs/design.md EVT-40), with the client's
@@ -254,6 +255,40 @@ final class WalkInTest extends PortalTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['amount' => 3500, 'currency' => 'USD'], $calls[0]['body']['expectedTotal'] ?? null, 'The amount the page drew is sent.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
+    }
+
+    public function test_the_persons_credit_is_shown_below_the_price_and_the_saved_card_is_charged_what_is_due(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptMembersEvent(['yours' => self::yours(false, 'forMembers', 'This is for members.')]);
+        $code = ['etag' => '"rcec78a304d0764213a8442945a465eab"', 'price' => C::money(3500), 'creditApplied' => C::money(1000), 'amountDue' => C::money(2500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]];
+        $this->scriptCode('open', $code);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertInOrderOf($side, ['Credit', '−$10.00', 'You pay', '$25.00', 'name="walkInAmount" value="2500 USD"', 'Register and pay $25.00']);
+        $this->scriptCode('open', $code);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration('confirmed')], 'charge' => null]);
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('b', 32), 'method' => 'saved', 'walkInAmount' => '2500 USD'])->assertStatus(303);
+        $this->assertSame(['amount' => 2500, 'currency' => 'USD'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']['expectedTotal'] ?? null, 'What is due is sent.');
+    }
+
+    /**
+     * Assert that some words stand in a part of a page in their order.
+     *
+     * @param  string  $html  The part.
+     * @param  list<string>  $words  The words, in order.
+     */
+    private function assertInOrderOf(string $html, array $words): void
+    {
+        $at = 0;
+        foreach ($words as $word) {
+            $found = strpos($html, $word, $at);
+            $this->assertNotFalse($found, "\"{$word}\" stands in order.");
+            $at = $found + strlen($word);
+        }
     }
 
     public function test_a_price_changed_since_the_page_was_drawn_is_drawn_again_from_a_fresh_read_with_the_servers_words(): void
@@ -727,14 +762,14 @@ final class WalkInTest extends PortalTestCase
     {
         $money = C::money(3500);
 
-        return [
+        return CreditAnswers::purchase([
             'id' => $purchaseId,
             'etag' => '"rd9a46899b143eb178e9bb43a0bc0f8e3"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'subject' => ['type' => 'event', 'id' => $eventId, 'etag' => '"r9c170f8bec2f53412ec97ad66db2f363"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
-        ];
+        ]);
     }
 
     /**

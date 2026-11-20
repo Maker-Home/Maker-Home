@@ -7,8 +7,10 @@
     ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
     answer does not give it) and who owes it now, or paid it, with a link to that person.
     While it is owed here ($owes), the actions are Record a payment made outside ($mayRecordPayment) in a
-    modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what is owed and the
-    payer and carries $chargeKey; each is drawn disabled for a person who lacks its permission. The
+    modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what the card is charged
+    once the payer's credit comes off, the read's amountDue, with the credit spent first where some is, and the
+    payer, and carries $chargeKey and that amount back as the server's expectedTotal; where the credit pays it
+    all, the box is Pay with their credit; each is drawn disabled for a person who lacks its permission. The
     summary, with Billed to and the legal name the invoice keeps where the answer gives it (MEM-13), stands beside the lines, each with its price, its taxes, what voids and amounts waived took
     off it, what was paid and given back of it and what is owed, each line's corrections under it, and
     Adjust ($mayAdjust, drawn disabled where not) opening its form in a modal; then the payments that paid it, each leading to its page.
@@ -54,15 +56,31 @@
             <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
         @endif
         @if ($owes)
+            @php
+                // What the card is charged and what credit pays first, as the server's read says (PAY-32).
+                $due = $invoice->amountDue ?? $invoice->owed;
+                $credit = $invoice->creditApplied;
+                $byCredit = $credit !== null && $credit->amount > 0 && $due->amount === 0;
+            @endphp
             <div class="mb-3" data-testid="chargeBox">
                 @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM])
-                <x-permitted-action :when="$mayCharge" label="Charge the saved card" testid="chargeForm">
-                    <x-confirm-action id="chargeInvoice" testid="chargeForm" label="Charge the saved card" tone="primary"
-                                      :title="'Charge '.MoneyWords::money($invoice->owed).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="'Charge '.MoneyWords::money($invoice->owed)"
+                <x-permitted-action :when="$mayCharge" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" testid="chargeForm">
+                    <x-confirm-action id="chargeInvoice" testid="chargeForm" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" tone="primary"
+                                      :title="$byCredit ? 'Pay this invoice with '.$invoice->payer->name.'\'s credit?' : 'Charge '.MoneyWords::money($due).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="$byCredit ? 'Pay with their credit' : 'Charge '.MoneyWords::money($due)"
                                       :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null"
                                       :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::CHARGE">
-                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}"></x-slot:fields>
-                        <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
+                        <x-slot:fields>
+                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}">
+                            @if ($invoice->amountDue !== null)
+                                <input type="hidden" name="{{ \App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice::SHOWN }}" value="{{ \App\Support\Payments\AmountShown::field($invoice->amountDue) }}">
+                            @endif
+                        </x-slot:fields>
+                        @if ($credit !== null && $credit->amount > 0)
+                            <p data-testid="chargeCredit">{{ MoneyWords::money($credit) }} of {{ $invoice->payer->name }}'s credit is spent on it first.</p>
+                        @endif
+                        @if (! $byCredit)
+                            <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
+                        @endif
                     </x-confirm-action>
                 </x-permitted-action>
             </div>

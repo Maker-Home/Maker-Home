@@ -37,13 +37,13 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
 
         $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)
-            ->assertJsonPath('state', 'ordered')->assertJsonPath('amount.amount', 1500)->assertJsonPath('payer.id', $payer->public_id)
-            ->assertJsonPath('lines.0.invoiceId', $invoice->public_id)->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('id', $response->json('id'));
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('id', $response->json('id'));
+            ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer->public_id)
+            ->assertJsonPath('charge.lines.0.invoiceId', $invoice->public_id)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
 
         $this->assertSame([], array_filter($this->reauthentications->asked, static fn (array $asked): bool => $asked[1] === 'payInvoiceWithSavedMethod'), 'The payer is asked for no reauthentication.');
-        $charge = $this->stored(Charge::class)->where('public_id', $response->json('id'))->sole();
+        $charge = $this->stored(Charge::class)->where('public_id', $response->json('charge.id'))->sole();
         $this->assertTrue($charge->payer_present);
         $this->assertNull($charge->ordered_by_person_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
@@ -67,9 +67,9 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertContains(['recent', 'payInvoiceWithSavedMethod', [$invoice->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
 
         $this->reauthentications->given = true;
-        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('payer.id', $payer->public_id);
+        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
 
-        $charge = $this->stored(Charge::class)->where('public_id', $response->json('id'))->sole();
+        $charge = $this->stored(Charge::class)->where('public_id', $response->json('charge.id'))->sole();
         $this->assertSame($admin->id, $charge->ordered_by_person_id);
         $this->assertFalse($charge->payer_present, 'An order made for the payer is not dropped as one the payer walked away from.');
     }
@@ -132,8 +132,8 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertSame(0, $this->waiting(), 'Nothing was ordered.');
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
-        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('amount.currency', self::CURRENCY);
-        $this->assertSame(self::CURRENCY, $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole()->currency, 'The charge is written in the invoice\'s currency.');
+        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.currency', self::CURRENCY);
+        $this->assertSame(self::CURRENCY, $this->stored(Charge::class)->where('public_id', $charged->json('charge.id'))->sole()->currency, 'The charge is written in the invoice\'s currency.');
     }
 
     public function test_an_invoice_with_no_saved_method_to_charge_is_refused_and_nothing_is_ordered(): void

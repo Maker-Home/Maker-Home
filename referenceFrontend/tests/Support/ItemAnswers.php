@@ -182,6 +182,6 @@ final class ItemAnswers
     public static function preview(int $total, ?int $freeUnits = 3): array
     {
         return ['startsOn' => self::day('+0 days'), 'endsOn' => self::day('+16 days'), 'priceBeforeTax' => self::money($total), 'tax' => self::money(0), 'total' => self::money($total),
-            'charges' => $total > 0, 'freeUnits' => $freeUnits, 'includedWith' => null];
+            'charges' => $total > 0, 'freeUnits' => $freeUnits, 'includedWith' => null, 'creditApplied' => self::money(0), 'amountDue' => self::money($total)];
     }
 }

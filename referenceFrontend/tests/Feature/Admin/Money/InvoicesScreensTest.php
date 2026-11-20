@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
@@ -438,12 +439,38 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
         $from = '/admin/invoices/'.A::id('invoice');
 
-        $again = $this->sendThroughReauthentication('POST', $path, 202, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), $from, 'POST', $from.'/charge',
+        $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)], $from, 'POST', $from.'/charge',
             ['idempotencyKey' => str_repeat('b', 32)], 'payInvoiceWithSavedMethod', ['invoiceId' => A::id('invoice')]);
 
         $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', $path)[1]['headers']['Idempotency-Key']);
         $this->assertSame('The saved card is being charged. This page says when the payment company has answered.', session('admin.done'));
+    }
+
+    public function test_the_box_names_what_the_card_is_charged_once_the_credit_comes_off_and_sends_it_back(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(500), 'amountDue' => M::money(1000)]));
+
+        $page = (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Charge $10.00 to Sample Payer', $page);
+        $this->assertStringContainsString('data-testid="chargeCredit">$5.00 of Sample Payer', $page);
+        $this->assertStringContainsString('name="'.ChargeInvoice::SHOWN.'" value="1000 USD"', $page);
+    }
+
+    public function test_an_invoice_the_credit_pays_in_full_is_paid_with_it_and_the_page_says_so(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(1500), 'amountDue' => M::money(0)]));
+        $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->assertSee('Pay with their credit');
+        $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
+        $this->api->answer('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+
+        $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD'])
+            ->assertRedirect('http://localhost/admin/invoices/'.A::id('invoice'));
+        $this->assertSame(ChargeInvoice::PAID_WITH_CREDIT, session('admin.done'));
+        $this->assertSame(['expectedTotal' => ['amount' => 0, 'currency' => 'USD']], $this->api->callsTo('POST', $path)[0]['body']);
     }
 
     public function test_a_charge_a_role_may_not_make_is_refused_beside_its_box_in_the_apis_words(): void

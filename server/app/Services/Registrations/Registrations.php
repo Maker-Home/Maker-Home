@@ -110,6 +110,9 @@ final readonly class Registrations
     /** The beginning of the origin key of a registration's invoice and charge, unique across the parts. */
     public const string ORIGIN_KEY_PREFIX = 'eventRegistration:';
 
+    /** The field of the amount the caller was shown, named by the refusal of a call that must send it. */
+    private const string EXPECTED_TOTAL = 'expectedTotal';
+
     /**
      * The refusals of a refund of a person's own cancel that make its share credit, since the money cannot
      * go back to the method that paid: a payment made outside, a plugin that is gone or off, and a company
@@ -348,12 +351,12 @@ final readonly class Registrations
             $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
             $terms = $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id];
             $this->markCanceled($registration, ActedBy::system(), 'The payment for it did not go through.', $terms);
-            $this->voidOwed($registration, 'The registration was canceled, as the payment for it did not go through.', ActedBy::system());
+            $this->voidLines($this->reader->linesOf($registration), 'The registration was canceled, as the payment for it did not go through.', ActedBy::system(), ['eventRegistrationId' => $registration->public_id], whole: true);
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PAID, $registration->public_id));
             $this->log->info('Registration canceled, its payment did not go through', ['eventRegistrationId' => $registration->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
         }
         $donations = InvoiceLine::query()->whereIn('id', $lineKeys)->where('type', InvoiceLineType::Donation->value)->orderBy('id')->get()->all();
-        $this->voidLines(array_values($donations), 'The donation was not taken, as the payment for it did not go through.', ActedBy::system(), ['chargeId' => $charge->public_id]);
+        $this->voidLines(array_values($donations), 'The donation was not taken, as the payment for it did not go through.', ActedBy::system(), ['chargeId' => $charge->public_id], whole: true);
     }
 
     /**
@@ -605,7 +608,12 @@ final readonly class Registrations
         $order = new ClaimingOrder(ClaimingOrderType::EventRegistration, $made[0]->public_id);
         $lines = $this->priced($event, $registrations, $payer, $ask, $order);
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
-        $this->heldToShown($ask, $total, $lines === [] ? $made[0]->price_currency : $lines[0]->total()->currency);
+        // The payer's credit comes off it, read under their lock: what is shown is what the method is charged.
+        $credit = $this->ledger->creditToApply($payer, $total);
+        if ($credit instanceof Refusal) {
+            throw new RegistrationRefused($credit);
+        }
+        $this->heldToShown($ask, max(0, $total) - $credit, $lines === [] ? $made[0]->price_currency : $lines[0]->total()->currency, $total > 0);
         if ($total <= 0) {
             $this->claimed($ask, $payer, $order);
             array_map($this->confirm(...), $made);
@@ -621,6 +629,11 @@ final readonly class Registrations
             $registration->invoice_id = $invoice->id;
             $registration->save();
         }
+        // The payer's credit is spent on it first; a seat it pays in full is confirmed by its line's handler.
+        $spent = $credit > 0 ? $this->ledger->spendCredit($invoice, $credit) : 0;
+        if ($spent instanceof Refusal) {
+            throw new RegistrationRefused($spent);
+        }
         if ($ask->adminReason !== null) {
             return new RegistrationsMade($made, null);
         }
@@ -633,6 +646,10 @@ final readonly class Registrations
                 $this->confirm($registration);
             }
         }
+        if ($this->ledgerReader->view($invoice)->owed() <= 0) {
+            // The credit paid it in full: nothing is charged, and each seat was confirmed as it was paid.
+            return new RegistrationsMade($made, null);
+        }
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
         if ($charge instanceof Refusal) {
             throw new RegistrationRefused($charge);
@@ -642,22 +659,30 @@ final readonly class Registrations
     }
 
     /**
-     * Hold a call with an event walk-in code to the amount its person was shown (EVT-40): a saved method is
-     * charged only what a page showed. Where what the call would charge is not that amount to the minor
-     * unit, or not in its currency, the call is refused, so nothing is written or charged and the code stays
-     * open, and the refusal says and carries what the call would charge. Nothing is asked of a call without a
-     * code. A seat that costs nothing is held to an amount of 0, in whatever currency it is sent.
+     * Hold a call that sends the amount its caller was shown to it (EVT-40, PAY-32): a saved method is
+     * charged only what a page showed, a code's read or a price quote, the payer's credit taken off. Where
+     * what the call would charge is not that amount to the minor unit, or not in its currency, the call is
+     * refused, so nothing is written or charged and a code stays open, and the refusal says and carries what
+     * the call would charge. A call that must carry the amount ({@see RegistrationAsk::$shownTotalRequired})
+     * and sends none where something is to pay is refused the same way, as malformed; nothing is asked of
+     * any other call that sends none. A call that costs nothing is held to an amount of 0, in whatever
+     * currency it is sent.
      *
      * @param  RegistrationAsk  $ask  The call.
-     * @param  int  $total  What the call would charge, tax included, in minor units.
+     * @param  int  $total  What the call would charge, tax included and the payer's credit taken off, in minor units.
      * @param  string  $currency  Its currency.
+     * @param  bool  $toPay  Whether anything is to pay, by credit or by the saved method.
      *
-     * @throws RegistrationRefused Where the amount is not the one shown.
+     * @throws RegistrationRefused Where the amount is not the one shown, or is not sent where it must be.
      */
-    private function heldToShown(RegistrationAsk $ask, int $total, string $currency): void
+    private function heldToShown(RegistrationAsk $ask, int $total, string $currency, bool $toPay = false): void
     {
         $shown = $ask->expectedTotal;
-        if ($ask->walkInCode === null || $shown === null) {
+        if ($shown === null) {
+            if ($ask->shownTotalRequired && $toPay) {
+                throw new RegistrationRefused(StandardRefusals::malformed([self::EXPECTED_TOTAL => 'The amount you were shown is needed to register and pay.'], 'A registration that charges carries expectedTotal, the price quote\'s amountDue for everyone it registers.'));
+            }
+
             return;
         }
         $refusal = ShownTotal::refusal($shown, $total, $currency);
@@ -1182,15 +1207,18 @@ final readonly class Registrations
     }
 
     /**
-     * Void what is still owed of some lines, each on its own invoice. A void the ledger refuses is logged at
-     * warning and the rest go on.
+     * Void what is still owed of some lines, each on its own invoice, or, where asked, the whole of each line
+     * that still owes, so what credit paid of it comes back to the payer as credit (PAY-32): a charge that
+     * failed paid nothing of it, so only credit did. A void the ledger refuses is logged at warning and the
+     * rest go on.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  string  $reason  Why, for the payer.
      * @param  ActedBy  $by  Who voids them.
      * @param  array<string, string>  $about  What the log names beside a refusal.
+     * @param  bool  $whole  Whether a line that still owes is voided whole, not by what it owes alone.
      */
-    private function voidLines(array $lines, string $reason, ActedBy $by, array $about): void
+    private function voidLines(array $lines, string $reason, ActedBy $by, array $about, bool $whole = false): void
     {
         if ($lines === []) {
             return;
@@ -1201,7 +1229,7 @@ final readonly class Registrations
             $owed = $figures[$line->id]->owed();
             if ($owed > 0 && ! $figures[$line->id]->void) {
                 $invoice = $invoices[$line->invoice_id] ??= Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $owed, $reason, $by);
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $whole ? $figures[$line->id]->total - $figures[$line->id]->voided : $owed, $reason, $by);
                 if ($voided instanceof Refusal) {
                     $this->log->warning('A line was not voided', [...$about, 'invoiceLineId' => $line->public_id, 'code' => $voided->code->value]);
                 }
