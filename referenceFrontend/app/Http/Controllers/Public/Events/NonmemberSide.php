@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\PricingQuoteLine;
 use App\Services\Purchases\DiscountCodePart;
 use App\Support\Api\ShownRefusal;
+use App\Support\Payments\AmountShown;
 
 /**
  * What the nonmember's side of an event's panel draws for a visitor (docs/design.md EVT-4, EVT-6, D214,
@@ -180,6 +181,7 @@ final readonly class NonmemberSide
      * @param  ?string  $email  Where the seats are held or it is done, the email address typed, which the confirmation goes to; null for none kept.
      * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, as the server priced it last.
      * @param  ?DiscountCodePart  $code  Where the seats are held and no payment is under way, the discount code; null where it is not drawn.
+     * @param  ?string  $shown  Where the seats are held, the total the server priced them at, as Pay carries it back ({@see AmountShown}); null where none are.
      */
     public function __construct(
         public string $state,
@@ -202,6 +204,7 @@ final readonly class NonmemberSide
         public ?string $email = null,
         public array $lines = [],
         public ?DiscountCodePart $code = null,
+        public ?string $shown = null,
     ) {}
 
     /**

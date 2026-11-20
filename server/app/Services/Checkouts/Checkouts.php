@@ -316,7 +316,9 @@ final readonly class Checkouts
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
      * @return CheckoutView|Refusal A refusal with code `notFailed` for a checkout that has not failed;
      *                              `checkoutExpired` past the time the payment company first gave it,
-     *                              which a retry never moves; `nothingOwed` where what it pays is owed no more; for a purchase,
+     *                              which a retry never moves; `nothingOwed` where what it pays is owed no more,
+     *                              or, for a purchase, where its discount code's use went to another order
+     *                              after the decline; for a purchase,
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
      *                              type answers; `challengeNeeded`,
      *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one.
@@ -331,7 +333,7 @@ final readonly class Checkouts
             if ($this->hasExpired($fresh)) {
                 return self::expired();
             }
-            $changed = $fresh->purchase_id !== null ? $this->purchaseRefusal($fresh) : $this->owedRefusal($fresh);
+            $changed = $fresh->purchase_id !== null ? ($this->purchaseRefusal($fresh) ?? $this->claimedAgain($fresh)) : $this->owedRefusal($fresh);
             if ($changed !== null) {
                 return $changed;
             }
@@ -613,6 +615,25 @@ final readonly class Checkouts
         }
 
         return null;
+    }
+
+    /**
+     * Claim again, under the code's lock, the use of the discount code a purchase keeps, for a checkout of
+     * it tried again after a decline: the claim stopped counting when the charge failed, and its use may
+     * have gone to another order since.
+     *
+     * @param  Checkout  $checkout  The checkout of a purchase, locked.
+     * @return ?Refusal A refusal with code `nothingOwed` where the code can no longer be used, so the price
+     *                  it was begun for is not the price now; null where the use is claimed, or there is none.
+     */
+    private function claimedAgain(Checkout $checkout): ?Refusal
+    {
+        $purchase = $this->purchases->byKey($checkout->purchase_id) ?? throw new \LogicException('A checkout of a purchase names its purchase.');
+        if ($this->purchasePrices->claim($this->purchases->locked($purchase)) === null) {
+            return null;
+        }
+
+        return new Refusal(RefusalCode::NothingOwed, 'What this costs has changed since this payment was begun. Start it again.', 'The discount code the purchase keeps can no longer be used, so its total is no longer the amount the checkout was begun for.');
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -101,7 +102,7 @@ final readonly class GiveDonation
         $kept = new KeptPurchase($started->purchase->id, $started->secret, $onRecord, $onRecord ? null : $email);
         $this->purchases->keep($kept);
         $page = ShowDonation::page($this->urls, $kept->id);
-        $checkout = $this->checkouts->start($this->api, $request, $kept, $started->purchase->savesMethod, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
+        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->price->total), $started->purchase->savesMethod, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
         if (! is_string($checkout)) {
             return $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', ShowDonate::FORM, $backTo);
         }

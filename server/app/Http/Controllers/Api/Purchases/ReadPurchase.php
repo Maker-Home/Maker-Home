@@ -14,7 +14,9 @@ use App\Support\Refusal;
 /**
  * Read a purchase (docs/design.md PAY-2): where it stands, its price, the agreements it asks and what
  * completing it made. The page that pays a purchase reads it on opening and after each step, and until a
- * checkout of it is settled.
+ * checkout of it is settled. While it is open, a discount code kept with it that no longer holds for its
+ * buyer today is left out of its price, which is then what paying it would charge, and `discountCodeApplied`
+ * is false.
  *
  * Anyone may read it with the purchase's secret, in the query: its id alone is answered as a purchase that
  * does not exist, and a wrong secret is counted against the caller's address. It carries no field of a

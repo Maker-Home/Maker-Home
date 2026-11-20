@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
@@ -245,6 +246,6 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
      */
     private function beginCheckout(TestResponse $opened): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
     }
 }

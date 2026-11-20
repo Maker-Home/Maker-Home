@@ -11,7 +11,6 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
-use App\Models\Payments\Charge;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Services\Ledger\LedgerReader;
@@ -155,31 +154,13 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
     }
 
-    public function test_of_two_purchases_that_want_a_codes_last_use_the_second_is_refused_when_its_charge_is_ordered(): void
-    {
-        $code = $this->pricing->shareCode(usesAllowed: 1);
-        $first = $this->purchases->made([1000]);
-        $second = $this->purchases->made([1000]);
-        $this->setCode($first, $code->code)->assertStatus(200);
-        $this->setCode($second, $code->code)->assertStatus(200);
-        $charges = $this->stored(Charge::class)->count();
-
-        $this->pay($first);
-        $begun = $this->startCheckout($second)->assertStatus(201);
-        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-
-        $this->assertSame($charges + 1, $this->stored(Charge::class)->count(), 'Nothing is charged for the purchase refused.');
-        $this->assertSame(1, $this->claimsOf($code));
-        $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->stand($second)));
-    }
-
     public function test_a_purchase_that_expires_frees_its_use_with_no_sweep(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 1);
         $first = $this->purchases->made([1000]);
         $this->setCode($first, $code->code)->assertStatus(200);
-        $this->pay($first, 'declined');
-        $this->assertSame(1, $this->claimsOf($code), 'The charge that failed claimed the use, and the purchase stays open for another try.');
+        $this->startCheckout($first)->assertStatus(201);
+        $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id], 'The checkout begun holds the use while it can be paid.');
 
         $second = $this->purchases->made([1000]);
         $this->setCode($second, $code->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
@@ -220,8 +201,9 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
         $this->assertSame($this->stand($started)->buyer_person_id, $claim->person_id);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->callOperation('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
         $this->assertNull($this->stand($other)->completed_at);
+        $this->read($other)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 1000);
     }
 
     public function test_a_donation_is_one_more_line_no_code_takes_anything_off_and_the_invoice_carries_it(): void

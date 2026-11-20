@@ -26,6 +26,7 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * On each due day an included holding is covered again or not (docs/design.md SVC-11, SVC-3, SVC-4): the
@@ -118,7 +119,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $changes = $this->app->make(MembershipPlanChanges::class);
         $preview = $changes->preview($membership, $smaller, true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $this->assertInstanceOf(MembershipPlanChange::class, $changes->change($membership, $smaller, PlanChangeTimeframe::TermEnd, (string) $preview->atTermEnd, null, ActedBy::personOrSystem($this->people->person()), true, true));
+        $this->assertInstanceOf(MembershipPlanChange::class, $changes->change($membership, $smaller, PlanChangeTimeframe::TermEnd, (string) $preview->atTermEnd, null, ShownPlanChange::of($changes, $membership, $smaller, PlanChangeTimeframe::TermEnd), ActedBy::personOrSystem($this->people->person()), true, true));
         $this->paidAgain($membership, 50, 21);
         $this->forgetQueuedJobs();
 

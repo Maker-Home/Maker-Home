@@ -29,6 +29,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\Agreements\TestAgreements;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * The base of the joining part's tests, on the checkouts part's: real checkouts, charges, the ledger and
@@ -166,7 +167,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
      */
     protected function checkout(string $purchaseId, string $secret): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value]);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)]);
     }
 
     /**

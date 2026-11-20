@@ -178,11 +178,12 @@ final readonly class PurchasePlacing
      * it cannot be placed, the transaction is rolled back and nothing of it is kept.
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
-     * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay;
-     *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its type
-     *                              answers; `codeRefused` where the discount code kept with it can no
-     *                              longer be used; `unavailable` where its type answers that it cannot be
-     *                              given.
+     * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay, priced
+     *                              without a discount code that no longer holds, or where the code's use
+     *                              cannot be claimed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`
+     *                              or what its type answers; `priceUnavailable` or `currencyRefused` where the
+     *                              price quote refuses to price it without that code; `unavailable` where its
+     *                              type answers that it cannot be given.
      *                              One completed already is answered as it stands.
      *
      * @throws PlacingFailed When placing throws, after the transaction is rolled back.
@@ -198,12 +199,20 @@ final readonly class PurchasePlacing
                 if ($fresh->completed_at !== null || $fresh->unfulfilled_reason !== null) {
                     return $this->purchases->view($fresh);
                 }
-                if ($fresh->total_amount > 0) {
-                    return new Refusal(RefusalCode::PaymentNeeded, 'This has something to pay, so it is completed by paying it.', 'The purchase\'s total is above nothing: begin a checkout for it with startPurchaseCheckout.');
-                }
-                $refused = $this->purchases->refusalToPay($fresh) ?? $this->prices->claim($fresh);
+                // A code that no longer holds is taken off first, so a purchase it made free is now one to pay.
+                $refused = $this->purchases->refusalToPayFirst($fresh) ?? $this->prices->dropDeadCode($fresh);
                 if ($refused !== null) {
                     return $refused;
+                }
+                if ($fresh->total_amount > 0) {
+                    return self::paymentNeeded();
+                }
+                $refused = $this->purchases->refusalToPay($fresh);
+                if ($refused !== null) {
+                    return $refused;
+                }
+                if ($this->prices->claim($fresh) !== null) {
+                    return self::paymentNeeded();
                 }
                 $placed = $this->tryPlacing($this->purchases->facts($fresh), null, 1, false);
                 if (! $placed instanceof Person) {
@@ -222,6 +231,14 @@ final readonly class PurchasePlacing
 
             return new Refusal(RefusalCode::Unavailable, 'This could not be completed. Nothing was charged.', 'The purchase\'s type answered that what it buys cannot be given now; the purchase stays as it was.');
         }
+    }
+
+    /**
+     * The refusal of completing a purchase that has something to pay.
+     */
+    private static function paymentNeeded(): Refusal
+    {
+        return new Refusal(RefusalCode::PaymentNeeded, 'This has something to pay, so it is completed by paying it.', 'The purchase\'s total is above nothing, or a discount code it kept no longer holds: read it again and begin a checkout for it with startPurchaseCheckout.');
     }
 
     /**

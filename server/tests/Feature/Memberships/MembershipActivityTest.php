@@ -37,6 +37,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * The membership lines of a person's activity (docs/design.md ADM-2, MEM-2, MEM-6, MEM-7, MEM-10, MEM-14,
@@ -164,7 +165,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $from = $this->planOf(2500);
         $to = $this->planOf(1500);
         $membership = $this->paid($person, $from, -10, 20);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $to, PlanChangeTimeframe::TermEnd, $this->fixture->day(21), null, ActedBy::person($admin), true, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $to, PlanChangeTimeframe::TermEnd, $this->fixture->day(21), null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $membership, $to, PlanChangeTimeframe::TermEnd), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change, $change instanceof Refusal ? $change->devMessage : '');
 
         $this->assertSame([MembershipActivity::Started], $this->whats($this->lines($person)), 'Not before it takes effect.');

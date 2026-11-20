@@ -12,6 +12,7 @@ use App\Models\Purchases\Purchase;
 use App\Support\Refusal;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * One payment at a time for a person's seat (docs/design.md EVT-6, PAY-16): while a charge for an open
@@ -83,7 +84,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         $theirs = $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $asSecond)->assertStatus(201);
         $this->paying($event, ['attends' => false, 'childIds' => [$child->public_id]], $asFirst);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$theirs->json('purchase.id').'/checkouts', ['secret' => (string) $theirs->json('secret'), 'pluginId' => $this->plugin->id->value], [...$asSecond, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$theirs->json('purchase.id').'/checkouts', ['secret' => (string) $theirs->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $theirs->json('purchase.id'))], [...$asSecond, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $second->id)->count());
     }
@@ -145,7 +146,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
      */
     private function begin(string $id, string $secret, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
     }
 
     /**

@@ -45,7 +45,10 @@ use App\Support\Refusal;
  * asked no reauthentication, since the change is shown first; an admin is asked a recent one, and an admin who
  * orders a charge for the payer holds the permission to charge any invoice as well. Where anything is
  * refunded, the caller holds the permission to refund a payment and has given a recent reauthentication, on
- * their own membership as well. A repeat with the same idempotency key answers the first change.
+ * their own membership as well. A change sends what the preview showed it charges, `expectedTotal`: its
+ * `price.total` where that is above nothing, and 0 for a move down or a change that charges nothing; where what
+ * it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is
+ * written or charged. A repeat with the same idempotency key answers the first change.
  */
 final readonly class ChangeMembershipPlan
 {
@@ -83,7 +86,8 @@ final readonly class ChangeMembershipPlan
      *                                      is pending or scheduled; `malformed` naming `planId` for the plan it
      *                                      is on, `takesEffect` where a move down names no way or another
      *                                      change names one, or `effectiveOn` for a day that is not the one the
-     *                                      change takes effect on; `unknownReference` naming `planId` for a
+     *                                      change takes effect on; `priceChanged` where what it would charge is
+     *                                      not expectedTotal; `unknownReference` naming `planId` for a
      *                                      plan the caller may not choose; `stillDependedOn` for a plan too
      *                                      small for the household; `permissionMissing` for a move down by a
      *                                      caller who may not change another person's membership, or an admin
@@ -137,7 +141,7 @@ final readonly class ChangeMembershipPlan
                 return StandardRefusals::reauthenticationNeeded();
             }
         }
-        $change = $this->changes->change($membershipId, $plan, $request->takesEffect(), $request->effectiveOn(), $refundAmount, $by, $anyPlan, $mayMoveDown);
+        $change = $this->changes->change($membershipId, $plan, $request->takesEffect(), $request->effectiveOn(), $refundAmount, $request->expectedTotal(), $by, $anyPlan, $mayMoveDown);
 
         return $change instanceof Refusal ? $change : MembershipPlanChange::of($this->views->views([$change])[0]);
     }

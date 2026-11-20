@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MailingLists\QueuedJobWithId;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * The base of the tests of seats bought as a purchase (docs/design.md EVT-4, EVT-6, R524): the
@@ -147,7 +148,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      */
     protected function pay(string $purchaseId, string $secret, string $outcome = 'succeeded', array $headers = []): array
     {
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $begun->json('checkout.id');
         $checkoutSecret = (string) $begun->json('secret');
         $this->completeCheckout($id, $checkoutSecret, $outcome)->assertStatus(202);

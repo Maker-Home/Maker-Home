@@ -15,6 +15,7 @@ use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PlanChangeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,9 @@ use Illuminate\Http\Request;
  * again. A move made now that ordered a refund goes to the refund's page, which says when it has gone back;
  * anything else goes back to the membership's page, which says the plan changes once the payer's card is
  * charged, the day it changes, or that it has changed. The form's key is sent once, so a second press makes it
- * once. A refusal goes back to the review, in the API's words, drawn again with the figures as they now stand.
+ * once. Confirm sends what the review showed the change charges, nothing for a move down ({@see AmountShown}).
+ * A refusal, `priceChanged` among them, goes back to the review, in the API's words, drawn again with the
+ * figures as they now stand.
  */
 final readonly class ChangeMembershipPlan
 {
@@ -59,7 +62,13 @@ final readonly class ChangeMembershipPlan
         $way = PlanChangeTimeframe::tryFrom(FormInput::text($request, 'takesEffect'));
         $effectiveOn = FormInput::text($request, $way === PlanChangeTimeframe::TermEnd ? 'atTermEnd' : 'effectiveOn');
         $refund = $way === PlanChangeTimeframe::Now ? self::refundShown($request) : Omitted::Field;
-        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, $effectiveOn, $way ?? Omitted::Field, $refund), PaymentForms::keyOf($request, $this->keys));
+        // What the review showed the change charges, sent as it is: the server charges it or refuses. A form
+        // that carries none is drawn again from a fresh preview, and nothing is called.
+        $shown = AmountShown::sent(FormInput::filled($request, PlanChangeWords::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($backTo, 303);
+        }
+        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, $effectiveOn, $shown, $way ?? Omitted::Field, $refund), PaymentForms::keyOf($request, $this->keys));
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeMembershipPlan', ShowReviewMembershipPlanChange::FORM, $backTo, ['membershipId' => $membershipId]);
         }

@@ -163,16 +163,16 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase();
         $side = $this->side();
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$35.00', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/checkouts"',
-            'name="idempotencyKey"', '>Pay $35.00</button>', NonmemberSide::LET_GO_BUTTON]);
+            'name="idempotencyKey"', 'name="shownTotal" value="3500 USD"', '>Pay $35.00</button>', NonmemberSide::LET_GO_BUTTON]);
         $this->assertStringNotContainsString('next page', $side);
         $checkoutId = A::id('checkout');
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => $this->keyOf($side)])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => $this->keyOf($side), 'shownTotal' => '3500 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
         $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
-        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($call['body']));
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin'), 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']], CheckoutWayBack::without($call['body']));
         $this->assertSame($this->keyOf($side), $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame(['/events/'.$this->eventId, PayForEventPurchase::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the event.');
@@ -193,7 +193,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->assertSame(['name' => 'Sample Visitor', 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']);
         $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
-        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($call['body']));
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin'), 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']], CheckoutWayBack::without($call['body']));
         $checkoutKey = $call['headers']['Idempotency-Key'] ?? '';
         $this->assertMatchesRegularExpression('#^[0-9a-f]{32}$#', $checkoutKey);
         $this->assertNotSame($key, $checkoutKey, 'The checkout has a key of its own, made from the form\'s.');
@@ -237,7 +237,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect($this->path());
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32), 'shownTotal' => '3500 USD'])->assertRedirect($this->path());
 
         $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, 'A payment for this is going through already.', '>Pay $35.00</button>']);
     }
@@ -246,7 +246,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect($this->path());
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32), 'shownTotal' => '3500 USD'])->assertRedirect($this->path());
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'));
     }
@@ -469,9 +469,9 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
         $checkoutId = $this->scriptCheckout();
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('d', 32)])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('d', 32), 'shownTotal' => '3500 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
-        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']));
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin'), 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']));
     }
 
     public function test_a_press_while_this_browser_keeps_a_purchase_for_the_event_sends_it_as_the_one_replaced(): void

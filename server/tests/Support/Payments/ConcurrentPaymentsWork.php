@@ -47,6 +47,7 @@ use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Memberships\ShownPlanChange;
 use Tests\Support\StaticSettings;
 
 /**
@@ -366,7 +367,8 @@ final class ConcurrentPaymentsWork
         $day = $app->make(MembershipDays::class)->today();
 
         return static function () use ($changes, $membership, $plan, $holder, $day): string {
-            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::TermEnd, $day, null, ActedBy::person($holder), true, true);
+            $shown = ShownPlanChange::of($changes, $membership, $plan, PlanChangeTimeframe::TermEnd);
+            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::TermEnd, $day, null, $shown, ActedBy::person($holder), true, true);
 
             return $answer instanceof Refusal ? $answer->code->value : 'changed';
         };

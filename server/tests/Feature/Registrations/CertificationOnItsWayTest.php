@@ -15,6 +15,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * A certification on its way counts as held (docs/design.md CERT-5, EVT-12): a person who holds a
@@ -65,7 +66,7 @@ final class CertificationOnItsWayTest extends OnItsWayTestCase
         $other = $this->classOf($this->course(3000, $safety), 11);
         $held = $this->buy($other, [], $as)->assertStatus(201);
         $this->assertInstanceOf(RegistrationCanceled::class, $this->app->make(Registrations::class)->cancel($seat, ActedBy::person($member), true, 'An admin let it go.'));
-        $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/checkouts', ['secret' => (string) $held->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/checkouts', ['secret' => (string) $held->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $held->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $other->id)->count());
     }

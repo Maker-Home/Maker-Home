@@ -28,6 +28,7 @@ use App\Models\Purchases\PurchaseMade;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
@@ -99,6 +100,7 @@ final readonly class Purchases
      * @param  SettingsReader  $settings  The bounds.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
+     * @param  DiscountRedemptions  $redemptions  Whether the discount code kept with a purchase still holds.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -114,6 +116,7 @@ final readonly class Purchases
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private DiscountRedemptions $redemptions,
     ) {}
 
     /**
@@ -333,7 +336,9 @@ final readonly class Purchases
     }
 
     /**
-     * A purchase as read now.
+     * A purchase as read now. An open purchase whose discount code no longer holds for its buyer today is
+     * priced without it, as paying it would be, and answers that no code is applied; where that quote
+     * refuses, it answers the price it was kept at.
      *
      * @param  Purchase  $purchase  The purchase.
      */
@@ -342,16 +347,56 @@ final readonly class Purchases
         $facts = $this->facts($purchase);
         $checkout = Checkout::query()->where('purchase_id', $purchase->id)->orderByDesc('id')->value('public_id');
         $checkoutId = is_string($checkout) ? PublicId::fromText($checkout) : null;
+        $state = $this->stateOf($purchase);
+        $lines = $facts->allLines();
+        $codeApplied = $purchase->discount_code_id !== null;
+        if ($codeApplied && $state === PurchaseState::Open) {
+            $without = $this->withoutDeadCode($facts, false);
+            if ($without !== null) {
+                $codeApplied = false;
+                $lines = $without instanceof Refusal ? $lines : $without;
+            }
+        }
 
         return new PurchaseView(
             $purchase,
-            $this->stateOf($purchase),
-            $facts->allLines(),
+            $state,
+            $lines,
             $this->agreementStates($facts),
             $checkoutId instanceof PublicId ? $checkoutId : null,
             $facts->made,
             $this->chargeUnderWay($purchase),
+            $codeApplied,
         );
+    }
+
+    /**
+     * A purchase's lines priced again without the discount code kept with it, where that code no longer
+     * holds for its buyer today (docs/design.md PAY-17): its last use went to another order, it ended, its
+     * days are past, it is not for this buyer, or this purchase's claim of it was released. It is the one
+     * rule by which every place that prices a purchase leaves out a code that no longer holds. The lines
+     * are the purchase's own and its donation, in their order, by the one price quote.
+     *
+     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  bool  $lockCode  Whether the code's row is read under the lock a claim takes, in the caller's
+     *                          transaction, so a use another order claims at that moment is counted.
+     * @return list<PricedLine>|Refusal|null The lines priced without the code, or the refusal the price quote
+     *                                       answers; null where the purchase keeps no code or its code holds.
+     */
+    public function withoutDeadCode(PurchaseFacts $facts, bool $lockCode): array|Refusal|null
+    {
+        $purchase = $facts->purchase;
+        if ($purchase->discount_code_id === null) {
+            return null;
+        }
+        $today = $this->days->today();
+        $order = PurchasePrices::orderOf($purchase);
+        if ($this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $today, $order, $lockCode)) {
+            return null;
+        }
+        $items = array_map(static fn (PricedLine $line): DueItem => $line->item, $facts->allLines());
+
+        return $items === [] ? [] : $this->prices->quote(new PriceRequest($items, $today, $facts->buyer?->public_id, null, $order));
     }
 
     /**
@@ -692,19 +737,37 @@ final readonly class Purchases
     }
 
     /**
-     * Of some purchases by their public ids, those open now or completed, as {@see stateOf()} works it out:
-     * the answer for a claim of a discount code a purchase made (PAY-17). One that expired, was canceled or
-     * ended unfulfilled is never open or completed again, so its claim stops counting for good.
+     * Of some purchases by their public ids, those whose claim of a discount code counts as a use now: the
+     * answer for a claim a purchase made (PAY-17), worked out when asked and never stored. A purchase
+     * completed keeps its use. One open keeps it only while a checkout of it can still be paid: one not yet
+     * completed whose time at the payment company has not run out, or one whose charge is not settled. A
+     * claim made when a checkout was begun so stops counting the moment that checkout expires or its charge
+     * fails or is dropped, and when the purchase expires, is canceled or ends unfulfilled, whichever comes
+     * first, with no sweep. A purchase can be live again: a checkout begun or tried again claims under the
+     * code's lock ({@see PurchasePrices::claim()}), so its type claims again.
      *
      * @param  list<string>  $publicIds  The purchases' public ids.
-     * @return list<string> Those of them open or completed.
+     * @return list<string> Those of them whose claim counts.
      */
-    public function openOrCompleted(array $publicIds): array
+    public function claimsCounting(array $publicIds): array
     {
         if ($publicIds === []) {
             return [];
         }
-        $open = $this->openNow()->whereIn('public_id', $publicIds)->pluck('public_id')->all();
+        $now = $this->days->now()->format(self::MOMENT_FORMAT);
+        $unsettled = self::unsettled();
+        $open = $this->openNow()->whereIn('public_id', $publicIds)
+            ->where(static function (Builder $payable) use ($now, $unsettled): void {
+                $payable->whereExists(static function (QueryBuilder $checkout) use ($now): void {
+                    $checkout->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id')->whereNull('checkouts.completed_at')
+                        ->where(static function (QueryBuilder $running) use ($now): void {
+                            $running->whereNull('checkouts.expires_at')->orWhere('checkouts.expires_at', '>=', $now);
+                        });
+                })->orWhereExists(static function (QueryBuilder $charge) use ($unsettled): void {
+                    $charge->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
+                        ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereIn('charges.state', $unsettled);
+                });
+            })->pluck('public_id')->all();
         $completed = Purchase::query()->whereIn('public_id', $publicIds)->whereNotNull('completed_at')->whereNull('unfulfilled_reason')->pluck('public_id')->all();
 
         return array_values(array_unique(array_map(strval(...), [...$open, ...$completed])));

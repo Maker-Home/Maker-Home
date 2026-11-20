@@ -52,6 +52,7 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * A charged line is given back once (docs/design.md PAY-42, PAY-16, PAY-69, R645, P6, P7): the credit line of a
@@ -146,7 +147,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
         $preview = $changes->preview($up['membership'], $down, true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
 
-        $second = $changes->change($up['membership'], $down, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($up['admin']), true, true);
+        $second = $changes->change($up['membership'], $down, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $up['membership'], $down, PlanChangeTimeframe::Now), ActedBy::person($up['admin']), true, true);
 
         $this->assertInstanceOf(MembershipPlanChange::class, $second);
         $this->assertSame(PlanChangeState::Applied, $second->state);
@@ -180,7 +181,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
         $this->assertNotNull($preview->refundFrom, 'The charge line was paid from the term\'s credit, so its payment is the term\'s.');
         $this->assertSame($term['payment']->id, $preview->refundFrom->id);
-        $second = $changes->change($term['membership'], $lower, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($term['admin']), true, true);
+        $second = $changes->change($term['membership'], $lower, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $term['membership'], $lower, PlanChangeTimeframe::Now), ActedBy::person($term['admin']), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $second);
         $this->assertSame($chargeLine->id, $this->creditLineOf($second)['line']->gives_back_of_line_id);
         $orders = $this->app->make(RefundOrders::class);
@@ -196,7 +197,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
         $payment = $this->ledgerRows->pay($invoice);
         $term = $this->onTenthDay($payer, $membership, $this->planOf(PlanTerm::Monthly, 2500), $this->planOf(PlanTerm::Monthly, 4000), $start, MembershipTermDays::lastOf(new BillingDay($start), $start), $invoice, $payment);
 
-        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $term['to'], null, $term['today'], null, ActedBy::person($payer), false, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $term['to'], null, $term['today'], null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $membership, $term['to'], null), ActedBy::person($payer), false, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->assertGreaterThan(0, $this->figuresOf($term['line'])->credited, 'While the charge is under way the credit line stands.');
         $this->work();
@@ -233,7 +234,8 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
         $this->assertInstanceOf(RefundOrder::class, $part);
         $this->assertInstanceOf(RefundOrder::class, $orders->confirm($part, ActedBy::person($admin)));
 
-        $up = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, $term['today'], null, ActedBy::person($term['payer']), false, true);
+        $toPlan = $this->planOf(PlanTerm::Monthly, 4000);
+        $up = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $toPlan, null, $term['today'], null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $term['membership'], $toPlan, null), ActedBy::person($term['payer']), false, true);
 
         $this->assertInstanceOf(Refusal::class, $up);
         $this->assertSame(RefusalCode::RefundUnderWay, $up->code);
@@ -287,7 +289,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
             $changes = $this->app->make(MembershipPlanChanges::class);
             $preview = $changes->preview($membership, $to, true, true);
             $this->assertInstanceOf(PlanChangePreview::class, $preview);
-            $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+            $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $membership, $to, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
 
             $this->assertInstanceOf(MembershipPlanChange::class, $change, "The change is made {$when}.");
             $credit = $this->creditLineOf($change);
@@ -324,7 +326,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
         $preview = $changes->preview($term['membership'], $term['to'], true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
         $this->assertGreaterThan(0, $preview->refundAmount);
-        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $term['membership'], $term['to'], PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
 
@@ -340,7 +342,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin();
         $dearer = $this->planOf(PlanTerm::Monthly, 4000);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $dearer, null, $term['today'], null, ActedBy::person($term['payer']), false, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $dearer, null, $term['today'], null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $term['membership'], $dearer, null), ActedBy::person($term['payer']), false, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
         $stored = $this->stored(MembershipPlanChange::class)->whereKey($change->id)->sole();

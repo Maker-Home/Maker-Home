@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\WaitlistTestCase;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * Who is signed up for a class beyond its registrations (docs/design.md EVT-11, EVT-6, EVT-31): the
@@ -66,7 +67,7 @@ final class EventChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
 
         $checkout = $this->openClass(seats: 2);
         $started = $this->buy($checkout, $this->nonmember())->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
 
         $failed = $this->openClass(seats: 2);
         $declined = $this->buy($failed, $this->nonmember())->assertStatus(201);

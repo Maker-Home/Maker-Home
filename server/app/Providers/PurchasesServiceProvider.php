@@ -73,7 +73,7 @@ final class PurchasesServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PurchasesReferenceHolder::class));
 
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Purchase, fn (array $references): array => $this->app->make(Purchases::class)->openOrCompleted($references));
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Purchase, fn (array $references): array => $this->app->make(Purchases::class)->claimsCounting($references), claimsAgain: true);
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgePurchaseDetails::class)->hourly();

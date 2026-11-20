@@ -11,6 +11,7 @@ use App\ApiClient\PlanChangeDirection;
 use App\ApiClient\PlanChangeRefundTo;
 use App\ApiClient\PlanChangeState;
 use App\Support\Admin\MembershipWords;
+use App\Support\Payments\AmountShown;
 
 /**
  * The sentences of a change of plan (docs/design.md MEM-7, PAY-39, PAY-41), for the member's pages and the
@@ -19,6 +20,22 @@ use App\Support\Admin\MembershipWords;
  */
 final class PlanChangeWords
 {
+    /** The field of a review's Confirm that carries back what the change charges, as the preview gave it ({@see AmountShown}). */
+    public const string SHOWN = 'shownTotal';
+
+    /**
+     * What a review's Confirm carries back as the amount the change charges: the preview's total where it
+     * is above nothing, and nothing otherwise, which a move down always sends, as the API asks.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview.
+     */
+    public static function shownTotal(MembershipPlanChangePreview $preview): string
+    {
+        $total = $preview->price->total;
+
+        return AmountShown::field($total->amount > 0 ? $total : new Money(0, $total->currency));
+    }
+
     /**
      * Whether the preview is of a move down, which an admin alone makes, choosing how it takes effect.
      *

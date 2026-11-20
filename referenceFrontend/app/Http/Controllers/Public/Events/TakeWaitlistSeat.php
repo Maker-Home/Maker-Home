@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ final readonly class TakeWaitlistSeat
         $purchase = $started->purchase;
         $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
         if ($purchase->price->total->amount > 0) {
-            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->price->total), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

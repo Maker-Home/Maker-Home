@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * The refund of a move down made now, sent together with what could take the same money (docs/design.md
@@ -130,7 +131,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin();
         $refund = $this->refundShown($term);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ActedBy::person($this->people->person()), true, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $term['membership'], $term['to'], PlanChangeTimeframe::Now), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $order = $this->stored(RefundOrder::class)->whereKey($change->refund_order_id)->sole();
         DB::table('jobs')->where('queue', $this->queue)->delete();
@@ -201,7 +202,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin('neverWorks');
         $refund = $this->refundShown($term);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ActedBy::person($this->people->person()), true, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $term['membership'], $term['to'], PlanChangeTimeframe::Now), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $rest = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id]->standing();
         $this->assertGreaterThan(0, $rest);

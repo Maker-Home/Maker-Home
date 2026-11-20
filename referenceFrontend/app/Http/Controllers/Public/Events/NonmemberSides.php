@@ -23,6 +23,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -230,6 +231,7 @@ final readonly class NonmemberSides
             email: $email,
             lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [])),
             code: $code,
+            shown: AmountShown::field($total),
         );
     }
 

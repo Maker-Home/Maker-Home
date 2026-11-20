@@ -35,6 +35,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * What a review of an item bought with a card entered found (docs/design.md PAY-18, POR-20, SEC-32): a
@@ -62,7 +63,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
         $this->callOperation('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200)
             ->assertJsonPath('prices.1.price.amount', 500)->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.price', null)->assertJsonPath('prices.2.offered', true);
-        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'itemNotOffered');
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holdingId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 500);
@@ -118,7 +119,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         });
         $charges = $this->stored(Charge::class)->count();
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'itemNotOffered');
         $this->assertSame($charges, $this->stored(Charge::class)->count());
     }
@@ -196,7 +197,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
     {
         $donation = $this->items->donation(once: null, monthly: 800);
         [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]));
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         [$checkoutId, $checkoutSecret] = [(string) $begun->json('checkout.id'), (string) $begun->json('secret')];
 
         $this->complete($checkoutId, $checkoutSecret)->assertStatus(202);
@@ -234,7 +235,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         [$purchaseId, $secret] = $this->bought($donation, $body);
 
         $this->travelTo(CarbonImmutable::now()->addSeconds(ItemPurchaseSettings::DEFAULT_PURCHASE_SECONDS + 60));
-        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertJsonPath('state', 'expired');
 

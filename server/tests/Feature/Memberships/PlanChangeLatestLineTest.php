@@ -70,6 +70,7 @@ use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * A change of plan gives back only out of the latest line that holds today (docs/design.md PAY-42, PAY-16,
@@ -103,7 +104,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $this->onDay(MembershipTermDays::after($up['today'], 5));
         $dearer = $this->planOf(PlanTerm::Monthly, 5000);
 
-        $second = $this->app->make(MembershipPlanChanges::class)->change($up['membership'], $dearer, null, $this->app->make(MembershipDays::class)->today(), null, ActedBy::person($up['payer']), false, true);
+        $second = $this->app->make(MembershipPlanChanges::class)->change($up['membership'], $dearer, null, $this->app->make(MembershipDays::class)->today(), null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $up['membership'], $dearer, null), ActedBy::person($up['payer']), false, true);
 
         $this->assertInstanceOf(MembershipPlanChange::class, $second, 'The change goes through.');
         $credit = $this->creditLineOf($second);
@@ -145,7 +146,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $dearer = $this->planOf(PlanTerm::Monthly, 4000);
 
         $preview = $this->app->make(MembershipPlanChanges::class)->preview($membership, $dearer, false, true);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $dearer, null, $today, null, ActedBy::person($payer), false, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $dearer, null, $today, null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $membership, $dearer, null), ActedBy::person($payer), false, true);
 
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
         $this->assertSame([0, null], [$preview->lines[0]->total()->amount, $preview->lines[0]->item->givesBackLineId], 'No plan\'s price stands in for a line.');
@@ -174,7 +175,8 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $this->work();
         $this->assertTrue($this->figuresOf($line)->paidInFull);
         $this->onDay(MembershipTermDays::after($start, 14));
-        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $this->planOf(PlanTerm::Monthly, 8000), null, $this->app->make(MembershipDays::class)->today(), null, ActedBy::person($payer), false, true);
+        $toPlan = $this->planOf(PlanTerm::Monthly, 8000);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($membership, $toPlan, null, $this->app->make(MembershipDays::class)->today(), null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $membership, $toPlan, null), ActedBy::person($payer), false, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
         $credited = $this->figuresOf($line)->credited;
@@ -223,7 +225,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $to = $this->planOf(PlanTerm::Monthly, 1500);
         $preview = $changes->preview($membership, $to, true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+        $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $membership, $to, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
 
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $credit = $this->creditLineOf($change)['line'];
@@ -305,7 +307,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $preview = $changes->preview($membership, $to, true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
         $this->assertSame($payment->id, $preview->refundFrom?->id, 'The imported payment goes back through the plugin the setting names.');
-        $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+        $change = $changes->change($membership, $to, PlanChangeTimeframe::Now, $this->app->make(MembershipDays::class)->today(), new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $membership, $to, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
         $this->work();
@@ -410,7 +412,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $changes = $this->app->make(MembershipPlanChanges::class);
         $preview = $changes->preview($term['membership'], $term['to'], true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $term['membership'], $term['to'], PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
 
@@ -425,7 +427,8 @@ final class PlanChangeLatestLineTest extends BillingTestCase
     private function movedUp(): array
     {
         $term = $this->paidThroughPlugin();
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, $term['today'], null, ActedBy::person($term['payer']), false, true);
+        $toPlan = $this->planOf(PlanTerm::Monthly, 4000);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $toPlan, null, $term['today'], null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $term['membership'], $toPlan, null), ActedBy::person($term['payer']), false, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $this->work();
         $stored = $this->stored(MembershipPlanChange::class)->whereKey($change->id)->sole();

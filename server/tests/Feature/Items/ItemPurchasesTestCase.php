@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Items\ShownTotals;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * The base of the tests of an item bought with a card entered (docs/design.md POR-20, PAY-18), on the
@@ -147,7 +148,7 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
      */
     protected function payFor(string $purchaseId, string $secret, string $outcome = 'succeeded'): void
     {
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.bin2hex(random_bytes(6))])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.bin2hex(random_bytes(6))])->assertStatus(201);
         $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'), $outcome)->assertStatus(202);
         $this->work();
     }

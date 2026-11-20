@@ -6,14 +6,17 @@ namespace App\Http\Requests\Purchases;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
+use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Memberships\Money;
 
 /**
- * The input of starting a checkout of a purchase (docs/design.md PAY-2, PAY-24, SEC-12): the purchase's
- * secret, the plugin, whether to save the method entered, a redirect's two addresses and its state, and the
- * answer to the checkout guard's challenge, the last four as starting a checkout of invoices takes them.
+ * The input of starting a checkout of a purchase (docs/design.md PAY-2, PAY-16, PAY-24, SEC-12): the
+ * purchase's secret, the plugin, the total the caller was shown, whether to save the method entered, a
+ * redirect's two addresses and its state, and the answer to the checkout guard's challenge, the last four as
+ * starting a checkout of invoices takes them.
  */
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
 #[Describes('The payment plugin to pay through, one of those listPaymentPlugins gives.', field: 'pluginId')]
@@ -24,13 +27,20 @@ use App\Support\Contract\NamedInput;
 #[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelAddress')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]
 #[Describes('The answer to the checkout guard\'s challenge: the challenge\'s id, a full stop, and the response. Sent only where checkoutState asks one.', field: 'challengeAnswer')]
+#[Describes(StartPurchaseCheckoutRequest::EXPECTED_TOTAL_WORDS, field: ExpectedTotalField::FIELD)]
+#[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
+#[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
+#[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 #[InputDefault('saveMethod', false)]
 final class StartPurchaseCheckoutRequest extends ApiRequest
 {
+    /** What the contract says of the total the caller was shown. */
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'readPurchase, or the answer that opened the purchase, gave it as price.total'.ExpectedTotalField::WORDS_AFTER;
+
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -41,7 +51,18 @@ final class StartPurchaseCheckoutRequest extends ApiRequest
             'saveMethod' => ['sometimes', 'boolean:strict'],
             ...StartCheckoutRequest::returnRules(),
             'challengeAnswer' => ['sometimes', 'string', 'max:'.StartCheckoutRequest::CHALLENGE_MAX_LENGTH],
+            ...ExpectedTotalField::rules(true),
         ];
+    }
+
+    /**
+     * The total the caller was shown, which every start sends.
+     *
+     * @throws \LogicException When it is missing, which the rules never let by.
+     */
+    public function expectedTotal(): Money
+    {
+        return ExpectedTotalField::of($this) ?? throw new \LogicException('expectedTotal is required.');
     }
 
     /**

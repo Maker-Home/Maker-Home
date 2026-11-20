@@ -31,6 +31,7 @@ use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * What a class's course requires before registering (docs/design.md CERT-5, CERT-6, EVT-4, EVT-6,
@@ -112,7 +113,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $started = $this->buy($event, [], $as)->assertStatus(201);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count());
     }
@@ -292,7 +293,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         $this->requireNow($event, [$this->certificationNamed('Laser cutter safety')]);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count());
     }

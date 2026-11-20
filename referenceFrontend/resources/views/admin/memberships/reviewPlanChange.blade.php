@@ -46,6 +46,7 @@
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">
+                    <input type="hidden" name="{{ PlanChangeWords::SHOWN }}" value="{{ PlanChangeWords::shownTotal($preview) }}">
                     @if (PlanChangeWords::isDown($preview))
                         <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
                         <fieldset class="mb-3" data-testid="reviewWays">

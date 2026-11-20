@@ -13,6 +13,7 @@ use App\Models\Registrations\Registration;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * A walk-in's payment never holds the instructor up (docs/design.md EVT-40, EVT-10, EVT-9): attendance is
@@ -27,7 +28,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
     {
         [$event, $teacher] = $this->startedClass();
         $opened = $this->answered($this->buyWith($event, $this->code($event, $teacher)), 201, 'a visitor with the code');
-        $begun = $this->answered($this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]), 201, 'the checkout begun');
+        $begun = $this->answered($this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]), 201, 'the checkout begun');
         $charges = $this->stored(Charge::class)->count();
 
         $this->answered($this->submit($event, $teacher), 200, 'a person is paying');

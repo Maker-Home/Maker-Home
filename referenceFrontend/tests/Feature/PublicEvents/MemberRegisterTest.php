@@ -147,7 +147,7 @@ final class MemberRegisterTest extends PortalTestCase
         $start = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0];
         $this->assertSame([], $start['body'], 'The member comes alone, and nothing typed is sent: they are on record.');
         $this->assertSame(str_repeat('e', 32), $start['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts')[0]['body']));
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin'), 'expectedTotal' => ['amount' => 16000, 'currency' => 'USD']], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts')[0]['body']), 'The checkout is for the total the start answered.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved card is not charged.');
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame('/events/'.$this->eventId, $kept['backTo'] ?? null, 'The checkout page comes back to the event.');

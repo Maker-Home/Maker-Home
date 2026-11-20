@@ -36,6 +36,7 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Billing\BillingTestCase;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * The protections of the refund of a move down made now, each with a test that would miss it (docs/design.md
@@ -193,7 +194,7 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $changes = $this->app->make(MembershipPlanChanges::class);
         $preview = $changes->preview($term['membership'], $term['to'], true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
+        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ShownPlanChange::of($changes, $term['membership'], $term['to'], PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
 
         return $change;

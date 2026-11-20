@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Model;
  * code, the person who pays, and the order's type and own reference, one claim an order and a code. A
  * claim not released is a use while its order is live; one released, because its order was dropped or
  * failed or an admin freed it, is not. The changes a row takes are its release, its payer given when the
- * purchase that claimed it is completed, and a merge of two people moving its payer (MEM-14). Written only through {@see DiscountRedemptions}.
+ * purchase that claimed it is completed, a merge of two people moving its payer (MEM-14), and, for an order
+ * of a type that claims again, its claim made a use once more. Written only through {@see DiscountRedemptions}.
  *
  * @property int $id
  * @property string $public_id

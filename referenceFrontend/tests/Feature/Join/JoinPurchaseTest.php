@@ -193,7 +193,22 @@ final class JoinPurchaseTest extends JoinTestCase
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
         $this->assertPlainPage($html);
-        $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay $50.00</button>']);
+        $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'name="shownTotal" value="5000 USD"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay $50.00</button>']);
+    }
+
+    public function test_a_total_changed_since_the_page_was_drawn_draws_it_again_with_the_servers_words_and_a_press_without_the_total_calls_nothing(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('priceChanged', 'This costs $60.00. Check the amount and try again.'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/checkouts'), 'A press without the total sends nothing.');
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertRedirect($this->purchasePath());
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['data-code="priceChanged"', 'This costs $60.00. Check the amount and try again.', 'name="shownTotal" value="5000 USD"'], false);
     }
 
     public function test_while_payments_cannot_be_taken_the_purchase_says_so_and_draws_no_button(): void
@@ -216,10 +231,10 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
         $key = str_repeat('ab', 16);
 
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => $key, 'shownTotal' => '5000 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
         $call = $this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0];
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($call['body']));
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId, 'expectedTotal' => ['amount' => 5000, 'currency' => 'USD']], CheckoutWayBack::without($call['body']));
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$this->checkoutId] ?? [];
         $this->assertSame([$this->purchasePath(), JoinSteps::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the purchase.');
@@ -233,7 +248,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $checkout = [...$this->checkout('open', null, self::fieldsWithHosts(), true, 5000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId];
         $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, ['checkout' => $checkout, 'secret' => self::SECRET]);
 
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertTheCheckoutPageAllowsItsPluginsHosts($checkout);
     }
@@ -246,7 +261,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertRedirect($this->purchasePath());
 
         $this->get($this->purchasePath())->assertSeeInOrder(['An account with this email address exists already.', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"'], false);
     }
@@ -370,8 +385,8 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertStringNotContainsString('type="checkbox"', $html, 'No tick stands in for typing the address again.');
         $this->assertStringNotContainsString('This address is right', $html);
 
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0]['body']), 'The call takes nothing for a tick.');
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId, 'expectedTotal' => ['amount' => 5000, 'currency' => 'USD']], CheckoutWayBack::without($this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0]['body']), 'The call takes nothing for a tick.');
     }
 
     public function test_change_it_lets_the_joining_go_and_draws_the_form_with_the_address_put_back(): void

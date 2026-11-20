@@ -15,6 +15,7 @@ use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Registrations\EventWalkInCodeColumns;
 use App\Support\Certifications\CertificationFacts;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * Registering while the migration of the event walk-in codes is pending (docs/design.md EVT-40, EVT-3;
@@ -50,7 +51,7 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
             $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$memberAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
             $this->answered($registered, 201, 'a member by saved method');
             $opened = $this->answered($this->buyWith($event, null), 201, 'a visitor opens a purchase');
-            $checkout = $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => $opened->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+            $checkout = $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
             $this->answered($checkout, 201, 'the visitor begins to pay, which asks the code the purchase holds');
 
             $roster = $this->answered($this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $reader), 200, 'the roster');

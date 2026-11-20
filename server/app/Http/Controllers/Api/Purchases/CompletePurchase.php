@@ -15,7 +15,9 @@ use App\Support\Refusal;
  * Complete a purchase that has nothing to pay (docs/design.md PAY-2): the page that pays a purchase calls
  * it in place of a checkout where the price is nothing, as for a free event. What it bought is made at
  * once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is
- * claimed in the same transaction (PAY-17). A purchase with something to pay is completed by
+ * claimed in the same transaction (PAY-17). A discount code kept with it that no longer holds is taken off
+ * first, so a purchase it made free is then one with something to pay, `paymentNeeded`, as is one whose
+ * code's last use another order claimed at that moment. A purchase with something to pay is completed by
  * paying it, and one completed already is answered as it stands. Where what it buys cannot be given now,
  * nothing of it is made, no person among it, and it stays open.
  *
@@ -41,9 +43,9 @@ final readonly class CompletePurchase
      * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `paymentNeeded` where
      *                                it has something to pay; `purchaseExpired` for one no longer open;
      *                                `paymentUnderWay` while a charge for it is not settled;
-     *                                `agreementNeeded` naming each agreement still to sign; `codeRefused`
-     *                                where the discount code kept with it can no longer be used;
-     *                                `unavailable` where what it buys cannot be given now; and what its type
+     *                                `agreementNeeded` naming each agreement still to sign;
+     *                                `priceUnavailable` or `currencyRefused` where it cannot be priced
+     *                                without a code that no longer holds; `unavailable` where what it buys cannot be given now; and what its type
      *                                refuses now.
      */
     public function __invoke(CompletePurchaseRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal

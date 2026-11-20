@@ -59,6 +59,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
@@ -186,6 +187,8 @@ final readonly class MembershipPlanChanges
      * @param  string  $effectiveOn  The day it takes effect, as the preview gave it for that way, `Y-m-d`.
      * @param  ?Money  $refundAmount  For a move down made now, what the review showed is refunded to the
      *                                payment method; null for any other change.
+     * @param  Money  $shown  What the review showed the change charges: the preview's total above nothing,
+     *                        or nothing; held to what it would charge ({@see ShownTotal}).
      * @param  ActedBy  $by  Who asks: the payer, or an admin or an integration key acting for them.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down; otherwise its refusal.
@@ -198,7 +201,8 @@ final readonly class MembershipPlanChanges
      *                                      day that is not the one the change takes effect on, or
      *                                      `refundAmount` for a move down made now that names no refund or
      *                                      one that is not what would be refunded now, or for any other
-     *                                      change that names one; `unknownReference` naming `planId` for a
+     *                                      change that names one; `priceChanged` with the total where what it
+     *                                      would charge is not the amount shown; `unknownReference` naming `planId` for a
      *                                      plan the caller may not choose; `stillDependedOn` for a plan too
      *                                      small for the household; `refundUnderWay` for a change made now
      *                                      while a refund of the present term's line is under way; the
@@ -209,10 +213,10 @@ final readonly class MembershipPlanChanges
      *                                      `refundTooLarge`, `paymentDisputed`, `partRefundNotOffered`
      *                                      among them). Nothing is written where it refuses.
      */
-    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, ActedBy $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
+    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Money $shown, ActedBy $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
     {
         try {
-            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $by, $mayMoveDown, $anyPlan));
+            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $shown, $by, $mayMoveDown, $anyPlan));
         } catch (PlanChangeRefused $refused) {
             return $refused->refusal;
         }
@@ -351,13 +355,14 @@ final readonly class MembershipPlanChanges
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect; null for any other change.
      * @param  string  $effectiveOn  The day asked.
      * @param  ?Money  $refundAmount  What a move down made now refunds to the payment method, as asked.
+     * @param  Money  $shown  What the change charges, as the caller was shown it.
      * @param  ActedBy  $by  Who asks.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      *
      * @throws PlanChangeRefused Where anything refuses, so every write of the change is undone.
      */
-    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, ActedBy $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
+    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Money $shown, ActedBy $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
     {
         $stored = $this->held($membership, true);
         $this->lockLedger($stored);
@@ -393,6 +398,11 @@ final readonly class MembershipPlanChanges
 
             throw new PlanChangeRefused(StandardRefusals::malformed(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what a move down made now refunds to the payment method, as a preview answers it (PAY-41).'));
         }
+        // A change at the end of the paid term charges nothing now (PAY-16).
+        $changed = $now ? null : ShownTotal::refusal($shown, 0, $to->price_currency);
+        if ($changed !== null) {
+            throw new PlanChangeRefused($changed);
+        }
         $line = $now ? $this->presentLine($stored, $day) : null;
         if ($line !== null && $this->underWay->heldOf($line) > 0) {
             throw new PlanChangeRefused(new Refusal(
@@ -417,6 +427,12 @@ final readonly class MembershipPlanChanges
         $priced = $this->priced($stored, $to, $change->public_id);
         if ($priced instanceof Refusal) {
             throw new PlanChangeRefused($priced);
+        }
+        // What the invoice raised from these lines would charge, under the locks the charge takes, held to
+        // the amount shown before anything is raised: what it owes, and nothing for one that owes none (PAY-16).
+        $changed = ShownTotal::refusal($shown, max(0, $priced->dueNow()), $to->price_currency);
+        if ($changed !== null) {
+            throw new PlanChangeRefused($changed);
         }
         $originKey = self::ORIGIN_KEY_PREFIX.$change->public_id;
         $invoice = $this->ledger->raise(new NewInvoice($priced->payer, LedgerInvoiceType::PlanChange, $priced->lines, $day, originKey: $originKey, chargeOrdered: true));

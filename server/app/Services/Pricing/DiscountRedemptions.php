@@ -97,6 +97,33 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     }
 
     /**
+     * Whether the code an order keeps can still be used by its payer on a day, as {@see usable()} answers
+     * the order. Asked to lock, it reads the code's row under the lock a claim takes, inside the caller's
+     * transaction, so a use another order claims at that moment is counted, and none is claimed until the
+     * caller's transaction ends.
+     *
+     * @param  int  $codeKey  The row key of the code the order keeps; one no longer on record holds for nobody.
+     * @param  ?Person  $payer  Who would pay; null for a payer not on record.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  ClaimingOrder  $order  The order that keeps it.
+     * @param  bool  $lock  Whether to lock the code's row.
+     *
+     * @throws \LogicException When asked to lock outside a transaction.
+     */
+    public function stillHolds(int $codeKey, ?Person $payer, string $day, ClaimingOrder $order, bool $lock): bool
+    {
+        $query = DiscountCode::query()->whereKey($codeKey);
+        if ($lock) {
+            if ($this->database->transactionLevel() === 0) {
+                throw new \LogicException('A discount code is locked inside the transaction that relies on it.');
+            }
+            $query->lockForUpdate();
+        }
+
+        return $this->usable($query->first(), $payer, $day, $order);
+    }
+
+    /**
      * A payer who stands, by their public id, or null.
      *
      * @param  ?string  $publicId  The id; null for a payer not on record.
@@ -239,7 +266,9 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * Claim one use of a code for an order, in the transaction that orders it. The same order claiming the
-     * same code again is answered the claim it made.
+     * same code again is answered the claim it made while it counts. An order of a type that claims again
+     * whose claim no longer counts, or was released, is judged afresh, and where a use is left its claim
+     * counts once more.
      *
      * @param  string  $typed  The code as the payer typed it.
      * @param  ?Person  $payer  Who pays; null for a buyer not yet on record, who is given the code only where
@@ -269,7 +298,10 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         if (! $this->usable($code, $payer, $day)) {
             return self::refused();
         }
-        $claim = new DiscountRedemption(['discount_code_id' => $code->id, 'person_id' => $payer?->id, 'order_type' => $order->type, 'order_reference' => $order->reference]);
+        // An order that claims again makes its own claim a use once more; any other order has none yet.
+        $claim = $this->claimOf($code, $order) ?? new DiscountRedemption(['discount_code_id' => $code->id, 'order_type' => $order->type, 'order_reference' => $order->reference]);
+        $claim->person_id ??= $payer?->id;
+        $claim->released_at = null;
         $claim->save();
 
         return $claim;
@@ -417,22 +449,39 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     /**
      * What an order is owed by the claim it made of a code: the one decision the price and the claim both
      * read. A claim not released whose order is live holds its use, whatever changed since; a claim
-     * released, or one whose order is no longer live, leaves the order no use of the code.
+     * released, or one whose order is no longer live, leaves the order no use of the code, unless its type
+     * claims again ({@see ClaimingOrders::claimsAgain()}), when the order is judged afresh.
      *
      * @param  DiscountCode  $code  The code.
      * @param  ClaimingOrder  $order  The order.
      * @return DiscountRedemption|Refusal|null The claim it holds; the refusal `codeRefused` where it has had its
-     *                                         use; null where it has made no claim of the code.
+     *                                         use; null where it has made no claim of the code, or where its
+     *                                         type claims again and its claim does not count now.
      */
     private function heldClaim(DiscountCode $code, ClaimingOrder $order): DiscountRedemption|Refusal|null
     {
-        $claimed = DiscountRedemption::query()->where('discount_code_id', $code->id)
-            ->where('order_type', $order->type->value)->where('order_reference', $order->reference)->first();
+        $claimed = $this->claimOf($code, $order);
         if ($claimed === null) {
             return null;
         }
+        if ($claimed->released_at === null && $this->live([$claimed]) !== []) {
+            return $claimed;
+        }
 
-        return $claimed->released_at === null && $this->live([$claimed]) !== [] ? $claimed : self::refused();
+        // An order of a type that claims again is judged afresh, as one that has made no claim.
+        return $this->orders->claimsAgain($order->type) ? null : self::refused();
+    }
+
+    /**
+     * The one claim an order made of a code, whether it counts or not; null for none.
+     *
+     * @param  DiscountCode  $code  The code.
+     * @param  ClaimingOrder  $order  The order.
+     */
+    private function claimOf(DiscountCode $code, ClaimingOrder $order): ?DiscountRedemption
+    {
+        return DiscountRedemption::query()->where('discount_code_id', $code->id)
+            ->where('order_type', $order->type->value)->where('order_reference', $order->reference)->first();
     }
 
     /**

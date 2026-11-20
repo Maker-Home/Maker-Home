@@ -7,6 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\Permission;
 use App\Models\Purchases\Purchase;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * The seats one caller's address holds at one event (docs/design.md EVT-6, SEC-13): for buyers not signed
@@ -48,7 +49,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 20);
         for ($hold = 0; $hold < 5; $hold++) {
             $started = $this->buy($event, $this->nonmember())->assertStatus(201);
-            $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
             $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancellation', ['secret' => (string) $started->json('secret')])->assertStatus(200);
         }
 
@@ -90,7 +91,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 1);
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
         [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage]);
 

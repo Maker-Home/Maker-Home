@@ -20,8 +20,8 @@ final readonly class Purchase
      * @param  \DateTimeImmutable  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
      * @param  PurchaseSubject  $subject  What it buys from.
      * @param  int  $quantity  Seats, or 1.
-     * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced.
-     * @param  bool  $discountCodeApplied  Whether a discount code is kept with it; the code itself is never given.
+     * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that no longer holds for its buyer today, which is what paying it would charge.
+     * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept no longer holds for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given.
      * @param  bool  $savesMethod  Whether the card entered is saved for later charges.
      * @param  list<PurchaseAgreement>  $agreements  Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed.
      * @param  string|null  $checkoutId  The checkout last begun for it; null for none.

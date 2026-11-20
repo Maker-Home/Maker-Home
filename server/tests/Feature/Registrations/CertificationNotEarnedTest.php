@@ -23,6 +23,7 @@ use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * A certification on its way that was not earned in time (docs/design.md CERT-5, QUE-2, QUE-3): when the
@@ -133,7 +134,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             [, $as] = $this->signedIn(person: $member);
             $seat = $this->registrations->registered($earlier, $member)->registrations[0];
             $bought = $this->buy($later, [], $as)->assertStatus(201);
-            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$bought->json('purchase.id').'/checkouts', ['secret' => (string) $bought->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$bought->json('purchase.id').'/checkouts', ['secret' => (string) $bought->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $bought->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
 
             $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 

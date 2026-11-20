@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * paid once, at that price's amount or, where the price has none, at the amount typed. The donation is one
  * more line, of the type `donation`, after the purchase's own, and gives once. No discount code takes anything
  * off it, and it is taxed as the tax table classes its type. Every line is priced again, and the answer shows
- * the new total. A donation set again replaces the one added. It is recorded when the purchase is paid.
+ * the new total. A discount code kept with the purchase that no longer holds is taken off, and the lines are
+ * priced without it. A donation set again replaces the one added. It is recorded when the purchase is paid.
  *
  * Anyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.
  */
@@ -43,8 +44,7 @@ final readonly class SetPurchaseDonation
      *                                settled; `unavailable` where donations are not taken; `unknownReference`
      *                                for a price that does not fit; `malformed` for an amount left out or
      *                                given against the price, or for a purchase of an item; `currencyRefused` for an amount in another
-     *                                currency; `codeRefused` where the code kept with it can no longer be
-     *                                used; `priceUnavailable` where the price cannot be worked out.
+     *                                currency; `priceUnavailable` where the price cannot be worked out.
      */
     public function __invoke(SetPurchaseDonationRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
     {

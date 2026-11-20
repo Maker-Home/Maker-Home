@@ -78,22 +78,23 @@ Route::put('/purchases/{purchaseId}/donation', [SetPurchaseDonation::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     // unavailable: donations are not taken on this server. unknownReference: the price is no donation's paid
-    // once that anyone may give. codeRefused: the code kept with it can no longer be used.
-    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::PriceUnavailable),
+    // once that anyone may give. A code kept with it that no longer holds is taken off, and refuses nothing.
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable),
 ]);
 Route::delete('/purchases/{purchaseId}/donation', [ClearPurchaseDonation::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+    DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
 ]);
 Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, RefusalCode::CodeRefused, ...$paying),
+    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that no longer holds.
+    DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, ...$paying),
     KeepIdempotency::class,
 ]);
 Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([
@@ -108,7 +109,9 @@ Route::post('/purchases/{purchaseId}/checkouts', [StartPurchaseCheckout::class, 
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::MethodAlreadySaved, ...$paying, ...$beginning),
+    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that no longer holds.
+    // priceChanged: what the checkout would be for is not expectedTotal.
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::MethodAlreadySaved, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::PriceChanged, ...$paying, ...$beginning),
     KeepIdempotency::class,
     // A repeat sent without a key would begin a second checkout of the same purchase (API-4).
     RequireIdempotencyKey::class,

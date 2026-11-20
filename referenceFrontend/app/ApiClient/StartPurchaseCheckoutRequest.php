@@ -14,6 +14,7 @@ final readonly class StartPurchaseCheckoutRequest
      *
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
      * @param  string  $pluginId  The payment plugin to pay through, one of those listPaymentPlugins gives.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included, as readPurchase, or the answer that opened the purchase, gave it as price.total, with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge, and nothing is charged or written.
      * @param  bool|Omitted  $saveMethod  Whether the card entered is saved, to be charged later: only for a buyer signed in with no saved method, and a purchase that does not save it already. Left out, it is not saved.
      * @param  CheckoutRedirectInput|Omitted  $redirect  The two addresses a payer sent away comes back to and the value that names the checkout on the way back. A plugin that sends the payer to its company's own page needs them, and its checkout is refused without them. A plugin that shows its own fields is given them too where they are sent, since its company's script may send the whole page away and bring the payer back.
      * @param  string|Omitted  $challengeAnswer  The answer to the checkout guard's challenge: the challenge's id, a full stop, and the response. Sent only where checkoutState asks one.
@@ -21,6 +22,7 @@ final readonly class StartPurchaseCheckoutRequest
     public function __construct(
         public string $secret,
         public string $pluginId,
+        public MoneyInput $expectedTotal,
         public bool|Omitted $saveMethod = Omitted::Field,
         public CheckoutRedirectInput|Omitted $redirect = Omitted::Field,
         public string|Omitted $challengeAnswer = Omitted::Field,
@@ -38,6 +40,7 @@ final readonly class StartPurchaseCheckoutRequest
         return new self(
             secret: Decode::asString(Decode::field($data, 'secret')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
+            expectedTotal: MoneyInput::fromArray(Decode::asObject(Decode::field($data, 'expectedTotal'))),
             saveMethod: array_key_exists('saveMethod', $data) ? (Decode::asBool($data['saveMethod'])) : Omitted::Field,
             redirect: array_key_exists('redirect', $data) ? (CheckoutRedirectInput::fromArray(Decode::asObject($data['redirect']))) : Omitted::Field,
             challengeAnswer: array_key_exists('challengeAnswer', $data) ? (Decode::asString($data['challengeAnswer'])) : Omitted::Field,
@@ -54,6 +57,7 @@ final readonly class StartPurchaseCheckoutRequest
         $fields = [];
         $fields['secret'] = $this->secret;
         $fields['pluginId'] = $this->pluginId;
+        $fields['expectedTotal'] = $this->expectedTotal->toArray();
         if ($this->saveMethod !== Omitted::Field) {
             $fields['saveMethod'] = $this->saveMethod;
         }

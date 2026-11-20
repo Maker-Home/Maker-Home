@@ -22,6 +22,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -171,7 +172,7 @@ final readonly class RegisterForEvent
         }
         $this->walkIns->pressed($eventId);
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
-        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, $page, $checkoutKey);
+        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($purchase->purchase->price->total), $page, $checkoutKey);
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);
         }

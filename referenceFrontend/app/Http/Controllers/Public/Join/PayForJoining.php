@@ -10,6 +10,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,13 @@ final readonly class PayForJoining
         if (! $purchase instanceof Purchase) {
             return new RedirectResponse($page, 303);
         }
-        $started = $this->checkouts->start($this->api, $request, $kept, $purchase->savesMethod, $page, JoinSteps::BACK_LABEL, FormInput::text($request, IdempotencyKeys::FIELD));
+        // The total the page drew, sent as it is: the server begins the checkout for it or refuses it. A form
+        // that carries none is drawn again from a fresh read, and nothing is called.
+        $shown = AmountShown::sent(FormInput::filled($request, PurchaseCheckouts::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($page, 303);
+        }
+        $started = $this->checkouts->start($this->api, $request, $kept, $shown, $purchase->savesMethod, $page, JoinSteps::BACK_LABEL, FormInput::text($request, IdempotencyKeys::FIELD));
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', ShowJoining::FORM, $page);
         }

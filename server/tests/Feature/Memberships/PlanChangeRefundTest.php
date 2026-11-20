@@ -52,6 +52,7 @@ use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * An admin's move down made now refunds the difference to the payment method that paid the present term
@@ -317,7 +318,7 @@ final class PlanChangeRefundTest extends BillingTestCase
 
         $this->moveDownNow($term, $difference - 1, $as)->assertStatus(400)->assertJsonPath('error.fields.refundAmount', "The refund is now {$words}. Review it again.");
         $this->moveDownNow($term, null, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
-        $this->callOperation('POST', $this->changes($term['membership']), ['planId' => $term['to']->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => MembershipTermDays::after($term['last'], 1), 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]], $as)
+        $this->callOperation('POST', $this->changes($term['membership']), $this->shown($term['membership'], ['planId' => $term['to']->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => MembershipTermDays::after($term['last'], 1), 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]]), $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count());
 
@@ -458,7 +459,7 @@ final class PlanChangeRefundTest extends BillingTestCase
             $body['refundAmount'] = ['amount' => $refund, 'currency' => self::CURRENCY];
         }
 
-        return $this->callOperation('POST', $this->changes($term['membership']), $body, $as);
+        return $this->callOperation('POST', $this->changes($term['membership']), $this->shown($term['membership'], $body), $as);
     }
 
     /**
@@ -482,6 +483,18 @@ final class PlanChangeRefundTest extends BillingTestCase
     private function fresh(RefundOrder $order): RefundOrder
     {
         return $this->stored(RefundOrder::class)->whereKey($order->id)->sole();
+    }
+
+    /**
+     * A change's body as the review page sends it, with the total the preview shows now.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  array<string, mixed>  $body  The plan, and how and when it takes effect.
+     * @return array<string, mixed>
+     */
+    private function shown(Membership $membership, array $body): array
+    {
+        return ShownPlanChange::body($this->app->make(MembershipPlanChanges::class), $membership, $body);
     }
 
     /**

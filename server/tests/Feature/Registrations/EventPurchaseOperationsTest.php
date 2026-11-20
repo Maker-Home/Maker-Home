@@ -15,6 +15,7 @@ use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * startEventPurchase against what it declares (docs/design.md EVT-4, R419, R524, SEC-16): what each caller
@@ -129,7 +130,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $canceled = $this->app->make(EventBook::class)->cancel($event, 'The room is closed');
         $this->assertInstanceOf(Event::class, $canceled);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
     }
 

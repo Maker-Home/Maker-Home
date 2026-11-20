@@ -49,6 +49,7 @@
 @use('App\Http\Controllers\Public\Events\NonmemberSide')
 @use('App\Http\Controllers\Public\Events\StartEventPurchase')
 @use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Services\Checkout\PurchaseCheckouts')
 @use('App\Support\Admin\IdempotencyKeys')
 @php($waiting = $side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
 <x-register.side id="eventNonmemberTitle" part="{{ \App\Http\Controllers\Public\Events\NonmemberSide::PART }}" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
@@ -180,6 +181,7 @@
                 <form method="post" action="{{ route('events.purchaseCheckout', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchasePay">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ $side->shown }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
                 </form>
             @else

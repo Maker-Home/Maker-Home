@@ -255,7 +255,7 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(['itemPriceId' => A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $start['body']);
         $this->assertSame(str_repeat('ab', 16), $start['headers']['Idempotency-Key']);
         $checkout = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($checkout['body']));
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId, 'expectedTotal' => ['amount' => 2500, 'currency' => 'USD']], CheckoutWayBack::without($checkout['body']));
         $this->assertNotSame(str_repeat('ab', 16), $checkout['headers']['Idempotency-Key'], 'The checkout has a key of its own.');
         $kept = session(PurchaseSessions::SESSION);
         $this->assertIsArray($kept);
@@ -348,7 +348,7 @@ final class DonateTest extends CheckoutTestCase
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Space fund, monthly')->assertSee('Give $25.00');
-        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16), 'shownTotal' => '2500 USD'])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['headers']['Idempotency-Key']);
     }

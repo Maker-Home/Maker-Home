@@ -17,6 +17,7 @@ use App\ApiClient\StartEventPurchaseRequestChildren;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -154,7 +155,7 @@ final readonly class StartEventPurchase
             }
         }
         if ($purchase->price->total->amount > 0) {
-            $started = $this->pay->pay($request, $purchase->id, $secret, $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+            $started = $this->pay->pay($request, $purchase->id, $secret, AmountShown::answered($purchase->price->total), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
 
             return is_string($started)
                 ? new RedirectResponse($started, 303)

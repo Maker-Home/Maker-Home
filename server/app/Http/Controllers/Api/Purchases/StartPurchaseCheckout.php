@@ -25,7 +25,10 @@ use App\Support\Refusal;
  * permission. It asks the checkout guard, counted by the caller's address, the email typed and the event
  * the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. The card
  * entered is saved where the purchase's type saves it, unless the buyer on record has a saved method
- * already, which they keep. It is refused without an `Idempotency-Key`.
+ * already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase
+ * that no longer holds is taken off, and the checkout is for the total without it. A start sends the total
+ * the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for now is not
+ * that amount it is refused `priceChanged` with the new total, and nothing is written.
  */
 final readonly class StartPurchaseCheckout
 {
@@ -49,6 +52,7 @@ final readonly class StartPurchaseCheckout
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return CheckoutsStarted|Refusal A refusal with code `notFound` for a wrong secret; `pluginNotOffered`
      *                                  for a plugin not on offer; `purchaseExpired`, `paymentUnderWay`,
+     *                                  `priceUnavailable`, `currencyRefused`, `priceChanged`,
      *                                  `nothingOwed`, `agreementNeeded`, what its type refuses now,
      *                                  `methodAlreadySaved`, `malformed` for a card to save for a buyer not
      *                                  on record, and each refusal of beginning a checkout.
@@ -74,6 +78,7 @@ final readonly class StartPurchaseCheckout
             $attempt,
             $request->challengeAnswer(),
             $this->callers->personOf($request),
+            $request->expectedTotal(),
         );
 
         return $started instanceof Refusal ? $started : CheckoutsStarted::of($started);

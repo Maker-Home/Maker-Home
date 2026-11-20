@@ -26,6 +26,7 @@ use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
@@ -217,7 +218,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 2, nonmember: 3500);
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 
         $canceled = DB::transaction(fn (): object => $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill'));

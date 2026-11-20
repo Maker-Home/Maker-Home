@@ -36,6 +36,7 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
+use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * A paid term whose money all went back is not paid (docs/design.md PAY-7, PAY-10, PAY-42, R567, P6): a
@@ -73,7 +74,8 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $this->runHour();
         $this->assertCount(1, $this->renewals($renewed['payer']), 'The term is not invoiced again.');
 
-        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 1), null, ActedBy::person($renewed['payer']), false, true);
+        $toPlan = $this->planOf(PlanTerm::Monthly, 4000);
+        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $toPlan, null, MembershipTermDays::after($renewed['due'], 1), null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $renewed['membership'], $toPlan, null), ActedBy::person($renewed['payer']), false, true);
 
         $this->assertInstanceOf(Refusal::class, $changed);
         $this->assertSame(RefusalCode::NotInGoodStanding, $changed->code, 'A term not paid is not changed.');
@@ -90,7 +92,8 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $this->assertSame([], $this->app->make(RenewalHolds::class)->heldFor($renewed['membership'], $renewed['due']));
         $this->onDay(MembershipTermDays::after($renewed['due'], 10));
 
-        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 10), null, ActedBy::person($renewed['payer']), false, true);
+        $toPlan = $this->planOf(PlanTerm::Monthly, 4000);
+        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $toPlan, null, MembershipTermDays::after($renewed['due'], 10), null, ShownPlanChange::of($this->app->make(MembershipPlanChanges::class), $renewed['membership'], $toPlan, null), ActedBy::person($renewed['payer']), false, true);
 
         $this->assertInstanceOf(MembershipPlanChange::class, $changed);
         $credited = $this->figuresOf($renewed['line'])->credited;

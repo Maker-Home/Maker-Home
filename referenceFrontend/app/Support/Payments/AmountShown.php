@@ -38,6 +38,17 @@ final class AmountShown
     }
 
     /**
+     * An amount an answer of the server gave, as a call made at once on the same press sends it back: a
+     * press that opens a purchase and starts its checkout sends the total the opening answered.
+     *
+     * @param  Money  $amount  The amount answered.
+     */
+    public static function answered(Money $amount): MoneyInput
+    {
+        return new MoneyInput($amount->amount, $amount->currency);
+    }
+
+    /**
      * What a form carried back, as the server takes it: the amount and currency {@see field()} wrote.
      *
      * @param  ?string  $carried  The field's value; null where the form sent none.

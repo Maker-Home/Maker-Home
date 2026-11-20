@@ -160,7 +160,7 @@ final class ConcurrentPlanChangeRefund
         $today = $app->make(MembershipDays::class)->today();
 
         return static function () use ($changes, $membership, $plan, $admin, $refund, $currency, $today): string {
-            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), ActedBy::person($admin), true, true);
+            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), ShownPlanChange::of($changes, $membership, $plan, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
             if ($answer instanceof Refusal) {
                 return $answer->code->value;
             }
@@ -189,9 +189,11 @@ final class ConcurrentPlanChangeRefund
         $admin = self::person($adminId);
         $changes = $app->make(MembershipPlanChanges::class);
         $today = $app->make(MembershipDays::class)->today();
+        // What the preview shows before the race, as the admin's review page drew it.
+        $shown = ShownPlanChange::of($changes, $membership, $plan, null);
 
-        return static function () use ($changes, $membership, $plan, $admin, $today): string {
-            $answer = $changes->change($membership, $plan, null, $today, null, ActedBy::person($admin), true, true);
+        return static function () use ($changes, $membership, $plan, $admin, $today, $shown): string {
+            $answer = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
             if ($answer instanceof Refusal) {
                 return $answer->code->value;
             }

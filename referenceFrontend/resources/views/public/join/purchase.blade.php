@@ -16,8 +16,10 @@
 @use('App\ApiClient\PurchaseState')
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
+@use('App\Services\Checkout\PurchaseCheckouts')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Support\Payments\AmountShown')
 @php
     $state = $purchase?->state;
     $refusal = $faults->refusalFor($form);
@@ -141,6 +143,7 @@
                 <form method="post" action="{{ route('join.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="joinPayForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($total) }}">
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($total->amount, $total->currency) }}</button>
                 </form>

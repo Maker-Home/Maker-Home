@@ -6,20 +6,28 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
+use App\Models\Pricing\DiscountCode;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
+use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Pricing\PricingQuotes;
 use App\Support\Refusal;
+use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\Registrations\ConcurrentAddressConfirmation;
 use Tests\Support\Registrations\ConcurrentCheckoutCompletion;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
 use Tests\Support\Registrations\ConcurrentFreeCompletion;
+use Tests\Support\Registrations\ConcurrentPurchaseCheckout;
 use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
@@ -81,7 +89,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         foreach ([$first, $second] as $guardian) {
             [, $as] = $this->signedIn(person: $guardian);
             $started = $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
-            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
             $checkouts[] = (string) $begun->json('checkout.id');
         }
         $gate = 'test.gate:twoCheckouts-'.bin2hex(random_bytes(4));
@@ -114,6 +122,71 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertNotNull($this->app->make(SignInAddresses::class)->of($buyer));
         $this->assertSame(1, $this->stored(SignInAddressChange::class)->where('person_id', $buyer->id)->count(), 'The address is given once.');
         $this->assertSame('created', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value);
+    }
+
+    public function test_two_checkouts_of_one_purchase_against_another_purchases_checkout_for_a_codes_last_use_make_one_claim_and_a_refused_call_writes_nothing(): void
+    {
+        [$code, $held, $shown] = $this->heldWithCode(2);
+        [$paying, $other] = $held;
+        $gate = 'test.gate:checkoutsForLastUse-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentPurchaseCheckout::command($paying->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentPurchaseCheckout::command($paying->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentPurchaseCheckout::command($other->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
+        ]);
+
+        $this->assertContains($answers, [['begun', 'begun', 'priceChanged'], ['priceChanged', 'priceChanged', 'begun']]);
+        $holder = $answers[0] === 'begun' ? $paying : $other;
+        $this->assertSame([$holder->public_id], DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->pluck('order_reference')->all(), 'One claim of the last use.');
+        $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
+        foreach ([$paying, $other] as $purchase) {
+            $stood = $this->stored(Purchase::class)->whereKey($purchase->id)->sole();
+            $this->assertSame([$code->id, $shown], [$stood->discount_code_id, $stood->total_amount], 'A refused checkout drops nothing.');
+            $amounts = $this->stored(Checkout::class)->where('purchase_id', $purchase->id)->pluck('amount')->all();
+            $this->assertSame($purchase->is($holder) ? ($purchase->is($paying) ? [$shown, $shown] : [$shown]) : [], $amounts, 'A refused checkout writes nothing, and each begun is for the total shown.');
+        }
+    }
+
+    public function test_two_purchases_starting_their_checkouts_together_for_a_codes_last_use_one_holds_it_and_the_other_is_refused_with_nothing_written(): void
+    {
+        [$code, $held, $shown] = $this->heldWithCode(2);
+        $gate = 'test.gate:twoForLastUse-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, array_map(fn (Purchase $purchase): string => ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate), $held));
+
+        $sorted = $answers;
+        sort($sorted);
+        $this->assertSame(['begun', 'priceChanged'], $sorted);
+        $refused = $held[$answers[0] === 'begun' ? 1 : 0];
+        $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $refused->id)->count(), 'The refused start writes no checkout.');
+        $this->assertSame(0, DB::table('discount_redemptions')->where('order_reference', $refused->public_id)->count(), 'And no claim.');
+        $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
+    }
+
+    /**
+     * Nonmembers' purchases of seats, each with a code that has one use left, and the total it gives.
+     *
+     * @param  int  $count  How many purchases.
+     * @return array{0: DiscountCode, 1: list<Purchase>, 2: int}
+     */
+    private function heldWithCode(int $count): array
+    {
+        // The price quote of the server, which the processes use too, in place of the base's stand-in.
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $event = $this->openClass(seats: 4);
+        $code = $this->app->make(PricingFixture::class)->shareCode(usesAllowed: 1);
+        $held = [];
+        $shown = 0;
+        for ($i = 0; $i < $count; $i++) {
+            $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+            $id = (string) $started->json('purchase.id');
+            $shown = (int) $this->callOperation('PUT', '/api/v1/purchases/'.$id.'/discountCode', ['secret' => (string) $started->json('secret'), 'code' => $code->code])
+                ->assertStatus(200)->assertJsonPath('discountCodeApplied', true)->json('price.total.amount');
+            $held[] = $this->stored(Purchase::class)->where('public_id', $id)->sole();
+        }
+
+        return [$code, $held, $shown];
     }
 
     /**

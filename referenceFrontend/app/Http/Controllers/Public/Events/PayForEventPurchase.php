@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\MoneyInput;
 use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -12,6 +13,7 @@ use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,9 @@ use Illuminate\Http\Request;
  * browser to the checkout page, where the card is typed and the charge is waited for. Once it is paid the
  * checkout page sends the browser back to the event's page, which says they are registered; where the
  * payment is dropped or turned back, its way back leads there too, and the seats stay held until their
- * time is up. A refusal of the start goes back to the panel in the server's words. Where this browser holds
+ * time is up. Pay sends the total the side drew; where the server refuses it `priceChanged`, the side is
+ * drawn again from a fresh read with the server's words. A refusal of the start goes back to the panel in
+ * the server's words. Where this browser holds
  * no such purchase for the event, it goes back to the event's page.
  */
 final readonly class PayForEventPurchase
@@ -61,7 +65,13 @@ final readonly class PayForEventPurchase
             return new RedirectResponse($backTo, 303);
         }
         $form = FormInput::text($request, 'side') === MemberSide::REGISTER_FORM ? MemberSide::REGISTER_FORM : NonmemberSide::HELD_FORM;
-        $started = $this->pay($request, $purchaseId, $secret, $backTo, FormInput::text($request, IdempotencyKeys::FIELD));
+        // The total the side drew, sent as it is: the server begins the checkout for it or refuses it. A form
+        // that carries none is drawn again from a fresh read, and nothing is called.
+        $shown = AmountShown::sent(FormInput::filled($request, PurchaseCheckouts::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($backTo, 303);
+        }
+        $started = $this->pay($request, $purchaseId, $secret, $shown, $backTo, FormInput::text($request, IdempotencyKeys::FIELD));
 
         return is_string($started)
             ? new RedirectResponse($started, 303)
@@ -74,17 +84,18 @@ final readonly class PayForEventPurchase
      * @param  Request  $request  The press.
      * @param  string  $purchaseId  The purchase.
      * @param  string  $secret  Its secret.
+     * @param  MoneyInput  $shown  The total the side drew, or that the answer opening the purchase gave.
      * @param  string  $backTo  The event's page.
      * @param  string  $key  The press's idempotency key.
      * @return string|Refusal The checkout page's path; the refusal of reading the purchase or of the start.
      */
-    public function pay(Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, string $backTo, string $key): string|Refusal
+    public function pay(Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, MoneyInput $shown, string $backTo, string $key): string|Refusal
     {
         $purchase = $this->api->readPurchase($purchaseId, $secret);
         if (! $purchase instanceof Purchase) {
             return $purchase;
         }
 
-        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $purchase->savesMethod, $backTo, self::BACK_LABEL, $key);
+        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $purchase->savesMethod, $backTo, self::BACK_LABEL, $key);
     }
 }

@@ -6,15 +6,18 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a membership's plan (docs/design.md MEM-7, PAY-40, PAY-41, PAY-44, D306): the plan it
- * moves to, for a move down how it takes effect, the day the change takes effect as the preview gave it, and
- * for a move down made now what is refunded to the payment method, so a change is made only as it was shown. Whether the caller may choose that plan, whether the change is a
+ * The input of changing a membership's plan (docs/design.md MEM-7, PAY-16, PAY-40, PAY-41, PAY-44, D306): the
+ * plan it moves to, for a move down how it takes effect, the day the change takes effect as the preview gave
+ * it, what it charges as the preview gave it, and for a move down made now what is refunded to the payment
+ * method, so a change is made only as it was shown. Whether the caller may choose that plan, whether the change is a
  * move down that needs `takesEffect`, and whether that day is still the day it takes effect, are the
  * operation's to answer.
  */
@@ -24,8 +27,15 @@ use Illuminate\Validation\Rule;
 #[Describes('For a move down made now, what is refunded to the payment method that paid the present term, as previewMembershipPlanChange gave it in now.refundAmount, an amount of nothing where nothing is. Required with takesEffect now, and refused with anything else. Checked against what would be refunded now: an amount that is no longer that is refused as malformed.', field: 'refundAmount')]
 #[Describes('A count of minor units, not below nothing.', field: 'refundAmount.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s.', field: 'refundAmount.currency')]
+#[Describes(ChangeMembershipPlanRequest::EXPECTED_TOTAL_WORDS, field: ExpectedTotalField::FIELD)]
+#[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
+#[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
+#[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 final class ChangeMembershipPlanRequest extends ApiRequest
 {
+    /** What the contract says of what the change charges, as the caller was shown it. */
+    public const string EXPECTED_TOTAL_WORDS = ExpectedTotalField::WORDS_BEFORE.'previewMembershipPlanChange gave it as price.total where that is above nothing, which a move down never is'.ExpectedTotalField::WORDS_AFTER;
+
     /**
      * The fields.
      *
@@ -41,7 +51,18 @@ final class ChangeMembershipPlanRequest extends ApiRequest
             'refundAmount' => ['sometimes', 'array', 'min:1'],
             'refundAmount.amount' => ['required_with:refundAmount', 'integer:strict', 'min:0', 'max:'.LedgerFields::MOST_MINOR_UNITS],
             'refundAmount.currency' => ['required_with:refundAmount', 'string', LedgerFields::CURRENCY_PATTERN],
+            ...ExpectedTotalField::rules(true),
         ];
+    }
+
+    /**
+     * What the change charges, as the caller was shown it, which every change sends.
+     *
+     * @throws \LogicException When it is missing, which the rules never let by.
+     */
+    public function expectedTotal(): Money
+    {
+        return ExpectedTotalField::of($this) ?? throw new \LogicException('expectedTotal is required.');
     }
 
     /**

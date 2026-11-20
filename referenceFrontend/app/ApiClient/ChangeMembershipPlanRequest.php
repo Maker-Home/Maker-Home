@@ -14,12 +14,14 @@ final readonly class ChangeMembershipPlanRequest
      *
      * @param  string  $planId  The plan to move to: one sold online, or any plan for a caller who may assign memberships.
      * @param  string  $effectiveOn  The day the change takes effect, as previewMembershipPlanChange gave it: today for a change made now, the preview's atTermEnd for a move down at the end of the paid term. Checked against the clock: a day that is no longer the one the change takes effect on is refused as malformed.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included, as previewMembershipPlanChange gave it as price.total where that is above nothing, which a move down never is, with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge, and nothing is charged or written.
      * @param  PlanChangeTimeframe|Omitted  $takesEffect  How a move down takes effect, as the caller who may make one chose: `termEnd` the day after the paid-through day with nothing given back, or `now`. Required for a move down, and refused for any other change, which takes effect at once.
      * @param  ChangeMembershipPlanRequestRefundAmount|Omitted  $refundAmount  For a move down made now, what is refunded to the payment method that paid the present term, as previewMembershipPlanChange gave it in now.refundAmount, an amount of nothing where nothing is. Required with takesEffect now, and refused with anything else. Checked against what would be refunded now: an amount that is no longer that is refused as malformed.
      */
     public function __construct(
         public string $planId,
         public string $effectiveOn,
+        public MoneyInput $expectedTotal,
         public PlanChangeTimeframe|Omitted $takesEffect = Omitted::Field,
         public ChangeMembershipPlanRequestRefundAmount|Omitted $refundAmount = Omitted::Field,
     ) {}
@@ -36,6 +38,7 @@ final readonly class ChangeMembershipPlanRequest
         return new self(
             planId: Decode::asString(Decode::field($data, 'planId')),
             effectiveOn: Decode::asString(Decode::field($data, 'effectiveOn')),
+            expectedTotal: MoneyInput::fromArray(Decode::asObject(Decode::field($data, 'expectedTotal'))),
             takesEffect: array_key_exists('takesEffect', $data) ? (Decode::case(PlanChangeTimeframe::class, Decode::asString($data['takesEffect']))) : Omitted::Field,
             refundAmount: array_key_exists('refundAmount', $data) ? (ChangeMembershipPlanRequestRefundAmount::fromArray(Decode::asObject($data['refundAmount']))) : Omitted::Field,
         );
@@ -51,6 +54,7 @@ final readonly class ChangeMembershipPlanRequest
         $fields = [];
         $fields['planId'] = $this->planId;
         $fields['effectiveOn'] = $this->effectiveOn;
+        $fields['expectedTotal'] = $this->expectedTotal->toArray();
         if ($this->takesEffect !== Omitted::Field) {
             $fields['takesEffect'] = $this->takesEffect->value;
         }
