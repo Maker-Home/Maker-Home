@@ -22,6 +22,7 @@ use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 
 /**
  * The walk that holds every form to the version it was drawn from (docs/design.md API-26,
@@ -32,12 +33,17 @@ use PhpParser\ParserFactory;
  *   of that argument.
  * - {@see calls()} reads the frontend's classes for every call of such a method. The tag it is given is
  *   `RecordTags::sent()` of a request, written in the call or kept in a variable of the same method from
- *   that call alone; or the `etag` of what a write the same method made answered ({@see writes()}), a
- *   record it answered or one of the `items` it answered, so a form that saves twice in a row sends the
- *   second save the tag the first one answered; or a parameter of the method that makes the call, which
- *   makes that method one that takes the tag too, so every call of it is held to the same rule. Anything
- *   else (a tag made up, read from the form by hand, or taken from a read) is a fault. A class that makes
- *   such a call is a caller, but where the call's tag is one a write answered alone: no form carries it.
+ *   that call alone; or the `etag` of what an earlier call of the same method answered, a record it
+ *   answered or one of the `items` it answered, so a form that saves twice in a row sends the second save
+ *   the tag the first one answered; or a parameter of the method that makes the call, which makes that
+ *   method one that takes the tag too, so every call of it is held to the same rule. An answered tag is
+ *   taken only from a call that takes the tag itself, or from one the contract declares as making a record
+ *   ({@see makesRecord()}), and only for the same record ({@see isSameRecord()}). Anything else (a tag made
+ *   up, read from the form by hand, or taken from a read, a preview or any other call's answer) is a
+ *   fault. A class that makes such a call is a caller, but where the call's tag is one an answer gave
+ *   alone: the first call of a chain on a record shown is itself a call that takes the tag, so it makes
+ *   its class a caller and is held to the form's tag, and a chain that starts from a record just made
+ *   has no form that could carry one.
  * - {@see untaggedForms()} reads the templates for each form, form's own page (<x-modal-page>) and box
  *   that asks first (<x-confirm-action>) whose address is a route whose controller is a caller, and finds
  *   those that carry no tag by the kit: `etag` on the kit part, or <x-record-tag> inside the form.
@@ -47,7 +53,7 @@ final class RecordTagWalk
     /** The field the generated client names the tag by. */
     private const string IF_MATCH = 'ifMatch';
 
-    /** What a call is given where its tag is one a write answered alone, so that no form of it carries one. */
+    /** What a call is given where its tag is one an earlier call answered alone, so that no form of it carries one. */
     private const string ANSWERED = 'answered';
 
     /**
@@ -72,24 +78,27 @@ final class RecordTagWalk
     }
 
     /**
-     * The generated client's methods that write: each that sends its request with a method other than GET.
+     * The operations the contract declares as making a record (`x-ifMatch` of `none: makesRecord`), each by
+     * its id, which is the generated client's name for its method.
      *
-     * @param  string  $client  The generated client's source.
+     * @param  string  $contract  The contract's source.
      * @return list<string>
      */
-    public static function writes(string $client): array
+    public static function makesRecord(string $contract): array
     {
-        // Read from the text, as the generated client writes each method, so the whole client is not parsed again.
-        $writes = [];
-        foreach (preg_split('/\n    public function /', $client) ?: [] as $method) {
-            if (preg_match('/^(\w+)\(/', $method, $name) === 1 && preg_match('/->send\(\'(?!GET\')[A-Z]+\'/', $method) === 1) {
-                $writes[] = $name[1];
+        $decoded = json_decode($contract, true, flags: JSON_THROW_ON_ERROR);
+        $makes = [];
+        foreach (is_array($decoded) && is_array($decoded['paths'] ?? null) ? $decoded['paths'] : [] as $operations) {
+            foreach (is_array($operations) ? $operations : [] as $operation) {
+                if (is_array($operation) && is_array($operation['x-ifMatch'] ?? null) && ($operation['x-ifMatch']['none'] ?? null) === 'makesRecord' && is_string($operation['operationId'] ?? null)) {
+                    $makes[] = $operation['operationId'];
+                }
             }
         }
-        $writes = array_values(array_unique($writes));
-        sort($writes);
+        $makes = array_values(array_unique($makes));
+        sort($makes);
 
-        return $writes;
+        return $makes;
     }
 
     /**
@@ -97,12 +106,14 @@ final class RecordTagWalk
      *
      * @param  array<string, string>  $sources  The classes, by their path.
      * @param  array<string, int>  $guarded  The client's methods that take the tag, each with the place of its argument.
-     * @param  list<string>  $writes  The client's methods that write, whose answers' tags a later call of the same method may take.
+     * @param  list<string>  $makesRecord  The client's methods the contract declares as making a record ({@see makesRecord()}).
      * @return array{faults: list<string>, callers: list<string>} The calls whose tag is not one sent, each
      *                                                            with its place; and the classes that make such a call.
      */
-    public static function calls(array $sources, array $guarded, array $writes = []): array
+    public static function calls(array $sources, array $guarded, array $makesRecord = []): array
     {
+        // The calls whose answer's tag a later call may take: those that take the tag, and those that make a record.
+        $answering = ['guarded' => array_keys($guarded), 'makesRecord' => $makesRecord];
         // Each method is read once into what the rule needs of its calls, so no parsed source is kept.
         $methods = [];
         foreach ($sources as $path => $source) {
@@ -112,7 +123,7 @@ final class RecordTagWalk
                     $calls = [];
                     foreach (self::callsIn($method) as $call) {
                         if ($call->name instanceof Identifier) {
-                            $calls[] = ['name' => $call->name->toString(), 'line' => $call->getStartLine(), 'given' => self::verdicts($call->args, $method, $writes)];
+                            $calls[] = ['name' => $call->name->toString(), 'line' => $call->getStartLine(), 'given' => self::verdicts($call, $method, $answering)];
                         }
                     }
                     if ($calls !== []) {
@@ -277,22 +288,25 @@ final class RecordTagWalk
 
     /**
      * What each argument of a call is, as the rule reads it: true for the tag a form sent, {@see ANSWERED}
-     * for one a write answered alone, the place of the calling method's parameter it is, or false for
+     * for one an earlier call answered alone, the place of the calling method's parameter it is, or false for
      * anything else; by place, and under `named` for one given by the name the client gives the tag.
      *
-     * @param  array<Node>  $args  The call's arguments.
+     * @param  MethodCall|NullsafeMethodCall|StaticCall  $call  The call.
      * @param  ClassMethod  $method  The method that makes the call.
-     * @param  list<string>  $writes  The client's methods that write.
+     * @param  array{guarded: list<string>, makesRecord: list<string>}  $answering  The calls whose answer's tag a later call may take.
      * @return array<int|string, bool|int|string>
      */
-    private static function verdicts(array $args, ClassMethod $method, array $writes): array
+    private static function verdicts(MethodCall|NullsafeMethodCall|StaticCall $call, ClassMethod $method, array $answering): array
     {
+        // The record a call names is its first argument: every method of the client that takes the tag takes the record's id first.
+        $first = $call->args[0] ?? null;
+        $record = $first instanceof Arg ? $first->value : null;
         $verdicts = [];
-        foreach ($args as $at => $arg) {
+        foreach ($call->args as $at => $arg) {
             if (! $arg instanceof Arg) {
                 continue;
             }
-            $verdict = self::parameterAt($method, $arg->value) ?? self::isSent($arg->value, $method, $writes);
+            $verdict = self::parameterAt($method, $arg->value) ?? self::isSent($arg->value, $method, $answering, $record);
             if ($verdict === true && ! self::fromForm($arg->value, $method)) {
                 $verdict = self::ANSWERED;
             }
@@ -327,17 +341,18 @@ final class RecordTagWalk
     }
 
     /**
-     * Whether an expression is the tag a form sent, or one a write answered: `RecordTags::sent()` of a
-     * request, the `etag` of what a write of the method answered ({@see isAnswered()}), or a variable the
-     * method sets from those alone.
+     * Whether an expression is the tag a form sent, or one an earlier call answered for the same record:
+     * `RecordTags::sent()` of a request, the `etag` of such an answer ({@see isAnswered()}), or a variable
+     * the method sets from those alone.
      *
      * @param  Expr  $given  The expression.
      * @param  ClassMethod  $method  The method it is in.
-     * @param  list<string>  $writes  The client's methods that write.
+     * @param  array{guarded: list<string>, makesRecord: list<string>}  $answering  The calls whose answer's tag a later call may take.
+     * @param  ?Expr  $record  The record the call it is given to names, as its first argument.
      */
-    private static function isSent(Expr $given, ClassMethod $method, array $writes): bool
+    private static function isSent(Expr $given, ClassMethod $method, array $answering, ?Expr $record): bool
     {
-        if (self::isSentCall($given) || self::isAnswered($given, $method, $writes)) {
+        if (self::isSentCall($given) || self::isAnswered($given, $method, $answering, $record)) {
             return true;
         }
         if (! $given instanceof Variable || ! is_string($given->name)) {
@@ -347,7 +362,7 @@ final class RecordTagWalk
         $assigned = (new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name);
 
         return $assigned !== [] && array_reduce($assigned, static fn (bool $all, Node $assign): bool => $all && $assign instanceof Assign
-            && (self::isSentCall($assign->expr) || self::isAnswered($assign->expr, $method, $writes)), true);
+            && (self::isSentCall($assign->expr) || self::isAnswered($assign->expr, $method, $answering, $record)), true);
     }
 
     /**
@@ -372,47 +387,96 @@ final class RecordTagWalk
     }
 
     /**
-     * Whether an expression is the `etag` of what a write answered: `$answer->etag`, where the method sets
-     * `$answer` from a call of a write alone, or takes it, one by one, from the `items` of such an answer.
+     * Whether an expression is the `etag` of what an earlier call answered for the same record:
+     * `$answer->etag`, where the method sets `$answer` from calls that take the tag or make a record alone,
+     * each on the same record ({@see isSameRecord()}); or takes it, one by one, from the `items` of such an
+     * answer, and the call names the item by its own `id`.
      *
      * @param  Expr  $given  The expression.
      * @param  ClassMethod  $method  The method it is in.
-     * @param  list<string>  $writes  The client's methods that write.
+     * @param  array{guarded: list<string>, makesRecord: list<string>}  $answering  The calls whose answer's tag a later call may take.
+     * @param  ?Expr  $record  The record the call it is given to names, as its first argument.
      */
-    private static function isAnswered(Expr $given, ClassMethod $method, array $writes): bool
+    private static function isAnswered(Expr $given, ClassMethod $method, array $answering, ?Expr $record): bool
     {
         if (! $given instanceof PropertyFetch || ! $given->name instanceof Identifier || $given->name->toString() !== 'etag') {
             return false;
         }
-        $record = $given->var;
-        if (! $record instanceof Variable || ! is_string($record->name)) {
+        $answer = $given->var;
+        if (! $answer instanceof Variable || ! is_string($answer->name)) {
             return false;
         }
-        $name = $record->name;
-        if (self::isWriteAnswer($name, $method, $writes)) {
-            return true;
+        $name = $answer->name;
+        $calls = self::answeringCalls($name, $method, $answering);
+        if ($calls !== null) {
+            return array_reduce($calls, static fn (bool $all, MethodCall|NullsafeMethodCall $call): bool => $all && self::isSameRecord($call, $name, $answering, $record), true);
         }
         $loops = (new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Foreach_ && $node->valueVar instanceof Variable && $node->valueVar->name === $name);
 
-        return $loops !== [] && array_reduce($loops, static fn (bool $all, Node $loop): bool => $all && $loop instanceof Foreach_ && $loop->expr instanceof PropertyFetch
+        return $loops !== [] && self::isIdOf($record, $name) && array_reduce($loops, static fn (bool $all, Node $loop): bool => $all && $loop instanceof Foreach_ && $loop->expr instanceof PropertyFetch
             && $loop->expr->name instanceof Identifier && $loop->expr->name->toString() === 'items'
-            && $loop->expr->var instanceof Variable && is_string($loop->expr->var->name) && self::isWriteAnswer($loop->expr->var->name, $method, $writes), true);
+            && $loop->expr->var instanceof Variable && is_string($loop->expr->var->name) && self::answeringCalls($loop->expr->var->name, $method, $answering) !== null, true);
     }
 
     /**
-     * Whether the method sets a variable from calls of writes of the client alone.
+     * The calls a method sets a variable from, where each is a call that takes the tag or makes a record;
+     * null where the variable is set from anything else, or not at all.
      *
      * @param  string  $name  The variable's name.
      * @param  ClassMethod  $method  The method.
-     * @param  list<string>  $writes  The client's methods that write.
+     * @param  array{guarded: list<string>, makesRecord: list<string>}  $answering  The calls whose answer's tag a later call may take.
+     * @return ?list<MethodCall|NullsafeMethodCall>
      */
-    private static function isWriteAnswer(string $name, ClassMethod $method, array $writes): bool
+    private static function answeringCalls(string $name, ClassMethod $method, array $answering): ?array
     {
-        $assigned = (new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name);
+        $calls = [];
+        foreach ((new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name) as $assign) {
+            $call = $assign instanceof Assign ? $assign->expr : null;
+            if (! ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) || ! $call->name instanceof Identifier
+                || ! in_array($call->name->toString(), [...$answering['guarded'], ...$answering['makesRecord']], true)) {
+                return null;
+            }
+            $calls[] = $call;
+        }
 
-        return $assigned !== [] && array_reduce($assigned, static fn (bool $all, Node $assign): bool => $all && $assign instanceof Assign
-            && ($assign->expr instanceof MethodCall || $assign->expr instanceof NullsafeMethodCall)
-            && $assign->expr->name instanceof Identifier && in_array($assign->expr->name->toString(), $writes, true), true);
+        return $calls === [] ? null : $calls;
+    }
+
+    /**
+     * Whether the record a call names is the one an earlier call answered into a variable: the call names
+     * the answer by its own `id`; or the earlier call takes the tag and names the record by the same
+     * expression, as its first argument. A call that makes a record answers a record of its own, so it is
+     * the same record only by the answer's `id`.
+     *
+     * @param  MethodCall|NullsafeMethodCall  $earlier  The call whose answer the variable holds.
+     * @param  string  $answer  The variable's name.
+     * @param  array{guarded: list<string>, makesRecord: list<string>}  $answering  The calls whose answer's tag a later call may take.
+     * @param  ?Expr  $record  The record the later call names, as its first argument.
+     */
+    private static function isSameRecord(MethodCall|NullsafeMethodCall $earlier, string $answer, array $answering, ?Expr $record): bool
+    {
+        if (self::isIdOf($record, $answer)) {
+            return true;
+        }
+        $first = $earlier->args[0] ?? null;
+        if ($record === null || ! $first instanceof Arg || ! $earlier->name instanceof Identifier || ! in_array($earlier->name->toString(), $answering['guarded'], true)) {
+            return false;
+        }
+        $printer = new Standard;
+
+        return $printer->prettyPrintExpr($first->value) === $printer->prettyPrintExpr($record);
+    }
+
+    /**
+     * Whether an expression is the `id` of a variable: `$answer->id`.
+     *
+     * @param  ?Expr  $record  The expression.
+     * @param  string  $answer  The variable's name.
+     */
+    private static function isIdOf(?Expr $record, string $answer): bool
+    {
+        return $record instanceof PropertyFetch && $record->name instanceof Identifier && $record->name->toString() === 'id'
+            && $record->var instanceof Variable && $record->var->name === $answer;
     }
 
     /**

@@ -41,13 +41,18 @@ final class RecordTagsDeclaredTest extends TestCase
         $this->assertSame([], array_values(array_diff($waiting, $untagged)), 'A row whose form carries the tag now, or names none, is taken out of the table.');
     }
 
-    public function test_the_walk_reads_the_clients_writes_by_their_method(): void
+    public function test_the_walk_reads_the_writes_that_make_a_record_from_the_contract(): void
     {
-        $writes = RecordTagWalk::writes((string) file_get_contents(app_path('ApiClient/ApiClient.php')));
+        $makes = RecordTagWalk::makesRecord(self::contract());
+        $client = (string) file_get_contents(app_path('ApiClient/ApiClient.php'));
 
-        $this->assertContains('retireDocument', $writes);
-        $this->assertContains('recordPaperSignature', $writes, 'A write that takes no tag is a write too.');
-        $this->assertNotContains('readDocument', $writes);
+        $this->assertContains('recordPaperSignature', $makes);
+        $this->assertContains('createDocument', $makes);
+        $this->assertNotContains('identifyPerson', $makes, 'A write that names no record makes none.');
+        $this->assertNotContains('retireDocument', $makes);
+        foreach ($makes as $operation) {
+            $this->assertStringContainsString('    public function '.$operation.'(', $client, 'Each is a method of the generated client by the same name.');
+        }
     }
 
     public function test_the_walk_finds_a_tag_made_up_or_read_by_hand_and_a_tag_carried_through_a_service_and_takes_one_a_write_answered(): void
@@ -70,7 +75,7 @@ final class RecordTagsDeclaredTest extends TestCase
             }
             PHP];
 
-        $walked = RecordTagWalk::calls($sources, ['changeDocument' => 2, 'retireDocument' => 1], ['addDocumentFiles', 'changeDocument', 'retireDocument']);
+        $walked = RecordTagWalk::calls($sources, ['changeDocument' => 2, 'retireDocument' => 1], ['addDocumentFiles']);
 
         $this->assertSame(['sample/Made.php:6', 'sample/Made.php:7', 'sample/Made.php:8', 'sample/Made.php:11', 'sample/Made.php:14'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']));
         $this->assertSame(['App\\Sample\\Made'], $walked['callers']);
@@ -81,8 +86,74 @@ final class RecordTagsDeclaredTest extends TestCase
             {
                 public function eachAnswered(): void { $made = $this->api->addDocumentFiles('id'); foreach ($made->items as $file) { $this->api->retireDocument($file->id, $file->etag); } }
             }
-            PHP], ['retireDocument' => 1], ['addDocumentFiles', 'retireDocument']);
-        $this->assertSame(['faults' => [], 'callers' => []], $answeredAlone, 'A class whose tags a write answered alone takes none from a form.');
+            PHP], ['retireDocument' => 1], ['addDocumentFiles']);
+        $this->assertSame(['faults' => [], 'callers' => []], $answeredAlone, 'A class whose tags the record it made answered alone takes none from a form.');
+    }
+
+    public function test_the_walk_takes_an_answered_tag_only_from_a_call_that_takes_the_tag_or_makes_a_record_and_only_for_the_same_record(): void
+    {
+        $sources = ['sample/Answers.php' => <<<'PHP'
+            <?php
+            namespace App\Sample;
+            use App\Support\Admin\RecordTags;
+            final class Answers
+            {
+                public function identified($request): void { $p = $this->api->identifyPerson($body); $this->api->changePerson($p->id, $change, $p->etag); }
+                public function previewed($request): void { $q = $this->api->previewNotification($personId, $body); $this->api->changePerson($personId, $change, $q->etag); }
+                public function quoted($request): void { $q = $this->api->quotePrice($body); $this->api->changePerson($q->id, $change, $q->etag); }
+                public function otherRecord($request): void { $tag = RecordTags::sent($request); $a = $this->api->changePerson($first, $change, $tag); $this->api->setPersonLegalName($second, $name, $a->etag); }
+                public function madeOther($request): void { $made = $this->api->createPerson($body); $this->api->changePerson($personId, $change, $made->etag); }
+                public function heldOther($request): void { $etag = RecordTags::sent($request); $named = $this->api->setPersonLegalName($first, $name, $etag); $etag = $named->etag; $this->api->changePerson($second, $change, $etag); }
+            }
+            PHP];
+        $guarded = ['changePerson' => 2, 'changePersonDateOfBirth' => 2, 'setPersonLegalName' => 2, 'setPersonProfileFields' => 2, 'setSignatureScan' => 2];
+
+        $faults = RecordTagWalk::calls($sources, $guarded, ['createPerson', 'recordPaperSignature'])['faults'];
+
+        $this->assertSame(['sample/Answers.php:6', 'sample/Answers.php:7', 'sample/Answers.php:8', 'sample/Answers.php:9', 'sample/Answers.php:10', 'sample/Answers.php:11'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $faults), 'A tag an identification, a preview or a quote answered, or one answered for another record, is a fault.');
+
+        $chains = ['sample/Chains.php' => <<<'PHP'
+            <?php
+            namespace App\Sample;
+            use App\Support\Admin\RecordTags;
+            final class EditDetails
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $etag = RecordTags::sent($request);
+                    $named = $this->api->setPersonLegalName($personId, $name, $etag);
+                    $etag = $named->etag;
+                    $born = $this->api->changePersonDateOfBirth($personId, $birth, $etag);
+                    $etag = $born->etag;
+                    $changed = $this->api->changePerson($personId, $change, $etag);
+                    $etag = $changed->etag;
+                    $this->api->setPersonProfileFields($personId, $values, $etag);
+                }
+            }
+            final class PaperSignature
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $signatures = $this->api->recordPaperSignature($personId, $body, $key);
+                    foreach ($signatures->items as $signature) {
+                        $this->api->setSignatureScan($signature->id, $scan, $signature->etag);
+                    }
+                }
+            }
+            final class ChainFromAnswer
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $named = $this->api->setPersonLegalName($personId, $name, $this->api->readPerson($personId)->etag);
+                    $this->api->changePerson($personId, $change, $named->etag);
+                }
+            }
+            PHP];
+
+        $walked = RecordTagWalk::calls($chains, $guarded, ['createPerson', 'recordPaperSignature']);
+
+        $this->assertSame(['sample/Chains.php:32'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'Edit details and a paper signature\'s scan pass; a chain whose first call takes a fresh read is a fault at that call.');
+        $this->assertSame(['App\\Sample\\ChainFromAnswer', 'App\\Sample\\EditDetails'], $walked['callers'], 'A chain on a record shown is a caller for its first call, so its form carries the tag; a chain from a record just made is not.');
     }
 
     public function test_the_walk_finds_a_form_a_page_and_a_box_sent_to_such_a_route_without_the_tag(): void
@@ -108,7 +179,15 @@ final class RecordTagsDeclaredTest extends TestCase
      */
     private function walked(): array
     {
-        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded(), RecordTagWalk::writes((string) file_get_contents(app_path('ApiClient/ApiClient.php'))));
+        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded(), RecordTagWalk::makesRecord(self::contract()));
+    }
+
+    /**
+     * The contract's source, beside the frontend's folder.
+     */
+    private static function contract(): string
+    {
+        return (string) file_get_contents(dirname(base_path()).'/api/openapi.json');
     }
 
     /**
