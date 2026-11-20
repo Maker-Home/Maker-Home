@@ -28,9 +28,12 @@ use Illuminate\Http\Response;
  * invoice line it is about. Beside it, the messages sent to the payer with whether the case's link was
  * opened, and the notes the admins wrote, each a contact or not, with the form that adds one. An open
  * case offers Log a contact ({@see ShowLogContact}), Send a reminder ({@see SendRecoveryCaseReminder}),
- * Hold ({@see ShowHoldRecoveryCase}) or Release ({@see ReleaseRecoveryCase}), and Close
- * ({@see ShowCloseRecoveryCase}); these and the note's form are drawn disabled for a person who may not
- * work cases. It reads the case once with its
+ * Hold ({@see ShowHoldRecoveryCase}) or Release ({@see ReleaseRecoveryCase}), for a membership's case
+ * Extend grace ({@see ShowExtendGrace}), and Close ({@see ShowCloseRecoveryCase}); a membership's case
+ * shows the last day of its grace, with the extension that stands and Remove extension
+ * ({@see ClearGraceExtension}). These and the note's form are drawn disabled for a person who may not
+ * work cases, and Extend grace also where the case says the membership is not past its last paid day,
+ * since the API extends grace only while a membership is in grace. It reads the case once with its
  * messages and notes; a later page of either (`messagesCursor`, `notesCursor`) is read by its own list.
  */
 final readonly class ShowRecoveryCase
@@ -46,6 +49,9 @@ final readonly class ShowRecoveryCase
 
     /** The release's form on the page. */
     public const string RELEASE_FORM = 'releaseHold';
+
+    /** The form on the page that removes an extension of the membership's grace. */
+    public const string CLEAR_EXTENSION_FORM = 'clearGraceExtension';
 
     /** The parts a press or a modal of the head redraws (public/assets/parts.js): every part, the head first. */
     public const string HEAD = 'caseHead caseSummary messagesList notesList';

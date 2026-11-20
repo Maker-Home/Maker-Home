@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Recovery;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ExtendGraceRequest;
+use App\ApiClient\InvoiceLineType;
+use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\MembershipWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `PUT /admin/recoveryCases/{recoveryCaseId}/graceExtension`: extend the grace of the membership a case
+ * of a failed payment is for (docs/design.md PAY-26, extendGrace) to a day, with a reason. A day that is
+ * not one, or a reason left empty, sends nothing, and the form says so. The case is read for its
+ * membership, so the form never names one. On to the case's page; a refusal goes back to the form in the
+ * API's words, beside the field it names, with what was typed put back. The operation is a PUT: sent
+ * again it sets the same day and reason, so the form carries no idempotency key.
+ */
+final readonly class ExtendGrace
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The form and the case's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  MoneyForms  $forms  A field that cannot be sent.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private MoneyForms $forms,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `until` and `reason`.
+     * @param  string  $recoveryCaseId  The case's id, from the path.
+     *
+     * @throws NotFoundHttpException For a case that is not of a membership's term, which has no grace.
+     */
+    public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $recoveryCaseId]);
+        $until = MoneyForms::day($request, 'until');
+        $reason = trim(FormInput::text($request, 'reason'));
+        $faults = [];
+        if ($until === null) {
+            $faults['until'] = 'Give the last day of grace.';
+        }
+        if ($reason === '') {
+            $faults['reason'] = 'Say why grace is extended.';
+        }
+        if ($until === null || $faults !== []) {
+            return $this->forms->notSent($request, ShowExtendGrace::FORM, $backTo, $faults);
+        }
+        $case = $this->api->readRecoveryCase($recoveryCaseId);
+        if ($case instanceof Refusal) {
+            return $this->outcome->refused($request, $case, 'readRecoveryCase', ShowExtendGrace::FORM, $backTo);
+        }
+        if ($case->type !== InvoiceLineType::MembershipTerm) {
+            throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
+        }
+        $extended = $this->api->extendGrace($case->forId, new ExtendGraceRequest($until, $reason));
+        if ($extended instanceof Refusal) {
+            return $this->outcome->refused($request, $extended, 'extendGrace', ShowExtendGrace::FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]),
+            'Grace is extended to '.MembershipWords::day($until).'.');
+    }
+}

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Recovery;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\InvoiceLineType;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `DELETE /admin/recoveryCases/{recoveryCaseId}/graceExtension`: remove the extension of the grace of the
+ * membership a case of a failed payment is for (docs/design.md PAY-26, clearGraceExtension), so its grace
+ * ends when its plan says again. The case is read for its membership. Back on the case's page, where a
+ * refusal is drawn in the API's words beside the extension.
+ */
+final readonly class ClearGraceExtension
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The case's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $recoveryCaseId  The case's id, from the path.
+     *
+     * @throws NotFoundHttpException For a case that is not of a membership's term, which has no grace.
+     */
+    public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
+        $case = $this->api->readRecoveryCase($recoveryCaseId);
+        if ($case instanceof Refusal) {
+            return $this->outcome->refused($request, $case, 'readRecoveryCase', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
+        }
+        if ($case->type !== InvoiceLineType::MembershipTerm) {
+            throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
+        }
+        $cleared = $this->api->clearGraceExtension($case->forId);
+        if ($cleared instanceof Refusal) {
+            return $this->outcome->refused($request, $cleared, 'clearGraceExtension', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The extension is removed. Grace ends when the plan says.');
+    }
+}

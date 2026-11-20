@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\Channel;
 use App\ApiClient\InvoiceLineType;
+use App\ApiClient\MembershipGraceExtension;
 use App\ApiClient\MessageState;
 use App\ApiClient\RecoveryCaseNextStep;
 use App\ApiClient\RecoveryNextStepType;
@@ -13,13 +14,16 @@ use App\ApiClient\RecoveryNextStepType;
 /**
  * The words of the payments board and of a recovery case's page (docs/design.md PAY-26, PAY-35, ADM-12):
  * the types a case is for, the days a case is overdue from the day its first line was due, the next step
- * with its day, and a message sent to the payer, by its notification, its channel and its status. A value a newer server sends that this frontend does not know is read as its
+ * with its day, an admin's extension of a membership's grace, and a message sent to the payer, by its notification, its channel and its status. A value a newer server sends that this frontend does not know is read as its
  * key in words ({@see Words::of()}).
  */
 final class RecoveryWords
 {
     /** The types a case can be for: a membership or a service (PAY-35). */
     public const array TYPES = [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm];
+
+    /** Why Extend grace cannot be pressed for a membership not past its last paid day, as the API refuses it. */
+    public const string NOT_IN_GRACE = 'You can extend grace only while a membership is in grace.';
 
     /**
      * The whole days from the day a case's first line was due to today, never below nothing.
@@ -102,5 +106,21 @@ final class RecoveryWords
             MessageState::Failed => 'Not sent',
             default => Words::of($state),
         };
+    }
+
+    /**
+     * An admin's extension of a membership's grace: "Extended to 20 Feb 2030 by Sample Treasurer: Lost
+     * their job.", the name left out where the answer gives none, and a full stop added where the reason
+     * ends without one.
+     *
+     * @param  MembershipGraceExtension  $extension  The extension as the API gives it.
+     */
+    public static function graceExtended(MembershipGraceExtension $extension): string
+    {
+        $by = $extension->extendedBy !== null ? ' by '.$extension->extendedBy->name : '';
+        $reason = trim($extension->reason);
+        $end = preg_match('/[.!?]$/', $reason) === 1 ? '' : '.';
+
+        return 'Extended to '.MembershipWords::day($extension->until).$by.': '.$reason.$end;
     }
 }

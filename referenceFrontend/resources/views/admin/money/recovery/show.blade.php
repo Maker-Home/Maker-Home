@@ -2,9 +2,14 @@
     One case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase, PAY-21 to
     PAY-26, PAY-35, R647, R172): $case as read, $today the organization's day. The header names the payer,
     with where the case stands; an open case offers Log a contact and Hold, each a form in a modal, Send a
-    reminder (where $reminderKey, so not while held) or Release, each an "are you sure" box, and Close,
-    each drawn disabled for a person who may not work cases ($mayWork). The summary gives the payer, what it is for, what it owes, the days overdue from the
-    day it was due, why the charge failed, its hold, the next step, the next retry and when it was closed.
+    reminder (where $reminderKey, so not while held) or Release, each an "are you sure" box, for a
+    membership's case Extend grace, a form in a modal, and Close, each drawn disabled for a person who may
+    not work cases ($mayWork); Extend grace is drawn disabled too where the case gives no last day of grace,
+    since the membership is then not past its last paid day and the API would refuse it. The summary gives
+    the payer, what it is for, what it owes, the days overdue from the day it was due, why the charge
+    failed, its hold, for a membership's case the last day of its grace with the extension that stands and
+    Remove extension (an "are you sure" box, drawn disabled without $mayWork, its refusal under it), the
+    next step, the next retry and when it was closed.
     $messages and $notes are the includes as given, a later page of one, a ShownRefusal where that page
     was refused, or null where the caller may not see them, which draws no card. The messages say when,
     the channel, the notification and its status, then whether the case's link was opened. The notes say
@@ -65,6 +70,11 @@
                             </x-confirm-action>
                         </x-permitted-action>
                     @endif
+                    @if ($case->type === InvoiceLineType::MembershipTerm)
+                        <x-permitted-action :when="$mayWork && $case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayWork ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="extendGrace">Extend grace</a>
+                        </x-permitted-action>
+                    @endif
                     <x-permitted-action :when="$mayWork" label="Close" testid="closeCase">
                         <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="closeCase">Close</a>
                     </x-permitted-action>
@@ -108,6 +118,23 @@
                             None
                         @endif
                     </dd>
+                    @if ($case->type === InvoiceLineType::MembershipTerm)
+                        <dt>Grace ends</dt>
+                        <dd data-testid="graceEnds">
+                            {{ MembershipWords::day($case->graceEndsOn, 'Not in grace') }}
+                            @if ($case->graceExtension !== null)
+                                <div class="text-secondary small" data-testid="graceExtension">{{ RecoveryWords::graceExtended($case->graceExtension) }}</div>
+                                <x-permitted-action :when="$mayWork" label="Remove extension" testid="clearGraceExtension" small>
+                                    <x-confirm-action id="clearGraceExtension" testid="clearGraceExtension" label="Remove extension" tone="secondary" method="delete" small
+                                                      title="Remove the extension?" confirm="Remove extension"
+                                                      :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
+                                        <p class="text-secondary">Grace ends when the plan says again.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            @endif
+                            @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::CLEAR_EXTENSION_FORM])
+                        </dd>
+                    @endif
                     <dt>Next step</dt><dd data-testid="nextStep">{{ $open ? RecoveryWords::nextStep($case->nextStep) : 'None' }}</dd>
                     <dt>Next retry</dt><dd @class(['mb-0' => $case->closedAt === null]) data-testid="nextRetry">{{ MembershipWords::day($case->nextRetryOn, 'None to come') }}</dd>
                     @if ($case->closedAt !== null)
