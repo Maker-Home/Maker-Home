@@ -8,7 +8,6 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -61,7 +60,6 @@ final readonly class ListBillerSwitches
      * @param  CurrentPerson  $person  Who is calling, for what they may do and follow.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  UrlGenerator  $urls  The addresses of the records a row links to.
-     * @param  OrganizationDays  $days  The organization's today, against which a row's paid-through day is read.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -71,7 +69,6 @@ final readonly class ListBillerSwitches
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
-        private OrganizationDays $days,
         private Factory $views,
     ) {}
 
@@ -130,7 +127,6 @@ final readonly class ListBillerSwitches
             'mayManage' => $this->person->holds(PermissionKey::MoneySwitchManage),
             'mayRefresh' => $this->person->holds(PermissionKey::MembersPersonRefresh),
             'links' => $links,
-            'today' => $this->days->today(),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

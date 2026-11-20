@@ -7,12 +7,13 @@ namespace App\Http\Resources\BillingSwitch;
 use App\Enums\BillingSwitch\SourceRenewal;
 use App\Enums\Memberships\MembershipBiller;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 
 /**
  * One membership on the list of the move off the import source (docs/design.md MIG-16, MIG-17, MIG-14):
  * who bills it, how the source says it renews, the day it is paid through, whether its payer has a card
- * saved, whether it is ready to switch and why not, when it was switched and why, its first charge here,
- * and any payment the source took after the switch. Everything is derived, and nothing of it is stored
+ * saved, whether it is ready to switch and why not, what a switch would lead to, when it was switched
+ * and why, its first charge here, and any payment the source took after the switch. Everything is derived, and nothing of it is stored
  * apart (P6).
  */
 final readonly class BillerSwitch
@@ -31,6 +32,7 @@ final readonly class BillerSwitch
      * @param  ?string  $switchedOn  The day this system took charge of it, `Y-m-d`, while it bills it; null while the source bills it.
      * @param  ?string  $billerReason  Why an admin last changed its biller, as they wrote it; null where none was given.
      * @param  ?BillerSwitchFirstCharge  $firstCharge  The first renewal invoice raised here after the switch; null before one, or while the source bills it.
+     * @param  ?BillerSwitchFirstTerm  $firstTerm  While the source bills it, when its first term billed here would fall due, from what billing day, and how it would be paid; null once it is billed here, or where the source gives no last day it is paid through.
      * @param  list<BillerSwitchSourcePayment>  $sourcePaymentsSinceSwitch  The payments of its payer an import brought, received on or after the switch day, in the order received; empty while the source bills it.
      */
     public function __construct(
@@ -47,6 +49,7 @@ final readonly class BillerSwitch
         public ?string $switchedOn,
         public ?string $billerReason,
         public ?BillerSwitchFirstCharge $firstCharge,
+        #[Derived] public ?BillerSwitchFirstTerm $firstTerm,
         public array $sourcePaymentsSinceSwitch,
     ) {}
 }

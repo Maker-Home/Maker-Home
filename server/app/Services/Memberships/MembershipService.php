@@ -645,7 +645,25 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function paidThrough(MembershipPeriod $period): ?string
     {
-        return $this->corrections->latest([$period->id])[$period->id] ?? $period->paid_through;
+        return $this->paidThroughOf([$period])[$period->id];
+    }
+
+    /**
+     * The last paid day of each of some spans as read now: each its latest correction's, else its own.
+     *
+     * @param  list<MembershipPeriod>  $periods  The spans.
+     * @return array<int, ?string>
+     */
+    #[\Override]
+    public function paidThroughOf(array $periods): array
+    {
+        $latest = $this->corrections->latest(array_map(static fn (MembershipPeriod $period): int => $period->id, $periods));
+        $days = [];
+        foreach ($periods as $period) {
+            $days[$period->id] = $latest[$period->id] ?? $period->paid_through;
+        }
+
+        return $days;
     }
 
     /**

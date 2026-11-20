@@ -195,26 +195,55 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->assertCount(2, array_unique($keys[1]), 'Each form carries its own key.');
     }
 
-    public function test_the_switch_box_says_only_what_the_row_answers_for_a_day_to_come_a_day_passed_and_a_row_with_no_card(): void
+    public function test_the_switch_box_says_the_first_term_the_row_answers_for_a_day_to_come_a_day_passed_and_a_term_billed_short(): void
     {
-        $this->travelTo(new \DateTimeImmutable('2030-01-20T12:00:00Z'));
         $this->signInHolding(self::EVERYTHING);
         $this->api->answer('GET', self::LIST, 200, A::list([
-            self::row('sam', 'Sample Member', 'importSource', ['sourceRenewal' => 'unknown']),
-            self::row('kai', 'Kai Example', 'importSource', ['paidThrough' => '2030-01-20', 'sourceRenewal' => 'unknown']),
-            self::row('ana', 'Ana Example', 'importSource', ['paidThrough' => '2030-01-10', 'savedMethod' => false, 'renewsByInvoice' => true, 'sourceRenewal' => 'unknown']),
+            self::row('sam', 'Sample Member', 'importSource', ['sourceRenewal' => 'unknown', 'firstTerm' => self::firstTerm('2030-02-01', false, false, 'savedMethod')]),
+            self::row('kai', 'Kai Example', 'importSource', ['paidThrough' => '2030-01-10', 'sourceRenewal' => 'unknown', 'firstTerm' => self::firstTerm('2030-01-11', true, true, 'savedMethod')]),
+            self::row('ana', 'Ana Example', 'importSource', ['paidThrough' => null, 'sourceRenewal' => 'unknown']),
         ]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $sam = self::whatFollows($html, 'sam');
-        $kai = self::whatFollows($html, 'kai');
-        $ana = self::whatFollows($html, 'ana');
 
-        $this->assertSame(['The source says it is paid through 31 Jan 2030.', 'The switch itself charges nothing. From then on this system bills its next term.'], $sam, 'A day to come.');
-        $this->assertSame(['The source says it is paid through 20 Jan 2030.', 'The switch itself charges nothing. From then on this system bills its next term.'], $kai, 'Today, which is still paid.');
-        $this->assertSame(['The source says it is paid through 10 Jan 2030.', 'The switch itself charges nothing. From then on this system bills its next term.', 'That day has passed, so its next term is billed at the next billing run.'], $ana, 'A day passed, on a row that renews by invoice with no card.');
-        foreach ([$sam, $kai, $ana] as $lines) {
-            $this->assertDoesNotMatchRegularExpression('/day after|charged then|\$\d/', implode(' ', $lines), 'No day billing starts here and no amount is worked out.');
+        $this->assertSame([
+            'The source says it is paid through 31 Jan 2030.', 'The switch itself charges nothing.', 'Its first term here falls due on 1 Feb 2030.',
+            'It is charged to the payer\'s saved payment method.',
+        ], self::whatFollows($html, 'sam'), 'A day to come.');
+        $this->assertSame([
+            'The source says it is paid through 10 Jan 2030.', 'The switch itself charges nothing.', 'Its first term here fell due on 11 Jan 2030, so the next billing run bills it.',
+            'That term is billed only up to the account\'s billing day, so it falls into step with the account\'s other memberships.', 'It is charged to the payer\'s saved payment method.',
+        ], self::whatFollows($html, 'kai'), 'A day passed, billed short into step.');
+        $this->assertSame(['The source gives no day it is paid through.', 'The switch itself charges nothing.'], self::whatFollows($html, 'ana'), 'With no first term answered, none is said.');
+    }
+
+    public function test_the_switch_box_says_how_the_first_term_is_paid_each_way(): void
+    {
+        $this->signInHolding(self::EVERYTHING);
+        $ways = [
+            'invoice' => 'It is invoiced, and the payer is told. Nothing is charged.',
+            'noSavedMethod' => 'It is invoiced. The payer has no saved payment method, so it is followed up as a failed payment.',
+            'savedMethod' => 'It is charged to the payer\'s saved payment method.',
+        ];
+        $unbilled = [
+            'subscription' => 'The payer\'s subscription at their payment company pays it. Nothing is billed here.',
+            'notRenewed' => 'It does not renew here, so nothing is billed.',
+            'lapsed' => 'The membership has lapsed, so nothing is billed until it is renewed.',
+        ];
+        $words = ['sam', 'kai', 'ana', 'lee', 'max', 'zed'];
+        $rows = [];
+        foreach ([...array_keys($ways), ...array_keys($unbilled)] as $n => $paidBy) {
+            $rows[] = self::row($words[$n], 'Example '.$words[$n], 'importSource', ['sourceRenewal' => 'unknown', 'firstTerm' => self::firstTerm('2030-02-01', false, false, $paidBy)]);
+        }
+        $this->api->answer('GET', self::LIST, 200, A::list($rows));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        foreach (array_values($ways) as $n => $line) {
+            $this->assertSame($line, self::whatFollows($html, $words[$n])[3]);
+        }
+        foreach (array_values($unbilled) as $n => $line) {
+            $this->assertSame(['The source says it is paid through 31 Jan 2030.', 'The switch itself charges nothing.', $line], self::whatFollows($html, $words[count($ways) + $n]), 'Where nothing is billed, no day it falls due is said.');
         }
     }
 
@@ -411,8 +440,22 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
             'membership' => ['id' => A::id($word.'Membership'), 'etag' => '"r5a5d12da90d52fb7d473896a5636695a"', 'person' => $member, 'plan' => ['id' => A::id('plan'), 'etag' => '"rf89624c71d81cccff76f72e0a3ba00a7"', 'name' => 'Sample plan']],
             'payer' => $member, 'billedBy' => $billedBy, 'paidThrough' => '2030-01-31', 'lastBroughtAt' => A::MOMENT, 'sourceRenewal' => 'byHand',
             'renewsByInvoice' => false, 'savedMethod' => true, 'ready' => true, 'notReadyReasons' => [], 'switchedOn' => null, 'billerReason' => null,
-            'firstCharge' => null, 'sourcePaymentsSinceSwitch' => [], ...$fields,
+            'firstCharge' => null, 'firstTerm' => null, 'sourcePaymentsSinceSwitch' => [], ...$fields,
         ];
+    }
+
+    /**
+     * What a row says a switch would lead to, as the API answers it.
+     *
+     * @param  string  $dueOn  The day its first term here falls due.
+     * @param  bool  $billedAtNextRun  Whether the next billing run bills it.
+     * @param  bool  $prorated  Whether it is billed only up to the account's billing day.
+     * @param  string  $paidBy  How it is paid.
+     * @return array<string, mixed>
+     */
+    private static function firstTerm(string $dueOn, bool $billedAtNextRun, bool $prorated, string $paidBy): array
+    {
+        return ['dueOn' => $dueOn, 'billedAtNextRun' => $billedAtNextRun, 'billingDay' => $dueOn, 'prorated' => $prorated, 'paidBy' => $paidBy];
     }
 
     /**

@@ -9,7 +9,8 @@ use App\ApiClient\PermissionKey;
 /**
  * The items of the queue Out of step with the source (docs/design.md MIG-42), with the client faked:
  * each says what the source should show of its person, with the two days paid through where both are
- * given, and leads to its person's page and, for a person who may open memberships, to the membership's.
+ * given, whose record at the source judges its person and what the hourly write of the roll last did,
+ * and leads to its person's page and, for a person who may open memberships, to the membership's.
  */
 final class SourceOutOfStepQueueTest extends AdminTestCase
 {
@@ -51,6 +52,28 @@ final class SourceOutOfStepQueueTest extends AdminTestCase
         $page->assertDontSee('data-testid="itemLeadsTo"', false);
     }
 
+    public function test_an_item_says_whose_record_judges_its_person_and_what_the_last_write_of_the_roll_did(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([
+            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Own Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'person',
+                'lastWrite' => ['outcome' => 'refused', 'wanted' => 'inForce', 'paidThrough' => '2030-02-10', 'detail' => 'The source answered that the record is locked.', 'at' => self::at('-2 hours')]]),
+            self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Household Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'household',
+                'lastWrite' => ['outcome' => 'wouldWrite', 'wanted' => 'notInForce', 'paidThrough' => null, 'detail' => null, 'at' => self::at('-1 hour')]]),
+            self::item('ItemItemItemItemItem03', 'PersonPersonPerson0003', 'Added Example', ['membershipId' => 'MembershipMembership03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+        ]));
+
+        $page = $this->get('/admin/queues/sourceOutOfStep')->assertOk();
+
+        $page->assertSeeInOrder([
+            'Own Example', 'Judged by their own record at the source.', 'Last written', ': The source refused it. The source answered that the record is locked.',
+            'Household Example', 'Judged by the household&#039;s record at the source.', 'Last written', ': Writing is off, so nothing was sent.',
+            'Added Example',
+        ], false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="itemSourceRollJudgedBy"'), 'A person judged by no record says none.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="itemSourceRollLastWrite"'));
+    }
+
     /**
      * An item of the queue, about the person a membership billed here covers.
      *
@@ -68,7 +91,7 @@ final class SourceOutOfStepQueueTest extends AdminTestCase
             'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
             // The hourly write of the roll has done nothing yet for the person, unless a test says what it did.
-            'sourceRoll' => ['lastWrite' => null, ...$roll],
+            'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll],
         ];
     }
 }

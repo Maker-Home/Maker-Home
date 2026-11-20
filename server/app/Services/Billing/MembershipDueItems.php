@@ -151,7 +151,7 @@ final readonly class MembershipDueItems implements DueItemSource
                 self::termHolding($own, $onDay),
                 self::wordsOf($standing),
                 $paidThrough,
-                $this->renews($membership, $own) && $paidThrough !== null ? MembershipFacts::addDays($paidThrough, 1) : null,
+                $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null,
             );
         }
 
@@ -239,7 +239,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $facts = $this->standings->factsOf([$membership])[$membership->id];
         $paidThrough = $facts->paidThrough();
 
-        return $paidThrough !== null && $this->renews($membership, $facts) ? MembershipFacts::addDays($paidThrough, 1) : null;
+        return $paidThrough !== null && $this->renews($membership, $facts) ? self::nextTermStartsOn($paidThrough) : null;
     }
 
     /**
@@ -256,7 +256,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $facts = $this->standings->factsOf([$membership])[$membership->id];
         $paidThrough = $facts->paidThrough();
 
-        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, MembershipFacts::addDays($paidThrough, 1)) : null;
+        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough)) : null;
     }
 
     /**
@@ -299,7 +299,7 @@ final readonly class MembershipDueItems implements DueItemSource
             if ($paidThrough === null || ! $this->renews($membership, $own)) {
                 continue;
             }
-            $from = MembershipFacts::addDays($paidThrough, 1);
+            $from = self::nextTermStartsOn($paidThrough);
             if ($from > $onDay) {
                 continue;
             }
@@ -313,7 +313,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $evaluated = [];
         foreach ($due as $one) {
             $standing = $standings[$one['membership']->id];
-            if (in_array($standing, self::BILLED_IN, true) || $one['from'] === $onDay) {
+            if (self::billsInStanding($standing, $one['from'], $onDay)) {
                 $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay), 'lapsedFirst' => false];
             } elseif ($standing === Standing::Lapsed && ! $this->termRaised($one['membership'], $one['from'])) {
                 $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true];
@@ -379,12 +379,62 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     private function renews(Membership $membership, MembershipFacts $facts): bool
     {
-        $paidThrough = $facts->paidThrough();
+        return self::renewsAfter($membership, $facts->paidThrough());
+    }
+
+    /**
+     * Whether a membership is renewed when the days it is paid for run out, from its last day paid for:
+     * the rule the schedule leaves a membership out by, which the billing switch's list asks of a
+     * membership the import source bills now. Not sponsored, not canceled, paid through a day, and with no
+     * end before its next term.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  ?string  $paidThrough  Its last day paid for, `Y-m-d`; null for none.
+     */
+    public static function renewsAfter(Membership $membership, ?string $paidThrough): bool
+    {
         if ($membership->isSponsored() || $membership->canceled_at !== null || $paidThrough === null) {
             return false;
         }
 
-        return $membership->ends_on === null || MembershipFacts::addDays($paidThrough, 1) <= $membership->ends_on;
+        return $membership->ends_on === null || self::nextTermStartsOn($paidThrough) <= $membership->ends_on;
+    }
+
+    /**
+     * Whether a run on a day bills a membership's due term by its own standing now: good or in grace, or
+     * the term starts on that day, whatever the plan's grace; otherwise it is left out, and held as lapsed
+     * first where it lapsed. The one rule the schedule decides by, which the billing switch's list asks of
+     * a membership the import source bills now; a renewal hold is decided after it.
+     *
+     * @param  Standing  $standing  The membership's own standing now, its holder's suspension left out.
+     * @param  string  $from  The term's first day, `Y-m-d`.
+     * @param  string  $onDay  The day the run bills for, `Y-m-d`.
+     */
+    public static function billsInStanding(Standing $standing, string $from, string $onDay): bool
+    {
+        return in_array($standing, self::BILLED_IN, true) || $from === $onDay;
+    }
+
+    /**
+     * The day a membership's next term starts and falls due: the day after its last day paid for.
+     *
+     * @param  string  $paidThrough  Its last day paid for, `Y-m-d`.
+     */
+    public static function nextTermStartsOn(string $paidThrough): string
+    {
+        return MembershipFacts::addDays($paidThrough, 1);
+    }
+
+    /**
+     * Whether a term starting on a day is billed whole on an account's billing day, as against billed
+     * only for the days up to that day so it falls into step (PAY-33, PAY-43).
+     *
+     * @param  BillingDay  $billingDay  The account's billing day.
+     * @param  string  $from  The term's first day, `Y-m-d`.
+     */
+    public static function startsOnBillingDay(BillingDay $billingDay, string $from): bool
+    {
+        return $billingDay->isOn($from);
     }
 
     /**
@@ -428,11 +478,12 @@ final readonly class MembershipDueItems implements DueItemSource
         $plan = $this->planFor($membership, $from);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($from);
         $price = $plan->price();
-        $term = new Term($billingDay, $plan->term, $billingDay->isOn($from) ? $from : $billingDay->onOrBefore($from));
+        $whole = self::startsOnBillingDay($billingDay, $from);
+        $term = new Term($billingDay, $plan->term, $whole ? $from : $billingDay->onOrBefore($from));
         $lastDay = $membership->ends_on !== null && $membership->ends_on < $term->lastDay ? $membership->ends_on : $term->lastDay;
         $amount = match (true) {
             $lastDay !== $term->lastDay => Proration::partTermThrough($term, $from, $lastDay, $price)->amount,
-            $billingDay->isOn($from) => $price,
+            $whole => $price,
             default => Proration::partTerm($term, $from, $price)->amount,
         };
 

@@ -8,6 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\StandingCondition;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Queues\QueueReader;
+use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
@@ -50,7 +51,7 @@ use Tests\Feature\Billing\MembershipTermDays;
  * grace, in force once the membership lapsed or ended, or they are suspended or held at pending, paid
  * through a day before the last day paid here or on it while in grace, and with no record at all for a
  * person who joined here. A household's people are judged one by one, each by their own record, or by
- * the payer's where the source keeps one for the whole household. It leaves once a run brings the record
+ * the payer's where the source keeps one for the whole household, and the item says which. It leaves once a run brings the record
  * as it should be. A membership the source bills is never an item, and nothing is while no source that
  * reads memberships is in use.
  */
@@ -117,6 +118,7 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
         $joined = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 10));
 
         $this->assertSame([SourceRollWanted::Added, null, MembershipTermDays::after($today, 10)], $this->rollOf($joined));
+        $this->assertNull($this->itemOf($joined)?->sourceRoll?->judgedBy, 'Wanted added, they are judged by no record.');
     }
 
     public function test_a_source_paid_through_a_day_before_the_last_day_paid_here_is_an_item_and_on_or_after_it_none(): void
@@ -205,6 +207,8 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
         $this->assertNull($this->itemOf($membership, $payer), 'The payer still stands good.');
         $this->assertSame(SourceRollWanted::NotInForce, $this->rollOf($membership, $adult)[0], 'Their own record is in force there.');
         $this->assertSame(SourceRollWanted::NotInForce, $this->rollOf($membership, $minor)[0], 'With no record of their own, the payer\'s record, in force, is theirs.');
+        $this->assertSame(SourceRollJudgedBy::Person, $this->itemOf($membership, $adult)?->sourceRoll?->judgedBy, 'By their own record.');
+        $this->assertSame(SourceRollJudgedBy::Household, $this->itemOf($membership, $minor)?->sourceRoll?->judgedBy, 'By the household\'s record, its payer\'s.');
         $this->ownRecord($membership, $adult, MembershipTermDays::after($today, 10), false);
         $this->assertNull($this->itemOf($membership, $adult), 'Their own record is ended there.');
         $this->assertNotNull($this->itemOf($membership, $minor), 'The payer\'s record still holds them in force.');
@@ -245,7 +249,7 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
 
         $this->assertSame(['type' => 'person', 'id' => $payer->public_id], ApiTestCase::withoutTags($item['record']));
         $this->assertSame($payer->public_id, $item['person']['id'] ?? null);
-        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'lastWrite' => null], ApiTestCase::withoutTags($item['sourceRoll']));
+        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'judgedBy' => 'person', 'lastWrite' => null], ApiTestCase::withoutTags($item['sourceRoll']));
         $this->assertArrayHasKey('sourceRoll', $leaving);
         $this->assertNull($leaving['sourceRoll'], 'An item of another queue answers none.');
     }

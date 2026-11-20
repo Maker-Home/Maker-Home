@@ -7,6 +7,7 @@ namespace App\Services\BillingSwitch;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
+use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Memberships\MembershipBiller;
@@ -46,7 +47,7 @@ use App\Support\Queues\SourceRollFacts;
  * person is one of theirs. Where the source keeps one record for the whole household, a person with
  * none of their own is judged by the records that write the membership, the payer's; so is a holder or
  * payer the source does not link. A household's member who is not linked and has no record is added.
- * Their record shows otherwise where they are wanted in force and none of the records is in force, or
+ * Each answer says whose records they are judged by. Their record shows otherwise where they are wanted in force and none of the records is in force, or
  * the source's last paid day is before the last day paid here, or on it while they are in grace, since
  * a level's overdue setting at the source lapses a member whose day has passed; where they are wanted
  * not in force and one of the records is in force; and wherever they are wanted added.
@@ -110,8 +111,8 @@ final readonly class SourceRoll
                 if ($person === null || $standing === null || ($standing->membership !== null && $standing->membership->id !== $membership->id)) {
                     continue;
                 }
-                $records = $this->recordsOf($linked[$membership->id] ?? [], $references, $personKey, $writers[$membership->id], $membership->household_id !== null);
-                $entries[] = $this->entryOf($membership, $person, $standing, $records, isset($references[$personKey]), $facts[$membership->id], $brought[$membership->id] ?? null, $today);
+                [$records, $judgedBy] = $this->recordsOf($linked[$membership->id] ?? [], $references, $personKey, $writers[$membership->id], $membership->household_id !== null);
+                $entries[] = $this->entryOf($membership, $person, $standing, $records, $judgedBy, isset($references[$personKey]), $facts[$membership->id], $brought[$membership->id] ?? null, $today);
             }
         }
 
@@ -182,26 +183,29 @@ final readonly class SourceRoll
     }
 
     /**
-     * The records a person is judged by: their own among those linked to the membership. Where they have
-     * none and are linked to the source or write the membership, those that write it: every one of a
-     * membership of one person, and for a household's those of its payer, or every one while the source
-     * does not link its payer. None otherwise.
+     * The records a person is judged by, and whose they are: their own among those linked to the
+     * membership, the person's. Where they have none and are linked to the source or write the membership,
+     * those that write it: every one of a membership of one person, the person's; and for a household's
+     * those of its payer, or every one while the source does not link its payer, the household's. None
+     * otherwise, and then nobody's.
      *
      * @param  list<array{person: ?string, record: ?ImportedMembershipRecord}>  $linked  The membership's linked records.
      * @param  array<int, list<string>>  $references  The records of people each person is linked to.
      * @param  int  $personKey  The person's row key.
      * @param  int  $writer  The row key of the one whose records write the membership.
      * @param  bool  $household  Whether the membership covers a household.
-     * @return list<?ImportedMembershipRecord> Null for a linked record no run kept.
+     * @return array{0: list<?ImportedMembershipRecord>, 1: ?SourceRollJudgedBy} The records, null for a linked record no run kept; and whose they are, null where there are none.
      */
     private function recordsOf(array $linked, array $references, int $personKey, int $writer, bool $household): array
     {
         $own = array_values(array_filter($linked, static fn (array $one): bool => $one['person'] !== null && in_array($one['person'], $references[$personKey] ?? [], true)));
+        $judgedBy = SourceRollJudgedBy::Person;
         if ($own === [] && (isset($references[$personKey]) || $personKey === $writer)) {
             $own = ! $household || ! isset($references[$writer]) ? $linked : array_values(array_filter($linked, static fn (array $one): bool => $one['person'] === null || in_array($one['person'], $references[$writer], true)));
+            $judgedBy = $household ? SourceRollJudgedBy::Household : SourceRollJudgedBy::Person;
         }
 
-        return array_map(static fn (array $one): ?ImportedMembershipRecord => $one['record'], $own);
+        return [array_map(static fn (array $one): ?ImportedMembershipRecord => $one['record'], $own), $own === [] ? null : $judgedBy];
     }
 
     /**
@@ -211,12 +215,13 @@ final readonly class SourceRoll
      * @param  Person  $person  The person.
      * @param  PersonStanding  $standing  Where the person stands now.
      * @param  list<?ImportedMembershipRecord>  $records  The records they are judged by.
+     * @param  ?SourceRollJudgedBy  $judgedBy  Whose those records are; null where there are none.
      * @param  bool  $linked  Whether a source links a record of people to them.
      * @param  MembershipFacts  $facts  The membership's facts.
      * @param  ?\DateTimeImmutable  $brought  When a run last brought the membership; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function entryOf(Membership $membership, Person $person, PersonStanding $standing, array $records, bool $linked, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
+    private function entryOf(Membership $membership, Person $person, PersonStanding $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
     {
         $inForce = $standing->standing === Standing::Good || $standing->standing === Standing::Grace;
         $wanted = match (true) {
@@ -240,7 +245,7 @@ final readonly class SourceRoll
         return new SourceRollEntry(
             $membership,
             $person,
-            new SourceRollFacts($membership->publicId(), $wanted, $sourcePaidThrough, $paidThroughHere),
+            new SourceRollFacts($membership->publicId(), $wanted, $sourcePaidThrough, $paidThroughHere, $judgedBy),
             $outOfStep,
             $this->since($membership, $facts, $brought, $today),
         );

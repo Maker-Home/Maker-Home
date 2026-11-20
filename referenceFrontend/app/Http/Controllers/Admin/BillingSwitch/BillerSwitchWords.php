@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\BillerSwitch;
+use App\ApiClient\BillerSwitchPaidBy;
 use App\ApiClient\MembershipBiller;
 use App\ApiClient\SourceRenewal;
 use App\Support\Admin\MembershipWords;
@@ -74,31 +75,57 @@ final class BillerSwitchWords
     }
 
     /**
-     * What a Switch box says follows, from the row's own answer and nothing else: the day the source says
-     * it is paid through, that the switch itself charges nothing, and that this system bills its next term
-     * from then on; that the day has passed where it is today or before, so that term is billed at the
-     * next billing run; and, for a row the source renews by hand, that the source must send no more
-     * renewal invoices, which the server does not check. No day billing starts here and no amount is said,
-     * since the server answers neither.
+     * What a Switch box says follows, from the row's own answer and nothing else, working out no day and
+     * no rule of its own: the day the source says it is paid through, that the switch itself charges
+     * nothing, and, where the server answers the first term, how it is paid, after the day it falls due
+     * or that it fell due and the next billing run bills it, and that it is billed only up to the
+     * account's billing day where it is, both left out where nothing is billed; then, for a row the source renews by hand, that the source must send no more
+     * renewal invoices, which the server does not check.
      *
      * @param  BillerSwitch  $row  The row.
-     * @param  string  $today  The organization's day, `Y-m-d`.
      * @return list<string>
      */
-    public static function whatFollows(BillerSwitch $row, string $today): array
+    public static function whatFollows(BillerSwitch $row): array
     {
         $lines = [$row->paidThrough === null
             ? 'The source gives no day it is paid through.'
             : 'The source says it is paid through '.MembershipWords::day($row->paidThrough).'.'];
-        $lines[] = 'The switch itself charges nothing. From then on this system bills its next term.';
-        // The paid-through day itself is still paid: only a day before today has passed.
-        if ($row->paidThrough !== null && $row->paidThrough < $today) {
-            $lines[] = 'That day has passed, so its next term is billed at the next billing run.';
+        $lines[] = 'The switch itself charges nothing.';
+        $term = $row->firstTerm;
+        if ($term !== null) {
+            // Where nothing is billed, no term falls due here and none is billed short.
+            if (! in_array($term->paidBy, [BillerSwitchPaidBy::NotRenewed, BillerSwitchPaidBy::Lapsed, BillerSwitchPaidBy::Subscription], true)) {
+                $lines[] = $term->billedAtNextRun
+                    ? 'Its first term here fell due on '.MembershipWords::day($term->dueOn).', so the next billing run bills it.'
+                    : 'Its first term here falls due on '.MembershipWords::day($term->dueOn).'.';
+                if ($term->prorated) {
+                    $lines[] = 'That term is billed only up to the account\'s billing day, so it falls into step with the account\'s other memberships.';
+                }
+            }
+            $lines[] = self::paidBy($term->paidBy);
         }
         if ($row->sourceRenewal === SourceRenewal::ByHand) {
             $lines[] = 'Stop its renewal invoices at the source, so it is not billed there too.';
         }
 
         return $lines;
+    }
+
+    /**
+     * How the first term here is paid, in one sentence.
+     *
+     * @param  BillerSwitchPaidBy|string  $paidBy  How the server says it is paid.
+     */
+    public static function paidBy(BillerSwitchPaidBy|string $paidBy): string
+    {
+        return match ($paidBy) {
+            BillerSwitchPaidBy::SavedMethod => 'It is charged to the payer\'s saved payment method.',
+            BillerSwitchPaidBy::Invoice => 'It is invoiced, and the payer is told. Nothing is charged.',
+            BillerSwitchPaidBy::Subscription => 'The payer\'s subscription at their payment company pays it. Nothing is billed here.',
+            BillerSwitchPaidBy::NoSavedMethod => 'It is invoiced. The payer has no saved payment method, so it is followed up as a failed payment.',
+            BillerSwitchPaidBy::NotRenewed => 'It does not renew here, so nothing is billed.',
+            BillerSwitchPaidBy::Lapsed => 'The membership has lapsed, so nothing is billed until it is renewed.',
+            default => Words::of($paidBy).'.',
+        };
     }
 }

@@ -203,6 +203,15 @@ interface Memberships
     public function paidThrough(MembershipPeriod $period): ?string;
 
     /**
+     * The last paid day of each of some spans as read now, by the span's row key, in one read however many
+     * there are: each as {@see paidThrough()} answers it.
+     *
+     * @param  list<MembershipPeriod>  $periods  The spans.
+     * @return array<int, ?string> Each day, `Y-m-d`; null for a span with no end that was never corrected.
+     */
+    public function paidThroughOf(array $periods): array;
+
+    /**
      * Hand a membership to another biller (MIG-14): the one place who bills a membership changes, with
      * today as the day the new biller took charge (R66). The step that hands a membership over calls
      * it, and stopping the renewal at the other system is that step's. The reason an admin gives is kept

@@ -7,8 +7,7 @@
     (App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList): one form with Biller, Ready and Renews at
     the source, sent by its one Apply, then Sort by Paid through and Clear all. $filtered says whether a
     filter is set. $links holds the address of each membership, invoice and payment the person may open,
-    by its id; anything else is plain words. $today is the organization's day, against which the row's
-    paid-through day is read in the Switch box.
+    by its id; anything else is plain words.
 
     Each row is one membership: its member, its plan, how the source renews it, the day it is paid
     through, whether a card is saved, when it was last refreshed, its status in the server's own words
@@ -161,7 +160,7 @@
                                                         <dd class="col-6">{{ BillerSwitchWords::savedCard($row->savedMethod) }}</dd>
                                                     </dl>
                                                     <div data-testid="switchNext">
-                                                        @foreach (BillerSwitchWords::whatFollows($row, $today) as $line)
+                                                        @foreach (BillerSwitchWords::whatFollows($row) as $line)
                                                             <p>{{ $line }}</p>
                                                         @endforeach
                                                     </div>

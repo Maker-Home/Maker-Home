@@ -242,18 +242,109 @@ final readonly class BillingDays implements PersonReferenceHolder
         if (! $this->lock($account)) {
             return $this->busy();
         }
-        $newest = $this->newestRow($account);
-        if ($newest === null) {
-            return $this->write($account, $mirrored->countedFrom, $stored->id);
+        [$day, $writes] = self::takenOverDay(
+            $mirrored,
+            $this->newestRow($account)?->counted_from,
+            fn (): bool => $this->handedOverAlready($account, $stored),
+            fn (): bool => $this->anotherRunning($account, $stored, $this->namedOn($account), $this->days->now()),
+        );
+
+        return $writes ? $this->write($account, $day, $stored->id) : new BillingDay($day);
+    }
+
+    /**
+     * The billing day {@see takeOver()} would write, or answer, for each of some memberships were each
+     * handed over now, by the membership's row key: decided by the same rule from the same facts, read
+     * without a lock, outside any transaction of its own, and writing nothing. A membership whose import
+     * recorded no paid span with a last day answers null, where the hand-over is refused. It reads in a
+     * fixed number of statements however many memberships there are, twelve in all: one each for whether
+     * the table is there, the spans the import recorded, their corrections, the accounts' rows and the
+     * memberships on those accounts, and the seven of one read of the other memberships' standings
+     * ({@see MembershipStandings::ownStandingsAt()}), left out where no other is named; none for an
+     * empty list.
+     *
+     * @param  list<Membership>  $memberships  The memberships, as stored.
+     * @return array<int, ?BillingDay>
+     */
+    public function takeOverDays(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
         }
-        if ($this->handedOverAlready($account, $stored)) {
-            return new BillingDay($newest->counted_from);
+        $present = $this->present();
+        $periods = [];
+        foreach (MembershipPeriod::query()->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $memberships))
+            ->where('recorded_by', PeriodSource::Import)->orderBy('id')->get() as $period) {
+            $periods[$period->membership_id][] = $period;
         }
-        if ($newest->counted_from === $mirrored->countedFrom || $this->anotherRunning($account, $stored, $this->namedOn($account), $this->days->now())) {
-            return $this->write($account, $newest->counted_from, $stored->id);
+        $paidThrough = $this->memberships->paidThroughOf(array_merge([], ...array_values($periods)));
+        $accounts = [];
+        foreach ($memberships as $membership) {
+            $accounts[$membership->id] = BillingAccount::of($membership);
+        }
+        $rows = $present ? $this->rowsOf(array_values($accounts)) : [];
+        $onAccounts = $this->membershipsOnEach(array_values($accounts));
+        $others = [];
+        foreach ($memberships as $membership) {
+            $key = self::accountKey($accounts[$membership->id]);
+            $others[$membership->id] = self::otherBilledOn($onAccounts[$key] ?? [], $membership, self::namedIn($rows[$key] ?? []));
+        }
+        $everyOther = [];
+        foreach ($others as $list) {
+            foreach ($list as $other) {
+                $everyOther[$other->id] = $other;
+            }
+        }
+        $standings = $everyOther === [] ? [] : $this->standings->ownStandingsAt(array_values($everyOther), $this->days->now());
+        $days = [];
+        foreach ($memberships as $membership) {
+            $mirrored = self::mirrorDay($periods[$membership->id] ?? [], $paidThrough);
+            if ($mirrored === null) {
+                $days[$membership->id] = null;
+
+                continue;
+            }
+            $accountRows = $rows[self::accountKey($accounts[$membership->id])] ?? [];
+            $newest = $accountRows === [] ? null : $accountRows[count($accountRows) - 1];
+            [$day] = self::takenOverDay(
+                $mirrored,
+                $newest?->counted_from,
+                fn (): bool => $this->handedOverIn($accountRows, $membership),
+                static fn (): bool => self::runningAmong($others[$membership->id], $standings),
+            );
+            $days[$membership->id] = new BillingDay($day);
         }
 
-        return $this->write($account, $mirrored->countedFrom, $stored->id);
+        return $days;
+    }
+
+    /**
+     * The one rule of the billing day of a membership handed over from the import source, which
+     * {@see takeOver()} writes by and {@see takeOverDays()} reads by: with no row on the account, the
+     * mirror's day begins it; handed over already, the account's day stands and nothing is written; where
+     * the account is on the mirror's day already, or another membership its rows name runs here, the
+     * account's day, restated for this membership; and otherwise the mirror's day. Each fact is asked only
+     * where the rule reaches it.
+     *
+     * @param  BillingDay  $mirrored  The day after the import's last paid-through day.
+     * @param  ?string  $newest  The day of the account's newest row, `Y-m-d`; null where it has none.
+     * @param  \Closure(): bool  $handedOver  Whether the account has a row for it since its present biller took charge of it.
+     * @param  \Closure(): bool  $anotherRunning  Whether another membership the account's rows name is billed here and has not ended.
+     * @return array{0: string, 1: bool} The day, `Y-m-d`, and whether a row is written for it.
+     */
+    private static function takenOverDay(BillingDay $mirrored, ?string $newest, \Closure $handedOver, \Closure $anotherRunning): array
+    {
+        if ($newest === null) {
+            return [$mirrored->countedFrom, true];
+        }
+        if ($handedOver()) {
+            return [$newest, false];
+        }
+        if ($newest === $mirrored->countedFrom || $anotherRunning()) {
+            return [$newest, true];
+        }
+
+        return [$mirrored->countedFrom, true];
     }
 
     /**
@@ -436,15 +527,30 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function fromMirror(Membership $membership): ?BillingDay
     {
+        $periods = array_values(MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import)->orderBy('id')->get()->all());
+
+        return self::mirrorDay($periods, $this->memberships->paidThroughOf($periods));
+    }
+
+    /**
+     * The day after the last paid-through day of some spans the import recorded for one membership, in
+     * row order, counted from that span's first day where that gives the same billing day; null where
+     * there is none, or one has no last day.
+     *
+     * @param  list<MembershipPeriod>  $periods  The spans, in row order.
+     * @param  array<int, ?string>  $paidThrough  Each span's last paid day as read now, by its row key.
+     */
+    private static function mirrorDay(array $periods, array $paidThrough): ?BillingDay
+    {
         $latest = null;
         $latestThrough = null;
-        foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import)->orderBy('id')->get() as $period) {
-            $paidThrough = $this->memberships->paidThrough($period);
-            if ($paidThrough === null) {
+        foreach ($periods as $period) {
+            $through = $paidThrough[$period->id] ?? null;
+            if ($through === null) {
                 return null;
             }
-            if ($latestThrough === null || $paidThrough >= $latestThrough) {
-                [$latest, $latestThrough] = [$period, $paidThrough];
+            if ($latestThrough === null || $through >= $latestThrough) {
+                [$latest, $latestThrough] = [$period, $through];
             }
         }
         if ($latest === null) {
@@ -501,13 +607,111 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function handedOverAlready(BillingAccount $account, Membership $membership): bool
     {
-        foreach (AccountBillingDay::query()->where($account->column(), $account->id)->where('membership_id', $membership->id)->get() as $row) {
-            if ($this->days->dayOf($row->created_at) >= $membership->biller_since) {
+        return $this->handedOverIn(array_values(AccountBillingDay::query()->where($account->column(), $account->id)->where('membership_id', $membership->id)->get()->all()), $membership);
+    }
+
+    /**
+     * Whether some rows of an account hold one for a membership written since its present biller took
+     * charge of it.
+     *
+     * @param  list<AccountBillingDay>  $rows  The rows.
+     * @param  Membership  $membership  The membership, as stored.
+     */
+    private function handedOverIn(array $rows, Membership $membership): bool
+    {
+        foreach ($rows as $row) {
+            if ($row->membership_id === $membership->id && $this->days->dayOf($row->created_at) >= $membership->biller_since) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * The rows of some accounts, each account's in row order, by {@see accountKey()}, in one statement.
+     *
+     * @param  list<BillingAccount>  $accounts  The accounts.
+     * @return array<string, list<AccountBillingDay>>
+     */
+    private function rowsOf(array $accounts): array
+    {
+        [$people, $households] = self::keysOf($accounts);
+        $rows = [];
+        foreach (AccountBillingDay::query()->where(static fn (Builder $either): Builder => $either->whereIn('person_id', $people)->orWhereIn('household_id', $households))->orderBy('id')->get() as $row) {
+            $rows[self::accountKey($row->household_id !== null ? BillingAccount::household($row->household_id) : BillingAccount::person((int) $row->person_id))][] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The memberships on each of some accounts, as {@see membershipsOn()} answers them, by
+     * {@see accountKey()}, in one statement.
+     *
+     * @param  list<BillingAccount>  $accounts  The accounts.
+     * @return array<string, list<Membership>>
+     */
+    private function membershipsOnEach(array $accounts): array
+    {
+        [$people, $households] = self::keysOf($accounts);
+        $on = [];
+        foreach (Membership::query()->where(static fn (Builder $either): Builder => $either
+            ->where(static fn (Builder $own): Builder => $own->whereNull('household_id')->whereIn('payer_person_id', $people))
+            ->orWhereIn('household_id', $households))->orderBy('id')->get() as $membership) {
+            $on[self::accountKey(BillingAccount::of($membership))][] = $membership;
+        }
+
+        return $on;
+    }
+
+    /**
+     * The people's and the households' row keys of some accounts.
+     *
+     * @param  list<BillingAccount>  $accounts  The accounts.
+     * @return array{0: list<int>, 1: list<int>}
+     */
+    private static function keysOf(array $accounts): array
+    {
+        $people = [];
+        $households = [];
+        foreach ($accounts as $account) {
+            if ($account->household) {
+                $households[$account->id] = $account->id;
+            } else {
+                $people[$account->id] = $account->id;
+            }
+        }
+
+        return [array_values($people), array_values($households)];
+    }
+
+    /**
+     * An account's key among others: its column and its row key.
+     *
+     * @param  BillingAccount  $account  The account.
+     */
+    private static function accountKey(BillingAccount $account): string
+    {
+        return $account->column().':'.$account->id;
+    }
+
+    /**
+     * The row keys of the memberships some rows of an account name.
+     *
+     * @param  list<AccountBillingDay>  $rows  The rows.
+     * @return list<int>
+     */
+    private static function namedIn(array $rows): array
+    {
+        $named = [];
+        foreach ($rows as $row) {
+            if ($row->membership_id !== null) {
+                $named[(int) $row->membership_id] = (int) $row->membership_id;
+            }
+        }
+
+        return array_values($named);
     }
 
     /**
@@ -541,9 +745,34 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function anotherRunning(BillingAccount $account, Membership $membership, array $named, \DateTimeImmutable $at): bool
     {
-        $others = array_values(array_filter($this->billedOn($account, $named), static fn (Membership $other): bool => $other->id !== $membership->id));
-        foreach ($this->standings->ownStandingsAt($others, $at) as $standing) {
-            if (in_array($standing, self::NOT_ENDED, true)) {
+        $others = self::otherBilledOn($this->membershipsOn($account), $membership, $named);
+
+        return self::runningAmong($others, $this->standings->ownStandingsAt($others, $at));
+    }
+
+    /**
+     * Of the memberships on an account, those but one that its rows name and that are billed here.
+     *
+     * @param  list<Membership>  $onAccount  The memberships on the account.
+     * @param  Membership  $membership  The one left out.
+     * @param  list<int>  $named  The memberships the account's rows name.
+     * @return list<Membership>
+     */
+    private static function otherBilledOn(array $onAccount, Membership $membership, array $named): array
+    {
+        return array_values(array_filter(self::billedAmong($onAccount, $named), static fn (Membership $other): bool => $other->id !== $membership->id));
+    }
+
+    /**
+     * Whether one of some memberships has not ended, by their standings.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @param  array<int, Standing>  $standings  Their own standings at the moment asked, by row key.
+     */
+    private static function runningAmong(array $memberships, array $standings): bool
+    {
+        foreach ($memberships as $membership) {
+            if (in_array($standings[$membership->id] ?? null, self::NOT_ENDED, true)) {
                 return true;
             }
         }
@@ -560,7 +789,19 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function billedOn(BillingAccount $account, array $named): array
     {
-        return array_values(array_filter($this->membershipsOn($account), static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here && in_array($membership->id, $named, true)));
+        return self::billedAmong($this->membershipsOn($account), $named);
+    }
+
+    /**
+     * Of some memberships on an account, those its rows name and that are billed here.
+     *
+     * @param  list<Membership>  $onAccount  The memberships on the account.
+     * @param  list<int>  $named  The memberships the account's rows name.
+     * @return list<Membership>
+     */
+    private static function billedAmong(array $onAccount, array $named): array
+    {
+        return array_values(array_filter($onAccount, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here && in_array($membership->id, $named, true)));
     }
 
     /**

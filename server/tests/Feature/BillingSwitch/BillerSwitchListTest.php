@@ -25,7 +25,8 @@ use Tests\Support\FakeActorContext;
  * stopped: a row for each membership the source bills or once billed, kept to each filter; ready and its
  * reasons as the switch decides them, the first charge here once the first run has raised it, and a
  * payment the source still took after the switch; a row whose payer the caller may not see left out; and
- * the same number of statements however many rows there are. Each test looks only at its own rows, since
+ * the same number of statements however many rows there are, rows read beside another membership running
+ * here included. Each test looks only at its own rows, since
  * the run's tables keep what every earlier test made.
  */
 final class BillerSwitchListTest extends BillingSwitchTestCase
@@ -134,6 +135,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 2));
         $switched = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->switchAsAdmin($switched, MembershipBiller::Here)->assertStatus(200);
+        $this->besideOneRunningHere($today);
         $this->runSchedule();
         // The permission function is asked of each person a row names, as every list's answer is; here it
         // asks nothing, so what is counted is the list's own reads.
@@ -148,9 +150,25 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
                 $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(BillerSwitches::class)->set($more, MembershipBiller::Here, null));
                 $this->runSchedule();
             }
+            if ($n === 1) {
+                $this->besideOneRunningHere($today);
+            }
         }
 
         $this->assertSame($before, $this->statementsOf());
+    }
+
+    /**
+     * A membership the source bills whose payer has another running here on a billing day of its own, so
+     * a row reads the account's rows and the standing of the other.
+     *
+     * @param  string  $today  Today, `Y-m-d`.
+     */
+    private function besideOneRunningHere(string $today): void
+    {
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::after($today, -5), MembershipTermDays::after($today, 24));
+        $this->fromSource($payer, MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 3));
     }
 
     /**

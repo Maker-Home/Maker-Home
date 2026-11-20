@@ -13,7 +13,7 @@
     each drawn disabled where the person may not refund ($mayRefund). An item of instructor pay says whose
     pay it is, how much, for which class and where it stands (QueueWords::instructorEarning()). An item of the
     listings to post names its event and what is due at its place (QueueWords::eventListing()), and leads to the event's card "Posted to". An item out of step with the source says what the source should show of its
-    person and the two days paid through where both are given (QueueWords::sourceRollWanted(), sourceRollDays()), and leads to the membership's page. List settings opens the queue's settings in a modal, and
+    person, the two days paid through where both are given, whose record at the source judges them and what the hourly write of the roll last did for them (QueueWords::sourceRollWanted(), sourceRollDays(), sourceRollJudgedBy(), sourceRollWrite()), and leads to the membership's page. List settings opens the queue's settings in a modal, and
     is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
     page is shown at the top of the items.
@@ -103,7 +103,18 @@
                                     </div>
                                 @endif
                                 @if ($item->sourceRoll !== null)
-                                    <p data-testid="itemSourceRoll">{{ QueueWords::sourceRollWanted($item->sourceRoll) }}@if (QueueWords::sourceRollDays($item->sourceRoll) !== null)<span class="d-block text-secondary">{{ QueueWords::sourceRollDays($item->sourceRoll) }}</span>@endif</p>
+                                    <p data-testid="itemSourceRoll">
+                                        {{ QueueWords::sourceRollWanted($item->sourceRoll) }}
+                                        @if (QueueWords::sourceRollDays($item->sourceRoll) !== null)
+                                            <span class="d-block text-secondary">{{ QueueWords::sourceRollDays($item->sourceRoll) }}</span>
+                                        @endif
+                                        @if (QueueWords::sourceRollJudgedBy($item->sourceRoll) !== null)
+                                            <span class="d-block text-secondary" data-testid="itemSourceRollJudgedBy">{{ QueueWords::sourceRollJudgedBy($item->sourceRoll) }}</span>
+                                        @endif
+                                        @if ($item->sourceRoll->lastWrite !== null)
+                                            <span class="d-block text-secondary" data-testid="itemSourceRollLastWrite">Last written <x-moment :at="$item->sourceRoll->lastWrite->at" />: {{ QueueWords::sourceRollWrite($item->sourceRoll->lastWrite) }}</span>
+                                        @endif
+                                    </p>
                                 @endif
                                 @if ($item->eventListing !== null)
                                     <p data-testid="itemEventListing">{{ QueueWords::eventListing($item->eventListing) }}</p>
