@@ -251,7 +251,7 @@
     </x-tiles>
     <x-tiles label="Sample numbers to watch">
         <x-tile :href="$here" label="Members in good standing" figure="412" note="6 more are in their grace period" testid="sampleNumber" />
-        <x-tile label="Seats filled" figure="82%" />
+        <x-tile :href="$here" label="Seats filled" figure="82%" note="41 of 50 seats this week" :progress="[41, 50]" testid="sampleProgress" />
     </x-tiles>
     <details class="mt-3">
         <summary>What these numbers mean</summary>

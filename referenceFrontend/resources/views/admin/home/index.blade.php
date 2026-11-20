@@ -5,7 +5,7 @@
     in a modal (`modal`), as the form's own list does, the band not drawn where
     none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
-    ($tiles, App\Support\Admin\Home\HomeTile) with what each means ($definitions, the metrics listMetrics
+    ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole, with what each means ($definitions, the metrics listMetrics
     gave), not drawn where there is none. $queuesRefusal and $numbersRefusal are the API's refusals,
     shown in their band; a refusal for want of a permission is none, and draws no band.
 --}}
@@ -53,7 +53,7 @@
             @if ($tiles !== [])
                 <x-tiles label="Numbers to watch">
                     @foreach ($tiles as $tile)
-                        <x-tile :href="$tile->href" :label="$tile->label" :figure="$tile->figure" :note="$tile->note" :testid="'number-'.$tile->key" />
+                        <x-tile :href="$tile->href" :label="$tile->label" :figure="$tile->figure" :note="$tile->note" :progress="$tile->progress" :testid="'number-'.$tile->key" />
                     @endforeach
                 </x-tiles>
                 <details class="mt-3" data-testid="numberDefinitions">

@@ -181,6 +181,13 @@ final class KitTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-testid="note"'), 'A tile with no second line draws none.');
     }
 
+    public function test_the_component_page_shows_a_tile_with_its_progress_under_its_second_line(): void
+    {
+        $html = (string) $this->get('/components/admin')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="sampleProgress"\s*>\s*<a class="mh-tile" href="[^"]+">\s*<span class="mh-tile__label">Seats filled</span>\s*<span class="mh-tile__figure" data-testid="count">82%</span>\s*<span class="small text-secondary" data-testid="note">41 of 50 seats this week</span>\s*<progress class="progress progress-sm" value="41" max="50" aria-label="Seats filled" data-testid="progress">#', $html);
+    }
+
     public function test_the_component_page_shows_an_item_tile_with_a_picture_and_one_without(): void
     {
         $html = (string) $this->get('/components/portal')->assertOk()->getContent();

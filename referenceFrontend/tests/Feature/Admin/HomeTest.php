@@ -32,7 +32,7 @@ final class HomeTest extends AdminTestCase
         $this->assertSame(['GET /api/v1/metrics', 'GET /api/v1/organization', 'GET /api/v1/queues', 'GET /api/v1/tokens/current'], $asked);
         $this->assertSame(4, substr_count($html, 'data-testid="devBarCall"'), 'The development bar lists the same four.');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/queues')[0]['query']);
-        $this->assertSame('membersInGoodStanding,membersInGrace', $this->api->callsTo('GET', '/api/v1/metrics')[0]['query']['key'] ?? null);
+        $this->assertSame('membersInGoodStanding,membersInGrace,paymentsCollected,seatsFilled', $this->api->callsTo('GET', '/api/v1/metrics')[0]['query']['key'] ?? null, 'Each key is asked once, the seats filled and the payments collected among them though their second lines are their own.');
     }
 
     public function test_without_the_permission_to_see_metrics_the_home_makes_three_calls_and_draws_no_numbers(): void
@@ -231,6 +231,77 @@ final class HomeTest extends AdminTestCase
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="number-membersInGoodStanding"', false)->assertDontSee('Numbers to watch');
     }
 
+    public function test_the_payments_collected_tile_shows_the_amount_and_this_month(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MoneyPaymentList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(1234567)]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $this->assertSame('paymentsCollected', $this->api->callsTo('GET', '/api/v1/metrics')[0]['query']['key'] ?? null);
+        $tile = self::part((string) $response->getContent(), 'number-paymentsCollected');
+        $this->assertMatchesRegularExpression('#<div class="mh-tile">\s*<span class="mh-tile__label">Payments collected</span>\s*<span class="mh-tile__figure" data-testid="count">\$12,345\.67</span>\s*<span class="small text-secondary" data-testid="note">This month</span>\s*</div>#', $tile);
+    }
+
+    public function test_without_the_permission_to_list_payments_the_payments_collected_tile_is_not_drawn_nor_its_key_asked(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(500)]));
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="number-paymentsCollected"', false);
+
+        $this->assertSame('membersInGoodStanding,membersInGrace', $this->api->callsTo('GET', '/api/v1/metrics')[0]['query']['key'] ?? null);
+    }
+
+    public function test_the_seats_filled_tile_shows_its_percent_its_line_its_progress_and_leads_to_the_week_counted(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(1230, 1500)]));
+
+        $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
+
+        $link = $document->querySelector('[data-testid="number-seatsFilled"] a.mh-tile');
+        $this->assertNotNull($link);
+        $this->assertSame('http://localhost/admin/events?from='.self::week()[0].'&until='.self::week()[1], $link->getAttribute('href'));
+        $this->assertSame('82%', $link->querySelector('[data-testid="count"]')?->textContent);
+        $this->assertSame('1,230 of 1,500 seats this week', $link->querySelector('[data-testid="note"]')?->textContent);
+        $progress = $link->querySelector('progress[data-testid="progress"]');
+        $this->assertNotNull($progress);
+        $this->assertSame(['1230', '1500', 'Seats filled'], [$progress->getAttribute('value'), $progress->getAttribute('max'), $progress->getAttribute('aria-label')]);
+    }
+
+    public function test_with_no_seats_offered_the_seats_filled_tile_says_so_and_draws_no_progress(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(0, 0)]));
+
+        $tile = self::part((string) $this->get('/admin')->assertOk()->getContent(), 'number-seatsFilled');
+
+        $this->assertStringContainsString('<span class="mh-tile__figure" data-testid="count">0</span>', $tile);
+        $this->assertStringContainsString('data-testid="note">No seats this week</span>', $tile);
+        $this->assertStringNotContainsString('<progress', $tile);
+    }
+
+    public function test_the_tiles_stand_in_the_order_of_their_positions_and_each_number_is_explained_in_the_api_s_words(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList, PermissionKey::MoneyPaymentList, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+            self::seats(3, 4),
+            self::collected(900),
+            self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 12),
+        ]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSeeInOrder(['data-testid="number-membersInGoodStanding"', 'data-testid="number-paymentsCollected"', 'data-testid="number-seatsFilled"'], false);
+        $response->assertSeeInOrder(['What these numbers mean', 'Seats filled', 'Seats taken of the seats offered by this week\'s published events.', 'Payments collected', 'Money received this month, less refunds and credit paid out.']);
+    }
+
     public function test_a_refusal_of_the_metrics_is_shown_in_its_band(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
@@ -346,6 +417,41 @@ final class HomeTest extends AdminTestCase
     private static function metric(string $key, string $name, string $definition, int $value, bool $valueIsMore = false): array
     {
         return ['key' => $key, 'name' => $name, 'definition' => $definition, 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => $valueIsMore];
+    }
+
+    /**
+     * The payments collected as listMetrics answers it: money of this month, with last month beside it.
+     *
+     * @param  int  $value  The amount, in minor units.
+     * @return array<string, mixed>
+     */
+    private static function collected(int $value): array
+    {
+        return ['key' => 'paymentsCollected', 'name' => 'Payments collected', 'definition' => 'Money received this month, less refunds and credit paid out.', 'unit' => 'money', 'value' => $value, 'currency' => 'USD', 'total' => null, 'previousValue' => 100, 'from' => CarbonImmutable::now(self::ZONE)->startOfMonth()->format('Y-m-d'), 'until' => CarbonImmutable::now(self::ZONE)->endOfMonth()->format('Y-m-d'), 'valueIsMore' => false];
+    }
+
+    /**
+     * The seats filled as listMetrics answers it: a part of the seats offered this week.
+     *
+     * @param  int  $value  The seats taken.
+     * @param  int  $total  The seats offered.
+     * @return array<string, mixed>
+     */
+    private static function seats(int $value, int $total): array
+    {
+        return ['key' => 'seatsFilled', 'name' => 'Seats filled', 'definition' => 'Seats taken of the seats offered by this week\'s published events.', 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => $total, 'previousValue' => null, 'from' => self::week()[0], 'until' => self::week()[1], 'valueIsMore' => false];
+    }
+
+    /**
+     * This week, Monday to Sunday, in the organization's time zone, as the API writes its days.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function week(): array
+    {
+        $now = CarbonImmutable::now(self::ZONE);
+
+        return [$now->startOfWeek(CarbonImmutable::MONDAY)->format('Y-m-d'), $now->endOfWeek(CarbonImmutable::SUNDAY)->format('Y-m-d')];
     }
 
     /**

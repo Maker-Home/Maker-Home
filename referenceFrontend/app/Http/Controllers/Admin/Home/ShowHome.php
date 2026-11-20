@@ -225,7 +225,9 @@ final readonly class ShowHome
     }
 
     /**
-     * The tiles drawn of the metrics given: one for each tile whose own metric was given.
+     * The tiles drawn of the metrics given: one for each tile whose own metric was given, leading where
+     * its own metric says, and with its part and whole where that metric counts a part of a whole above
+     * nothing.
      *
      * @param  list<HomeNumber>  $numbers  The tiles the person may be shown.
      * @param  MetricList  $metrics  What listMetrics gave.
@@ -249,7 +251,8 @@ final readonly class ShowHome
                 $metric->name,
                 MetricShown::of($metric),
                 $second !== null && $number->secondLine !== null ? ($number->secondLine)($second) : null,
-                $number->href($this->urls),
+                $number->href($this->urls, $metric),
+                $metric->total !== null && $metric->total > 0 ? [$metric->value, $metric->total] : null,
             );
         }
 

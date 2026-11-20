@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin\Home;
 
+use App\ApiClient\Metric;
+use App\ApiClient\MetricUnit;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\Home\HomeNumber;
 use App\Support\Admin\Home\HomeNumbers;
@@ -24,7 +26,7 @@ final class HomeNumbersTest extends TestCase
         $this->assertSame(['first', 'later'], array_map(static fn (HomeNumber $number): string => $number->metricKey, $given));
         $this->assertSame(['first', 'second'], $given[0]->keys(), 'A tile asks for its own metric and its second line\'s.');
         $this->assertSame(['later'], $given[1]->keys());
-        $this->assertNull($given[1]->href($this->createStub(UrlGenerator::class)), 'A tile with no route leads nowhere.');
+        $this->assertNull($given[1]->href($this->createStub(UrlGenerator::class), new Metric('later', 'Later', 'Counted later.', MetricUnit::Count, 1, null, null, null, null, null, false)), 'A tile with no route leads nowhere.');
     }
 
     public function test_two_tiles_may_not_show_one_metric(): void
