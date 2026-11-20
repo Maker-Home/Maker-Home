@@ -19,7 +19,7 @@ use App\Support\PeopleSets\PeopleSets;
 final readonly class ChannelAnswers
 {
     /**
-     * @param  PeopleSets  $sets  The record each set names.
+     * @param  PeopleSets  $sets  The record each set names, and whether it only grows.
      * @param  ChannelSyncMarks  $syncs  How each last run went.
      */
     public function __construct(
@@ -57,9 +57,11 @@ final readonly class ChannelAnswers
             }
         }
 
-        $names = $this->sets->recordNames(array_map(static fn (AutomaticChannelRecord $channel): PeopleSetChoice => $channel->peopleSet(), $channels));
+        $choices = array_map(static fn (AutomaticChannelRecord $channel): PeopleSetChoice => $channel->peopleSet(), $channels);
+        $names = $this->sets->recordNames($choices);
+        $growing = $this->sets->onlyGrowing($choices);
 
-        return array_map(static function (AutomaticChannelRecord $channel) use ($syncs, $pluginIds, $names): AutomaticChannel {
+        return array_map(static function (AutomaticChannelRecord $channel) use ($syncs, $pluginIds, $names, $growing): AutomaticChannel {
             $set = $channel->peopleSet();
             $sync = $syncs[$channel->id] ?? null;
 
@@ -73,7 +75,7 @@ final readonly class ChannelAnswers
                     $set->key,
                     PeopleSetRecord::of($set, $names),
                 ),
-                ! $set->key->onlyGrows(),
+                ! ($growing[PeopleSets::recordKey($set)] ?? $set->key->onlyGrows()),
                 $sync?->syncedAt,
                 $sync?->problem?->sentence(),
                 $channel->created_at,

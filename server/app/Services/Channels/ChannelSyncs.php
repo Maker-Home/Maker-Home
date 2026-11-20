@@ -38,7 +38,8 @@ use Psr\Log\LoggerInterface;
  *   are added again once they qualify again.
  * - removes every account in the channel tied to a person on record who does not qualify, whoever was
  *   there before the channel was automatic included, deletes their addition and tells the person, by a
- *   notice they cannot turn off. A set that only grows removes nobody. A run removes at most the number a
+ *   notice they cannot turn off. A set that only grows, as the registry reads it for the set's record,
+ *   removes nobody, and a set that names who left it removes only them. A run removes at most the number a
  *   setting gives, {@see ChannelSettings::REMOVALS_PER_RUN}, and says on the channel that more wait for
  *   the next runs; a removal the chat service refused before waits behind the others.
  * - leaves alone every account tied to nobody here, the app's own among them.
@@ -170,7 +171,7 @@ final readonly class ChannelSyncs
             return $problem;
         }
 
-        return $channel->people_set->onlyGrows() ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel);
+        return $this->sets->onlyGrows($channel->peopleSet()) ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel, $this->sets->left($channel->peopleSet()));
     }
 
     /**
@@ -269,14 +270,16 @@ final readonly class ChannelSyncs
      * @param  GuardedMessageTransportPlugin  $transport  It, guarded.
      * @param  array<int, string>  $qualifying  Who qualifies, with their accounts.
      * @param  array<string, true>  $inChannel  The accounts in the channel.
+     * @param  ?list<int>  $left  The people who left the set, where it names them: only they are removed. Null where everyone not in it has left.
      * @return ?AutomaticChannelProblem The problem when the transport could not be asked, or more wait.
      */
-    private function remove(AutomaticChannel $channel, InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, array $qualifying, array $inChannel): ?AutomaticChannelProblem
+    private function remove(AutomaticChannel $channel, InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, array $qualifying, array $inChannel, ?array $left): ?AutomaticChannelProblem
     {
+        $leaving = $left === null ? null : array_fill_keys($left, true);
         $tied = [];
         foreach (array_chunk(array_keys($inChannel), 1000) as $chunk) {
             foreach (ChatAccount::query()->where('plugin_id', $plugin->recordId)->whereIn('account', array_map(strval(...), $chunk))->orderBy('person_id')->get(['person_id', 'account']) as $tie) {
-                if (! isset($qualifying[$tie->person_id])) {
+                if (! isset($qualifying[$tie->person_id]) && ($leaving === null || isset($leaving[$tie->person_id]))) {
                     $tied[$tie->person_id] = $tie->account;
                 }
             }

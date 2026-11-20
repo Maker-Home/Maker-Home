@@ -27,6 +27,7 @@
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
     $byHand = $typed ? old('grantedByHand') === '1' : ($certification?->grantedByHand ?? true);
     $idCheck = $typed ? old('requiresIdCheck') === '1' : ($certification?->requiresIdCheck ?? false);
+    $removesFromChannel = $typed ? old('removesFromCourseChannel') === '1' : ($certification?->removesFromCourseChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
@@ -108,6 +109,14 @@
                 <input class="form-check-input" type="checkbox" name="requiresIdCheck" value="1" @checked($idCheck) data-testid="certificationRequiresIdCheck">
                 <span class="form-check-label">Requires ID check</span>
             </label>
+        </div>
+        <div class="mb-3">
+            <input type="hidden" name="removesFromCourseChannel" value="0">
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="removesFromCourseChannel" value="1" @checked($removesFromChannel) data-testid="certificationRemovesFromCourseChannel" aria-describedby="certificationCourseChannelHint">
+                <span class="form-check-label">Remove people from the course's channel when this certification expires or is revoked</span>
+            </label>
+            <div class="form-hint" id="certificationCourseChannelHint">Turning this on removes from the course's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told.</div>
         </div>
     </x-modal-page>
 </x-layouts.admin>

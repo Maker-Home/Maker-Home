@@ -45,7 +45,8 @@ use Illuminate\Database\Eloquent\Model;
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
  * take turns, and writes nothing where nothing changes. Whether it requires an identity check is written
  * only once the migration that adds it has run ({@see IdentityCheckColumn}); setting it takes nothing from
- * anyone who holds it already (CERT-15). A certification is made carrying no permission, at no level and
+ * anyone who holds it already (CERT-15). Whether it removes people from its course's channel is written
+ * likewise only once its migration has run ({@see CourseChannelRemovalColumn}) (SLK-12). A certification is made carrying no permission, at no level and
  * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
  * carries is set by {@see CertificationPermissions} alone.
  *
@@ -65,6 +66,7 @@ final readonly class Certifications
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
      * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
+     * @param  CourseChannelRemovalColumn  $courseChannelRemovalColumn  Whether a certification says it removes people from its course's channel yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
@@ -75,6 +77,7 @@ final readonly class Certifications
         private CursorPager $pager,
         private MembershipDays $days,
         private IdentityCheckColumn $identityCheckColumn,
+        private CourseChannelRemovalColumn $courseChannelRemovalColumn,
         private PermissionsColumns $permissionsColumns,
         private CertificationPermissions $permissions,
         private RoleService $roles,
@@ -89,9 +92,10 @@ final readonly class Certifications
     public function create(CertificationFacts $facts): Certification
     {
         $withColumn = $this->identityCheckColumn->isThere();
+        $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(static function () use ($facts, $withColumn, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(static function () use ($facts, $withColumn, $withRemoval, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -110,6 +114,9 @@ final readonly class Certifications
             ]);
             if ($withColumn) {
                 $certification->requires_id_check = $facts->requiresIdCheck;
+            }
+            if ($withRemoval) {
+                $certification->removes_from_course_channel = $facts->removesFromCourseChannel;
             }
             if ($withPermissions) {
                 // It carries nothing until a system admin gives it permissions.
@@ -144,9 +151,10 @@ final readonly class Certifications
     {
         $today = $this->days->today();
         $withColumn = $this->identityCheckColumn->isThere();
+        $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withColumn, $sendsGuarded, $by): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withColumn, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
                 $this->roles->lock();
             }
@@ -191,6 +199,9 @@ final readonly class Certifications
             }
             if ($withColumn && $change->requiresIdCheck !== null) {
                 $locked->requires_id_check = $change->requiresIdCheck;
+            }
+            if ($withRemoval && $change->removesFromCourseChannel !== null) {
+                $locked->removes_from_course_channel = $change->removesFromCourseChannel;
             }
             if ($change->changesValidity && $change->validityDays !== $locked->validity_days) {
                 $locked->validity_days = $change->validityDays;

@@ -23,6 +23,7 @@ final readonly class CreateCertificationRequest
      * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none. Left out for none.
      * @param  bool|Omitted  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool|Omitted  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.
+     * @param  bool|Omitted  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.
      */
     public function __construct(
         public string $name,
@@ -36,6 +37,7 @@ final readonly class CreateCertificationRequest
         public string|null|Omitted $refresherCourseId = Omitted::Field,
         public bool|Omitted $grantedByHand = Omitted::Field,
         public bool|Omitted $requiresIdCheck = Omitted::Field,
+        public bool|Omitted $removesFromCourseChannel = Omitted::Field,
     ) {}
 
     /**
@@ -59,6 +61,7 @@ final readonly class CreateCertificationRequest
             refresherCourseId: array_key_exists('refresherCourseId', $data) ? (($data['refresherCourseId']) === null ? null : Decode::asString($data['refresherCourseId'])) : Omitted::Field,
             grantedByHand: array_key_exists('grantedByHand', $data) ? (Decode::asBool($data['grantedByHand'])) : Omitted::Field,
             requiresIdCheck: array_key_exists('requiresIdCheck', $data) ? (Decode::asBool($data['requiresIdCheck'])) : Omitted::Field,
+            removesFromCourseChannel: array_key_exists('removesFromCourseChannel', $data) ? (Decode::asBool($data['removesFromCourseChannel'])) : Omitted::Field,
         );
     }
 
@@ -100,6 +103,9 @@ final readonly class CreateCertificationRequest
         }
         if ($this->requiresIdCheck !== Omitted::Field) {
             $fields['requiresIdCheck'] = $this->requiresIdCheck;
+        }
+        if ($this->removesFromCourseChannel !== Omitted::Field) {
+            $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
         }
 
         return $fields;

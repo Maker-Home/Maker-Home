@@ -61,7 +61,7 @@ final readonly class SaveCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, and the hidden fields above.
+     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, and the hidden fields above.
      * @param  ?string  $certificationId  The certification edited, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $certificationId = null): RedirectResponse
@@ -79,6 +79,7 @@ final readonly class SaveCertification
         $methods = self::methods($request);
         $byHand = FormInput::ticked($request, 'grantedByHand');
         $idCheck = FormInput::ticked($request, 'requiresIdCheck');
+        $removesFromChannel = FormInput::ticked($request, 'removesFromCourseChannel');
         if ($certificationId === null) {
             $saved = $this->api->createCertification(new CreateCertificationRequest(
                 FormInput::text($request, 'name'),
@@ -92,6 +93,7 @@ final readonly class SaveCertification
                 $refresherCourseId,
                 $byHand,
                 $idCheck,
+                $removesFromChannel,
             ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
         } else {
             $drawn = FormInput::sent($request, self::DRAWN_VALIDITY);
@@ -107,6 +109,7 @@ final readonly class SaveCertification
                 $refresherCourseId,
                 $byHand,
                 $idCheck,
+                $removesFromChannel,
             ));
         }
         if ($saved instanceof Refusal) {

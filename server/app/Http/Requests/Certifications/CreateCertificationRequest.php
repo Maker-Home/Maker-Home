@@ -31,6 +31,8 @@ use App\Support\Contract\InputDefault;
 #[InputDefault('grantedByHand', true)]
 #[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
 #[InputDefault('requiresIdCheck', false)]
+#[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
+#[InputDefault('removesFromCourseChannel', false)]
 #[Example(['name' => 'Table saw', 'description' => 'Safe use of the table saw: the guard, the riving knife and the push sticks.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
 final class CreateCertificationRequest extends ApiRequest
 {
@@ -133,5 +135,13 @@ final class CreateCertificationRequest extends ApiRequest
     public function requiresIdCheck(): bool
     {
         return $this->validated('requiresIdCheck', InputDefault::of(self::class, 'requiresIdCheck')) === true;
+    }
+
+    /**
+     * Whether it removes people from its course's channel.
+     */
+    public function removesFromCourseChannel(): bool
+    {
+        return $this->validated('removesFromCourseChannel', InputDefault::of(self::class, 'removesFromCourseChannel')) === true;
     }
 }

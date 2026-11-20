@@ -26,6 +26,7 @@ final readonly class CertificationFacts
      * @param  ?Course  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether it may be granted by hand.
      * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose identity check is on record.
+     * @param  bool  $removesFromCourseChannel  Whether a person whose holding expires or is revoked leaves the channel of the course that grants it.
      */
     public function __construct(
         public string $name,
@@ -39,5 +40,6 @@ final readonly class CertificationFacts
         public ?Course $refresherCourse,
         public bool $grantedByHand,
         public bool $requiresIdCheck = false,
+        public bool $removesFromCourseChannel = false,
     ) {}
 }

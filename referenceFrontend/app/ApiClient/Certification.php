@@ -28,6 +28,7 @@ final readonly class Certification
      * @param  CourseSummary|null  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted, but by an import.
+     * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  RoleLevels  $levels  The level it carries in each area, as a role does; none in every area for a certification that carries nothing. Only a system admin sets it.
      * @param  list<string>  $permissionsApart  The permissions that stand apart from the levels that it carries by name, in the catalogue's order.
      * @param  GivenWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it is managed from, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
@@ -51,6 +52,7 @@ final readonly class Certification
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
         public bool $requiresIdCheck,
+        public bool $removesFromCourseChannel,
         public RoleLevels $levels,
         public array $permissionsApart,
         public GivenWithin|string|null $permissionsWithin,
@@ -84,6 +86,7 @@ final readonly class Certification
             refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
             grantedByHand: Decode::asBool(Decode::field($data, 'grantedByHand')),
             requiresIdCheck: Decode::asBool(Decode::field($data, 'requiresIdCheck')),
+            removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
             levels: RoleLevels::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
             permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
             permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GivenWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
@@ -116,6 +119,7 @@ final readonly class Certification
         $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
         $fields['grantedByHand'] = $this->grantedByHand;
         $fields['requiresIdCheck'] = $this->requiresIdCheck;
+        $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
         $fields['levels'] = $this->levels->toArray();
         $fields['permissionsApart'] = $this->permissionsApart;
         $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GivenWithin ? $this->permissionsWithin->value : $this->permissionsWithin);

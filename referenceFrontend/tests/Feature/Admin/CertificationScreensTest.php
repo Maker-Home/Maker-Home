@@ -103,6 +103,25 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
     }
 
+    public function test_a_certifications_page_names_its_course_s_channel_and_says_people_are_removed_from_it_where_they_are(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'messages.channel.view']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
+            'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
+        ]));
+        $this->api->answer('GET', '/api/v1/automaticChannels', 200, A::list([[
+            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0BASICS', 'name' => 'laser-basics', 'private' => false,
+            'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
+            'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
+        ]]));
+
+        $page = $this->get('/admin/certifications/'.$id);
+
+        $page->assertSeeInOrder(['Course', 'Laser basics', 'Course channel', 'laser-basics', 'People are removed from the channel when this certification expires or is revoked.']);
+        $this->assertSame(['set' => 'completedCourse', 'recordId' => A::id('basics'), 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/automaticChannels')[0]['query']);
+    }
+
     public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_drawn_edit_and_delete_disabled(): void
     {
         $this->signInHolding(['certifications.certification.view']);
@@ -145,7 +164,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['New certification', 'Name', 'Description', 'Managed from', 'The whole organization', 'Main building', 'Wood shop',
             'Valid for, in days', 'Renewal opens, days before it expires', 'Can be renewed, days after it expires', 'Renews by', 'Refresher course', 'The course again', 'New grant by hand',
-            'May be granted by hand', 'Requires ID check', 'Define it']);
+            'May be granted by hand', 'Requires ID check', 'Remove people from the course&#039;s channel when this certification expires or is revoked',
+            'Turning this on removes from the course&#039;s channel, at the next sync, everyone whose certification has expired or been revoked. Each is told.', 'Define it'], false);
         $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="coursesDrawn"', false);
         foreach (['courseId', 'refresherCourseId'] as $field) {
             $this->assertMatchesRegularExpression('/<select [^>]*name="'.$field.'"[^>]* disabled>\s*<option value="" selected>None<\/option>\s*<\/select>\s*<div class="form-hint" id="certification'.ucfirst($field).'Hint">'.preg_quote(NoPermission::WORDS, '/').'<\/div>/', (string) $form->getContent(), 'A field whose choices the caller may not list is drawn disabled.');
@@ -153,10 +173,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
         $this->post('/admin/certifications', [
             'name' => 'Laser cutter', 'description' => 'Safe use.', 'areaDrawn' => '1', 'areaId' => A::id('wood'), 'validityDays' => '365', 'renewalOpensDays' => '', 'renewableDaysAfterExpiry' => '30',
-            'renewalMethods' => ['grant', 'refresherCourse', 'grant'], 'grantedByHand' => '1', 'requiresIdCheck' => '1', 'idempotencyKey' => str_repeat('a', 32),
+            'renewalMethods' => ['grant', 'refresherCourse', 'grant'], 'grantedByHand' => '1', 'requiresIdCheck' => '1', 'removesFromCourseChannel' => '1', 'idempotencyKey' => str_repeat('a', 32),
         ])->assertRedirect('/admin/certifications/'.A::id('laser'));
         $sent = $this->api->callsTo('POST', '/api/v1/certifications')[0];
-        $this->assertSame(['name' => 'Laser cutter', 'description' => 'Safe use.', 'areaId' => A::id('wood'), 'validityDays' => 365, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['grant', 'refresherCourse'], 'grantedByHand' => true, 'requiresIdCheck' => true], $sent['body']);
+        $this->assertSame(['name' => 'Laser cutter', 'description' => 'Safe use.', 'areaId' => A::id('wood'), 'validityDays' => 365, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['grant', 'refresherCourse'], 'grantedByHand' => true, 'requiresIdCheck' => true, 'removesFromCourseChannel' => true], $sent['body']);
         $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -174,18 +194,18 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365, 'renewalMethods' => ['grant'], 'requiresIdCheck' => true]));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365, 'renewalMethods' => ['grant'], 'requiresIdCheck' => true, 'removesFromCourseChannel' => true]));
 
         $form = $this->get('/admin/certifications/'.$id.'/edit');
 
         self::assertAdminPage($form);
         $form->assertSee('Edit certification')->assertSee('value="Laser cutter"', false)->assertSee('name="drawnValidityDays" value="365"', false);
         $form->assertSee('value="grant" checked', false)->assertDontSee('name="areaDrawn"', false);
-        $form->assertSee('name="requiresIdCheck" value="1" checked', false);
+        $form->assertSee('name="requiresIdCheck" value="1" checked', false)->assertSee('name="removesFromCourseChannel" value="1" checked', false);
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'description' => '', 'validityDays' => '365', 'drawnValidityDays' => '365', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90', 'grantedByHand' => '0', 'requiresIdCheck' => '0'])
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'description' => '', 'validityDays' => '365', 'drawnValidityDays' => '365', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90', 'grantedByHand' => '0', 'requiresIdCheck' => '0', 'removesFromCourseChannel' => '0'])
             ->assertRedirect('/admin/certifications/'.$id);
-        $this->assertSame(['name' => 'Laser cutter 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false, 'requiresIdCheck' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
+        $this->assertSame(['name' => 'Laser cutter 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
         $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'validityDays' => '', 'drawnValidityDays' => '365', 'grantedByHand' => '1'])->assertRedirect('/admin/certifications/'.$id);
         $body = $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[1]['body'];
@@ -204,6 +224,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
             $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
         };
 
         $this->assertControlsDisabledNotLeftOut('/admin/certifications', [PermissionKey::CertificationsCertificationView], $script);
@@ -604,7 +625,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+            'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }
 

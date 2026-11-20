@@ -2,7 +2,9 @@
     One certification's page (App\Http\Controllers\Admin\Certifications\ShowCertification, CERT-1, CERT-4,
     CERT-6, CERT-9, CERT-13): $certification as readCertification gives it. Facts: the area it is managed
     from, how long a period lasts, when renewal opens and how long after its end it can be renewed, the ways
-    it renews, the course that grants it and the one that refreshes it, whether it may be granted by hand,
+    it renews, the course that grants it and the one that refreshes it, the channel of that course where
+    $courseChannels names one the caller may see, with whether people are removed from it when the
+    certification expires or is revoked, whether it may be granted by hand,
     its description as plain text and its status. Required by names the tools and the areas that require it,
     each a link to its page, or None. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
     by name, a refusal in the server's words, each row with its state, its last day, its last grant with
@@ -62,6 +64,15 @@
             @endif
             <dt class="col-5">Renews by</dt><dd class="col-7" data-testid="certificationRenewal">{{ CertificationWords::renewal($certification->renewalMethods) }}</dd>
             <dt class="col-5">Course</dt><dd class="col-7" data-testid="certificationCourse">{{ $certification->course?->name ?? 'None' }}</dd>
+            @if ($courseChannels !== [])
+                <dt class="col-5">Course channel</dt>
+                <dd class="col-7" data-testid="certificationCourseChannel">
+                    {{ implode(', ', $courseChannels) }}
+                    @if ($certification->removesFromCourseChannel)
+                        <div class="text-secondary small">People are removed from the channel when this certification expires or is revoked.</div>
+                    @endif
+                </dd>
+            @endif
             <dt class="col-5">Refresher course</dt><dd class="col-7" data-testid="certificationRefresher">{{ $certification->refresherCourse?->name ?? 'None' }}</dd>
             <dt class="col-5">Granted by hand</dt><dd class="col-7" data-testid="certificationByHand">{{ $certification->grantedByHand ? 'Yes, after a one-to-one check' : 'No' }}</dd>
             <dt class="col-5">Requires ID check</dt><dd class="col-7" data-testid="certificationRequiresIdCheck">{{ $certification->requiresIdCheck ? 'Yes' : 'No' }}</dd>

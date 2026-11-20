@@ -28,6 +28,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::REFRESHER_WORDS, field: 'refresherCourseId')]
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
 #[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
+#[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[Example(['validityDays' => 730, 'renewalMethods' => ['grant']])]
 final class ChangeCertificationRequest extends ApiRequest
 {
@@ -112,6 +113,16 @@ final class ChangeCertificationRequest extends ApiRequest
     public function requiresIdCheck(): ?bool
     {
         $sent = $this->validated('requiresIdCheck');
+
+        return is_bool($sent) ? $sent : null;
+    }
+
+    /**
+     * Whether it now removes people from its course's channel; null where it is not sent.
+     */
+    public function removesFromCourseChannel(): ?bool
+    {
+        $sent = $this->validated('removesFromCourseChannel');
 
         return is_bool($sent) ? $sent : null;
     }

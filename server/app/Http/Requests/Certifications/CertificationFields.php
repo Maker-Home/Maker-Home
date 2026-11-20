@@ -58,6 +58,9 @@ final class CertificationFields
     /** What requiring an identity check is for. */
     public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
 
+    /** What removing people from the course's channel is for. */
+    public const string COURSE_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.';
+
     /**
      * The rules of every field, each preceded by `required` or `sometimes` as the operation asks.
      *
@@ -79,6 +82,7 @@ final class CertificationFields
             'refresherCourseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'grantedByHand' => ['sometimes', 'boolean:strict'],
             'requiresIdCheck' => ['sometimes', 'boolean:strict'],
+            'removesFromCourseChannel' => ['sometimes', 'boolean:strict'],
         ];
     }
 

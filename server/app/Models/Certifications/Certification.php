@@ -18,6 +18,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Services\Certifications\IdentityCheckColumn;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\AreaLevels;
@@ -62,6 +63,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $refresher_course_id The course that refreshes it; null for none.
  * @property bool $granted_by_hand Whether a person allowed to may grant it by hand.
  * @property ?bool $requires_id_check Whether it is granted only to a person whose identity check is on record; null while the migration that adds it is pending ({@see IdentityCheckColumn}).
+ * @property ?bool $removes_from_course_channel Whether a person whose holding of it expires or is revoked leaves the channel of the course that grants it; null while the migration that adds it is pending ({@see CourseChannelRemovalColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
  * @property string $members_level
  * @property string $money_level
@@ -79,7 +81,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Course $refresherCourse
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'requires_id_check', 'retired_at', 'members_level', 'money_level', 'events_level', 'certifications_level', 'access_level', 'messages_level', 'reports_level', 'system_level', 'permissions_within'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'requires_id_check', 'removes_from_course_channel', 'retired_at', 'members_level', 'money_level', 'events_level', 'certifications_level', 'access_level', 'messages_level', 'reports_level', 'system_level', 'permissions_within'])]
 final class Certification extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -116,6 +118,7 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
             'refresher_course_id' => AuditClass::Ordinary,
             'granted_by_hand' => AuditClass::Ordinary,
             'requires_id_check' => AuditClass::Ordinary,
+            'removes_from_course_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'members_level' => AuditClass::Ordinary,
             'money_level' => AuditClass::Ordinary,
@@ -279,6 +282,7 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
             'refresher_course_id' => 'integer',
             'granted_by_hand' => 'boolean',
             'requires_id_check' => 'boolean',
+            'removes_from_course_channel' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -30,6 +30,7 @@ final readonly class CertificationChange
      * @param  ?Course  $refresherCourse  The new course that refreshes it; null for none, or where it is not sent.
      * @param  ?bool  $grantedByHand  Whether it may now be granted by hand; null where it is not sent.
      * @param  ?bool  $requiresIdCheck  Whether it now requires an identity check; null where it is not sent.
+     * @param  ?bool  $removesFromCourseChannel  Whether it now removes people from its course's channel; null where it is not sent.
      */
     public function __construct(
         public ?string $name = null,
@@ -47,5 +48,6 @@ final readonly class CertificationChange
         public ?Course $refresherCourse = null,
         public ?bool $grantedByHand = null,
         public ?bool $requiresIdCheck = null,
+        public ?bool $removesFromCourseChannel = null,
     ) {}
 }
