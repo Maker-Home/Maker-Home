@@ -59,7 +59,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
 | W-116 | An admin makes a printed code for a person, and a reader checks it | Admin, system admin, the person |
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
-| W-119 | A wall display shows who is in the building (*Not built yet*) | Everyone who comes in, admin |
+| W-119 | A wall display shows who is in the building | Everyone who comes in, admin |
 | W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
@@ -206,11 +206,11 @@ The onboarding tool is built (MEM-22): the search, the scan, the list of people 
 2. A child is on the plan as soon as the payer adds them. Another adult is sent an invitation, and is on the plan once they accept. A person is held to what they were added or invited as.
 3. Either way the person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107), so that a child too can have the badge on their own phone.
 4. Signed in, they sign their own agreements.
-5. An adult who pays for a membership of their own has it ended as they take their place. That step asks whether what is left of what they paid for it is refunded or kept as a credit. The unused part is worked out by the day.
+5. An adult who pays for a membership of their own has it ended as they take their place. Before they accept, they are shown which membership ends, what is left of it, worked out by the day, and how much goes back to the method that paid. As far as that method can take it, it goes back, and only the rest is kept as their credit. Nobody is asked to choose.
 6. They take the tour and orientation like anyone else (W-1, W-3) and get their own card. A child who has not set up their own sign-in is given no card: they come in with their parent, by the parent's card. Once they have set it up they are a member like any other, with orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (W-87).
 7. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. When the payer changes, a paid invoice stays with whoever paid it and an unpaid one passes to the new payer (MEM-2). Only the payer changes the payment method, or adds and takes off a person. The payer may give an email address for a child they added, and never for an adult on the plan (MEM-2).
 
-The end of a person's own membership as they take a place is not built yet (`design.md` MEM-2).
+The end of a person's own membership as they take a place is built on the server. The invitation's page does not show it yet (`design.md` MEM-2).
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
 **Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
@@ -255,7 +255,7 @@ A term that falls due is invoiced on its due day whatever the plan's grace, and 
 8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue in their billing is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
 
-A member who renews by invoice has no charge to decline, so step 1 does not apply. Their invoice is raised on its due day and told to them (W-5). Where it is still not paid on the day after, a recovery case opens for it, with a cause of its own. Standing is **grace** by the dates, and the steps from 3 on follow as for any case. Nothing is charged, and the case closes when the invoice is paid, by the link or by cash or a check that an admin records (W-15). Not built yet: today no case opens for such a renewal (PAY-22).
+A member who renews by invoice has no charge to decline, so step 1 does not apply. Their invoice is raised on its due day and told to them (W-5). Where it is still not paid on the day after, a recovery case opens for it, with a cause of its own. Standing is **grace** by the dates, and the steps from 3 on follow as for any case. Nothing is charged, and the case closes when the invoice is paid, by the link or by cash or a check that an admin records (W-15).
 
 Replacing a saved card any other way asks for a reauthentication, and is W-8. The page that the link opens is built: it shows what is owed on the case and for what, and its press leads to the checkout page (W-122).
 
@@ -398,7 +398,7 @@ The refund, its confirmation, settling it by hand and recording a refund made ou
 ### W-123 The treasurer decides a payment that could not be applied
 **Who:** the treasurer. **Starts when:** a payment was received and could be applied to nothing: what follows a paid line failed, a line owed less than its charge, or a purchase was paid and what it bought could not be given.
 
-A payment received for something that cannot be given is refunded at once to the method that paid, with nobody asked, and the payer is told. Only where no refund can be made, because the payment came by no method that takes one or the payment company refuses it, does it wait for the treasurer as below. The refund at once is not built yet, and until it is every such payment waits for the treasurer (`design.md` PAY-24).
+A payment received for something that cannot be given is refunded at once to the method that paid, with nobody asked, and the payer is told. Only where no refund can be made, because the payment came by no method that takes one or the payment company refuses it, does it wait for the treasurer as below. The refund at once is built (`design.md` PAY-24).
 1. What could not be applied is kept in the payer's billing, as a credit awaiting a decision. It can be neither spent nor paid out. The payer is told in one message why, and that the rest is held as credit, and no receipt is sent where nothing was applied.
 2. The payment appears in the "Payments with no member" queue, about its payer, and stays there until it is decided.
 3. The treasurer decides. To give back the money, they order a refund of it, whole or in part, and confirm it with a reauthentication (W-108): it goes back to where it came from, out of that credit first and only then from the lines it paid. To keep it, they release the credit, with a reason and a reauthentication, and the next invoice that the payer owes spends it.
@@ -560,7 +560,7 @@ Built, every step.
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
 2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The included units then appear in the "Leaving" queue, and the member can keep one by renewing it, which charges it.
 
-Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: a plan's rows on the item form, what each holding is included with, and Keep it, which charges the total it showed. Not built yet: setting a role's or a certification's rows on the screens (`design.md` SVC-4, SVC-11).
+Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item form, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
 
 **Needs:** SVC-11, MEM-19.
 
@@ -677,7 +677,7 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 8. Each check for a scan is recorded: who asked, the person if known, the type of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
 
-The slice is built (`design.md` section 18). What it builds of each requirement is said in `design.md` section 10, with the choices behind it. Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge, cards and the failure limit are not built by this slice (W-26, W-27, W-112).
+The slice is built (`design.md` section 18). What it builds of each requirement is said in `design.md` section 10, with the choices behind it. Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge and cards are not built by this slice (W-26, W-27, W-112).
 
 **Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
 **Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the reader calls from outside the building's own network (refused, and it alerts, W-32); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and each unknown code is a failure of that key, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
@@ -695,13 +695,15 @@ This is proposed, and is built (`design.md` HW-9). The words that the server wor
 **Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
 **Needs:** HW-7, HW-9, ACC-8.
 
-### W-119 A wall display shows who is in the building (*Not built yet*)
+### W-119 A wall display shows who is in the building
 **Who:** everyone who comes in; an admin, in an emergency. **Starts when:** a person is let in at an outside door.
 1. A system admin adds a wall display as hardware and chooses Who's here as its screen on the Hardware page. On the device the admin types its set-up code once on the command line (W-32).
 2. A person scans at an outside door and is let in. From that moment they are on the roster of who is in the building.
 3. The wall display shows the roster: each person by their display name, shortened to fit. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
 4. Any later allowed scan in the building, at a door or a tool, keeps the person on the roster. Nobody badges out: a person leaves the roster a set time after their last allowed scan.
 5. An admin who holds the permission reads the same roster on the admin screens.
+
+This is built: the wall display on the server, its screen chosen on the Hardware page, and the reference wall display on its device (`design.md` HW-14).
 
 **Ends with:** a roster at the entrance of who is in the building, read from the access record, with nothing stored.
 **Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script or a key asks who is in the building without the permission (refused: only a wall display showing who's here and whoever holds the permission read it, a token or a key included, and each read is recorded); a wall display whose screen is another asks for the roster (refused); the display's key is used from outside the building (refused); the display cannot read the roster for five minutes (the names are cleared, and it says when they were last read); a visitor at the entrance reads the names (accepted by the project lead, `design.md` HW-10).
@@ -812,7 +814,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 **Ends with:** an instructor of the orientation course who onboards new members for as long as the certification counts.
 **Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
-Not built: a certification that carries permissions, and the guards on it (PRM-3, PRM-7).
+A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). Not built yet: the screen of step 1, the steps the orientation course's certification gives in onboarding (MEM-22), and the course's page saying that an instructor is no longer certified (CERT-11).
 
 **Needs:** PRM-3, PRM-5, PRM-7, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
@@ -821,7 +823,7 @@ Not built: a certification that carries permissions, and the guards on it (PRM-3
 ### W-39 Scheduling a class or an event
 1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text, who can come, the waiver, the prices, the materials fee, the length and the seats are the course's, and are changed on the course. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
-3. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
+3. Give it a picture, which is shown on its page and the calendar and handed to each place it is posted. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
@@ -831,7 +833,7 @@ Not built: a certification that carries permissions, and the guards on it (PRM-3
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. A class also needs an instructor, and is refused without one (EVT-18). The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built on the server, and so is the choice of step 10, with each place's default by type of event; no screen makes the choice yet (`design.md` EVT-38).
+A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built, and so is the choice of step 10, with each place's default by type of event, on the server and on the event's form, its page and the events list (`design.md` EVT-38). The event's picture is set on its form (`design.md` EVT-1).
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, ACC-29, SLK-5, QUE-3.
@@ -931,13 +933,13 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.
-2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the method the payment came from. Where it cannot go back, because they paid in cash or by check or the payment company refuses it, the cancel still goes through: what could not go back shows on their Billing as credit, which comes off their next purchase or dues by itself, and the treasurer pays it out by hand if they ask for the money instead (`design.md` EVT-7). The seat goes to the waitlist, and the instructor's roster updates. Where a later registration of theirs rests on this one, the page says before they confirm that it is canceled too, and both are (W-125).
+2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the method the payment came from. Where it cannot go back, because they paid in cash, by check, by a payment recorded by hand or with credit, or the payment company refunds only whole charges, the cancel still goes through: what could not go back shows on their Billing as credit they can spend at once, and the treasurer pays it out by hand if they ask for the money instead. A refund that fails later becomes credit the same way. The page says what is being refunded and what was added to their credit (`design.md` EVT-7). The seat goes to the waitlist, and the instructor's roster updates. Where a later registration of theirs rests on this one, the page says before they confirm that it is canceled too, and both are (W-125).
 3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
 4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
-Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built, with its pages for a member (W-43). The roster, the count as a no-show and the credit for a refund that cannot go back are not built yet: such a cancel is refused today.
+Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built, with its pages for a member (W-43). The credit for a refund that cannot go back is built. The roster and the count as a no-show are not built yet.
 
-**Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered).
+**Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered); the payment is disputed, or the payment company cannot be reached (the cancel is refused, and nothing is written).
 **Needs:** EVT-7, EVT-6, EVT-21, CERT-5, PAY-10, PAY-32, SEC-32, SEC-36. **Open:** question 27.
 
 ### W-92 The instructor opens the room and the machine for a class
@@ -988,6 +990,8 @@ The other way in, the instructor opening the room and the tools, is W-92.
 6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
+
+The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers the waiver stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. A person who comes too early is told when check-in opens.
 
 The teacher card, with its roster and marks, is W-95.
 
@@ -1123,7 +1127,7 @@ Steps 1 and 3 are built, on the server and in the portal (EVT-17).
 
 **Ends with:** a new instructor of the course, active for it, or an application declined with its reason.
 **Goes wrong:** the person is on the course's list and not active (the button reads Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly, except where the course's instructor certification carries permissions, PRM-7); the course's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
-Built, on the server and on the screens (`design.md` EVT-41), but for the guard on a course whose instructor certification carries permissions (PRM-7).
+Built, on the server and on the screens (`design.md` EVT-41), the guard on a course whose instructor certification carries permissions among it, on the server (PRM-7).
 
 **Needs:** EVT-41, CERT-11, CERT-15, POR-12, PRM-7, QUE-3, SEC-59.
 
@@ -1460,7 +1464,7 @@ The hand-over, in which the admin passes their device to the person, is a future
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
 1. One list shows everyone who owes anything, dues or a service: the amount, how many days, what is affected, and where the recovery case stands (W-6).
 2. They filter (storage only, more than a week, no contact yet) and open the person's Billing tab.
-3. They log a contact, send a message from a template, or record a promise to pay.
+3. They log a contact, send a message from a template, or record a promise to pay. While a membership is in grace, they can extend its grace to a day with a reason, from the case's page (`design.md` PAY-26).
 
 **Ends with:** nothing owed that nobody is looking at.
 **Needs:** PAY-32, PAY-35, PAY-26, QUE-3.
@@ -1522,7 +1526,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 3. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
 4. The reader is answered again when the minute ends.
 
-The failure limit is not built. Today the access check counts calls by the key alone (W-116).
+The failure limit is built for every class. At the access check, an unknown code counted as a failure and the numbers of a reader are not built yet: today the access check counts its calls by the key alone, at 600 a minute (W-116).
 
 **Ends with:** a guesser held to twenty tries a minute at one door, and every other door answering as before.
 **Goes wrong:** the code is of a type that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody, and a failure); the codes being guessed are class passes (a failure like any other unknown code).
@@ -1674,7 +1678,7 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 7. A member who has saved no card stays billed by Wild Apricot, which goes on charging the card that it holds, until the last group (W-74).
 8. From its switch, a membership is kept in step in Wild Apricot for as long as Wild Apricot is still used: in force there at no charge while it stands good or in grace here, and not in force otherwise. In production the member system writes this there itself, every hour, and a development site never writes. What is out of step is an item of the "Out of step with the source" queue, and the membership role works by hand whatever a write could not do (MIG-42).
 
-Saving a card on the Billing page is built. The list of the move and the switch are built on the server, with no screen yet (MIG-14, MIG-16). The queue of step 8 and the writing are not built yet.
+Saving a card on the Billing page is built. The list of the move, the switch and the hand-back are built, on the admin's Billing switch page (MIG-14, MIG-16). The queue of step 8 and the writing are built, and the writing is off until an admin turns it on; while it is off each item says what would have been written (MIG-42).
 
 **Ends with:** every membership billed by exactly one system at every moment.
 **Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is to be canceled in the switch, which as built calls no payment company; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
