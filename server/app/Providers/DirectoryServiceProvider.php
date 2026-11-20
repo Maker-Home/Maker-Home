@@ -25,6 +25,7 @@ use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
+use App\Services\People\StandingPeople;
 use App\Services\People\TakenColumns;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -74,6 +75,7 @@ final class DirectoryServiceProvider extends ServiceProvider
             $app->make(ClockInterface::class),
             $app->make(KeyColumns::class),
             $app->make(IntegrationKeyService::class),
+            $app->make(StandingPeople::class),
         ));
         $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
             static fn (): PersonPhotos => $app->make(PersonPhotos::class),

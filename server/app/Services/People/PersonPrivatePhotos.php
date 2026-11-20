@@ -50,6 +50,7 @@ final readonly class PersonPrivatePhotos
      * @param  ClockInterface  $clock  When a picture is taken.
      * @param  KeyColumns  $keyColumns  Writes who took it: a person, or an integration key.
      * @param  IntegrationKeyService  $keys  The public id of the key that took one.
+     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
         private \Closure $files,
@@ -58,6 +59,7 @@ final readonly class PersonPrivatePhotos
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
+        private StandingPeople $standing,
     ) {}
 
     /**
@@ -101,7 +103,7 @@ final readonly class PersonPrivatePhotos
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $picture, $takers, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
-            if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
+            if (! $this->standing->stands($person)) {
                 return StandardRefusals::notFound();
             }
             $photo = $this->recordOf($person);

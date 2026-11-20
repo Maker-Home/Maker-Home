@@ -12,13 +12,17 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Models\Files\StoredFile;
 use App\Models\People\Person;
+use App\Services\Integrations\PluginFolders;
 use App\Services\People\PersonMergeAnswer;
+use App\Services\People\PersonPhotos;
 use App\Services\People\PersonReadAnswer;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use App\Support\Audit\RecordGone;
+use App\Support\Files\FilesSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -26,6 +30,7 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
@@ -43,6 +48,9 @@ use Tests\Support\StaticSettings;
  *   caller suspends the person; it prints `suspended` or the refusal's code.
  * - `merge` (kept, merged, caller's person, caller's sign-in session): the check of `mergePeople`, then the
  *   merge; it prints `merged` or the refusal's code.
+ * - `photo` (person, the same person as the caller, the caller's sign-in session, the folder of plugins, the storage
+ *   plugin's id): the check of `setPersonPhoto`, then a small picture is kept as the person's photo through the
+ *   store the test placed; it prints `kept` or the refusal's code.
  * - `guardian` (person, guardian): no check, then the guardian is tied to the person; it prints `added` or the
  *   refusal's code.
  *
@@ -86,6 +94,10 @@ final class ConcurrentPersonWrite
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
+        if ($write === 'photo') {
+            $settings[FilesSettings::PLUGIN] = $values[4];
+            $app->instance(PluginFolders::class, new PluginFolders([$values[3]], $app->make(LoggerInterface::class)));
+        }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
 
         $person = self::person($values[0]);
@@ -110,6 +122,17 @@ final class ConcurrentPersonWrite
                     $merged = $app->make(PersonMerger::class)->merge($person, $other, null, self::caller($values[2], $values[3]));
 
                     return $merged instanceof Refusal ? $merged->code->value : 'merged';
+                },
+            ],
+            'photo' => [
+                static fn (): ?object => $app->make(PersonReadAnswer::class)->lockAndAnswer($path, self::caller($values[1], $values[2])),
+                static function () use ($app, $person): string {
+                    $picture = new \SplTempFileObject;
+                    $picture->fwrite(self::png());
+                    $picture->rewind();
+                    $kept = $app->make(PersonPhotos::class)->put($person, $picture);
+
+                    return $kept instanceof StoredFile ? 'kept' : ($kept instanceof Refusal ? $kept->code->value : $kept->reason->value);
                 },
             ],
             'guardian' => [
@@ -169,6 +192,16 @@ final class ConcurrentPersonWrite
         }
 
         return new Caller(CredentialType::Token, $person, $session, [TokenScope::Everything]);
+    }
+
+    /**
+     * A small whole PNG picture.
+     */
+    private static function png(): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+
+        return "\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', 2, 2, 8, 2, 0, 0, 0)).$chunk('IDAT', (string) gzcompress(str_repeat("\0\xFF\x80\x00\xFF\x80\x00", 2))).$chunk('IEND', '');
     }
 
     /**

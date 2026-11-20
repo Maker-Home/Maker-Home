@@ -45,12 +45,14 @@ final readonly class ProfileFields
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now.
      * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the courses' lists of the fields their instructors may set.
+     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private RetiredProfileFieldUses $uses,
+        private StandingPeople $standing,
     ) {}
 
     /**
@@ -232,7 +234,7 @@ final readonly class ProfileFields
     public function set(Person $person, array $values, array $seen, array $listed = []): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($person, $values, $seen, $listed): true|Refusal {
-            if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
+            if (! $this->standing->stands($person)) {
                 return StandardRefusals::notFound();
             }
             $fields = [];

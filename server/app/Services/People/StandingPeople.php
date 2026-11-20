@@ -18,7 +18,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the merge has ended and then see it. The person written about is held `FOR NO KEY UPDATE`, so two
  * writers of one person take turns, and the others named (who suspended, who saw an ID) `FOR SHARE`;
  * neither waits on a row that merely refers to the person. Rows are taken in row-key order, the order
- * a merge takes them in, so no two writers wait on each other.
+ * a merge takes them in, so no two writers wait on each other. A writer asks for no stronger lock of a row
+ * held here later in its transaction: a lock made stronger half way would wait on a row that only refers to
+ * the person, while that row's writer waits on this one.
  */
 final readonly class StandingPeople
 {
@@ -53,5 +55,25 @@ final readonly class StandingPeople
                 throw new RecordGone('A person named in this write was merged into another record.');
             }
         }
+    }
+
+    /**
+     * Hold the person written about as {@see hold()} does, for a writer that answers a person merged away as
+     * not found rather than throwing.
+     *
+     * @param  Person  $subject  The person the write is about.
+     * @return bool Whether they still stand; false where they were merged into another person or are not stored.
+     *
+     * @throws \LogicException When no transaction is open, since the lock would end at once.
+     */
+    public function stands(Person $subject): bool
+    {
+        try {
+            $this->hold($subject);
+        } catch (RecordGone) {
+            return false;
+        }
+
+        return true;
     }
 }

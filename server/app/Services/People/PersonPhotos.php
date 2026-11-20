@@ -51,10 +51,12 @@ final readonly class PersonPhotos
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
+     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
         private StoredFiles $files,
         private ConnectionResolverInterface $connections,
+        private StandingPeople $standing,
     ) {}
 
     /**
@@ -92,7 +94,7 @@ final readonly class PersonPhotos
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $picture): StoredFile|FileRefused|Refusal {
-            if (! $this->locked($person)) {
+            if (! $this->standing->stands($person)) {
                 return StandardRefusals::notFound();
             }
             $photo = $this->recordOf($person);
@@ -129,7 +131,7 @@ final readonly class PersonPhotos
     public function remove(Person $person): bool
     {
         return $this->connections->connection()->transaction(function () use ($person): bool {
-            if (! $this->locked($person)) {
+            if (! $this->standing->stands($person)) {
                 return false;
             }
             $photo = $this->recordOf($person);
@@ -248,16 +250,5 @@ final readonly class PersonPhotos
         }
 
         return $kept;
-    }
-
-    /**
-     * Lock a person's row, where they are still on file and not merged into another.
-     *
-     * @param  Person  $person  The person.
-     * @return bool Whether they were.
-     */
-    private function locked(Person $person): bool
-    {
-        return Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() !== null;
     }
 }
