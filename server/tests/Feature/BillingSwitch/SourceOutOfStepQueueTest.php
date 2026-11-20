@@ -244,7 +244,7 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
 
         $this->assertSame(['type' => 'person', 'id' => $payer->public_id], $item['record']);
         $this->assertSame($payer->public_id, $item['person']['id'] ?? null);
-        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1)], $item['sourceRoll']);
+        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'lastWrite' => null], $item['sourceRoll']);
         $this->assertArrayHasKey('sourceRoll', $leaving);
         $this->assertNull($leaving['sourceRoll'], 'An item of another queue answers none.');
     }

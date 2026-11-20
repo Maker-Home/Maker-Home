@@ -52,6 +52,16 @@ use Plugins\WildApricot\AccountApi;
  *   `PaymentType`, and one that gave money back is to a refund, with `Refund` and `RefundDate` and no
  *   invoice; a payment allocated to nothing, or a donation's, has none (the account's answers).
  *
+ * - A second key, of an application with full access, is exchanged for a token of its own, which writes
+ *   and reads nothing; the token of the key that reads is refused a write, as an application with the
+ *   read-only access setting is (the vendor's description, article 180).
+ * - One contact is read by its id, and the list of contacts is filtered by an email address
+ *   (`Email eq '...'`) (the vendor's description, articles 502 and 2911).
+ * - A contact is updated with what the body carries alone (`PUT /contacts/{id}`): whether its membership is
+ *   switched on, its status and its field values by name; and a contact is made (`POST /contacts`) with its
+ *   email address, names, level and whether its membership is switched on; each answers the contact (the
+ *   vendor's description; what the account then does of its own is to confirm, and is not played).
+ *
  * A contact or a document can be added, changed or removed between two calls, as on a live account, and
  * a test can act before each answer, or have a request not answered in the time it was given, as the
  * HTTP client reports a request that ran out of time. Every request is kept, with the time it was given.
@@ -60,6 +70,12 @@ final class RecordedAccount
 {
     /** The key the account takes. */
     public const string KEY = 'recorded-api-key';
+
+    /** The key of the second application, with full access, that writes. */
+    public const string WRITE_KEY = 'recorded-write-key';
+
+    /** The first id a contact made through the API is given. */
+    public const int FIRST_MADE_ID = 900_001;
 
     /** The account's number. */
     public const int ACCOUNT_ID = 412233;
@@ -118,6 +134,15 @@ final class RecordedAccount
 
     /** How many tokens it issued. */
     public int $tokensIssued = 0;
+
+    /** How many tokens it issued for the key that writes. */
+    public int $writeTokensIssued = 0;
+
+    /** @var ?int A status every update and every making of a contact is answered with, writing nothing; null to write. */
+    public ?int $writeStatus = null;
+
+    /** Whether every request is answered that the service is unavailable, as an account that cannot be reached. */
+    public bool $unreachable = false;
 
     /** @var ?int A status every list of contacts is answered with in place of the list. */
     public ?int $contactsStatus = null;
@@ -449,6 +474,20 @@ final class RecordedAccount
         if ($this->beforeAnswer !== null) {
             ($this->beforeAnswer)($request);
         }
+        if ($this->unreachable) {
+            return Factory::response('', 503);
+        }
+        if ($request->url() === AccountApi::TOKEN_ADDRESS && $request->method() === 'POST' && $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::WRITE_KEY)) && $request->data() === ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
+            $this->writeTokensIssued++;
+
+            return Factory::response([
+                'access_token' => 'recorded-write-token-'.$this->writeTokensIssued,
+                'token_type' => 'Bearer',
+                'expires_in' => self::TOKEN_SECONDS,
+                'refresh_token' => null,
+                'Permissions' => [['AccountId' => self::ACCOUNT_ID, 'SecurityProfileId' => 1, 'AvailableScopes' => ['contacts_edit', 'finances_view', 'events_view', 'membership_levels_view']]],
+            ]);
+        }
         if ($request->url() === AccountApi::TOKEN_ADDRESS) {
             if ($request->method() !== 'POST' || ! $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::KEY)) || $request->data() !== ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
                 return Factory::response(['error' => 'invalid_client'], 401);
@@ -474,6 +513,15 @@ final class RecordedAccount
         }
         if ($signed && $path === $account.'/contactfields') {
             return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));
+        }
+        $written = $this->writeAnswer($request, $path);
+        if ($written !== null) {
+            return $written;
+        }
+        if ($signed && preg_match('#^'.preg_quote($account, '#').'/contacts/(\d+)$#', $path, $one) === 1) {
+            $contact = $this->contactOf((int) $one[1]);
+
+            return $contact === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($contact);
         }
         $money = $this->moneyAnswer($request, $path);
         if ($money !== null) {
@@ -501,6 +549,11 @@ final class RecordedAccount
         }
         $top = min(self::LIST_PAGE, max(1, (int) ($query['$top'] ?? self::LIST_PAGE)));
         $filter = $query['$filter'] ?? null;
+        if (is_string($filter) && preg_match("/^Email eq '([^']*)'$/", $filter, $byEmail) === 1) {
+            $found = array_values(array_filter($this->contacts, static fn (array $contact): bool => strtolower((string) $contact['Email']) === strtolower($byEmail[1])));
+
+            return Factory::response(['Contacts' => array_slice($found, 0, $top)]);
+        }
         if (is_string($filter)) {
             if (preg_match('/^Id in \[(\d+(?:,\d+)*)\]$/', $filter, $match) !== 1) {
                 return Factory::response(['code' => 'Validation', 'message' => 'The filter cannot be read.'], 400);
@@ -512,6 +565,131 @@ final class RecordedAccount
         }
 
         return Factory::response(['code' => 'Validation', 'message' => 'This fake answers the list of contacts only by ids, as the plugin reads it.'], 400);
+    }
+
+    /**
+     * The contact of an id, as it is held now; null for none.
+     *
+     * @param  int  $id  Its id.
+     * @return ?array<string, mixed>
+     */
+    public function contactOf(int $id): ?array
+    {
+        foreach ($this->contacts as $contact) {
+            if ($contact['Id'] === $id) {
+                return $contact;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Have a contact's membership renew automatically, as its member can set it at the account.
+     *
+     * @param  int  $id  The contact's id.
+     */
+    public function renewsAutomatically(int $id): void
+    {
+        $this->renewalTypeOf($id, 'Automatic');
+    }
+
+    /**
+     * Give a contact's membership a renewal type, as the account would show it.
+     *
+     * @param  int  $id  The contact's id.
+     * @param  string  $type  The renewal type, any text, empty included.
+     */
+    public function renewalTypeOf(int $id, string $type): void
+    {
+        foreach ($this->contacts as $index => $contact) {
+            if ($contact['Id'] === $id) {
+                $this->contacts[$index]['MemberRenewalType'] = $type;
+            }
+        }
+    }
+
+    /**
+     * The value of one of a contact's fields, by its name, as it is held now; null for none.
+     *
+     * @param  int  $id  The contact's id.
+     * @param  string  $name  The field's name.
+     */
+    public function fieldOf(int $id, string $name): mixed
+    {
+        foreach ($this->contactOf($id)['FieldValues'] ?? [] as $field) {
+            if (is_array($field) && ($field['FieldName'] ?? null) === $name) {
+                return $field['Value'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Every update and every making of a contact asked of it, in order.
+     *
+     * @return list<Request>
+     */
+    public function writes(): array
+    {
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => in_array($request->method(), ['PUT', 'POST'], true) && $request->url() !== AccountApi::TOKEN_ADDRESS));
+    }
+
+    /**
+     * The answer to an update or the making of a contact, as the account gives it; null for any other
+     * request. Only the token of the key that writes may write.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $path  Its path.
+     */
+    private function writeAnswer(Request $request, string $path): mixed
+    {
+        $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
+        $update = $request->method() === 'PUT' && preg_match('#^'.preg_quote($account, '#').'/contacts/(\d+)$#', $path, $match) === 1;
+        $make = $request->method() === 'POST' && $path === $account.'/contacts';
+        if (! $update && ! $make) {
+            return null;
+        }
+        if (! $request->hasHeader('Authorization', 'Bearer recorded-write-token-'.$this->writeTokensIssued)) {
+            return Factory::response(['message' => 'The token does not give access to this.'], 401);
+        }
+        if ($this->writeStatus !== null) {
+            return Factory::response(['code' => 'Validation', 'message' => 'The write was refused.'], $this->writeStatus);
+        }
+        $body = $request->data();
+        if ($make) {
+            $id = self::FIRST_MADE_ID + count(array_filter($this->contacts, static fn (array $contact): bool => $contact['Id'] >= self::FIRST_MADE_ID));
+            $level = is_array($body['MembershipLevel'] ?? null) ? (int) $body['MembershipLevel']['Id'] : null;
+            $contact = self::contact($id, (string) ($body['FirstName'] ?? ''), new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $level, ['Email' => $body['Email'] ?? '', 'Last name' => $body['LastName'] ?? ''], ($body['MembershipEnabled'] ?? false) === true);
+            $contact['Email'] = $body['Email'] ?? '';
+            $contact['LastName'] = $body['LastName'] ?? '';
+            $this->contacts[] = $contact;
+
+            return Factory::response($contact);
+        }
+        foreach ($this->contacts as $index => $contact) {
+            if ($contact['Id'] !== (int) $match[1]) {
+                continue;
+            }
+            foreach (['MembershipEnabled', 'Status'] as $property) {
+                if (array_key_exists($property, $body)) {
+                    $contact[$property] = $body[$property];
+                }
+            }
+            foreach (is_array($body['FieldValues'] ?? null) ? $body['FieldValues'] : [] as $given) {
+                foreach ($contact['FieldValues'] as $at => $field) {
+                    if ($field['FieldName'] === ($given['FieldName'] ?? null)) {
+                        $contact['FieldValues'][$at]['Value'] = $given['Value'] ?? null;
+                    }
+                }
+            }
+            $this->contacts[$index] = $contact;
+
+            return Factory::response($contact);
+        }
+
+        return Factory::response(['message' => 'Not found.'], 404);
     }
 
     /**

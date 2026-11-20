@@ -7,6 +7,7 @@ namespace Plugins\WildApricot\Tests;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
@@ -57,7 +58,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "paidThrough": "Renewal due",
             "inForce": "MembershipEnabled",
             "memberSince": "Member since",
-            "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic"},
+            "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic", "falseValues": ["Manual"]},
             "standing": {"from": "Status", "values": {"Active": "good", "PendingRenewal": "grace", "Lapsed": "lapsed", "PendingNew": "pending", "PendingUpgrade": "good"}}
           },
           "invoices": {
@@ -98,9 +99,15 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 
     private const int PAYMENTS = 2;
 
+    /** The account's level the members of the faked account hold. */
+    private const int LEVEL = 7;
+
     private RecordedAccount $account;
 
     private SteppingClock $clock;
+
+    /** The source as a writer of the roll, made at its first use in a test. */
+    private ?WildApricotImportSource $writer = null;
 
     /**
      * The faked account, its clock and its pacing: two members, one contact whose membership is switched
@@ -1057,6 +1064,89 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
         $this->assertNotContains(ImportSourceAbility::ReadsChangesSince, $this->abilities(), 'It reads its lists whole and no longer says it reads what changed.');
         $this->assertContains(ImportSourceAbility::ReadsOutlines, $this->abilities());
+    }
+
+    /**
+     * The source with both keys set, over the faked account, whose contact 101 is a member in force.
+     */
+    #[\Override]
+    protected function rollWriter(): ImportRollWriter
+    {
+        return $this->writer ??= $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'writeApiKey' => RecordedAccount::WRITE_KEY, 'fieldMap' => self::FIELD_MAP]);
+    }
+
+    /**
+     * The member in force the writer's account holds.
+     *
+     * @return array{id: string, email: string, firstName: string, lastName: string}
+     */
+    #[\Override]
+    protected function heldPerson(): array
+    {
+        return ['id' => '101', 'email' => 'contact-101@example.org', 'firstName' => 'Name1', 'lastName' => 'Sample'];
+    }
+
+    /**
+     * Have the account's contact 101 renew automatically.
+     */
+    #[\Override]
+    protected function heldRenewsAutomatically(): void
+    {
+        $this->account->renewsAutomatically(101);
+    }
+
+    /**
+     * The account's level a person is added on.
+     */
+    #[\Override]
+    protected function sourceLevel(): string
+    {
+        return (string) self::LEVEL;
+    }
+
+    /**
+     * What the account shows of a contact now: whether its membership is switched on, and its renewal day.
+     *
+     * @param  string  $sourcePersonId  The contact's id.
+     * @return ?array{inForce: bool, paidThrough: ?string}
+     */
+    #[\Override]
+    protected function rollShows(string $sourcePersonId): ?array
+    {
+        $contact = $this->account->contactOf((int) $sourcePersonId);
+        if ($contact === null) {
+            return null;
+        }
+        $due = $this->account->fieldOf((int) $sourcePersonId, 'Renewal due');
+
+        return ['inForce' => ($contact['MembershipEnabled'] ?? null) === true, 'paidThrough' => is_string($due) ? substr($due, 0, 10) : null];
+    }
+
+    /**
+     * How many updates and contacts made reached the account.
+     */
+    #[\Override]
+    protected function writesSent(): int
+    {
+        return count($this->account->writes());
+    }
+
+    /**
+     * Have the account refuse every write as asked.
+     */
+    #[\Override]
+    protected function refuseWrites(): void
+    {
+        $this->account->writeStatus = 400;
+    }
+
+    /**
+     * Have the account be one that cannot be reached.
+     */
+    #[\Override]
+    protected function cannotBeReached(): void
+    {
+        $this->account->unreachable = true;
     }
 
     /**

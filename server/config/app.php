@@ -88,8 +88,9 @@ use App\Support\Secrets\FrameworkKeys;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\ServiceProvider;
 
-$environment = env('MH_ENVIRONMENT');
-$environment = EnvironmentName::fromVariable(is_string($environment) ? $environment : null);
+$environmentVariable = env('MH_ENVIRONMENT');
+$environmentVariable = is_string($environmentVariable) ? $environmentVariable : null;
+$environment = EnvironmentName::fromVariable($environmentVariable);
 $masterKey = env('MH_ENCRYPTION_KEY');
 $masterKey = is_string($masterKey) ? $masterKey : null;
 $retiredMasterKeys = env('MH_ENCRYPTION_KEY_PREVIOUS');
@@ -102,6 +103,8 @@ $searchEngine = SearchEngineConfiguration::fromValues(env('MH_SEARCH_HOSTNAME'),
 return [
     'name' => 'MakerHome',
     'env' => $environment->value,
+    // The variable exactly as set, null when unset: a write to an outside system's own records is made only where it is exactly production (OPS-6, MIG-42).
+    'environment_variable' => $environmentVariable,
     'debug' => $environment === EnvironmentName::Local,
     'url' => env('MH_SERVER_URL', 'http://localhost'),
     'asset_url' => null,

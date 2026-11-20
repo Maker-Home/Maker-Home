@@ -6,7 +6,10 @@ namespace Tests\Support\Integrations\Conformance;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\RollWrite;
+use App\Contracts\Capabilities\RollWritten;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
@@ -20,6 +23,15 @@ use PHPUnit\Framework\TestCase;
  * that declares `readsOutlines` gives every invoice and payment it reads as an outline too, the same
  * records to the end, each with the moment it last changed and none with a line or what it pays; a
  * source that does not declare it is never asked for one, since the guard refuses that first.
+ *
+ * A source that declares `writesMemberships` writes its roll as the contract says (MIG-42): a record put
+ * not in force and in force, paid through the day given, and one that already shows it written no more;
+ * a person with no link found by the email address and their names adopted and no second record made,
+ * and one found by the address under another name refused; a link to a record the source no longer
+ * holds refused as not found, with nothing written; a record that renews automatically never put in
+ * force; a person with none added once;
+ * a write the source refuses answered as a refusal that is not `unavailable`, changing nothing; and a
+ * source that cannot be reached answered `unavailable`.
  */
 abstract class ImportSourceInterfaceConformance extends TestCase
 {
@@ -55,6 +67,235 @@ abstract class ImportSourceInterfaceConformance extends TestCase
      * @param  ImportType  $type  The type.
      */
     abstract protected function heldOf(ImportType $type): int;
+
+    /**
+     * The source as a writer of its roll, holding the record of one person, {@see heldPerson()}, whose
+     * membership is in force on a level; the same writer each time it is asked in one test. Asked only of
+     * a source that declares `writesMemberships`.
+     */
+    abstract protected function rollWriter(): ImportRollWriter;
+
+    /**
+     * The person whose record {@see rollWriter()} holds: the source's id for it, its email address and
+     * the names it carries.
+     *
+     * @return array{id: string, email: string, firstName: string, lastName: string}
+     */
+    abstract protected function heldPerson(): array;
+
+    /**
+     * The source's id for a level a person is added on.
+     */
+    abstract protected function sourceLevel(): string;
+
+    /**
+     * What the source shows now of a person's record: whether its membership is in force, and its last
+     * paid day, `Y-m-d`; null where it holds no such record.
+     *
+     * @param  string  $sourcePersonId  The source's id for the record.
+     * @return ?array{inForce: bool, paidThrough: ?string}
+     */
+    abstract protected function rollShows(string $sourcePersonId): ?array;
+
+    /**
+     * How many writes reached the source: each update or record made.
+     */
+    abstract protected function writesSent(): int;
+
+    /**
+     * Have the source refuse every write as it is asked, changing nothing.
+     */
+    abstract protected function refuseWrites(): void;
+
+    /**
+     * Have the source be one that cannot be reached.
+     */
+    abstract protected function cannotBeReached(): void;
+
+    /**
+     * Have the record {@see rollWriter()} holds renew automatically at the source.
+     */
+    abstract protected function heldRenewsAutomatically(): void;
+
+    /**
+     * Whether the source declares that it writes its roll; where it does not, the write's cases say so
+     * and stop.
+     */
+    private function writesRoll(): bool
+    {
+        if (! in_array(ImportSourceAbility::WritesMemberships, $this->abilities(), true)) {
+            $this->assertNotContains(ImportSourceAbility::WritesMemberships, $this->abilities(), 'A source that does not write its roll is never asked to.');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function test_a_record_is_put_not_in_force_and_in_force_and_one_that_already_shows_it_is_not_written(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+        $day = (new \DateTimeImmutable('+40 days'))->format('Y-m-d');
+
+        $off = $writer->writeMembership(RollWrite::notInForce($held['id'], null));
+        $this->assertInstanceOf(RollWritten::class, $off);
+        $this->assertSame([$held['id'], true], [$off->sourcePersonId, $off->changed]);
+        $this->assertFalse($this->rollShows($held['id'])['inForce'] ?? null);
+        $on = $writer->writeMembership(RollWrite::inForce($held['id'], null, $day));
+        $this->assertInstanceOf(RollWritten::class, $on);
+        $this->assertSame([$held['id'], true], [$on->sourcePersonId, $on->changed]);
+        $this->assertSame(['inForce' => true, 'paidThrough' => $day], $this->rollShows($held['id']));
+        $sent = $this->writesSent();
+
+        $again = $writer->writeMembership(RollWrite::inForce($held['id'], null, $day));
+        $this->assertInstanceOf(RollWritten::class, $again);
+        $this->assertSame([$held['id'], false], [$again->sourcePersonId, $again->changed], 'A record that shows it already is not written.');
+        $this->assertSame($sent, $this->writesSent());
+    }
+
+    public function test_a_person_found_by_their_email_address_is_adopted_and_no_second_record_is_made(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+
+        $adopted = $writer->writeMembership(RollWrite::added($held['email'], mb_strtoupper($held['firstName']), $held['lastName'], $this->sourceLevel()));
+        $byEmail = $writer->writeMembership(RollWrite::notInForce(null, $held['email'], $held['firstName'], $held['lastName']));
+
+        $this->assertInstanceOf(RollWritten::class, $adopted);
+        $this->assertSame([$held['id'], false], [$adopted->sourcePersonId, $adopted->changed], 'Found by the address, it is adopted.');
+        $this->assertInstanceOf(RollWritten::class, $byEmail);
+        $this->assertSame($held['id'], $byEmail->sourcePersonId, 'With no id, the record is found by the address.');
+        $this->assertSame(1, $this->writesSent(), 'Only the write not in force reached the source.');
+    }
+
+    public function test_the_record_a_write_would_be_made_to_is_found_alone_and_nothing_is_written(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+
+        $byEmail = $writer->findRecord(RollWrite::notInForce(null, $held['email'], $held['firstName'], $held['lastName']));
+        $byLink = $writer->findRecord(RollWrite::notInForce($held['id'], null));
+        $none = $writer->findRecord(RollWrite::added('nobody-held@example.org', 'Nobody', 'Held', $this->sourceLevel()));
+        $otherName = $writer->findRecord(RollWrite::notInForce(null, $held['email'], 'Another', 'Person'));
+
+        $this->assertSame([$held['id'], $held['id'], null], [$byEmail, $byLink, $none], 'Found by the address held to the names, or by the id; none where none is held.');
+        $this->assertInstanceOf(Refusal::class, $otherName, 'A record of the address under another name is not taken.');
+        $this->assertSame(0, $this->writesSent(), 'Finding writes nothing.');
+    }
+
+    public function test_a_record_of_the_address_under_another_name_is_not_taken_and_nothing_is_written_or_made(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+
+        $added = $writer->writeMembership(RollWrite::added($held['email'], 'Another', 'Person', $this->sourceLevel()));
+        $ended = $writer->writeMembership(RollWrite::notInForce(null, $held['email'], 'Another', 'Person'));
+
+        foreach ([$added, $ended] as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertNotSame(RefusalCode::Unavailable, $refused->code);
+        }
+        $this->assertSame(0, $this->writesSent(), 'Nothing is written, and no record made.');
+        $this->assertTrue($this->rollShows($held['id'])['inForce'] ?? null);
+    }
+
+    public function test_a_link_to_a_record_the_source_no_longer_holds_is_not_found_and_nothing_is_written(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+
+        $refused = $writer->writeMembership(RollWrite::inForce('987654321', null, (new \DateTimeImmutable('+40 days'))->format('Y-m-d')));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::NotFound, $refused->code);
+        $this->assertSame(0, $this->writesSent());
+        $this->assertTrue($this->rollShows($held['id'])['inForce'] ?? null);
+    }
+
+    public function test_a_record_that_renews_automatically_is_never_put_in_force(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+        $this->assertInstanceOf(RollWritten::class, $writer->writeMembership(RollWrite::notInForce($held['id'], null)));
+        $this->heldRenewsAutomatically();
+        $sent = $this->writesSent();
+
+        $refused = $writer->writeMembership(RollWrite::inForce($held['id'], null, (new \DateTimeImmutable('+40 days'))->format('Y-m-d')));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertNotSame(RefusalCode::Unavailable, $refused->code);
+        $this->assertSame($sent, $this->writesSent());
+        $this->assertFalse($this->rollShows($held['id'])['inForce'] ?? null);
+    }
+
+    public function test_a_person_with_no_record_is_added_once(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+
+        $added = $writer->writeMembership(RollWrite::added('new-person@example.org', 'New', 'Person', $this->sourceLevel()));
+        $again = $writer->writeMembership(RollWrite::added('new-person@example.org', 'New', 'Person', $this->sourceLevel()));
+
+        $this->assertInstanceOf(RollWritten::class, $added);
+        $this->assertTrue($added->changed);
+        $this->assertNotSame($this->heldPerson()['id'], $added->sourcePersonId);
+        $this->assertTrue($this->rollShows($added->sourcePersonId)['inForce'] ?? null, 'Added in force.');
+        $this->assertInstanceOf(RollWritten::class, $again);
+        $this->assertSame([$added->sourcePersonId, false], [$again->sourcePersonId, $again->changed], 'The second time it is found, and none is made.');
+        $this->assertSame(1, $this->writesSent());
+    }
+
+    public function test_a_write_the_source_refuses_is_a_refusal_that_is_not_unavailable_and_changes_nothing(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+        $this->refuseWrites();
+
+        $refused = $writer->writeMembership(RollWrite::notInForce($held['id'], null));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertNotSame(RefusalCode::Unavailable, $refused->code, 'Refused as asked: the next write may go on.');
+        $this->assertTrue($this->rollShows($held['id'])['inForce'] ?? null);
+    }
+
+    public function test_a_source_that_cannot_be_reached_answers_unavailable(): void
+    {
+        if (! $this->writesRoll()) {
+            return;
+        }
+        $writer = $this->rollWriter();
+        $held = $this->heldPerson();
+        $this->cannotBeReached();
+
+        $refused = $writer->writeMembership(RollWrite::notInForce($held['id'], null));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::Unavailable, $refused->code);
+    }
 
     /**
      * The source's ids of every record of a type, read to the end in full or as outlines.

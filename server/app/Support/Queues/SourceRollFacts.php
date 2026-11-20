@@ -20,11 +20,23 @@ final readonly class SourceRollFacts
      * @param  SourceRollWanted  $wanted  What the source should show of the person.
      * @param  ?string  $sourcePaidThrough  The last day the source's record that the person is judged by says it is paid through, `Y-m-d`; null where the source gives none.
      * @param  ?string  $paidThroughHere  The last day it is paid for here, `Y-m-d`; null where none is.
+     * @param  ?SourceRollWriteFacts  $lastWrite  What the hourly write of the roll last did for the person; null where it has done nothing for them.
      */
     public function __construct(
         public PublicId $membershipId,
         public SourceRollWanted $wanted,
         public ?string $sourcePaidThrough,
         public ?string $paidThroughHere,
+        public ?SourceRollWriteFacts $lastWrite = null,
     ) {}
+
+    /**
+     * The same, with what the hourly write of the roll last did for the person.
+     *
+     * @param  ?SourceRollWriteFacts  $lastWrite  What it did; null for nothing.
+     */
+    public function withLastWrite(?SourceRollWriteFacts $lastWrite): self
+    {
+        return new self($this->membershipId, $this->wanted, $this->sourcePaidThrough, $this->paidThroughHere, $lastWrite);
+    }
 }

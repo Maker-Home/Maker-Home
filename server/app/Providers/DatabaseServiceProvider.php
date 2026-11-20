@@ -61,8 +61,9 @@ final class DatabaseServiceProvider extends ServiceProvider
         $this->app->singleton(DiskGuard::class);
         $this->app->singleton(RuntimeEnvironment::class, function (): RuntimeEnvironment {
             $environment = config('app.env');
+            $variable = config('app.environment_variable');
 
-            return new RuntimeEnvironment(EnvironmentName::fromVariable(is_string($environment) ? $environment : null));
+            return new RuntimeEnvironment(EnvironmentName::fromVariable(is_string($environment) ? $environment : null), is_string($variable) ? $variable : null);
         });
         $this->app->bind(MigrationCatalogue::class, function (): MigrationCatalogue {
             return new MigrationCatalogue($this->app->make('migrator'), $this->app->make(Filesystem::class), database_path('migrations'));

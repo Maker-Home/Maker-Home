@@ -6,17 +6,20 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\RollWrite;
+use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Support\Refusal;
 
 /**
  * An import source a test places as a plugin folder of its own (docs/design.md INT-2), so the import
  * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
- * for it by its name in {@see HeldRecords}.
+ * for it by its name in {@see HeldRecords}, and writes its roll there, where its manifest declares it.
  */
-final readonly class HeldImportSource implements ImportSourceInterface
+final readonly class HeldImportSource implements ImportRollWriter, ImportSourceInterface
 {
     /**
      * @param  PluginContext  $context  Its name.
@@ -45,5 +48,27 @@ final readonly class HeldImportSource implements ImportSourceInterface
     public function read(ImportRequest $request): ImportPage|Refusal
     {
         return $this->held->answerInstead($this->context->name, $request) ?? $this->held->sourceOf($this->context->name)->read($request);
+    }
+
+    /**
+     * Write the roll on what the test holds.
+     *
+     * @param  RollWrite  $write  The write.
+     */
+    #[\Override]
+    public function writeMembership(RollWrite $write): RollWritten|Refusal
+    {
+        return $this->held->sourceOf($this->context->name)->writeMembership($write);
+    }
+
+    /**
+     * Find the record a write would be made to, as the source behind the name finds it.
+     *
+     * @param  RollWrite  $write  The write.
+     */
+    #[\Override]
+    public function findRecord(RollWrite $write): string|Refusal|null
+    {
+        return $this->held->sourceOf($this->context->name)->findRecord($write);
     }
 }

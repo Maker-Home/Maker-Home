@@ -7,11 +7,14 @@ namespace Plugins\WildApricot;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\RollWrite;
+use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\FactTone;
@@ -66,14 +69,16 @@ use App\Support\Refusal;
  * its own time with no offset: they are read in the account's own time zone, which the first page of a
  * read asks the account for. A map that reads none of a type reads nothing of it.
  *
- * It only reads, and keeps nothing of a record, only the size of page it last settled on: what a record
- * becomes is the import's decision. Nothing is read
+ * Its reads change nothing at the account, and it keeps nothing of a record, only the size of page it
+ * last settled on: what a record becomes is the import's decision. It also writes the account's member
+ * roll, one person's record at a time, by the key kept for that alone ({@see RollWriter}, MIG-42); the
+ * core's guard refuses every such write outside production before it is asked (OPS-6). Nothing is read
  * while the field map is not set or cannot be read, whatever the run, since without it nothing can be
  * said of what a field holds: the refusal says so. Nor is anything read without a key, nor where the map
  * names a field the account does not have, which would otherwise read as empty on every contact, nor
  * where it reads an admin's own note.
  */
-final readonly class WildApricotImportSource implements ImportSourceInterface, PluginFactReporter
+final readonly class WildApricotImportSource implements ImportRollWriter, ImportSourceInterface, PluginFactReporter
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -172,6 +177,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     /**
      * What it can say of itself from its settings and its own store, with no call to the account: which
      * account it reads, whether its key is saved, which is read-only only as it was made at the account,
+     * whether its key to write the member roll is saved, and its last write of the roll,
      * whether its field map is set, without which it reads nothing, and how many contacts a page read in
      * full in the last read, which is fewer than it begins with where the account was slow, and the least it
      * went down to in the same read of the contacts where that was fewer.
@@ -192,6 +198,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             $keySaved
                 ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was created with the read-only access setting.')
                 : new PluginFact('Key', 'Not saved yet', null, FactTone::Warning),
+            $this->context->settings->text('writeApiKey') !== null
+                ? new PluginFact('Key to write the member roll', 'Saved. It is used only to write the member roll, on a production site.')
+                : new PluginFact('Key to write the member roll', 'Not saved, so the member roll is not written'),
             $map === null || trim($map) === ''
                 ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)
                 : new PluginFact('Field map', 'Set'),
@@ -201,7 +210,30 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
                 $settled === self::PAGE_SIZE => new PluginFact('Contacts read at a time', "{$settled} in the last read"),
                 default => new PluginFact('Contacts read at a time', "{$settled} in the last read, since the account was slow to answer more at once", null, FactTone::Warning),
             },
+            new PluginFact('Last write to the member roll', (new RollWriter($this->context, $this->api))->lastWrite() ?? 'None yet'),
         ];
+    }
+
+    /**
+     * Make one person's record at the account show what is asked, as {@see RollWriter} says.
+     *
+     * @param  RollWrite  $write  What it should show, and how it is found.
+     */
+    #[\Override]
+    public function writeMembership(RollWrite $write): RollWritten|Refusal
+    {
+        return (new RollWriter($this->context, $this->api))->write($write);
+    }
+
+    /**
+     * The id of the contact a write of the roll would be made to, found as the write finds it, with nothing written.
+     *
+     * @param  RollWrite  $write  The write.
+     */
+    #[\Override]
+    public function findRecord(RollWrite $write): string|Refusal|null
+    {
+        return (new RollWriter($this->context, $this->api))->findRecord($write);
     }
 
     /**

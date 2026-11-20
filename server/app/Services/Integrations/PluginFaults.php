@@ -48,6 +48,9 @@ final readonly class PluginFaults
      */
     public const string LOGGED_FAULT_ID = 'pluginFaultId';
 
+    /** The most characters of a summary that are kept. */
+    public const int SUMMARY_MAX_LENGTH = 1000;
+
     /**
      * @param  WorkingStore  $store  Writes the working table.
      * @param  RollbackProofWrites  $outlasting  Keeps a fault through a rollback.
@@ -92,7 +95,7 @@ final readonly class PluginFaults
             'plugin_id' => $plugin->recordId,
             'type' => $type->value,
             'action' => $action,
-            'summary' => mb_substr($summary, 0, 1000),
+            'summary' => mb_substr($summary, 0, self::SUMMARY_MAX_LENGTH),
             'request_id' => is_string($requestId) ? $requestId : null,
             'occurred_at' => self::stamp($this->now()),
         ];
@@ -118,6 +121,31 @@ final readonly class PluginFaults
 
         /** @var Page<\stdClass>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * The summary of a plugin's newest fault of one action, as kept; null where it has none of it.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  string  $action  The action, as `<capability>.<call>`.
+     */
+    public function latestSummary(InstalledPlugin $plugin, string $action): ?string
+    {
+        $summary = $this->store->table(WorkingTable::PluginFaults)->where('plugin_id', $plugin->recordId ?? 0)->where('action', $action)->orderByDesc('id')->value('summary');
+
+        return is_string($summary) ? $summary : null;
+    }
+
+    /**
+     * Whether a plugin has a fault of one action with exactly a summary, as kept.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  string  $action  The action, as `<capability>.<call>`.
+     * @param  string  $summary  The summary.
+     */
+    public function has(InstalledPlugin $plugin, string $action, string $summary): bool
+    {
+        return $this->store->table(WorkingTable::PluginFaults)->where('plugin_id', $plugin->recordId ?? 0)->where('action', $action)->where('summary', mb_substr($summary, 0, self::SUMMARY_MAX_LENGTH))->exists();
     }
 
     /**

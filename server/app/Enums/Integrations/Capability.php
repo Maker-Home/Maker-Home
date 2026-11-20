@@ -57,9 +57,11 @@ enum Capability: string
     }
 
     /**
-     * Whether its contract only reads: no call of it changes anything at the outside system. An import
-     * source's is its read of a page and its own test, and nothing else (MIG-2), so a plugin of it may say
-     * its dev mode is reading alone (D289). Every other capability's contract writes, sends or takes money.
+     * Whether its contract only reads outside production: no call of it changes anything at the outside
+     * system on a developer's machine or in a test run. An import source's reads a page and runs its own
+     * test (MIG-2); its one write, of the source's roll, is made in production alone, and its guard refuses
+     * it everywhere else before the plugin is asked (OPS-6, MIG-42). So a plugin of it may say its dev mode
+     * is reading alone (D289). Every other capability's contract writes, sends or takes money.
      */
     public function onlyReads(): bool
     {

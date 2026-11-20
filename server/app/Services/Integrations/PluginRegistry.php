@@ -17,6 +17,7 @@ use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
@@ -83,7 +84,8 @@ final readonly class PluginRegistry
      * @param  UnfitPluginReports  $unfit  Reports, once while it holds, a plugin in use that is
      *                                     handed to nothing.
      * @param  PluginClaims  $claims  Where a plugin's claims are taken, at once.
-     * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back.
+     * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back, and an import source's refusal of a write of its roll.
+     * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll.
      */
     public function __construct(
         private PluginFolders $folders,
@@ -100,6 +102,7 @@ final readonly class PluginRegistry
         private UnfitPluginReports $unfit,
         private PluginClaims $claims,
         private PluginFaults $faults,
+        private SettingsReader $siteSettings,
     ) {}
 
     /**
@@ -304,13 +307,13 @@ final readonly class PluginRegistry
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
-     * @return ImportSourceInterface|Refusal As {@see messageTransport()}.
+     * @return GuardedImportSourcePlugin|Refusal As {@see messageTransport()}.
      */
-    public function importSource(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): ImportSourceInterface|Refusal
+    public function importSource(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedImportSourcePlugin|Refusal
     {
         $made = $this->make($plugin, Capability::ImportSourceInterface, $work);
 
-        return $made instanceof ImportSourceInterface ? new GuardedImportSourcePlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+        return $made instanceof ImportSourceInterface ? new GuardedImportSourcePlugin($this->guard, $plugin, $made, $this->environment, $this->faults, $this->siteSettings) : $this->refusalOf($made);
     }
 
     /**

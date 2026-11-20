@@ -6,21 +6,29 @@ namespace App\Providers;
 
 use App\Console\Commands\OneOff\BringRecurringItemsCommand;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Jobs\BillingSwitch\WriteSourceRoll;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\BillingSwitch\BillerSwitchReadiness;
 use App\Services\BillingSwitch\BroughtRecurringItems;
 use App\Services\BillingSwitch\SourceOutOfStepQueue;
+use App\Services\BillingSwitch\SourceRollWriteLog;
 use App\Services\BillingSwitch\SourceStandings;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItems;
 use App\Services\People\PersonRecordService;
+use App\Support\BillingSwitch\BillingSwitchSettings;
+use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Scheduling\SchedulableJobs;
+use App\Support\SettingDeclarations;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,7 +37,8 @@ use Illuminate\Support\ServiceProvider;
  * source, the one decider of whether a membership can be switched to this system now, and the step that
  * switches one or hands it back. It asks the import part for what the source says, and names no source.
  * While the source's roll is still read, it decides what the source should show of each membership this
- * system bills, and declares the queue of those the source shows otherwise (MIG-42).
+ * system bills, declares the queue of those the source shows otherwise, and writes the source's roll to
+ * match each hour, in production alone (MIG-42).
  */
 final class BillingSwitchServiceProvider extends ServiceProvider
 {
@@ -54,10 +63,20 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the queue of memberships out of step with the source.
+     * Declare the queue of memberships out of step with the source, the holder of what the write of the
+     * roll did for each person, the setting that turns writing on, and the job that writes the source's
+     * roll, with its hourly schedule.
      */
     public function boot(): void
     {
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SourceOutOfStep, 'Out of step with the source', [QueueKey::SourceOutOfStep->startingRole()], fn (): QueueReader => $this->app->make(SourceOutOfStepQueue::class)));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SourceRollWriteLog::class));
+        foreach (BillingSwitchSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+        }
+        $this->app->make(SchedulableJobs::class)->register(WriteSourceRoll::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(WriteSourceRoll::class)->name(WriteSourceRoll::key())->hourly();
+        });
     }
 }

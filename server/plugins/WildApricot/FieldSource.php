@@ -17,12 +17,14 @@ final readonly class FieldSource
      * @param  ?string  $equals  The text that makes the value yes; null when the value is taken as it is.
      * @param  ?array<string, string>  $values  The import's value for each of the account's; null when the value is taken as it is.
      * @param  ?string  $matches  The shape, a regular expression, the whole value must have to be given; null for any.
+     * @param  ?list<string>  $falseValues  Beside `equals`, the texts that are a confirmed no; null where the entry names none.
      */
     public function __construct(
         public array $paths,
         public ?string $equals = null,
         public ?array $values = null,
         public ?string $matches = null,
+        public ?array $falseValues = null,
     ) {}
 
     /**
@@ -45,6 +47,11 @@ final readonly class FieldSource
             return count($paths) === count($entry) ? new self($paths) : null;
         }
         $from = $entry['from'] ?? null;
+        if (is_string($from) && trim($from) !== '' && is_string($entry['equals'] ?? null) && count($entry) === 3 && array_key_exists('falseValues', $entry)) {
+            $falseValues = self::falseValuesOf($entry['falseValues'], $entry['equals']);
+
+            return $falseValues === null ? null : new self([$from], equals: $entry['equals'], falseValues: $falseValues);
+        }
         if (! is_string($from) || trim($from) === '' || count($entry) !== 2) {
             return null;
         }
@@ -132,6 +139,20 @@ final readonly class FieldSource
     }
 
     /**
+     * The value at the one place this reads as plain text, exactly as the API gives it, untrimmed: a
+     * choice as its label, a number as its digits; null where there is none, it is a yes or no, or this
+     * reads more than one place.
+     *
+     * @param  array<array-key, mixed>  $contact  The record as the API gives it.
+     */
+    public function plainTextIn(array $contact): ?string
+    {
+        $value = count($this->paths) === 1 ? self::plain(self::at($contact, $this->paths[0])) : null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
      * The list at the one place this reads, as the API gives it, each item that is itself a record; null
      * where there is no list there or this reads more than one place.
      *
@@ -146,6 +167,30 @@ final readonly class FieldSource
         }
 
         return array_values(array_filter($value, is_array(...)));
+    }
+
+    /**
+     * The texts an entry names as a confirmed no: a list of one or more texts that are not empty, none of
+     * them the text that makes the value yes; null for anything else.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $given  The entry's `falseValues` as decoded.
+     * @param  string  $equals  The text that makes the value yes.
+     * @return ?list<string>
+     */
+    private static function falseValuesOf(mixed $given, string $equals): ?array
+    {
+        if (! is_array($given) || $given === [] || ! array_is_list($given)) {
+            return null;
+        }
+        $texts = [];
+        foreach ($given as $text) {
+            if (! is_string($text) || trim($text) === '' || $text === $equals) {
+                return null;
+            }
+            $texts[] = $text;
+        }
+
+        return $texts;
     }
 
     /**

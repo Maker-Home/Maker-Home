@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
  * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
- * it reads, the groups people are in among them, whether it reads only what changed since a moment, and whether it gives outlines of its
- * invoices and payments.
+ * it reads, the groups people are in among them, whether it reads only what changed since a moment, whether it gives outlines of its
+ * invoices and payments, and whether it writes the source's member roll (MIG-42).
  */
 enum ImportSourceAbility: string implements PluginAbility
 {
@@ -47,4 +48,24 @@ enum ImportSourceAbility: string implements PluginAbility
      * people say which groups each person is in (CERT-12, MIG-21).
      */
     case ReadsGroups = 'readsGroups';
+
+    /**
+     * It writes the source's member roll, in production alone (MIG-42, OPS-6): it makes one person's record
+     * there in force, not in force, or added, by the calls of {@see ImportRollWriter}.
+     */
+    case WritesMemberships = 'writesMemberships';
+
+    /**
+     * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
+     * an ability that adds no call.
+     *
+     * @return ?class-string
+     */
+    public function interface(): ?string
+    {
+        return match ($this) {
+            self::WritesMemberships => ImportRollWriter::class,
+            self::ReadsPeople, self::ReadsMemberships, self::ReadsPayments, self::ReadsEvents, self::ReadsLists, self::ReadsChangesSince, self::ReadsInvoices, self::ReadsOutlines, self::ReadsGroups => null,
+        };
+    }
 }

@@ -31,7 +31,7 @@ use App\Support\Imports\ImportFields;
  *         "paidThrough": "Renewal due",
  *         "inForce": "MembershipEnabled",
  *         "memberSince": "Member since",
- *         "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic"},
+ *         "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic", "falseValues": ["<each value of a contact that does not renew automatically>"]},
  *         "standing": {"from": "Status", "values": {"<the account's status>": "good"}}
  *       },
  *       "invoices": {
@@ -61,6 +61,10 @@ use App\Support\Imports\ImportFields;
  * Each entry names where a field comes from: a property of the contact as the API gives it, a dotted path
  * into one (`MembershipLevel.Id`), or else one of its field values, by field name or by system code. A
  * list of them is joined with spaces; `equals` makes a yes or no of whether the value is that text;
+ * `falseValues`, given beside `equals`, lists the texts that are a confirmed no, each exactly as the
+ * account gives it: the import still reads any value but `equals` as no, while the write of the roll puts
+ * a contact in force only where the `renewsAutomatically` entry names them and the contact's value is one
+ * of them (MIG-14, MIG-16), and the operator confirms them on the account (migrationPlan.md step 4.10);
  * `values` turns the account's values into the import's, and a value it does not name into none; where
  * the import's field takes a value of one of its catalogues, each value it turns into must be one the
  * catalogue holds, or the map is refused, naming it ({@see held()});

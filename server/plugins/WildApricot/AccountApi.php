@@ -32,12 +32,16 @@ use Psr\Http\Message\ResponseInterface;
  * account answers the payments' a hundred at a time and leaves voided invoices out of the invoices'. The
  * account's contact fields are read by name and system code, its member groups from their list, and its
  * time zone from the account itself.
+ * One contact is read by its id, and the contacts of one email address by a filter of their list. A
+ * contact is updated, or made, with the key that writes the roll (MIG-42), which no read is sent with: a
+ * token is kept for each key apart. A write the account refuses as asked is told apart from one it could
+ * not take now.
  * The requests a minute are limited, lowest for the list of contacts. Only these fixed addresses are
  * called, never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
- * type: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
+ * type: 40 a minute for the list of contacts, 120 for one contact by its id, 400 a minute for the rest. Every call verifies the
  * certificate, follows no redirect, asks for its answer compressed (gzip), which the account gives at a
  * tenth of the size, and gives up past a size limit, held both to the bytes that come and to what they
  * unpack to, and past the time one call of the
@@ -76,6 +80,12 @@ final class AccountApi
     /** The least time between two other requests: 400 a minute. */
     public const int OTHER_GAP_MICROSECONDS = 150_000;
 
+    /** The least time between two requests for one contact by its id: 120 a minute. */
+    public const int CONTACT_GAP_MICROSECONDS = 500_000;
+
+    /** The most contacts asked for by one email address: two, so a second with the same address is seen. */
+    public const int EMAIL_MATCHES_ASKED = 2;
+
     /** How long before a token runs out a new one is asked for. */
     public const int TOKEN_MARGIN_SECONDS = 60;
 
@@ -106,17 +116,8 @@ final class AccountApi
     /** @var array<string, float> When the last request of each type was made, in seconds. */
     private array $lastRequestAt = [];
 
-    /** The token in hand; null before one is issued. */
-    private ?string $token = null;
-
-    /** The fingerprint of the key the token was issued for. */
-    private ?string $tokenKey = null;
-
-    /** When the token runs out, in seconds. */
-    private float $tokenExpiresAt = 0.0;
-
-    /** The account the token names. */
-    private ?int $tokenAccountId = null;
+    /** @var array<string, array{token: string, expiresAt: float, accountId: int}> The token in hand for each key, by the key's fingerprint, with when it runs out, in seconds, and the account it names. */
+    private array $tokens = [];
 
     /** When the budget of the call in hand runs out, in seconds; null before one is begun. */
     private ?float $budgetEndsAt = null;
@@ -482,6 +483,121 @@ final class AccountApi
     }
 
     /**
+     * One contact by its id, as the vendor documents a contact read by id (`/contacts/{contactId}`), in
+     * one call, paced to that call's own limit.
+     *
+     * @param  string  $apiKey  The key: the one that reads.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $contactId  The contact's id.
+     * @return array<array-key, mixed>|Refusal|null The contact; null when the account holds none of that id;
+     *                                              a refusal with code `unavailable`.
+     */
+    public function contact(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $contactId): array|Refusal|null
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('contact', self::CONTACT_GAP_MICROSECONDS);
+        $response = $this->sent('a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts/'.$contactId));
+        if ($response->status() === 404) {
+            return null;
+        }
+        $answer = $this->answerOf($response, 'a contact');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+
+        return ($answer['Id'] ?? null) === $contactId ? $answer : self::refused('The account\'s answer for a contact is not what its documentation gives.');
+    }
+
+    /**
+     * The contacts whose email address is one address, as the vendor documents a filter of the list of
+     * contacts by a field (`$filter=Email eq '...'`), read synchronously, at most
+     * {@see EMAIL_MATCHES_ASKED}. An address that holds a quotation mark is not asked for, since the
+     * vendor does not document how one is written inside the filter.
+     *
+     * @param  string  $apiKey  The key: the one that reads.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $email  The address.
+     * @return list<array<array-key, mixed>>|Refusal The contacts found; a refusal with code `unavailable`, or
+     *                                               `malformed` for an address that cannot be asked for.
+     */
+    public function contactsByEmail(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $email): array|Refusal
+    {
+        if (str_contains($email, "'") || preg_match('/[\x00-\x1F\x7F]/', $email) === 1) {
+            return new Refusal(RefusalCode::Malformed, 'A contact cannot be looked up by an email address that holds a quotation mark.', 'The vendor documents no way to write a quotation mark inside a filter of the list of contacts.');
+        }
+        $answer = $this->contactList($apiKey, $accountId, [
+            '$async' => 'false',
+            '$filter' => "Email eq '{$email}'",
+            '$top' => self::EMAIL_MATCHES_ASKED,
+        ], 'the contacts of an email address');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $rows = array_is_list($answer) ? $answer : ($answer['Contacts'] ?? null);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            return self::refused('The account\'s list of contacts is not what its documentation gives.');
+        }
+        $found = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! is_int($row['Id'] ?? null)) {
+                return self::refused('The account\'s list of contacts holds something that is not a contact.');
+            }
+            $found[] = $row;
+        }
+
+        return $found;
+    }
+
+    /**
+     * Update a contact, as the vendor documents an update of a contact (`PUT /contacts/{contactId}`): only
+     * what the body carries is changed. Sent with the key that writes, and never with the one that reads.
+     *
+     * @param  string  $writeKey  The key that writes.
+     * @param  int  $accountId  The account's number.
+     * @param  int  $contactId  The contact's id.
+     * @param  array<string, mixed>  $body  What to change, with the contact's id.
+     * @return array<array-key, mixed>|Refusal The contact as the account answers it; a refusal with code
+     *                                         `unavailable` when it cannot be reached, is over its limit or
+     *                                         refuses the key, and `malformed` when it refuses the write.
+     */
+    public function updateContact(#[\SensitiveParameter] string $writeKey, int $accountId, int $contactId, array $body): array|Refusal
+    {
+        $token = $this->tokenFor($writeKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = $this->sent('the update of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->put($this->apiAddress.'/accounts/'.$accountId.'/contacts/'.$contactId, $body));
+
+        return $this->writtenOf($response, 'the update of a contact');
+    }
+
+    /**
+     * Make a contact, as the vendor documents the making of a contact or a member (`POST /contacts`).
+     * Sent with the key that writes, and never with the one that reads.
+     *
+     * @param  string  $writeKey  The key that writes.
+     * @param  int  $accountId  The account's number.
+     * @param  array<string, mixed>  $body  The contact.
+     * @return array<array-key, mixed>|Refusal The contact made, as the account answers it; a refusal as {@see updateContact()} gives.
+     */
+    public function createContact(#[\SensitiveParameter] string $writeKey, int $accountId, array $body): array|Refusal
+    {
+        $token = $this->tokenFor($writeKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = $this->sent('the making of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->post($this->apiAddress.'/accounts/'.$accountId.'/contacts', $body));
+
+        return $this->writtenOf($response, 'the making of a contact');
+    }
+
+    /**
      * The address of a list of documents.
      *
      * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
@@ -578,7 +694,8 @@ final class AccountApi
     }
 
     /**
-     * The token for a key: the one in hand while it lasts, else a new one.
+     * The token for a key: the one in hand for that key while it lasts, else a new one. Each key has a
+     * token of its own, so a token issued for the key that writes is never sent with a read.
      *
      * @param  string  $apiKey  The key.
      * @return array{token: string, accountId: int}|Refusal
@@ -586,8 +703,9 @@ final class AccountApi
     private function tokenFor(#[\SensitiveParameter] string $apiKey): array|Refusal
     {
         $keyPrint = hash('sha256', $apiKey);
-        if ($this->token !== null && $this->tokenAccountId !== null && $this->tokenKey === $keyPrint && $this->now() < $this->tokenExpiresAt - self::TOKEN_MARGIN_SECONDS) {
-            return ['token' => $this->token, 'accountId' => $this->tokenAccountId];
+        $held = $this->tokens[$keyPrint] ?? null;
+        if ($held !== null && $this->now() < $held['expiresAt'] - self::TOKEN_MARGIN_SECONDS) {
+            return ['token' => $held['token'], 'accountId' => $held['accountId']];
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
         $response = $this->sent('the token', fn (float $seconds): Response => $this->request($seconds)->withBasicAuth('APIKEY', $apiKey)->asForm()
@@ -604,10 +722,7 @@ final class AccountApi
         if (! is_string($token) || $token === '' || ! is_int($expiresIn) || ! is_int($accountId)) {
             return self::refused('The token the account issued is not what its documentation gives.');
         }
-        $this->token = $token;
-        $this->tokenKey = $keyPrint;
-        $this->tokenExpiresAt = $this->now() + $expiresIn;
-        $this->tokenAccountId = $accountId;
+        $this->tokens[$keyPrint] = ['token' => $token, 'expiresAt' => $this->now() + $expiresIn, 'accountId' => $accountId];
 
         return ['token' => $token, 'accountId' => $accountId];
     }
@@ -739,6 +854,26 @@ final class AccountApi
         }
 
         return is_array($decoded) ? $decoded : self::refused("The account's answer for {$what} is not what its documentation gives.");
+    }
+
+    /**
+     * The body of the answer to a write: as {@see answerOf()} reads it where it is accepted, and where it is
+     * not, a refusal that says by its code whether the write may succeed later, `unavailable` for a limit,
+     * a key refused or a fault of the account's, and `malformed` for a write the account refused as it was
+     * asked. A refusal carries nothing of the answer's body.
+     *
+     * @param  Response  $response  The answer.
+     * @param  string  $what  What was asked for, for the message.
+     * @return array<array-key, mixed>|Refusal
+     */
+    private function writtenOf(Response $response, string $what): array|Refusal
+    {
+        $status = $response->status();
+        if ($status >= 400 && $status < 500 && ! in_array($status, [401, 403, 408, 429], true)) {
+            return new Refusal(RefusalCode::Malformed, "The account refused {$what} with status {$status}.", 'The import source\'s outside system refused the write as it was asked.');
+        }
+
+        return $this->answerOf($response, $what);
     }
 
     /**

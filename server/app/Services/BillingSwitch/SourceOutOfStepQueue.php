@@ -13,6 +13,7 @@ use App\Models\People\Person;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
+use App\Support\Queues\SourceRollWriteFacts;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
  * household gives an item for each of its people out of step. An item is the person, and says which
  * membership covers them and what the source should show. It leaves when the source agrees, by a run
  * that brings the record as it should be or by a change here, and when the source bills the membership
- * again.
+ * again. Each item says too what the hourly write of the roll last did for its person.
  *
  * Every read costs the same however many memberships this system bills: they are read in one statement
  * and the roll is asked once for them all. It reads and never writes.
@@ -32,8 +33,9 @@ final readonly class SourceOutOfStepQueue implements QueueReader
     /**
      * @param  SourceRoll  $roll  What the source should show of each person, and whether it shows otherwise.
      * @param  Households  $households  The household a person has a place in now.
+     * @param  SourceRollWriteLog  $writes  What the hourly write of the roll last did for each person.
      */
-    public function __construct(private SourceRoll $roll, private Households $households) {}
+    public function __construct(private SourceRoll $roll, private Households $households, private SourceRollWriteLog $writes) {}
 
     /**
      * Every person out of step.
@@ -89,23 +91,25 @@ final readonly class SourceOutOfStepQueue implements QueueReader
      */
     private function factsOf(array $memberships, ?int $personKey): array
     {
-        $items = [];
+        $entries = [];
         foreach ($this->roll->of($memberships) as $entry) {
             if ($entry->outOfStep && ($personKey === null || $entry->person->id === $personKey)) {
-                $items[$entry->person->id] ??= self::factOf($entry);
+                $entries[$entry->person->id] ??= $entry;
             }
         }
+        $last = $this->writes->lastOf(array_keys($entries));
 
-        return array_values($items);
+        return array_values(array_map(static fn (SourceRollEntry $entry): QueueFact => self::factOf($entry, $last[$entry->person->id] ?? null), $entries));
     }
 
     /**
      * The item of one person out of step.
      *
      * @param  SourceRollEntry  $entry  Where they stand against the roll.
+     * @param  ?SourceRollWriteFacts  $lastWrite  What the hourly write of the roll last did for them; null for nothing.
      */
-    private static function factOf(SourceRollEntry $entry): QueueFact
+    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteFacts $lastWrite): QueueFact
     {
-        return new QueueFact(QueueRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts);
+        return new QueueFact(QueueRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts->withLastWrite($lastWrite));
     }
 }

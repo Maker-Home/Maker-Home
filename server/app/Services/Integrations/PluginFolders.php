@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginSettingType;
@@ -234,7 +235,7 @@ final class PluginFolders
         }
         foreach ($manifest->abilities as $ability) {
             // An ability that adds calls names the PHP interface of them, which the plugin implements.
-            $interface = $ability instanceof PaymentAbility || $ability instanceof MessageTransportAbility ? $ability->interface() : null;
+            $interface = $ability instanceof PaymentAbility || $ability instanceof MessageTransportAbility || $ability instanceof ImportSourceAbility ? $ability->interface() : null;
             if ($interface !== null && ! is_subclass_of($manifest->class, $interface)) {
                 return "It says it can do something its code cannot ({$ability->value}). Ask its developer for a version that works with this server.";
             }

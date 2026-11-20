@@ -6,7 +6,10 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\RollWrite;
+use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Integrations\ImportType;
 use App\Support\Refusal;
@@ -16,7 +19,8 @@ use Illuminate\Support\Carbon;
  * The real import sources a test builds over a recorded account, by the name of the plugin folder that
  * stands for each, so the engine reaches a real plugin through the registry and its guard. A source can
  * be made slow: each read of invoices or payments in full then moves the test's clock on, as a read that
- * asks for each document by id takes time over it.
+ * asks for each document by id takes time over it. A write of the roll goes to the source behind the name
+ * too, where it writes one.
  */
 final class RecordedSources
 {
@@ -66,6 +70,42 @@ final class RecordedSources
     public function selfTest(string $plugin): SelfTestOutcome|Refusal
     {
         return $this->sourceOf($plugin)->selfTest();
+    }
+
+    /**
+     * A write of the roll by the source behind a plugin's name.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  RollWrite  $write  The write.
+     *
+     * @throws \LogicException When no source that writes the roll stands behind the name.
+     */
+    public function writeMembership(string $plugin, RollWrite $write): RollWritten|Refusal
+    {
+        $source = $this->sourceOf($plugin);
+        if (! $source instanceof ImportRollWriter) {
+            throw new \LogicException("The recorded source behind {$plugin} does not write the roll.");
+        }
+
+        return $source->writeMembership($write);
+    }
+
+    /**
+     * The finding of a write's record by the source behind a plugin's name.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  RollWrite  $write  The write.
+     *
+     * @throws \LogicException When no source that writes the roll stands behind the name.
+     */
+    public function findRecord(string $plugin, RollWrite $write): string|Refusal|null
+    {
+        $source = $this->sourceOf($plugin);
+        if (! $source instanceof ImportRollWriter) {
+            throw new \LogicException("The recorded source behind {$plugin} does not write the roll.");
+        }
+
+        return $source->findRecord($write);
     }
 
     /**

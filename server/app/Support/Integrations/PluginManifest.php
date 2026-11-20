@@ -70,9 +70,10 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * its outside company's test account, such as a payment company's sandbox (OPS-6, D278, R675). Where the
  * site runs decides that setting and an admin does not ({@see InstalledPlugin::$devModeValue}); whether it
  * names a yes-or-no setting of its own is a question the registry asks. `devModeReadsOnly`, false when it
- * is left out, says instead that its dev mode is reading alone, which is all it ever does (D289): a
- * development site uses it as it is. Only a plugin whose type of work cannot write may say it
- * ({@see Capability::onlyReads()}), which the registry asks too. `devModeCredentials`, left out or null for
+ * is left out, says instead that its dev mode is reading alone (D289): a development site uses it as it
+ * is, and a write it could make in production, as an import source's of its roll, is refused there
+ * before it is asked (OPS-6, MIG-42). Only a plugin whose type of work writes nothing outside production
+ * may say it ({@see Capability::onlyReads()}), which the registry asks too. `devModeCredentials`, left out or null for
  * a plugin that has none, is the words that say which credentials a development site is to give it, for a
  * plugin whose company marks no account as a test one (D290, D292): a development site uses it by them,
  * and nothing checks them. A manifest names a dev mode setting or dev mode credentials, never both, and
