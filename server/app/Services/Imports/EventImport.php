@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
@@ -19,18 +21,26 @@ use App\Http\Requests\Events\EventFields;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
 use App\Models\Events\EventMeeting;
+use App\Models\Imports\ImportLink;
+use App\Models\People\Person;
 use App\Services\EventCategories\EventCategories;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRules;
 use App\Support\Documents\DocumentText;
+use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
+use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\ImportEventsRead;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -39,13 +49,51 @@ use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Brings a source's events as live general events here (docs/design.md MIG-6, MIG-22, MIG-23, EVT-1,
- * EVT-6, EVT-28, EVT-29): each event the source gives is made, or changed where it is linked already,
- * through the events part's writer, {@see EventBook}, and nowhere else. Its member's and nonmember's prices
- * are copied, and a person registers and pays here, while the source may still take registrations for
- * the same event.
+ * Brings a source's events as live events here (docs/design.md MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
+ * EVT-11, EVT-18, EVT-28, EVT-29, CERT-11): each event the source gives is made, or changed where it is
+ * linked already, through the events part's writer, {@see EventBook}, and nowhere else. A person registers
+ * and pays here, while the source may still take registrations for the same event.
  *
- * An event is a general event, with the source's title, description and meetings. Its place is always a
+ * An event whose title matches exactly one course in use ({@see CourseNameMatch}) is made a class of it. Of
+ * the source's fields a class takes its meetings, its place and whether it is published: its title,
+ * categories, who can come, waiver, prices, materials fee and seats are its course's, read from the course
+ * at each moment, and the tags bring no category. Where the source's member's price, nonmember's price or
+ * seat limit differs from the course's, each difference is listed with both values, since the course is
+ * this system's record and the import never writes it. A class keeps nothing of the source's description:
+ * no description, no note and no picture is written on it, and nothing is listed for it, since a class has
+ * no text of its own (EVT-1) and its note is the events role's word for that one class, which a copy of the
+ * course's text would only repeat. A class needs an instructor from its course's list (EVT-18, CERT-11),
+ * so one none of whose hosts is on that list is not brought and is listed not placed, and a later run
+ * brings it once one is; a host not on the list is listed and not named. A class is made with its hosts
+ * named and published where the source shows it to everyone or to members, whether its meetings are over
+ * or not, as a general event is, in one call of the events part ({@see EventBook::bring()}), so a refusal
+ * of any step writes nothing: a class of the past is the history its registrations are brought to, and a
+ * draft is seen by nobody. Only a whole title makes a class: a part of one is not the name, and a class of
+ * the wrong course would sell at its price and grant its certification. An event that matches no course,
+ * or more than one, or whose title only holds a course's name beside other words, is a general event, and
+ * every whole run lists each such linked general event and counts it on the comparison
+ * ({@see listUnmatched()}). An event keeps the type it was first brought as: a general event that a later
+ * run finds matching one course stays one and is listed on every whole run, since an event's course is named when it is made and never changes once it is published, and its
+ * registrations, here and brought, were taken at its own prices and seats, which a course would change
+ * under the people who paid. A class whose course is later renamed or retired stays a class of it.
+ *
+ * Each host is the source's id for a person. The event's instructors are set whole to the people those
+ * ids are linked to here ({@see EventInstructors::set()}, which sends nothing); a host not linked to a
+ * person here is listed, the first {@see EventInstructors::MOST} are taken and one more is listed. A host is
+ * an instructor of the event, never a seat, and their registration's code is never read (MIG-6). The
+ * relationship `instructor` gives them what EVT-11 gives an instructor of an event registered for here,
+ * the roster and the marks, for as long as EVT-11 says, and nothing more. A linked class's hosts are set
+ * whole by each run that reads it in full, keeping one named already and naming a new one only from the
+ * course's list; a refusal leaves them as they are and is listed with its words.
+ *
+ * An event changed here is left (MIG-25): each event's link keeps a digest of what the import last wrote
+ * on it ({@see digestsOf()}), which holds who teaches it by their rows, so merging an instructor here is not
+ * a change, but where both people merged taught the event it is read as one and the event is left, and a run that reads a linked event in full whose digest here differs, worked
+ * out under the event's lock before anything is written, leaves it as it is, counts it refused and lists it, as the people import leaves a person who signs in here. An
+ * event canceled here is changed here. A link with no digest yet is read as not changed, and the run
+ * writes one. While the digest cannot be kept, none is, and every linked event is brought up to date.
+ *
+ * A general event has the source's title, description and meetings. Its place is always a
  * place elsewhere, with the source's words: no area is named, held or opened, since the source's place is
  * free text. Who it is for is the source's: for everyone, or for members; one the source shows to its
  * admins alone is made a draft for members, never published. How a person comes is {@see registrationOf()}.
@@ -73,13 +121,15 @@ use Illuminate\Database\ConnectionResolverInterface;
  * MIG-23): no hook, no outside listing, no chat post and no webhook. The one thing a run tells anybody is a
  * move: where a run moves a linked event, the people registered here for it are sent the notice a move by an
  * admin sends them ({@see TellRegistrationsOfMovedEvent::tell()}), in the move's own transaction, since they
- * registered and paid here and are told of a move as of any. An event with no registration here tells
- * nobody. From a source that gives outlines, what is kept of each event read in full is the last
+ * registered and paid here and are told of a move as of any, a class's as a general event's. An event with
+ * no registration here tells nobody, and naming a host as an instructor tells nobody. From a source that gives outlines, what is kept of each event read in full is the last
  * moment its outline gives, with whether it was brought ({@see ImportedDocuments}). A brought event keeps it
  * only from a run that began to read after that moment, so an ended event that was brought is read in full
  * once after it ends, and again only when the source moves its end. An event not placed keeps it whether it
  * has ended or not: it is still read in full on every run, but after the others. While a link cannot name an
  * event, no event is read.
+ *
+ * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>, hosts: list<string>}
  */
 final readonly class EventImport
 {
@@ -88,6 +138,12 @@ final readonly class EventImport
 
     /** Why a published event moved, as people read it. */
     public const string MOVE_REASON = 'Moved in the old member system.';
+
+    /** What the run lists of a linked event changed here, which it leaves. */
+    public const string CHANGED_HERE = 'It was changed here, so the import leaves it as it is.';
+
+    /** What the run lists of an event brought as a general event that matches no course. */
+    public const string MATCHES_NO_COURSE = 'It matches no course.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each event is placed in. Its default connection is asked at each call.
@@ -100,6 +156,11 @@ final readonly class EventImport
      * @param  ValidationFactory  $validation  Holds what is read to the operation's own limits.
      * @param  TellRegistrationsOfMovedEvent  $moves  Tells the people registered here for an event a run moves.
      * @param  PublicIdGenerator  $ids  Tells one move from another, so each person is told of it once.
+     * @param  CourseNameMatch  $match  The course an event's title names.
+     * @param  CourseBook  $courses  That course's facts.
+     * @param  CourseInstructorList  $courseInstructors  Which hosts are on that course's list of instructors.
+     * @param  EventInstructors  $instructors  Who teaches each event.
+     * @param  EventRules  $rules  The one reader of an event's prices and seats.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -112,6 +173,11 @@ final readonly class EventImport
         private ValidationFactory $validation,
         private TellRegistrationsOfMovedEvent $moves,
         private PublicIdGenerator $ids,
+        private CourseNameMatch $match,
+        private CourseBook $courses,
+        private CourseInstructorList $courseInstructors,
+        private EventInstructors $instructors,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -213,6 +279,58 @@ final readonly class EventImport
             }
         }
         $tally->eventsRead($read->fromOutlines, $toBring);
+        $this->listUnmatched($pluginId, $read, $tally);
+    }
+
+    /**
+     * List and count, on every whole run, each linked general event of the source whose title, as the run
+     * read it, matches no course, more than one, or no course whole but holds a course's name, and list one
+     * that now matches exactly one, so an admin sees what did not match on every run and not only on the run
+     * that brought it. It is worked out from what the run read, with one read of the linked events and the
+     * same few statements for their digests however many there are. A general event an admin has since made
+     * a class of, or changed here, is not listed, since this system is in charge of it.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportEventsRead  $read  What was read of the source's events.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function listUnmatched(int $pluginId, ImportEventsRead $read, ImportTally $tally): void
+    {
+        $titles = [];
+        foreach ($read->listed as $record) {
+            $titles[$record->outsideId] = ImportFields::text(($read->full[$record->outsideId] ?? $record)->fields, ImportFields::TITLE);
+        }
+        $links = $this->links->linksAmong($pluginId, ImportLinkType::Event, array_map(strval(...), array_keys($titles)));
+        $eventKeys = array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->event_id, $links), static fn (?int $key): bool => $key !== null));
+        if ($eventKeys === []) {
+            return;
+        }
+        $events = Event::query()->whereKey($eventKeys)->whereNull('course_id')->get()->keyBy('id')->all();
+        $kept = $this->columns->keepsDigest();
+        $digests = $kept ? $this->digestsOf(array_values($events)) : [];
+        $matches = $this->match->ofEach(array_intersect_key($titles, $links));
+        foreach ($matches as $outsideId => $match) {
+            $link = $links[$outsideId];
+            $event = $link->event_id === null ? null : ($events[$link->event_id] ?? null);
+            if ($event === null || ($kept && self::differs($link, $digests[$event->id]))) {
+                continue;
+            }
+            $reference = (string) $outsideId;
+            $whole = $match['whole'];
+            if (count($whole) === 1) {
+                $tally->difference(self::LINE_TYPE, $reference, 'It now matches the course '.reset($whole).'. An event brought as a general event stays one.');
+            } elseif ($whole !== []) {
+                $tally->courseMatch(count($whole));
+                $tally->difference(self::LINE_TYPE, $reference, 'It matches more than one course: '.implode(', ', $whole).'.');
+            } elseif ($match['inParts'] !== []) {
+                $tally->courseMatch(0, true);
+                $names = $match['inParts'];
+                $tally->difference(self::LINE_TYPE, $reference, (count($names) === 1 ? 'Its title holds the name of ' : 'Its title holds the names of ').implode(', ', $names).'; it was left a general event.');
+            } else {
+                $tally->courseMatch(0);
+                $tally->difference(self::LINE_TYPE, $reference, self::MATCHES_NO_COURSE);
+            }
+        }
     }
 
     /**
@@ -229,7 +347,8 @@ final readonly class EventImport
     }
 
     /**
-     * Place one event read in full: make it where it is not linked, change it where it is.
+     * Place one event read in full: make it where it is not linked, change it where it is, and leave it
+     * where it was changed here.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The event in full.
@@ -253,29 +372,35 @@ final readonly class EventImport
         }
         $event = $link === null ? null : Event::query()->whereKey($link->localId())->first();
         if ($event === null) {
-            return $this->bring($pluginId, $record->outsideId, $wanted, $tally);
+            $matched = $this->match->of($wanted['title'])['whole'];
+
+            return count($matched) === 1
+                ? $this->bringClass($pluginId, $record->outsideId, $wanted, (string) array_key_first($matched), $tally)
+                : $this->bring($pluginId, $record->outsideId, $wanted, $tally);
         }
-        $this->change($event, $record->outsideId, $wanted, $currency, $tally);
+        $this->change($pluginId, $link, $event, $record->outsideId, $wanted, $currency, $tally);
 
         return true;
     }
 
     /**
-     * Make an event not linked yet, with its categories, and link it, in one transaction: a refusal undoes
-     * every category made for it.
+     * Make a general event not linked yet, with its categories and its instructors, and link it, in one
+     * transaction, the instructors named by the events part as it makes it: a refusal undoes every category
+     * made for it. What its title matches is listed with the other linked events ({@see listUnmatched()}).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id for it.
-     * @param  array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>}  $wanted  What was read.
+     * @param  Wanted  $wanted  What was read.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether it was made.
      */
     private function bring(int $pluginId, string $outsideId, array $wanted, ImportTally $tally): bool
     {
+        [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
         $connection = $this->connections->connection();
         $connection->beginTransaction();
         try {
-            [$categories, $notes] = $this->categoriesOf($wanted['tags']);
+            [$categories, $categoryNotes] = $this->categoriesOf($wanted['tags']);
             if ($categories === []) {
                 $connection->rollBack();
                 $tally->unplaced(self::LINE_TYPE, $outsideId, 'It has no tag, and an event here names at least one category.');
@@ -287,6 +412,7 @@ final readonly class EventImport
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
                 array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
                 $wanted['published'],
+                $people,
             );
             if ($made instanceof Refusal) {
                 $connection->rollBack();
@@ -294,7 +420,7 @@ final readonly class EventImport
 
                 return false;
             }
-            $this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id);
+            $this->keepDigest($this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id), $made);
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -302,7 +428,7 @@ final readonly class EventImport
             throw $thrown;
         }
         $tally->count(ImportOutcome::Made);
-        foreach ($notes as $note) {
+        foreach ([...$categoryNotes, ...$notes] as $note) {
             $tally->difference(self::LINE_TYPE, $outsideId, $note);
         }
 
@@ -310,24 +436,173 @@ final readonly class EventImport
     }
 
     /**
-     * Change a linked event to what was read, only where it differs, in one transaction: a refusal of any
-     * step undoes every step and is listed as a difference.
+     * Make a class of the course an event's title matches, not linked yet, with its hosts on the course's
+     * list named its instructors and published where the source publishes it, over or not, in one call of
+     * the events part and one transaction, so a refusal of any step writes nothing. One none of whose hosts
+     * is on that list is not brought, and waits for a later run.
      *
-     * @param  Event  $event  The linked event.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id for it.
-     * @param  array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>}  $wanted  What was read.
-     * @param  string  $currency  The organization's currency.
+     * @param  Wanted  $wanted  What was read.
+     * @param  string  $courseId  The public id of the course it matches.
      * @param  ImportTally  $tally  What the run has done.
+     * @return bool Whether it was made.
      */
-    private function change(Event $event, string $outsideId, array $wanted, string $currency, ImportTally $tally): void
+    private function bringClass(int $pluginId, string $outsideId, array $wanted, string $courseId, ImportTally $tally): bool
     {
+        $course = $this->courses->find($courseId) ?? throw new \LogicException('A course in use is on record.');
+        [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, []);
+        if ($people === []) {
+            $tally->unplaced(self::LINE_TYPE, $outsideId, "It matches the course {$course->name}, and none of its hosts is on that course's list of instructors here.");
+
+            return false;
+        }
         $connection = $this->connections->connection();
         $connection->beginTransaction();
         try {
-            [$categories, $notes] = $this->categoriesOf($wanted['tags']);
-            $outcome = $categories === []
-                ? new Refusal(RefusalCode::Malformed, 'It has no tag, and an event here names at least one category.', 'Every tag of the event brings no category here.')
-                : $this->changed($event, $wanted, $categories, $currency);
+            $made = $this->book->bring(
+                new EventInput(['courseId'], courseId: $course->id),
+                new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
+                array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
+                $wanted['published'],
+                $people,
+            );
+            if ($made instanceof Refusal) {
+                $connection->rollBack();
+                $tally->unplaced(self::LINE_TYPE, $outsideId, self::wordsOf($made));
+
+                return false;
+            }
+            $this->keepDigest($this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id), $made);
+            $connection->commit();
+        } catch (\Throwable $thrown) {
+            $connection->rollBack();
+
+            throw $thrown;
+        }
+        $tally->count(ImportOutcome::Made);
+        foreach ([...self::differencesFromCourse($wanted, $course), ...$notes] as $note) {
+            $tally->difference(self::LINE_TYPE, $outsideId, $note);
+        }
+
+        return true;
+    }
+
+    /**
+     * The people an event's hosts are linked to here, in the source's order, who are to teach it, with a
+     * note for each host left out: one not linked to a person here, one not on a class's course's list who
+     * is not named on it already, and the hosts past {@see EventInstructors::MOST}.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  list<string>  $hosts  The source's ids for its hosts, in order.
+     * @param  ?CourseFacts  $course  A class's course, whose list a person named newly must be on; null for a general event.
+     * @param  list<int>  $named  The row keys of the people named on the event already, who stay without being asked again.
+     * @return array{0: list<Person>, 1: list<string>}
+     */
+    private function hostsOf(int $pluginId, array $hosts, ?CourseFacts $course, array $named): array
+    {
+        $people = [];
+        $references = [];
+        $notes = [];
+        foreach ($hosts as $host) {
+            $link = $this->links->find($pluginId, ImportLinkType::Person, $host);
+            $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
+            if ($person === null) {
+                $notes[] = "Its host {$host} is not a person here yet, so they are not named an instructor.";
+
+                continue;
+            }
+            $people[$person->id] ??= $person;
+            $references[$person->id] ??= $host;
+        }
+        if ($course !== null) {
+            $listed = $this->courseInstructors->instructorsAmong($course->key, array_keys($people));
+            foreach (array_keys($people) as $key) {
+                if (! in_array($key, $listed, true) && ! in_array($key, $named, true)) {
+                    unset($people[$key]);
+                    $notes[] = "Its host {$references[$key]} is not on the list of instructors of the course {$course->name} here, so they are not named an instructor.";
+                }
+            }
+        }
+        $people = array_values($people);
+        if (count($people) > EventInstructors::MOST) {
+            $notes[] = 'It has more than '.EventInstructors::MOST.' hosts here, so only the first '.EventInstructors::MOST.' are its instructors.';
+            $people = array_slice($people, 0, EventInstructors::MOST);
+        }
+
+        return [$people, $notes];
+    }
+
+    /**
+     * What the run lists of a class whose source differs from its course in a member's price, a
+     * nonmember's price or a seat limit, each with both values: the course is this system's record, and the
+     * import never writes it.
+     *
+     * @param  Wanted  $wanted  What was read.
+     * @param  CourseFacts  $course  The class's course.
+     * @return list<string>
+     */
+    private static function differencesFromCourse(array $wanted, CourseFacts $course): array
+    {
+        $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
+        $notes = [];
+        foreach ([["member's price", $wanted['memberPrice'], $course->memberPrice], ["nonmember's price", $wanted['nonmemberPrice'], $course->nonmemberPrice]] as [$what, $source, $here]) {
+            if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
+                $notes[] = "Its {$what} at the source, {$shown($source)}, is not its course's, {$shown($here)}. A class's prices are its course's.";
+            }
+        }
+        if ($wanted['seats'] !== $course->seats) {
+            $seats = static fn (?int $limit): string => $limit === null ? 'no limit' : (string) $limit;
+            $notes[] = "Its seat limit at the source, {$seats($wanted['seats'])}, is not its course's, {$seats($course->seats)}. A class's seats are its course's.";
+        }
+
+        return $notes;
+    }
+
+    /**
+     * Change a linked event to what was read, only where it differs, in one transaction: a refusal of any
+     * step undoes every step and is listed as a difference. Whether it was changed here is decided under the
+     * event's lock, taken first as the events part's writers take it, before anything is written, so a change
+     * an admin saves while the run reads is never written over: one changed here writes nothing, and is
+     * counted refused and listed. What was read before the lock (its course, who teaches it, its hosts) is
+     * safe to act on, since a change of who teaches it meanwhile is a change here.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportLink  $link  The event's link.
+     * @param  Event  $event  The linked event.
+     * @param  string  $outsideId  The source's id for it.
+     * @param  Wanted  $wanted  What was read.
+     * @param  string  $currency  The organization's currency.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function change(int $pluginId, ImportLink $link, Event $event, string $outsideId, array $wanted, string $currency, ImportTally $tally): void
+    {
+        $course = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
+        $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
+        [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);
+        $connection = $this->connections->connection();
+        $connection->beginTransaction();
+        try {
+            $event = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($this->changedHere($link->refresh(), $event)) {
+                $connection->rollBack();
+                $tally->refused(self::LINE_TYPE, $outsideId, self::CHANGED_HERE);
+
+                return;
+            }
+            if ($course === null) {
+                [$categories, $categoryNotes] = $this->categoriesOf($wanted['tags']);
+                $outcome = $categories === []
+                    ? new Refusal(RefusalCode::Malformed, 'It has no tag, and an event here names at least one category.', 'Every tag of the event brings no category here.')
+                    : $this->changed($event, $wanted, $categories, $currency);
+                $notes = [...$categoryNotes, ...$notes];
+            } else {
+                $outcome = $this->changed($event, $wanted, null, $currency);
+            }
+            if (! $outcome instanceof Refusal) {
+                $taught = $this->taught($event, $people, $named, $course, $notes);
+                $outcome = $taught instanceof Refusal ? $taught : ($outcome || $taught);
+            }
             if ($outcome instanceof Refusal) {
                 $connection->rollBack();
                 $tally->count(ImportOutcome::Unchanged);
@@ -335,6 +610,7 @@ final readonly class EventImport
 
                 return;
             }
+            $this->keepDigest($link, $event);
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -342,65 +618,110 @@ final readonly class EventImport
             throw $thrown;
         }
         $tally->count($outcome ? ImportOutcome::Changed : ImportOutcome::Unchanged);
+        if ($course !== null) {
+            $notes = [...self::differencesFromCourse($wanted, $course), ...$notes];
+        }
         foreach ($notes as $note) {
             $tally->difference(self::LINE_TYPE, $outsideId, $note);
         }
     }
 
     /**
-     * Make each change a linked event needs, in the open transaction: its facts, its times and place, and
-     * its publishing, each only where it differs.
+     * Set a linked event's instructors whole to its hosts, in the open transaction, where they differ. A
+     * class whose hosts name nobody to teach it keeps those it has, with a note, since a class is taught.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Person>  $people  Who its hosts are here, as {@see hostsOf()} found them.
+     * @param  list<int>  $named  The row keys of those named on it now.
+     * @param  ?CourseFacts  $course  A class's course; null for a general event.
+     * @param  list<string>  $notes  The notes listed for it, to which one is added for a class left as it is.
+     * @return bool|Refusal Whether they changed; the refusal of setting them.
+     */
+    private function taught(Event $event, array $people, array $named, ?CourseFacts $course, array &$notes): bool|Refusal
+    {
+        $wanted = array_map(static fn (Person $person): int => $person->id, $people);
+        $sorted = $wanted;
+        $had = $named;
+        sort($sorted);
+        sort($had);
+        if ($sorted === $had) {
+            return false;
+        }
+        if ($course !== null && $people === []) {
+            $notes[] = 'None of its hosts can teach it here, so its instructors are left as they are.';
+
+            return false;
+        }
+        $set = $this->instructors->set($event, $people);
+
+        return $set instanceof Refusal ? $set : true;
+    }
+
+    /**
+     * Make each change a linked event needs, in the open transaction: a general event's facts, its times
+     * and place, and its publishing, each only where it differs. A class is sent none of its course's
+     * facts.
      *
      * @param  Event  $event  The linked event.
-     * @param  array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>}  $wanted  What was read.
-     * @param  list<EventCategory>  $categories  The categories its tags bring.
+     * @param  Wanted  $wanted  What was read.
+     * @param  ?list<EventCategory>  $categories  The categories a general event's tags bring; null for a class.
      * @param  string  $currency  The organization's currency.
      * @return bool|Refusal Whether anything changed; the first refusal met.
      */
-    private function changed(Event $event, array $wanted, array $categories, string $currency): bool|Refusal
+    private function changed(Event $event, array $wanted, ?array $categories, string $currency): bool|Refusal
     {
         $published = $event->published_at !== null;
         if ($published && ! $wanted['published']) {
             return new Refusal(RefusalCode::Malformed, 'The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', 'A published event is never made a draft.');
         }
-        $current = $this->book->factsOf($event);
-        $registration = self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount);
-        [$member, $nonmember, , $seats] = EventFacts::pricesAndSeats($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null, $wanted['seats']);
-        $same = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
-        $keys = array_map(static fn (EventCategory $category): int => $category->id, $categories);
-        $had = $current->categoryKeys;
-        sort($keys);
-        sort($had);
-        $sent = [];
-        if ($current->title !== $wanted['title']) {
-            $sent[] = 'title';
-        }
-        if ($current->description !== $wanted['description']) {
-            $sent[] = 'description';
-        }
-        if ($keys !== $had) {
-            $sent[] = 'categoryIds';
-        }
-        if ($current->whoCanCome?->audience !== $wanted['audience']) {
-            $sent[] = 'whoCanCome';
-        }
-        if ($current->registration !== $registration || $current->seats !== $seats || ! $same($current->memberPrice, $member) || ! $same($current->nonmemberPrice, $nonmember)) {
-            array_push($sent, 'registration', 'seats', 'prices.member', 'prices.nonmember');
-        }
         $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
-        if ($published && ! $this->book->isOver($meetings)) {
-            $lacks = EventBook::lacksToPublish(true, true, true, $registration, $wanted['audience'], $member, $nonmember, false);
+        $over = $this->book->isOver($meetings);
+        $any = false;
+        if ($categories !== null) {
+            $current = $this->book->factsOf($event);
+            $registration = self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount);
+            [$member, $nonmember, , $seats] = EventFacts::pricesAndSeats($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null, $wanted['seats']);
+            $same = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
+            $keys = array_map(static fn (EventCategory $category): int => $category->id, $categories);
+            $had = $current->categoryKeys;
+            sort($keys);
+            sort($had);
+            $sent = [];
+            if ($current->title !== $wanted['title']) {
+                $sent[] = 'title';
+            }
+            if ($current->description !== $wanted['description']) {
+                $sent[] = 'description';
+            }
+            if ($keys !== $had) {
+                $sent[] = 'categoryIds';
+            }
+            if ($current->whoCanCome?->audience !== $wanted['audience']) {
+                $sent[] = 'whoCanCome';
+            }
+            if ($current->registration !== $registration || $current->seats !== $seats || ! $same($current->memberPrice, $member) || ! $same($current->nonmemberPrice, $nonmember)) {
+                array_push($sent, 'registration', 'seats', 'prices.member', 'prices.nonmember');
+            }
+            if ($published && ! $over) {
+                $lacks = EventBook::lacksToPublish(true, true, true, $registration, $wanted['audience'], $member, $nonmember, false);
+                if ($lacks !== []) {
+                    return EventBook::incomplete($lacks);
+                }
+            }
+            if ($sent !== []) {
+                $changed = $this->book->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? []));
+                if ($changed instanceof Refusal) {
+                    return $changed;
+                }
+                $any = true;
+            }
+        } elseif ($published && ! $over) {
+            // A class's prices are its course's and the import changes none, so it is held to the same check as it stands.
+            $rules = $this->book->rulesOf($event);
+            $lacks = EventBook::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->memberPrice, $rules->nonmemberPrice, true);
             if ($lacks !== []) {
                 return EventBook::incomplete($lacks);
             }
-        }
-        $any = false;
-        if ($sent !== []) {
-            $changed = $this->book->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? []));
-            if ($changed instanceof Refusal) {
-                return $changed;
-            }
-            $any = true;
         }
         if (! $this->sameSchedule($event, $meetings, $wanted)) {
             usort($meetings, static fn (EventMeeting $a, EventMeeting $b): int => $a->starts_at <=> $b->starts_at);
@@ -424,6 +745,130 @@ final readonly class EventImport
         }
 
         return $any;
+    }
+
+    /**
+     * Whether a linked event was changed here since the import last wrote on it: the digest kept on its link
+     * differs from the event's as it stands. A link with no digest, or while none can be kept, is read as
+     * not changed.
+     *
+     * @param  ImportLink  $link  The event's link.
+     * @param  Event  $event  The event.
+     */
+    private function changedHere(ImportLink $link, Event $event): bool
+    {
+        if (! $this->columns->keepsDigest()) {
+            return false;
+        }
+
+        return $link->written_digest !== null && self::differs($link, $this->digestOf($event));
+    }
+
+    /**
+     * Whether the digest kept on a link differs from an event's as it stands; a link with none does not.
+     *
+     * @param  ImportLink  $link  The event's link.
+     * @param  string  $digest  The event's digest as it stands.
+     */
+    private static function differs(ImportLink $link, string $digest): bool
+    {
+        return $link->written_digest !== null && ! hash_equals($link->written_digest, $digest);
+    }
+
+    /**
+     * Keep on an event's link the digest of the event as the import has just written it, in the open
+     * transaction, where it differs from the one kept; nothing while none can be kept.
+     *
+     * @param  ImportLink  $link  The event's link.
+     * @param  Event  $event  The event.
+     */
+    private function keepDigest(ImportLink $link, Event $event): void
+    {
+        if (! $this->columns->keepsDigest()) {
+            return;
+        }
+        $digest = $this->digestOf($event->refresh());
+        if ($link->written_digest !== $digest) {
+            $link->written_digest = $digest;
+            $link->save();
+        }
+    }
+
+    /**
+     * The digest of what the import writes on an event, as it stands here ({@see digestsOf()}).
+     *
+     * @param  Event  $event  The event.
+     */
+    private function digestOf(Event $event): string
+    {
+        return $this->digestsOf([$event])[$event->id];
+    }
+
+    /**
+     * The digest of what the import writes on each of some events, as each stands here, with the same few
+     * statements however many there are: a SHA-256 of a fixed, ordered encoding of, for a general event
+     * alone, its title, description, audience, how a person comes, its two prices, its seat limit and its
+     * categories' public ids sorted, since a class holds none of them; and for every event whether it is
+     * published, whether it is canceled, the words of its place, its meetings' starts and ends, and the row
+     * keys of who teaches it sorted ({@see EventInstructor}), never the people's ids: a merge moves those rows
+     * to the person kept in place, so a merge alone changes nothing, while an instructor removed or added
+     * here still does. The import's own naming keeps the rows of those it names again
+     * ({@see EventInstructors::set()}), and the digest is taken after its write, from the rows as they stand.
+     * The one case a merge is read as a change here is where both people merged taught the same event, so
+     * one row goes: the event is then left as changed here, the safe side.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, string> By the events' row keys.
+     */
+    private function digestsOf(array $events): array
+    {
+        if ($events === []) {
+            return [];
+        }
+        $moment = static fn (\DateTimeInterface $at): string => \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u');
+        $money = static fn (?Money $money): ?array => $money === null ? null : [$money->amount, $money->currency];
+        $meetings = $this->book->meetingsOf($events);
+        $instructors = [];
+        foreach (EventInstructor::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get(['id', 'event_id']) as $row) {
+            $instructors[$row->event_id][] = $row->id;
+        }
+        $own = array_values(array_filter($events, static fn (Event $event): bool => $event->course_id === null));
+        $general = array_map(static fn (Event $event): int => $event->id, $own);
+        $rules = $this->rules->of($own);
+        $categories = [];
+        if ($general !== []) {
+            $rows = $this->connections->connection()->table('event_category_links')->join('event_categories', 'event_categories.id', '=', 'event_category_links.event_category_id')
+                ->whereIn('event_category_links.event_id', $general)->get(['event_category_links.event_id', 'event_categories.public_id']);
+            foreach ($rows as $row) {
+                $categories[(int) $row->event_id][] = (string) $row->public_id;
+            }
+        }
+        $digests = [];
+        foreach ($events as $event) {
+            $spans = array_map(static fn (EventMeeting $meeting): array => [$moment($meeting->starts_at), $moment($meeting->ends_at)], $meetings[$event->id] ?? []);
+            sort($spans);
+            $taught = $instructors[$event->id] ?? [];
+            sort($taught);
+            $parts = [];
+            if ($event->course_id === null) {
+                $named = $categories[$event->id] ?? [];
+                sort($named);
+                $parts = [
+                    $event->title,
+                    $event->description,
+                    ($event->audience ?? EventAudience::Everyone)->value,
+                    $event->registration->value,
+                    $money($rules[$event->id]->memberPrice),
+                    $money($rules[$event->id]->nonmemberPrice),
+                    $rules[$event->id]->seats,
+                    $named,
+                ];
+            }
+            $parts = [...$parts, $event->published_at !== null, $event->canceled_at !== null, $event->place_words, $spans, $taught];
+            $digests[$event->id] = hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        return $digests;
     }
 
     /**
@@ -515,7 +960,7 @@ final readonly class EventImport
      *
      * @param  ImportedRecord  $record  The event in full.
      * @param  string  $currency  The organization's currency.
-     * @return array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>}|string
+     * @return Wanted|string
      */
     private function wanted(ImportedRecord $record, string $currency): array|string
     {
@@ -567,6 +1012,13 @@ final readonly class EventImport
                 $tags[] = $tag;
             }
         }
+        $hosts = [];
+        for ($index = 0; array_key_exists(ImportFields::instructorField($index), $fields); $index++) {
+            $host = ImportFields::text($fields, ImportFields::instructorField($index));
+            if ($host !== null) {
+                $hosts[] = $host;
+            }
+        }
         $title = ImportFields::text($fields, ImportFields::TITLE);
         $description = DocumentText::body(is_string($fields[ImportFields::DESCRIPTION] ?? null) ? trim($fields[ImportFields::DESCRIPTION]) : '');
         $refused = $this->beyondLimits($title, $description, $place, $prices, $seats, $meetings);
@@ -585,6 +1037,7 @@ final readonly class EventImport
             'seats' => $seats,
             'meetings' => $meetings,
             'tags' => $tags,
+            'hosts' => $hosts,
         ];
     }
 

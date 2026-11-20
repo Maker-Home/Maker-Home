@@ -103,4 +103,22 @@ final class FakeCourseBook implements CourseBook
     {
         return array_intersect_key($this->courses, array_flip($keys));
     }
+
+    /**
+     * The name of every course added that is not retired, by its public id.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function namesInUse(): array
+    {
+        $names = [];
+        foreach ($this->courses as $course) {
+            if (! $course->retired) {
+                $names[$course->id] = $course->name;
+            }
+        }
+
+        return $names;
+    }
 }

@@ -43,11 +43,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?ImportLinkEnd $end_type Why it ended; null while it leads to its record.
  * @property ?string $tied_chat_account The chat account the import last tied the person of a person's record to; null for none.
  * @property ?string $person_reference For a membership's record, the source's id for the record of the person it is of; null otherwise, or where no run has placed it since the column came.
+ * @property ?string $written_digest For an event's record, the digest of what the import last wrote on the event; null otherwise, or where no run has written it since the column came.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'event_id', 'tied_chat_account', 'ended_at', 'end_type', 'person_reference'])]
+#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'event_id', 'tied_chat_account', 'ended_at', 'end_type', 'person_reference', 'written_digest'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -76,6 +77,7 @@ final class ImportLink extends Model implements AuditedRecord
             'ended_at' => AuditClass::Ordinary,
             'end_type' => AuditClass::Ordinary,
             'person_reference' => AuditClass::Ordinary,
+            'written_digest' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

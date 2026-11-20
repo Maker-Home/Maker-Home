@@ -18,7 +18,8 @@ use Illuminate\Database\Query\Builder;
  * a membership's link reads as naming no person, and those operations are refused too; while a link
  * cannot end for a move to another plan, or because the source switched its record off, a run that
  * ends a membership for that reason leaves its links live; while a link cannot name an event, a run reads
- * no event.
+ * no event; while an event's link cannot keep the digest of what the import last wrote on it, none is kept
+ * and a run brings every linked event up to date.
  *
  * A column or an end once seen is remembered for as long as this object lives; one not seen is asked
  * about again, so a migration applied while a worker runs is followed at its next read.
@@ -33,6 +34,9 @@ final class ImportLinkColumns
 
     /** The column that names the event of an event's link. */
     private const string EVENT_ID = 'event_id';
+
+    /** The column that keeps the digest of what the import last wrote on an event. */
+    private const string WRITTEN_DIGEST = 'written_digest';
 
     /** The check that holds a link's end to the ends it may have. */
     private const string END_CHECK = 'import_links_end_known';
@@ -67,6 +71,14 @@ final class ImportLinkColumns
     public function linksEvents(): bool
     {
         return $this->has(self::EVENT_ID);
+    }
+
+    /**
+     * Whether an event's link keeps the digest of what the import last wrote on the event.
+     */
+    public function keepsDigest(): bool
+    {
+        return $this->has(self::WRITTEN_DIGEST);
     }
 
     /**

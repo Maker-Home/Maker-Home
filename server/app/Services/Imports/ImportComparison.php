@@ -44,7 +44,9 @@ use Psr\Clock\ClockInterface;
  *
  * For a whole run of a source that reads events, events are a type like the others, and one more line
  * counts the events that wait for a read in full that the run did not make, where they are read as
- * outlines (MIG-6). An event is listed as gone by nobody, since it is no person's.
+ * outlines (MIG-6), and two more count the events the run brought as general events because their titles
+ * match no course, or more than one, each of which is listed by the event. An event is listed as gone by
+ * nobody, since it is no person's.
  *
  * For a whole run of a source whose people are in groups, one line for each group: how many people are in
  * it, against how many of them hold here the certifications the certification map says it stands for,
@@ -64,6 +66,15 @@ final readonly class ImportComparison
 {
     /** The line that counts the events that wait for a read in full, never listed one by one. */
     public const string EVENTS_TO_BRING = 'events still to bring';
+
+    /** The line that counts the linked general events a run read whose titles match no course. */
+    public const string EVENTS_MATCHING_NO_COURSE = 'events matching no course';
+
+    /** The line that counts the linked general events a run read whose titles match more than one course. */
+    public const string EVENTS_MATCHING_MANY_COURSES = 'events matching more than one course';
+
+    /** The line that counts the linked general events a run read whose titles match no course whole but hold a course's name. */
+    public const string EVENTS_HOLDING_A_COURSE_NAME = "events whose title holds a course's name";
 
     /**
      * @param  ImportLinks  $links  The links.
@@ -114,6 +125,12 @@ final readonly class ImportComparison
             }
             if ($linkType === ImportLinkType::Event && $tally->eventsToBring() !== null) {
                 $rows[] = ['measure' => self::EVENTS_TO_BRING, 'source' => $tally->eventsToBring(), 'here' => 0];
+            }
+            if ($linkType === ImportLinkType::Event) {
+                $matches = $tally->courseMatches();
+                $rows[] = ['measure' => self::EVENTS_MATCHING_NO_COURSE, 'source' => $matches['none'], 'here' => 0];
+                $rows[] = ['measure' => self::EVENTS_MATCHING_MANY_COURSES, 'source' => $matches['many'], 'here' => 0];
+                $rows[] = ['measure' => self::EVENTS_HOLDING_A_COURSE_NAME, 'source' => $matches['holdsName'], 'here' => 0];
             }
         }
 

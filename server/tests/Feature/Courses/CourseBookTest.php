@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 /**
  * The courses as another part reads them (docs/design.md EVT-1): by id and by row key, with each default
  * as the course holds it, null where it gives none, and a retired course still answered, since a class
- * made from it names it. The fixture makes the two shapes of class run today.
+ * made from it names it, though it is left out of the names in use. The fixture makes the two shapes of class run today.
  */
 final class CourseBookTest extends CoursesTestCase
 {
@@ -56,5 +56,18 @@ final class CourseBookTest extends CoursesTestCase
         $this->assertNull($book->find($this->unknownId()->value));
         $this->assertSame([], $book->byKeys([]));
         $this->assertSame([], $book->byKeys([-1]));
+    }
+
+    public function test_the_names_in_use_name_every_course_not_retired_by_its_id(): void
+    {
+        $book = $this->app->make(CourseBook::class);
+        $kept = $this->courses->forMembers();
+        $retired = $this->courses->withTwoPrices();
+        $this->app->make(Courses::class)->retire($retired);
+
+        $names = $book->namesInUse();
+
+        $this->assertSame($kept->name, $names[$kept->public_id] ?? null);
+        $this->assertArrayNotHasKey($retired->public_id, $names);
     }
 }

@@ -495,6 +495,22 @@ final readonly class Courses implements CourseBook
     }
 
     /**
+     * The name of every course in use, not retired, by its public id, found in one statement.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function namesInUse(): array
+    {
+        $names = [];
+        foreach (Course::query()->whereNull('retired_at')->orderBy('id')->get(['public_id', 'name']) as $course) {
+            $names[$course->public_id] = $course->name;
+        }
+
+        return $names;
+    }
+
+    /**
      * What each course holds, as another part reads it.
      *
      * @param  list<Course>  $courses  The courses.

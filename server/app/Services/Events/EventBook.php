@@ -97,8 +97,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * announced for a published event alone, in the transaction that made the change.
  *
  * An import run brings an event through {@see bring()} alone (MIG-6): the checks of a new event, and of
- * publishing it where it is brought published, made with the import's own published state whether its
- * meetings are over or not. Its work is the import's, so nothing is announced for it (MIG-22).
+ * publishing it where it is brought published, made with its instructors and the import's own published
+ * state whether its meetings are over or not. Its work is the import's, so nothing is announced for it (MIG-22).
  */
 final readonly class EventBook
 {
@@ -123,7 +123,7 @@ final readonly class EventBook
      * @param  EventRules  $rules  What an event is and who can come, a class's from its course.
      * @param  ClassRecords  $records  Records what a class ran at when it is canceled.
      * @param  CourseCertifications  $certifications  Whether a class's course requires a certification, which takes away its guests.
-     * @param  EventInstructors  $instructors  Who is named on an event given another course.
+     * @param  EventInstructors  $instructors  Who is named on an event given another course, and names who teaches an event brought.
      * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
      * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
@@ -239,22 +239,27 @@ final readonly class EventBook
 
     /**
      * Bring an event from an import source (MIG-6): made as {@see create()} makes one with no previous
-     * event, through {@see make()}, and published at once where it is brought published, whether its
-     * meetings are over or not. One brought published is held to what publishing asks of it
-     * ({@see lacksToPublish()}), so a class, which has no instructor yet when it is made, is brought a
-     * draft. Only an import run brings one.
+     * event, through {@see make()}, with the people who teach it named by the instructors part's own
+     * writer ({@see EventInstructors::set()}), which sends nothing, in the same transaction, and published
+     * at once where it is brought published, a general event or a class, whether its meetings are over or
+     * not, since an event of the past is the history its registrations are brought to. One brought
+     * published is held to what publishing asks of it ({@see lacksToPublish()}), a class's instructor
+     * among it, so a class is published only with someone named to teach it (EVT-18). A refusal of any
+     * step writes nothing. Only an import run brings one.
      *
      * @param  EventInput  $input  Its facts as the import gives them.
      * @param  EventPlaceInput  $place  Where it is.
      * @param  list<MeetingInput>  $meetings  Its meetings.
      * @param  bool  $published  Whether it is brought published; a draft otherwise.
-     * @return Event|Refusal A refusal as {@see create()} gives one for its facts, place and meetings, or
+     * @param  list<Person>  $instructors  Who teaches it, each once, eight at most; for a class, people on its course's list of instructors; none for nobody.
+     * @return Event|Refusal A refusal as {@see create()} gives one for its facts, place and meetings,
      *                       `eventIncomplete`, as {@see publish()} gives it, for one brought published
-     *                       that lacks what publishing it needs.
+     *                       that lacks what publishing it needs, or one {@see EventInstructors::set()}
+     *                       gives for its instructors.
      *
      * @throws \LogicException When anyone but an import run acts.
      */
-    public function bring(EventInput $input, EventPlaceInput $place, array $meetings, bool $published): Event|Refusal
+    public function bring(EventInput $input, EventPlaceInput $place, array $meetings, bool $published, array $instructors = []): Event|Refusal
     {
         if ($this->actors->current()?->origin !== ActorOrigin::Import) {
             throw new \LogicException('Only an import run brings an event.');
@@ -286,7 +291,7 @@ final readonly class EventBook
             $missing = self::lacksToPublish(
                 $spans !== [],
                 true,
-                $course === null,
+                $course === null || $instructors !== [],
                 $facts->registration,
                 $course === null ? ($facts->whoCanCome->audience ?? EventAudience::Everyone) : $course->whoCanCome->audience,
                 $course === null ? $facts->memberPrice : $course->memberPrice,
@@ -298,7 +303,24 @@ final readonly class EventBook
             }
         }
 
-        return $this->connections->connection()->transaction(fn (): Event => $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, $published, $access));
+        $connection = $this->connections->connection();
+        $connection->beginTransaction();
+        try {
+            $made = $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, $published, $access);
+            $named = $instructors === [] ? true : $this->instructors->set($made, $instructors);
+            if ($named instanceof Refusal) {
+                $connection->rollBack();
+
+                return $named;
+            }
+            $connection->commit();
+        } catch (\Throwable $thrown) {
+            $connection->rollBack();
+
+            throw $thrown;
+        }
+
+        return $made;
     }
 
     /**

@@ -80,6 +80,15 @@ final class ImportTally
     /** How many events wait for a read in full that this run did not make. */
     private int $eventsToBring = 0;
 
+    /** How many linked general events of the source this run read whose titles match no course. */
+    private int $matchingNoCourse = 0;
+
+    /** How many linked general events of the source this run read whose titles match more than one course. */
+    private int $matchingManyCourses = 0;
+
+    /** How many linked general events of the source this run read whose titles match no course whole but hold a course's name. */
+    private int $holdingCourseNames = 0;
+
     /**
      * Count one record's outcome. An unplaced record is counted by {@see unplaced()}.
      *
@@ -478,5 +487,34 @@ final class ImportTally
     public function eventsToBring(): ?int
     {
         return $this->eventsFromOutlines === true ? $this->eventsToBring : null;
+    }
+
+    /**
+     * Count a linked general event of the source this run read whose title matches no course, more than
+     * one, or no course whole but holds a course's name.
+     *
+     * @param  int  $courses  How many courses its whole title matches: none, or more than one.
+     * @param  bool  $holdsName  Whether, matching none whole, a part of its title holds a course's name.
+     */
+    public function courseMatch(int $courses, bool $holdsName = false): void
+    {
+        if ($courses > 1) {
+            $this->matchingManyCourses++;
+        } elseif ($holdsName) {
+            $this->holdingCourseNames++;
+        } else {
+            $this->matchingNoCourse++;
+        }
+    }
+
+    /**
+     * How many linked general events of the source this run read whose titles match no course, more than
+     * one, and no course whole but hold a course's name.
+     *
+     * @return array{none: int, many: int, holdsName: int}
+     */
+    public function courseMatches(): array
+    {
+        return ['none' => $this->matchingNoCourse, 'many' => $this->matchingManyCourses, 'holdsName' => $this->holdingCourseNames];
     }
 }

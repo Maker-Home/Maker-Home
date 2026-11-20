@@ -432,6 +432,26 @@ final readonly class ImportLinks
     }
 
     /**
+     * The live links of some source ids, one statement for each thousand.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportLinkType  $type  The type.
+     * @param  list<string>  $outsideIds  The source's ids.
+     * @return array<string, ImportLink> By the source's ids; one not linked is left out.
+     */
+    public function linksAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
+    {
+        $links = [];
+        foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
+            foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->get() as $link) {
+                $links[(string) $link->source_reference] = $link;
+            }
+        }
+
+        return $links;
+    }
+
+    /**
      * How many links of a type from a source name a record the source did not give in a run.
      *
      * @param  int  $pluginId  The source's plugin record.

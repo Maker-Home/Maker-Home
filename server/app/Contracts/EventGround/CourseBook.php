@@ -28,4 +28,11 @@ interface CourseBook
      * @return array<int, CourseFacts> Each course by its row key.
      */
     public function byKeys(array $keys): array;
+
+    /**
+     * The name of every course in use, not retired, found in one statement.
+     *
+     * @return array<string, string> Each name by the course's public id.
+     */
+    public function namesInUse(): array;
 }
