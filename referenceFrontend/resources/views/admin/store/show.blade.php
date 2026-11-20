@@ -91,7 +91,7 @@
                             <button type="submit" class="btn btn-primary" data-testid="addPictureSubmit">Add a picture</button>
                         </x-permitted-action>
                     </div>
-                    <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 2 MB. Shown to everyone who can see the item.</div>
+                    <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.</div>
                 </fieldset>
             </form>
         </x-card>

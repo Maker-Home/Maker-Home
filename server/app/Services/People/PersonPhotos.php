@@ -40,7 +40,7 @@ final readonly class PersonPhotos
     public const string PURPOSE = 'personPhoto';
 
     /** The largest picture taken, in bytes. */
-    public const int MAX_BYTES = 5_000_000;
+    public const int MAX_BYTES = 10_000_000;
 
     /** The widest picture taken, in pixels, as its header gives it. */
     public const int MAX_WIDTH = 8192;

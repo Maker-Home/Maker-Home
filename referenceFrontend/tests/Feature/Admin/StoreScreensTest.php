@@ -734,7 +734,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         self::assertStoreWords($page);
         $page->assertSeeInOrder(['Pictures', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?',
-            'Picture', 'type="file"', 'accept="image/jpeg,image/png,image/webp"', 'Add a picture', 'JPEG, PNG or WebP, up to 2 MB. Shown to everyone who can see the item.'], false);
+            'Picture', 'type="file"', 'accept="image/jpeg,image/png,image/webp"', 'Add a picture', 'JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.'], false);
         $this->assertSame(2, substr_count($html, 'data-testid="makeFirst"'), 'The first picture offers no Make first.');
         $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first').'"', $html);

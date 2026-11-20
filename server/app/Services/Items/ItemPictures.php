@@ -42,13 +42,13 @@ final readonly class ItemPictures
     public const int MOST = 6;
 
     /** The largest picture taken, in bytes. */
-    public const int MAX_BYTES = 2_000_000;
+    public const int MAX_BYTES = 10_000_000;
 
     /** The widest picture taken, in pixels, as its header gives it. */
-    public const int MAX_WIDTH = 4096;
+    public const int MAX_WIDTH = 8192;
 
     /** The tallest picture taken, in pixels, as its header gives it. */
-    public const int MAX_HEIGHT = 4096;
+    public const int MAX_HEIGHT = 8192;
 
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the pictures.
