@@ -298,11 +298,13 @@ final readonly class ToolSessions
      *
      * The tools are taken for update first, in the order of their row keys: each tool a key's hardware is
      * located at now, where a check from that key could be opening a session, and each tool a key has an
-     * open session at. Only then are the sessions read, so a check that opened one at the tool meanwhile
-     * has committed, and its session is ended too. A caller that locks a key's row does so after this, as
-     * the check does: the check takes the tool's row and then, by writing its record and its session, a
-     * share of the key's row, so a revoke that took the key's row first would wait on the tool while the
-     * check waited on the key.
+     * open session at. A check from one of the keys at such a tool either took the tool's row first, and
+     * has committed its session before these locks are given, so the sessions read after them end it too;
+     * or takes it after, and then reads the key's row again in share mode and the hardware's place again,
+     * so it waits for the caller's transaction to commit and opens no session for a key it revoked or at a
+     * tool its reader has left ({@see AccessCheck}). A caller that locks a key's row does so after this, as
+     * the check does: the check takes the tool's row and then a share of the key's row, so a revoke that
+     * took the key's row first would wait on the tool while the check waited on the key.
      *
      * @param  list<int>  $keyIds  The keys, by row key.
      */

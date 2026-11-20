@@ -80,6 +80,7 @@ final class PersonActivityTabTest extends AdminTestCase
             self::line('scan', 'allowed', ['credentialType' => 'badge', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
             self::line('scan', 'refused', ['credentialType' => 'badge', 'reason' => 'membershipLapsed', 'tool' => 'Lathe']),
             self::line('scan', 'refused', ['reason' => 'credentialUnknown']),
+            self::line('scan', 'sessionEnded', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter', 'seconds' => '4320']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
             self::line('message', 'sent', ['channel' => 'text', 'status' => 'failed', 'test' => 'true']),
             self::line('invoice', 'raised', ['reference' => 'INV-1001', 'invoiceType' => 'membership', 'total' => '5000', 'currency' => 'USD']),
@@ -118,6 +119,7 @@ final class PersonActivityTabTest extends AdminTestCase
             'Let in at Wood shop with badge.',
             'Turned away at Lathe: Membership lapsed.',
             'Turned away at a reader: Unknown credential.',
+            'Ended a session at Laser cutter (1 h 12 min).',
             'Events: reminder, by email: Delivered.',
             'Blast, by text message: Failed. Test.',
             'Invoice INV-1001 raised for $50.00.',
@@ -147,7 +149,7 @@ final class PersonActivityTabTest extends AdminTestCase
             'Missed Wood shop safety.',
             'data-testid="history"',
         ], false);
-        $this->assertSame(31, substr_count((string) $page->getContent(), 'data-testid="activityLine"'));
+        $this->assertSame(32, substr_count((string) $page->getContent(), 'data-testid="activityLine"'));
         $page->assertDontSee('membershipLapsed')->assertDontSee('events.reminder')->assertDontSee('updated at')->assertDontSee('created at');
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
         self::assertNothingInline($page);

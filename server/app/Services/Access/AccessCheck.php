@@ -19,8 +19,10 @@ use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessWords;
 use App\Support\Access\ToolSessionState;
+use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -65,8 +67,13 @@ use Psr\Log\LoggerInterface;
  * asks is located at a tool and is not in a demonstration, once the scan has found whose the credential is
  * (so the credential's claim is taken first), the tool's row is taken for update in the caller's
  * transaction and its open session read, so two scans at one tool take turns and never both find it free.
- * A tool with no open session is asked about free, and an allowed check opens a session in the tool's
- * mode for the tool's time, answered with its id and its seconds. A session opened by the calling key for
+ * The key's row is then read again and held in share mode, and the hardware's place read again, both
+ * after the tool's row, since a revoke of the key or a move of the reader takes that row first: a key
+ * revoked while the check decided is answered as a revoked key's call is, `noCredential`, and nothing of
+ * the check is kept; a reader moved meanwhile is asked about where it is now, as any check of a reader
+ * there is, its tool locked and read again in turn, so no session opens at a tool it has left. A tool
+ * with no open session is asked about free, and an allowed check opens a session in the tool's mode for
+ * the tool's time, answered with its id and its seconds. A session opened by the calling key for
  * the person whose credential it is, with no refusal of the credential, is that person's scan again: on
  * and off, it is a scan off, which asks no decider since ending opens nothing, and so is never allowed:
  * it is answered `sessionEnded`, not allowed, with its id, no seconds and how long it ran, is recorded with
@@ -112,12 +119,16 @@ final readonly class AccessCheck
      *
      * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
      * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in admin asked.
+     * @return AccessCheckOutcome|Refusal The outcome, or a refusal with code `noCredential` for a key
+     *                                    revoked while the check was deciding, answered as a revoked key's
+     *                                    call is, so the caller's transaction is rolled back and nothing of
+     *                                    the check is kept.
      *
      * @throws \InvalidArgumentException When no text is given, or the hardware's demonstration holds what
      *                                   no setting of it writes.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
      */
-    public function start(#[\SensitiveParameter] string $presented, ?PublicId $integrationKeyId): AccessCheckOutcome
+    public function start(#[\SensitiveParameter] string $presented, ?PublicId $integrationKeyId): AccessCheckOutcome|Refusal
     {
         $at = \DateTimeImmutable::createFromInterface($this->clock->now());
         $key = null;
@@ -130,9 +141,7 @@ final readonly class AccessCheck
         $credentialKey = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
-        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
-        $mark = $place === null ? null : $chain->markAt($place);
+        $mark = null;
         $session = null;
         $scanOff = false;
         $lockedTool = null;
@@ -144,10 +153,25 @@ final readonly class AccessCheck
             $type = $scanned->type;
             $notice = $scanned->notice;
             $credentialKey = $scanned->credentialKey;
-            if ($place instanceof Tool && $this->sessions->kept()) {
+            while ($key instanceof IntegrationKey && $place instanceof Tool && $this->sessions->kept()) {
                 $lockedTool = $this->sessions->lockTool($place);
                 $session = $this->sessions->openAtTool($lockedTool, $at);
+                if ($this->keys->isRevokedForShare($key)) {
+                    return StandardRefusals::noCredential();
+                }
+                $now = $this->hardware->ofKey($key);
+                $place = $now === null ? null : $this->hardware->locationOf($now);
+                if ($place instanceof Tool && $place->id === $lockedTool->id) {
+                    $place = $lockedTool;
+
+                    break;
+                }
+                $lockedTool = null;
+                $session = null;
             }
+            $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+            $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+            $mark = $place === null ? null : $chain->markAt($place);
             $holders = $session !== null && $person !== null && $scanned->refusal === null
                 && $session->integration_key_id === $key->id && $session->person_id === $person->id;
             $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
@@ -180,7 +204,7 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        if ($scanOff) {
+        if ($scanOff && $lockedTool !== null) {
             $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
 
             return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id);

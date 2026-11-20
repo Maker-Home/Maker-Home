@@ -8,9 +8,11 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Hardware\HardwarePointing;
 use App\Services\Hardware\HardwareService;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Hardware\HardwareKeyMade;
@@ -25,7 +27,7 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared or a piece pointed, `key` for a set-up code that brought a key,
+ * `done` for a demonstration set or cleared, a piece pointed or its key revoked, `key` for a set-up code that brought a key,
  * `notFound` for one that did not, and the code of a refusal of a move or a pointing.
  */
 final class ConcurrentHardwareAct
@@ -41,6 +43,9 @@ final class ConcurrentHardwareAct
 
     /** Locate the piece at a tool, the subject being the piece's id and the tool's with a colon between. */
     public const string LOCATE = 'locate';
+
+    /** Revoke the piece's working key through the keys' own revoke. */
+    public const string REVOKE_KEY = 'revokeKey';
 
     /**
      * Point the piece at an event, the subject being the piece's id, the event's and the id of the person
@@ -96,6 +101,13 @@ final class ConcurrentHardwareAct
             $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('The person is not on file.');
             $pointed = $app->make(HardwarePointing::class)->point($piece, $event, ActedBy::person($person));
             fwrite(STDOUT, $pointed instanceof Refusal ? $pointed->code->value : 'done');
+
+            return;
+        }
+        if ($act === self::REVOKE_KEY && $piece !== null) {
+            $key = (new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->sole();
+            $app->make(IntegrationKeyService::class)->revoke($key);
+            fwrite(STDOUT, 'done');
 
             return;
         }

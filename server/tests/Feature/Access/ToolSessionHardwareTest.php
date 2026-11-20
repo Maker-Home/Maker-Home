@@ -30,7 +30,8 @@ use Tests\Support\Api\ScriptedReauthentications;
  * session; read in one statement for a page, and in none where no piece has a working key. A reader
  * revoked or retired ends its open session as stopped, at that moment. A merge moves a person's sessions
  * to the person kept. A person's activity has a line for each session, open or ended, kept to the caller's
- * reach and held back without a recent reauthentication.
+ * reach and held back without a recent reauthentication, and the holder's scan off reads among their scans
+ * as a session ended, with its tool and how long it ran, and not as refused.
  */
 final class ToolSessionHardwareTest extends ToolSessionsTestCase
 {
@@ -132,6 +133,22 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $this->assertInstanceOf(ScriptedReauthentications::class, $reauthentications);
         $reauthentications->given = false;
         $this->activity($person)->assertJsonPath('waitingOnReauthentication', ['toolSession'])->assertJsonPath('items', []);
+    }
+
+    public function test_a_scan_off_reads_in_a_persons_activity_as_a_session_ended_and_not_as_refused(): void
+    {
+        $tool = $this->tool();
+        $reader = $this->readerAt($tool);
+        $person = $this->states->inGoodStanding();
+        $this->scan($person, $reader);
+        $this->travel(12)->minutes();
+        $this->scan($person, $reader)->assertJsonPath('reason', 'sessionEnded');
+
+        $items = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=scan', headers: $this->manager['headers'])->assertStatus(200)->json('items');
+
+        $this->assertIsArray($items);
+        $this->assertSame([['scan', 'sessionEnded'], ['scan', 'allowed']], array_map(static fn (array $item): array => [$item['type'], $item['what']], $items));
+        $this->assertSame(['credentialType' => 'badge', 'toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '720'], ApiTestCase::withoutTags($items[0]['facts']), 'The tool and how long it ran, and no reason.');
     }
 
     /**

@@ -16,7 +16,7 @@ use Tests\TestCase;
 final class ToolSessionKeptAnswersMigrationTest extends TestCase
 {
     /** The migration's file. */
-    private const string MIGRATION = 'database/migrations/2026_11_20_737102_forget_the_kept_answers_of_making_a_tool_and_adding_hardware.php';
+    private const string MIGRATION = 'database/migrations/2026_11_19_717101_forget_the_kept_answers_of_making_a_tool_and_adding_hardware.php';
 
     public function test_the_kept_answers_of_its_operations_are_removed_and_the_rest_kept(): void
     {

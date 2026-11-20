@@ -10,6 +10,7 @@ use App\Http\Resources\Access\AccessCheckAnswer;
 use App\Services\Access\AccessCheck;
 use App\Support\Api\Caller;
 use App\Support\Api\FailedAnswer;
+use App\Support\Refusal;
 
 /**
  * Check a scanned credential, and record the check (docs/design.md ACC-8, ACC-13, API-11, SEC-7): one request
@@ -48,10 +49,15 @@ final readonly class CheckAccess
      * Check it.
      *
      * @param  CheckAccessRequest  $request  The credential and the action.
+     * @return AccessCheckAnswer|Refusal The answer, or a refusal with code `noCredential` for a key revoked
+     *                                   while the check was deciding, as its next call is answered.
      */
-    public function __invoke(CheckAccessRequest $request): AccessCheckAnswer
+    public function __invoke(CheckAccessRequest $request): AccessCheckAnswer|Refusal
     {
         $outcome = $this->check->start($request->credential(), Caller::of($request)->integrationKeyId);
+        if ($outcome instanceof Refusal) {
+            return $outcome;
+        }
         if ($outcome->answer->reason() === AccessReason::CredentialUnknown) {
             FailedAnswer::mark($request);
         }

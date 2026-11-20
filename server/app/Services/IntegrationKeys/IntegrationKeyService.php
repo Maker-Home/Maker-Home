@@ -307,6 +307,18 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * Whether a key is revoked now, its row read again and held in share mode until the caller's
+     * transaction ends, so no revoke commits under the caller: the access check asks it after it has taken
+     * a tool's row, in the order a revoke takes them ({@see revoke()}).
+     *
+     * @param  IntegrationKey  $key  The key, as it was read before.
+     */
+    public function isRevokedForShare(IntegrationKey $key): bool
+    {
+        return IntegrationKey::query()->whereKey($key->id)->sharedLock()->value('revoked_at') !== null;
+    }
+
+    /**
      * A key by its public id, revoked or not.
      *
      * @param  string  $publicId  The id as a path gave it.

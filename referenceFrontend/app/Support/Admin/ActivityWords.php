@@ -157,8 +157,9 @@ final readonly class ActivityWords
     }
 
     /**
-     * A scan's sentence: let in, with the type of credential, or turned away, with the reason, at the tool
-     * or the area, or at "a reader" where the line names neither.
+     * A scan's sentence: let in, with the type of credential, turned away, with the reason, or a session
+     * ended by the holder's scan off, with how long it ran, at the tool or the area, or at "a reader" where
+     * the line names neither.
      *
      * @param  PersonActivityLine  $line  The line.
      */
@@ -168,12 +169,34 @@ final readonly class ActivityWords
         $at = self::fact($facts, 'tool') ?? self::fact($facts, 'area') ?? self::NO_PLACE;
         $credential = AccessRecordWords::credentialType(self::fact($facts, 'credentialType'));
         $reason = AccessRecordWords::reason(self::fact($facts, 'reason'));
+        $length = self::sessionLength(self::fact($facts, 'seconds'));
 
         return match ($line->what) {
             'allowed' => 'Let in at '.$at.($credential === '' ? '' : ' with '.lcfirst($credential)).'.',
             'refused' => 'Turned away at '.$at.($reason === '' ? '' : ': '.$reason).'.',
+            'sessionEnded' => 'Ended a session at '.$at.($length === null ? '' : ' ('.$length.')').'.',
             default => null,
         };
+    }
+
+    /**
+     * How long a session ran, as a reader shows it: `1 h 12 min`, `12 min`, or `under 1 min` below a
+     * minute, the minutes counted whole; null where the line gives no length.
+     *
+     * @param  ?string  $seconds  The length in whole seconds, as the line gives it.
+     */
+    private static function sessionLength(?string $seconds): ?string
+    {
+        if ($seconds === null || ! ctype_digit($seconds)) {
+            return null;
+        }
+        $minutes = intdiv((int) $seconds, 60);
+        if ($minutes === 0) {
+            return 'under 1 min';
+        }
+        $hours = intdiv($minutes, 60);
+
+        return $hours === 0 ? "{$minutes} min" : $hours.' h '.($minutes % 60).' min';
     }
 
     /**
