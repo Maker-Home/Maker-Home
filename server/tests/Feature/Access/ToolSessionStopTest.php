@@ -27,7 +27,8 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
         $this->travel(4)->minutes();
 
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$this->keyOf($reader['id'])->public_id, headers: $this->manager['headers'])->assertStatus(204);
+        $key = '/api/v1/integrationKeys/'.$this->keyOf($reader['id'])->public_id;
+        $this->callOperation('DELETE', $key, headers: $this->withTagOf($key, $this->manager['headers']))->assertStatus(200);
 
         $this->assertStoppedNow($id);
         $this->assertFalse($this->readTool($tool)->json('inUse'), 'The tool is free at once.');

@@ -34,7 +34,7 @@ final class StudentReadsTest extends StudentsTestCase
     use LocalStorageInTest;
 
     /** The fields of a person given by the relationship alone, read alone. */
-    private const array READ_ALONE = ['displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'privatePhoto'];
+    private const array READ_ALONE = ['displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'photoKeptAt', 'privatePhoto'];
 
     #[\Override]
     protected function setUp(): void
