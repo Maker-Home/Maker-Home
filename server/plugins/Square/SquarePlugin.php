@@ -222,6 +222,9 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         if (! $settings->registerLocationsReadable) {
             $detail .= ' A register location set is not a location\'s id, and is not read.';
         }
+        if (! $settings->donationCatalogIdsReadable) {
+            $detail .= ' A donation id set is not one of Square\'s ids, so no register sale is read as a donation.';
+        }
         $notifications = $settings->notificationRefusal();
 
         return new SelfTestOutcome(true, $detail.($notifications === null ? '' : ' Notifications cannot be proven yet: '.$notifications));

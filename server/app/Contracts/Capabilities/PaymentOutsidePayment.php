@@ -12,7 +12,13 @@ use App\Support\Memberships\Money;
  * the tax the payment company collected where it reports it, when, where, and who, where the payment company knows the
  * customer; and what has been given back of it so far, with the tax given back, as the payment company
  * holds it when it is read. A payment given back after it was read is read again by the time it changed, so the
- * same payment may be read more than once, each time as it then stood.
+ * same payment may be read more than once, each time as it then stood, and it says when the payment company
+ * last changed it.
+ *
+ * What of it was a donation is what the payment company's plugin reads as one from the payment company's own
+ * records, as its settings tell it to (docs/design.md PAY-18), with what of that donation was given back. The
+ * core decides nothing from a name the payment company gives a sale: it takes the donation as the plugin
+ * reports it.
  */
 final readonly class PaymentOutsidePayment
 {
@@ -29,6 +35,13 @@ final readonly class PaymentOutsidePayment
      *                             taken; null where nothing has, or the payment company does not report it.
      * @param  ?Money  $givenBackTax  The tax given back with it, of the same currency and no more than the
      *                                tax; null where none was, or the payment company does not report it.
+     * @param  ?Money  $donation  What of it was a donation, of the same currency, above nothing and no more
+     *                            than was taken; null where none was, or the plugin does not read it.
+     * @param  ?Money  $givenBackDonation  What of the donation was given back, of the same currency, no more
+     *                                     than the donation and no more than was given back; null where none
+     *                                     was, and always where there is no donation.
+     * @param  ?\DateTimeImmutable  $changedAt  When the payment company last changed it, not before it was
+     *                                          taken; null where the payment company does not say.
      *
      * @throws PluginNonsense When a value is not of its shape.
      */
@@ -43,6 +56,9 @@ final readonly class PaymentOutsidePayment
         public ?string $companyCustomerReference = null,
         public ?Money $givenBack = null,
         public ?Money $givenBackTax = null,
+        public ?Money $donation = null,
+        public ?Money $givenBackDonation = null,
+        public ?\DateTimeImmutable $changedAt = null,
     ) {
         if (! PaymentFields::isCompanyRecordId($companyReference) || ($reference !== null && ! PaymentFields::isReference($reference))
             || ($companyCustomerReference !== null && ! PaymentFields::isCompanyReference($companyCustomerReference))) {
@@ -54,6 +70,14 @@ final readonly class PaymentOutsidePayment
         if (($givenBack !== null && (! PaymentFields::isAmount($givenBack) || $givenBack->currency !== $amount->currency || $givenBack->amount > $amount->amount))
             || ($givenBackTax !== null && ($tax === null || ! PaymentFields::isAmount($givenBackTax) || $givenBackTax->currency !== $amount->currency || $givenBackTax->amount > $tax->amount))) {
             throw new PluginNonsense('An outside payment gives back no more than it took, and no more tax than it collected, in its currency.');
+        }
+        if (($donation !== null && (! PaymentFields::isAmount($donation) || $donation->amount === 0 || $donation->currency !== $amount->currency || $donation->amount > $amount->amount))
+            || ($givenBackDonation !== null && ($donation === null || $givenBack === null || ! PaymentFields::isAmount($givenBackDonation)
+                || $givenBackDonation->currency !== $amount->currency || $givenBackDonation->amount > $donation->amount || $givenBackDonation->amount > $givenBack->amount))) {
+            throw new PluginNonsense('An outside payment\'s donation is above nothing and no more than it took, and gives back no more of it than it gave back, in its currency.');
+        }
+        if ($changedAt !== null && $changedAt < $at) {
+            throw new PluginNonsense('An outside payment was not changed before it was taken.');
         }
         if (! PaymentFields::isWords($place) || ! PaymentFields::isWords($payerAddress)) {
             throw new PluginNonsense('An outside payment gives its place and its payer\'s address as short text.');

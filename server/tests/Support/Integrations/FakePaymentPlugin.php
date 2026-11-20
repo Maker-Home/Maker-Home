@@ -671,7 +671,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * The payments taken outside this system in a period, all on one page.
+     * The payments taken outside this system in a period, all on one page: those taken in it, and those
+     * taken before it that changed in it, each as the company holds it now.
      *
      * @param  PaymentPeriodRequest  $request  The period.
      */
@@ -685,7 +686,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
 
         return new PaymentOutsidePage(array_values(array_filter(
             $this->company->outside,
-            static fn (PaymentOutsidePayment $payment): bool => $payment->at >= $request->from && $payment->at < $request->until,
+            static fn (PaymentOutsidePayment $payment): bool => ($payment->at >= $request->from && $payment->at < $request->until)
+                || ($payment->changedAt !== null && $payment->at < $request->from && $payment->changedAt >= $request->from && $payment->changedAt < $request->until),
         )), null);
     }
 

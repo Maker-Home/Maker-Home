@@ -111,6 +111,9 @@ final class RecordedSquare
     /** @var array<string, array<string, mixed>> The orders, by id. */
     private array $orders = [];
 
+    /** @var array<string, array<string, mixed>> The catalogue's items and their variations, by id, as its Catalog API writes them. */
+    private array $catalogue = [];
+
     /** @var array<string, string> How each card's later payments end, by its id. */
     private array $later = [];
 
@@ -241,9 +244,11 @@ final class RecordedSquare
      * @param  int  $tax  The tax the order collected, in cents.
      * @param  ?string  $customerId  The customer, where the register knew one.
      * @param  ?string  $email  The buyer's email address, where given.
+     * @param  list<array{0: ?string, 1: int}>  $lines  The order's lines, each the catalogue variation it
+     *                                                  names (none for a custom amount) and its total in cents.
      * @return list<string> The payments' ids.
      */
-    public function registerSaleInParts(array $amounts, int $tax, ?string $customerId = null, ?string $email = null): array
+    public function registerSaleInParts(array $amounts, int $tax, ?string $customerId = null, ?string $email = null, array $lines = []): array
     {
         $order = $this->id('ORD');
         $ids = [];
@@ -258,9 +263,98 @@ final class RecordedSquare
             $tenders[] = ['id' => $this->id('TND'), 'payment_id' => $payment['id'], 'amount_money' => self::money($amount), 'type' => 'CARD'];
         }
         $total = array_sum($amounts);
-        $this->orders[$order] = ['id' => $order, 'location_id' => self::REGISTER_LOCATION, 'state' => 'COMPLETED', 'total_money' => self::money($total), 'total_tax_money' => self::money($tax), 'net_amounts' => ['total_money' => self::money($total), 'tax_money' => self::money($tax)], 'tenders' => $tenders];
+        $this->orders[$order] = array_filter(['id' => $order, 'location_id' => self::REGISTER_LOCATION, 'state' => 'COMPLETED', 'line_items' => $lines === [] ? null : array_map(fn (array $line): array => $this->line($line[0], $line[1], null), $lines), 'total_money' => self::money($total), 'total_tax_money' => self::money($tax), 'net_amounts' => ['total_money' => self::money($total), 'tax_money' => self::money($tax)], 'tenders' => $tenders], static fn (mixed $value): bool => $value !== null);
 
         return $ids;
+    }
+
+    /**
+     * A sale rung up at the register of the lines given, paid in one payment of what they come to.
+     *
+     * @param  list<array{0: ?string, 1: int}>  $lines  Each line's catalogue variation (none for a custom amount) and total in cents.
+     * @param  int  $tax  The tax the order collected, in cents.
+     * @return string The payment's id.
+     */
+    public function registerSaleOfLines(array $lines, int $tax = 0): string
+    {
+        return $this->registerSaleInParts([array_sum(array_column($lines, 1))], $tax, null, null, $lines)[0];
+    }
+
+    /**
+     * An item of the seller's catalogue with one variation, as the register sells it.
+     *
+     * @param  list<string>  $categories  The categories it is in.
+     * @param  ?string  $reportingCategory  Its reporting category.
+     * @param  ?string  $categoryId  The category of the field Square deprecated for the categories.
+     * @return array{0: string, 1: string} The item's id and its variation's.
+     */
+    public function catalogueItem(array $categories = [], ?string $reportingCategory = null, ?string $categoryId = null): array
+    {
+        $item = $this->id('ITEM');
+        $variation = $this->id('VAR');
+        $this->catalogue[$item] = ['type' => 'ITEM', 'id' => $item, 'version' => 1, 'is_deleted' => false, 'present_at_all_locations' => true, 'item_data' => array_filter([
+            'name' => 'Sample item',
+            'categories' => $categories === [] ? null : array_map(static fn (string $category): array => ['id' => $category, 'ordinal' => 0], $categories),
+            'reporting_category' => $reportingCategory === null ? null : ['id' => $reportingCategory, 'ordinal' => 0],
+            'category_id' => $categoryId,
+            'variations' => [['type' => 'ITEM_VARIATION', 'id' => $variation]],
+        ], static fn (mixed $value): bool => $value !== null)];
+        $this->catalogue[$variation] = ['type' => 'ITEM_VARIATION', 'id' => $variation, 'version' => 1, 'is_deleted' => false, 'present_at_all_locations' => true, 'item_variation_data' => ['item_id' => $item, 'name' => 'Regular', 'pricing_type' => 'VARIABLE_PRICING']];
+
+        return [$item, $variation];
+    }
+
+    /**
+     * A new id of a category of the seller's catalogue.
+     */
+    public function catalogueCategory(): string
+    {
+        return $this->id('CAT');
+    }
+
+    /**
+     * An order's line, or a return order's, as the Orders API writes one.
+     *
+     * @param  ?string  $variation  The catalogue variation it names; none for a custom amount.
+     * @param  int  $total  Its total, in cents.
+     * @param  ?string  $source  For a line given back, the uid of the sale's line it gives back.
+     * @return array<string, mixed>
+     */
+    private function line(?string $variation, int $total, ?string $source): array
+    {
+        return array_filter([
+            'uid' => $this->id('LINE'),
+            'quantity' => '1',
+            'name' => $variation === null ? null : 'Sample item',
+            'catalog_object_id' => $variation,
+            'item_type' => $variation === null ? 'CUSTOM_AMOUNT' : 'ITEM',
+            'source_line_item_uid' => $source,
+            'base_price_money' => self::money($total),
+            'total_money' => self::money($total),
+        ], static fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * The catalogue's batch read: the objects asked for, and the item of each variation among them as a
+     * related object where they are asked for.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     */
+    private function batchCatalogue(array $body): PromiseInterface
+    {
+        $asked = is_array($body['object_ids'] ?? null) ? $body['object_ids'] : [];
+        $objects = array_values(array_filter($this->catalogue, static fn (array $object): bool => in_array($object['id'], $asked, true)));
+        $related = [];
+        if (($body['include_related_objects'] ?? false) === true) {
+            foreach ($objects as $object) {
+                $item = $object['item_variation_data']['item_id'] ?? null;
+                if (is_string($item) && isset($this->catalogue[$item])) {
+                    $related[$item] = $this->catalogue[$item];
+                }
+            }
+        }
+
+        return self::json(array_filter(['objects' => $objects, 'related_objects' => array_values($related)], static fn (array $list): bool => $list !== []));
     }
 
     /**
@@ -270,13 +364,76 @@ final class RecordedSquare
      * @param  string  $paymentId  The sale's payment.
      * @param  int  $amount  What was given back, in cents.
      * @param  int  $tax  The tax given back with it, in cents.
+     * @param  list<array{0: ?string, 1: int}>  $lines  The lines given back, each the catalogue variation it
+     *                                                  names (none for a custom amount) and its total in cents.
      */
-    public function refundAtRegister(string $paymentId, int $amount, int $tax): void
+    public function refundAtRegister(string $paymentId, int $amount, int $tax, array $lines = []): void
     {
-        $this->refundRecord($paymentId, $amount, $tax, 'COMPLETED', null);
+        $refund = $this->refundRecord($paymentId, $amount, $tax, 'COMPLETED', null);
+        if ($lines !== []) {
+            $returnOrder = (string) $this->refunds[$refund]['order_id'];
+            $sold = $this->orders[(string) $this->payments[$paymentId]['order_id']]['line_items'] ?? [];
+            $this->orders[$returnOrder]['returns'][0]['return_line_items'] = array_map(function (array $line) use ($sold): array {
+                $source = array_values(array_filter(is_array($sold) ? $sold : [], static fn (mixed $was): bool => is_array($was) && ($was['catalog_object_id'] ?? null) === $line[0]))[0]['uid'] ?? null;
+
+                return $this->line($line[0], $line[1], is_string($source) ? $source : null);
+            }, $lines);
+        }
         $before = $this->payments[$paymentId]['refunded_money']['amount'] ?? 0;
         $this->payments[$paymentId]['refunded_money'] = self::money((is_int($before) ? $before : 0) + $amount);
         $this->payments[$paymentId]['updated_at'] = self::time($this->clock->now());
+    }
+
+    /**
+     * Give back part of a register sale paid in parts in one return at the register: one return order
+     * holds the lines given back, and each payment named is refunded what is given to it, a second
+     * apart in the order given, each refund naming that return order.
+     *
+     * @param  array<string, int>  $amounts  What is given back to each payment, by the payment's id, in cents.
+     * @param  list<array{0: ?string, 1: int}>  $lines  The lines given back, each the catalogue variation it
+     *                                                  names (none for a custom amount) and its total in cents.
+     * @param  int  $tax  The tax the return gave back, in cents.
+     */
+    public function returnAtRegister(array $amounts, array $lines, int $tax = 0): void
+    {
+        $shared = null;
+        foreach ($amounts as $paymentId => $amount) {
+            $paymentId = (string) $paymentId;
+            if ($shared !== null) {
+                $this->clock->advance(1);
+            }
+            $this->refundAtRegister($paymentId, $amount, $shared === null ? $tax : 0, $shared === null ? $lines : []);
+            $refunds = $this->payments[$paymentId]['refund_ids'];
+            $refund = (string) $refunds[array_key_last($refunds)];
+            $own = (string) $this->refunds[$refund]['order_id'];
+            if ($shared === null) {
+                $shared = $own;
+
+                continue;
+            }
+            $this->orders[$shared]['refunds'][] = $this->orders[$own]['refunds'][0];
+            unset($this->orders[$own]);
+            $this->refunds[$refund]['order_id'] = $shared;
+        }
+        if ($shared !== null) {
+            $this->orders[$shared]['return_amounts']['total_money'] = self::money(array_sum($amounts));
+            $this->orders[$shared]['net_amounts']['total_money'] = self::money(-array_sum($amounts));
+        }
+    }
+
+    /**
+     * Give back part of a register sale by an amount alone, with no return order, as a refund that says
+     * nothing of what was returned.
+     *
+     * @param  string  $paymentId  The sale's payment.
+     * @param  int  $amount  What was given back, in cents.
+     */
+    public function refundWithoutReturnOrder(string $paymentId, int $amount): void
+    {
+        $this->refundAtRegister($paymentId, $amount, 0);
+        $refunds = $this->payments[$paymentId]['refund_ids'];
+        $refund = (string) $refunds[array_key_last($refunds)];
+        unset($this->orders[(string) $this->refunds[$refund]['order_id']], $this->refunds[$refund]['order_id']);
     }
 
     /**
@@ -452,6 +609,7 @@ final class RecordedSquare
             $method === 'GET' && $segments[0] === 'refunds' && count($segments) === 2 => isset($this->refunds[$segments[1]]) ? self::json(['refund' => $this->refunds[$segments[1]]]) : self::notFound(),
             $method === 'GET' && $path === 'locations' => self::json(['locations' => [self::location(self::LOCATION, 'Online'), self::location(self::REGISTER_LOCATION, 'Front desk')]]),
             $method === 'GET' && $segments[0] === 'locations' && count($segments) === 2 => in_array($segments[1], [self::LOCATION, self::REGISTER_LOCATION], true) ? self::json(['location' => self::location($segments[1], $segments[1] === self::REGISTER_LOCATION ? 'Front desk' : 'Online')]) : self::notFound(),
+            $method === 'POST' && $path === 'catalog/batch-retrieve' => $this->batchCatalogue($body),
             $method === 'POST' && $path === 'orders/batch-retrieve' => self::json(['orders' => array_values(array_filter($this->orders, static fn (array $order): bool => in_array($order['id'], is_array($body['order_ids'] ?? null) ? $body['order_ids'] : [], true)))]),
             $method === 'GET' && $path === 'payouts' => $this->paged(array_values(array_filter($this->payouts, fn (array $payout): bool => $payout['location_id'] === ($query['location_id'] ?? self::LOCATION) && $this->within($payout, $query))), 'payouts', $query),
             $method === 'GET' && $segments[0] === 'payouts' && ($segments[2] ?? null) === 'payout-entries' => isset($this->entries[$segments[1]]) ? $this->paged($this->entries[$segments[1]], 'payout_entries', $query) : self::notFound(),

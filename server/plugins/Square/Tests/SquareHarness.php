@@ -110,7 +110,7 @@ final class SquareHarness
             new PluginContext('Square', new PluginSettings($settings), $this->store, $this->cache),
             $sdk,
             new NotificationProof,
-            new SquareReading($sdk),
+            new SquareReading($sdk, $this->log),
             new NotificationReport,
             $this->clock,
             $this->log,

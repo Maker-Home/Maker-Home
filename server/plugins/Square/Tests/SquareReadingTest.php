@@ -111,12 +111,13 @@ final class SquareReadingTest extends TestCase
     }
 
     /**
-     * An order paid in three parts and given back in part gives back no more tax of a part than it collected.
+     * An order paid in three parts and given back in part gives back the tax of the part refunded only, held to what it collected.
      */
-    public function test_an_order_paid_in_three_parts_and_given_back_in_part_gives_back_no_more_tax_of_a_part_than_it_collected(): void
+    public function test_an_order_paid_in_three_parts_and_given_back_in_part_gives_back_the_tax_of_the_part_refunded_only_held_to_what_it_collected(): void
     {
         $parts = $this->harness->square->registerSaleInParts([1000, 1000, 1000], 210);
         $this->harness->square->refundAtRegister($parts[2], 990, 209);
+        $this->harness->square->refundAtRegister($parts[0], 500, 30);
         $this->harness->clock->advance(60);
 
         $page = $this->harness->plugin()->readOutsidePayments($this->period());
@@ -125,8 +126,23 @@ final class SquareReadingTest extends TestCase
         $this->assertSame($parts, self::ids($page->payments));
         $this->assertSame([70, 70, 70], array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->tax?->amount, $page->payments));
         $givenBack = array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->givenBackTax?->amount, $page->payments);
-        $this->assertSame([70, 69, 70], $givenBack, 'Each part gives back no more tax than it collected, and the rest goes to an earlier part with room.');
-        $this->assertSame(209, array_sum($givenBack), 'What was given back is counted whole.');
+        $this->assertSame([30, null, 70], $givenBack, 'Each refund\'s tax belongs to its own payment, held to the tax that payment collected; nothing goes to a part that was not refunded.');
+    }
+
+    /**
+     * One return given back to two payments gives out its tax in the order of the refunds, never past what it returned.
+     */
+    public function test_one_return_given_back_to_two_payments_gives_out_its_tax_in_the_order_of_the_refunds_never_past_what_it_returned(): void
+    {
+        [$card, $cash] = $this->harness->square->registerSaleInParts([2000, 2000], 400);
+        $this->harness->square->returnAtRegister([$card => 1000, $cash => 1000], [], 100);
+        $this->harness->clock->advance(60);
+
+        $page = $this->harness->plugin()->readOutsidePayments($this->period());
+
+        $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+        $this->assertSame([$card, $cash], self::ids($page->payments));
+        $this->assertSame([100, null], array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->givenBackTax?->amount, $page->payments), 'The card\'s refund came first and takes the whole 1.00 of tax the return gave back; the cash is given none of it.');
     }
 
     /**

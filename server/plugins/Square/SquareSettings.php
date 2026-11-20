@@ -13,7 +13,8 @@ use App\Support\Refusal;
  * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
  * seller's access token, the application's id that the payment form is loaded under, the location its
  * payments are taken at, whether it is Square's sandbox, the webhook subscription's signature key and
- * notification address, and the locations whose register payments are read in. Nothing here comes from
+ * notification address, the locations whose register payments are read in, and the catalogue items or
+ * categories whose sales at the register are donations. Nothing here comes from
  * Laravel's configuration or the environment. The API version is no setting: Square's SDK names it
  * ({@see SquareSdk}), and a value stored under the setting it once was is never read.
  *
@@ -43,6 +44,10 @@ final readonly class SquareSettings
      * @param  ?string  $notificationUrl  The webhook subscription's notification address, exactly as Square holds it.
      * @param  list<string>  $registerLocationIds  The locations whose payments are read in; the payments location when none is set.
      * @param  bool  $registerLocationsReadable  Whether every register location set is of a location id's form.
+     * @param  list<string>  $donationCatalogIds  The catalogue items or categories whose register sales are
+     *                                            donations; none where none is set, or where one set is not
+     *                                            of Square's id form.
+     * @param  bool  $donationCatalogIdsReadable  Whether every donation id set is of Square's id form.
      */
     private function __construct(
         #[\SensitiveParameter] public ?string $accessToken,
@@ -53,6 +58,8 @@ final readonly class SquareSettings
         public ?string $notificationUrl,
         public array $registerLocationIds,
         public bool $registerLocationsReadable,
+        public array $donationCatalogIds,
+        public bool $donationCatalogIdsReadable,
     ) {}
 
     /**
@@ -76,6 +83,14 @@ final readonly class SquareSettings
             }
             $locations[] = $location;
         }
+        $donations = [];
+        foreach (explode(',', (string) $settings->text('donationCatalogIds')) as $id) {
+            $id = trim($id);
+            if ($id !== '') {
+                $donations[] = $id;
+            }
+        }
+        $donationsReadable = array_filter($donations, static fn (string $id): bool => ! SquareTerms::isId($id)) === [];
 
         return new self(
             self::filled($settings->text('accessToken')),
@@ -86,6 +101,8 @@ final readonly class SquareSettings
             self::filled($settings->text('notificationUrl')),
             array_values(array_unique($locations)),
             $readable,
+            $donationsReadable ? array_values(array_unique($donations)) : [],
+            $donationsReadable,
         );
     }
 
@@ -155,7 +172,7 @@ final readonly class SquareSettings
      */
     public function __debugInfo(): array
     {
-        return ['applicationId' => $this->applicationId, 'locationId' => $this->locationId, 'sandbox' => $this->sandbox, 'notificationUrl' => $this->notificationUrl, 'registerLocationIds' => $this->registerLocationIds];
+        return ['applicationId' => $this->applicationId, 'locationId' => $this->locationId, 'sandbox' => $this->sandbox, 'notificationUrl' => $this->notificationUrl, 'registerLocationIds' => $this->registerLocationIds, 'donationCatalogIds' => $this->donationCatalogIds];
     }
 
     /**

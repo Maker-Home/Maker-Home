@@ -16,6 +16,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
+use Square\Catalog\Requests\BatchGetCatalogObjectsRequest;
 use Square\Core\Pagination\Page;
 use Square\Core\Pagination\Pager;
 use Square\Customers\Requests\BulkRetrieveCustomersRequest;
@@ -26,12 +28,16 @@ use Square\Payouts\Requests\ListEntriesPayoutsRequest;
 use Square\Payouts\Requests\ListPayoutsRequest;
 use Square\Refunds\Requests\GetRefundsRequest;
 use Square\SquareClient;
+use Square\Types\BatchGetCatalogObjectsResponse;
 use Square\Types\BatchGetOrdersResponse;
 use Square\Types\BulkRetrieveCustomersResponse;
+use Square\Types\CatalogObject;
+use Square\Types\CatalogObjectCategory;
 use Square\Types\GetPaymentRefundResponse;
 use Square\Types\ListLocationsResponse;
 use Square\Types\ListPaymentsResponse;
 use Square\Types\ListPayoutsResponse;
+use Square\Types\Money as SquareMoney;
 use Square\Types\Order;
 use Square\Types\Payment as SquarePayment;
 use Square\Types\Payout;
@@ -56,10 +62,20 @@ use Square\Types\PayoutEntry;
  * stands. Each carries the tax its order collected where it has an order, shared among the order's
  * payments by their amounts when it was paid in parts, what was given back of it and of its tax, the name
  * of its location, and its customer, with the customer's email address where the buyer gave none at the
- * register and Square knows one. A payment this plugin's own application made carries the system's
+ * register and Square knows one, and when Square last changed it. A payment this plugin's own application made carries the system's
  * reference where it is of the system's form, so the core reads it in only once; one whose reference
  * Square kept only as its digest is left out, since it is the system's own and cannot be marked so; any
  * other payment of the application is read in with no reference.
+ *
+ * Where the settings name the catalogue items or categories whose sales are donations (docs/design.md
+ * PAY-18), a payment carries its share of its order's donation lines, shared as the tax is, and the
+ * donation lines its own refunds' return orders gave back, held to its share and to what it gave back;
+ * the tax given back is held so too, and neither is moved to a payment of the order that was not
+ * refunded. A refund that names no line given back gives back nothing of a donation, and the read says
+ * so in one warning. A line is a donation where the item of the
+ * variation it names, as Square's catalogue reads it, is named, or one of the item's categories or its
+ * reporting category is. A line that names no catalogue variation, such as a custom amount, never is.
+ * Nothing is read of the catalogue where the setting is empty.
  *
  * A cursor it hands back is the place it reached, a colon and Square's own cursor there as Square gave
  * it; one it did not give is refused, and one Square no longer takes, since Square's live minutes, is
@@ -79,10 +95,17 @@ final readonly class SquareReading
     /** The most pages of entries read for one payout. */
     private const int ENTRY_PAGES = 50;
 
+    /** The most catalogue objects Square reads in one call of its catalogue's batch read. */
+    private const int CATALOGUE_BATCH = 1000;
+
+    /** The most orders Square reads in one call of its orders' batch read. */
+    private const int ORDER_BATCH = 100;
+
     /**
      * @param  SquareSdk  $sdk  Square's SDK, which makes every call.
+     * @param  LoggerInterface  $log  The log, which is given no id of a customer and no amount.
      */
-    public function __construct(private SquareSdk $sdk) {}
+    public function __construct(private SquareSdk $sdk, private LoggerInterface $log) {}
 
     /**
      * One page of the payouts paid over a period, at every location the settings name in turn.
@@ -156,7 +179,8 @@ final readonly class SquareReading
      * @param  SquareSettings  $settings  The settings.
      * @return PaymentOutsidePage|Refusal A refusal with code `malformed` for a cursor it did not give;
      *                                    `unavailable` for settings that are not complete, or Square
-     *                                    refusing the call or no longer taking the cursor.
+     *                                    refusing a call, its catalogue's among them, or no longer taking
+     *                                    the cursor.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -207,10 +231,24 @@ final readonly class SquareReading
         if ($orders instanceof Refusal) {
             return $orders;
         }
-        $returnedTax = $this->returnedTax($completed, $orders, $location, $settings);
-        if ($returnedTax instanceof Refusal) {
-            return $returnedTax;
+        $givenBack = $this->givenBackOfPayments($completed, $orders, $location, $settings);
+        if ($givenBack instanceof Refusal) {
+            return $givenBack;
         }
+        [$returns, $unitemized] = $givenBack;
+        $donations = $this->donationVariations($orders, $returns, $settings);
+        if ($donations instanceof Refusal) {
+            return $donations;
+        }
+        $this->warnOfUnitemized($unitemized, $orders, $donations);
+        $figures = [];
+        foreach ($completed as $payment) {
+            $figure = self::figures($payment, $orders, $donations);
+            if ($figure !== null) {
+                $figures[$figure['id']] = $figure;
+            }
+        }
+        $allotted = self::allotted($returns, $figures, $donations);
         $addresses = $this->customerAddresses($completed, $settings);
         if ($addresses instanceof Refusal) {
             return $addresses;
@@ -221,7 +259,7 @@ final readonly class SquareReading
         }
         $payments = [];
         foreach ($completed as $payment) {
-            $payments[] = $this->outsidePayment($payment, $orders, $returnedTax, $addresses, $names, $settings);
+            $payments[] = $this->outsidePayment($payment, $figures, $allotted, $addresses, $names, $settings);
         }
 
         return new PaymentOutsidePage($payments, self::next($index, SquareTerms::filled($answer->getCursor()), 2 * count($locations)));
@@ -366,51 +404,198 @@ final readonly class SquareReading
 
     /**
      * A completed payment as one taken outside: with its share of its order's tax, what was given back
-     * of it, its share of the tax its order's return orders gave back ({@see givenBackShareOf()}), and the
-     * buyer's address, else its customer's.
+     * of it, what its own refunds' return orders gave back of the tax and of the donation as each return
+     * was given out ({@see allotted()}), held to its share of each and to what it gave back
+     * ({@see heldTo()}), its share of its order's donation, when Square last changed it, and the buyer's
+     * address, else its customer's.
      *
      * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
-     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each order says, by its id.
-     * @param  array<string, Money>  $returnedTax  The tax given back of each sale's order, by the order's id.
+     * @param  array<string, array{id: string, amount: Money, tax: ?Money, donation: ?Money, givenBack: ?Money}>  $figures  What each payment of the page took, by its id ({@see figures()}).
+     * @param  array<string, array{tax: ?Money, donation: ?Money}>  $allotted  What each payment was given of its refunds' return orders, by its id.
      * @param  array<string, string>  $addresses  Each customer's email address, by the customer's id.
      * @param  array<string, string>  $names  Each location's name, by its id.
      * @param  SquareSettings  $settings  The settings.
      *
      * @throws PluginNonsense When the payment is not of the form Square documents.
      */
-    private function outsidePayment(SquarePayment $payment, array $orders, array $returnedTax, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
+    private function outsidePayment(SquarePayment $payment, array $figures, array $allotted, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
+    {
+        $figure = $figures[(string) SquareTerms::filled($payment->getId())] ?? null;
+        $at = SquareTerms::time($payment->getCreatedAt());
+        if ($figure === null || $at === null) {
+            throw new PluginNonsense('Square\'s payment does not carry its id, its amount and when it was created.');
+        }
+        $id = $figure['id'];
+        $location = SquareTerms::filled($payment->getLocationId());
+        $email = SquareTerms::filled($payment->getBuyerEmailAddress());
+        $customer = SquareTerms::filled($payment->getCustomerId());
+        $email = self::isAddress($email) ? $email : ($customer === null ? null : ($addresses[$customer] ?? null));
+        $givenBackTax = $figure['tax'] === null ? null : self::heldTo($allotted[$id]['tax'] ?? null, $figure['tax'], $figure['givenBack']);
+        $givenBackDonation = $figure['donation'] === null ? null : self::heldTo($allotted[$id]['donation'] ?? null, $figure['donation'], $figure['givenBack']);
+        $changedAt = SquareTerms::time($payment->getUpdatedAt());
+
+        return new PaymentOutsidePayment(
+            $id,
+            SquareTerms::ownReference($payment, $settings->applicationId),
+            $figure['amount'],
+            $figure['tax'],
+            $at,
+            $location === null ? null : mb_substr($names[$location] ?? $location, 0, PaymentFields::WORDS_MAX_LENGTH),
+            $email,
+            $customer !== null && PaymentFields::isCompanyReference($customer) ? $customer : null,
+            $figure['givenBack'],
+            $givenBackTax,
+            $figure['donation'],
+            $givenBackDonation,
+            $changedAt !== null && $changedAt >= $at ? $changedAt : null,
+        );
+    }
+
+    /**
+     * What a payment took, its share of its order's tax and of its order's donation, each shared by
+     * {@see shareOf()}, the donation held to what it took, and what was given back of it; each null where
+     * it comes to nothing or is of another currency than the payment.
+     *
+     * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>, lines: list<array{0: string, 1: Money}>}>  $orders  What each order says, by its id.
+     * @param  array<string, true>  $donations  The catalogue variations that are donations, by their ids.
+     * @return ?array{id: string, amount: Money, tax: ?Money, donation: ?Money, givenBack: ?Money} Null where it carries no id or no amount.
+     */
+    private static function figures(SquarePayment $payment, array $orders, array $donations): ?array
     {
         $id = SquareTerms::filled($payment->getId());
         $amount = SquareTerms::moneyOf($payment->getTotalMoney()) ?? SquareTerms::moneyOf($payment->getAmountMoney());
-        $at = SquareTerms::time($payment->getCreatedAt());
-        if ($id === null || $amount === null || $at === null) {
-            throw new PluginNonsense('Square\'s payment does not carry its id, its amount and when it was created.');
+        if ($id === null || $amount === null) {
+            return null;
         }
         $order = SquareTerms::filled($payment->getOrderId());
         $read = $order === null ? null : ($orders[$order] ?? null);
         $tax = $read === null ? null : self::shareOf($read['tax'], $read['tenders'], $id);
         $givenBack = SquareTerms::moneyOf($payment->getRefundedMoney());
-        $location = SquareTerms::filled($payment->getLocationId());
-        $email = SquareTerms::filled($payment->getBuyerEmailAddress());
-        $customer = SquareTerms::filled($payment->getCustomerId());
-        $email = self::isAddress($email) ? $email : ($customer === null ? null : ($addresses[$customer] ?? null));
-        $tax = $tax !== null && $tax->currency === $amount->currency ? $tax : null;
-        $givenBack = $givenBack !== null && $givenBack->amount > 0 && $givenBack->currency === $amount->currency ? $givenBack : null;
-        $givenBackTax = $read === null || $tax === null ? null : self::givenBackShareOf($read['tax'], $returnedTax[$order] ?? null, $read['tenders'], $id);
-        $givenBackTax = $givenBackTax !== null && $givenBackTax->amount > 0 && $givenBackTax->currency === $amount->currency ? $givenBackTax : null;
+        $donation = $read === null ? null : self::shareOf(self::donationOf($read['lines'], $donations), $read['tenders'], $id);
 
-        return new PaymentOutsidePayment(
-            $id,
-            SquareTerms::ownReference($payment, $settings->applicationId),
-            $amount,
-            $tax,
-            $at,
-            $location === null ? null : mb_substr($names[$location] ?? $location, 0, PaymentFields::WORDS_MAX_LENGTH),
-            $email,
-            $customer !== null && PaymentFields::isCompanyReference($customer) ? $customer : null,
-            $givenBack,
-            $givenBackTax,
-        );
+        return [
+            'id' => $id,
+            'amount' => $amount,
+            'tax' => $tax !== null && $tax->currency === $amount->currency ? $tax : null,
+            'donation' => $donation !== null && $donation->amount > 0 && $donation->currency === $amount->currency ? new Money(min($donation->amount, $amount->amount), $donation->currency) : null,
+            'givenBack' => $givenBack !== null && $givenBack->amount > 0 && $givenBack->currency === $amount->currency ? $givenBack : null,
+        ];
+    }
+
+    /**
+     * What a payment was given of its own refunds' return orders of an amount of it, such as its tax or
+     * its donation, held to the payment's share of that amount and to what the payment gave back in all;
+     * null where it comes to nothing, where nothing was given back, or where the three are not of one
+     * currency.
+     *
+     * @param  ?Money  $returned  What the payment was given of its own refunds' return orders of the amount.
+     * @param  Money  $share  The payment's share of the amount.
+     * @param  ?Money  $givenBack  What was given back of the payment; null where nothing was.
+     */
+    private static function heldTo(?Money $returned, Money $share, ?Money $givenBack): ?Money
+    {
+        if ($returned === null || $givenBack === null || $returned->currency !== $share->currency || $givenBack->currency !== $share->currency) {
+            return null;
+        }
+        $held = min($returned->amount, $share->amount, $givenBack->amount);
+
+        return $held > 0 ? new Money($held, $share->currency) : null;
+    }
+
+    /**
+     * What each refunded payment is given of its refunds' return orders, of the tax and of the donation,
+     * by the payment's id. Each return order's tax given back, and its donation lines given back, are
+     * given out to the payments its refunds name in the order the refunds were made (the refund's own
+     * time, then its id), each payment taking no more than its refunds of that return gave back and no
+     * more than is left of its share held to what it gave back ({@see heldTo()}), until the return's
+     * amount is used up: so the payments of one return together are never given more than the return
+     * gave back, and a payment whose turn comes after it is used up is given nothing of it. A refund of
+     * a payment not read here takes its turn as its own amount allows and is given nothing. A payment is
+     * given nothing of a return order its refunds do not name. That Square ever names one return order
+     * in refunds of several payments is to confirm. The return orders are given out in the order of
+     * their first refunds, so a payment's share used by an earlier return is not given again.
+     *
+     * @param  array<string, array{tax: ?Money, lines: list<array{0: string, 1: Money}>, refunds: array<string, array{at: int, id: string, amount: ?Money}>}>  $returns  Each return order read, by its id ({@see givenBackOfPayments()}).
+     * @param  array<string, array{id: string, amount: Money, tax: ?Money, donation: ?Money, givenBack: ?Money}>  $figures  What each payment of the page took, by its id.
+     * @param  array<string, true>  $donations  The catalogue variations that are donations, by their ids.
+     * @return array<string, array{tax: ?Money, donation: ?Money}>
+     */
+    private static function allotted(array $returns, array $figures, array $donations): array
+    {
+        $rooms = [];
+        foreach ($figures as $id => $figure) {
+            $rooms[$id] = [
+                'tax' => $figure['tax'] === null ? null : self::heldTo($figure['tax'], $figure['tax'], $figure['givenBack']),
+                'donation' => $figure['donation'] === null ? null : self::heldTo($figure['donation'], $figure['donation'], $figure['givenBack']),
+            ];
+        }
+        $inTurn = static fn (array $one, array $other): int => [$one['at'], $one['id']] <=> [$other['at'], $other['id']];
+        foreach ($returns as $id => $return) {
+            uasort($return['refunds'], $inTurn);
+            $returns[$id] = $return;
+        }
+        uasort($returns, static fn (array $one, array $other): int => $inTurn(self::firstOf($one['refunds']), self::firstOf($other['refunds'])));
+        $allotted = [];
+        foreach ($returns as $return) {
+            foreach (['tax' => $return['tax'], 'donation' => self::donationOf($return['lines'], $donations)] as $type => $whole) {
+                if ($whole === null) {
+                    continue;
+                }
+                $left = $whole->amount;
+                foreach ($return['refunds'] as $payment => $refund) {
+                    $payment = (string) $payment;
+                    $limit = $refund['amount'] !== null && $refund['amount']->currency === $whole->currency ? $refund['amount']->amount : $left;
+                    if (! isset($figures[$payment])) {
+                        $left -= min($left, $limit);
+
+                        continue;
+                    }
+                    $room = $rooms[$payment][$type];
+                    $given = $room === null || $room->currency !== $whole->currency ? 0 : max(0, min($left, $limit, $room->amount));
+                    if ($given > 0) {
+                        $rooms[$payment][$type] = new Money($room->amount - $given, $whole->currency);
+                        $before = $allotted[$payment][$type] ?? null;
+                        $allotted[$payment][$type] = new Money(($before === null ? 0 : $before->amount) + $given, $whole->currency);
+                    }
+                    $left -= $given;
+                }
+            }
+        }
+
+        return array_map(static fn (array $given): array => ['tax' => $given['tax'] ?? null, 'donation' => $given['donation'] ?? null], $allotted);
+    }
+
+    /**
+     * The first of a return order's refunds, in the order they were made; one that sorts last where it
+     * has none.
+     *
+     * @param  array<string, array{at: int, id: string, amount: ?Money}>  $refunds  Its refunds, in the order they were made.
+     * @return array{at: int, id: string, amount: ?Money}
+     */
+    private static function firstOf(array $refunds): array
+    {
+        return $refunds === [] ? ['at' => PHP_INT_MAX, 'id' => '', 'amount' => null] : $refunds[array_key_first($refunds)];
+    }
+
+    /**
+     * What an order's lines that are donations come to: the sum of their totals, in the currency of the
+     * first; null where none is, or they come to nothing.
+     *
+     * @param  list<array{0: string, 1: Money}>  $lines  The lines, each its variation and total.
+     * @param  array<string, true>  $donations  The catalogue variations that are donations, by their ids.
+     */
+    private static function donationOf(array $lines, array $donations): ?Money
+    {
+        $sum = null;
+        foreach ($lines as [$variation, $total]) {
+            if (! isset($donations[$variation]) || ($sum !== null && $sum->currency !== $total->currency)) {
+                continue;
+            }
+            $sum = new Money(($sum === null ? 0 : $sum->amount) + $total->amount, $total->currency);
+        }
+
+        return $sum !== null && $sum->amount > 0 ? $sum : null;
     }
 
     /**
@@ -436,56 +621,15 @@ final readonly class SquareReading
     }
 
     /**
-     * A payment's share of the tax given back of an order, held to its share of the order's tax: the
-     * tax given back is shared as the tax is ({@see shareOf()}), a share past the payment's share of the
-     * tax is cut to it, and what is cut goes to the earlier payments that have room, in order. So no
-     * payment gives back more tax than it collected, and the shares add up to what was given back
-     * wherever that is no more than the order collected. Null as {@see shareOf()} answers.
-     *
-     * @param  ?Money  $tax  The order's tax; null where it has none.
-     * @param  ?Money  $givenBack  The tax given back of it; null where it says none.
-     * @param  list<array{0: string, 1: int}>  $tenders  The order's payments, each its id and amount, in the order's order.
-     * @param  string  $paymentId  The payment.
-     */
-    private static function givenBackShareOf(?Money $tax, ?Money $givenBack, array $tenders, string $paymentId): ?Money
-    {
-        if ($tax === null || $givenBack === null || $tax->currency !== $givenBack->currency) {
-            return self::shareOf($givenBack, $tenders, $paymentId);
-        }
-        if ($tenders === []) {
-            return new Money(min($givenBack->amount, $tax->amount), $givenBack->currency);
-        }
-        $place = array_search($paymentId, array_column($tenders, 0), true);
-        if (! is_int($place)) {
-            return null;
-        }
-        $weights = array_column($tenders, 1);
-        $shares = [];
-        $cut = 0;
-        foreach (array_keys($weights) as $at) {
-            $room = max(0, SquareTerms::share($tax->amount, $weights, $at));
-            $wanted = max(0, SquareTerms::share($givenBack->amount, $weights, $at));
-            $shares[$at] = [min($wanted, $room), $room];
-            $cut += max(0, $wanted - $room);
-        }
-        foreach (array_keys($shares) as $at) {
-            $more = min($cut, $shares[$at][1] - $shares[$at][0]);
-            $shares[$at][0] += $more;
-            $cut -= $more;
-        }
-
-        return new Money($shares[$place][0], $givenBack->currency);
-    }
-
-    /**
-     * What each payment's order says, read in one call: the tax it collected and its payments, each its
-     * id and amount. What is given back is never read from it: Square keeps a return in an order of its
-     * own, and leaves the sale's order as it was ({@see returnedTax()}).
+     * What each payment's order says, read in one call: the tax it collected, its payments, each its
+     * id and amount, and, where the settings name donations, its lines that name a catalogue variation,
+     * each the variation and the line's total. What is given back is never read from it: Square keeps a
+     * return in an order of its own, and leaves the sale's order as it was ({@see givenBackOfPayments()}).
      *
      * @param  list<SquarePayment>  $payments  The payments.
      * @param  string  $location  Their location.
      * @param  SquareSettings  $settings  The settings.
-     * @return array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>|Refusal By the order's id.
+     * @return array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>, lines: list<array{0: string, 1: Money}>}>|Refusal By the order's id.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -516,7 +660,16 @@ final readonly class SquareReading
                     $tenders[] = [$payment, $paid->amount];
                 }
             }
-            $orders[$id] = ['tax' => $tax, 'tenders' => $tenders];
+            $lines = [];
+            if ($settings->donationCatalogIds !== []) {
+                foreach ($order->getLineItems() ?? [] as $line) {
+                    $kept = self::line($line->getCatalogObjectId(), $line->getTotalMoney());
+                    if ($kept !== null) {
+                        $lines[] = $kept;
+                    }
+                }
+            }
+            $orders[$id] = ['tax' => $tax, 'tenders' => $tenders, 'lines' => $lines];
         }
 
         return $orders;
@@ -549,29 +702,51 @@ final readonly class SquareReading
     }
 
     /**
-     * The tax given back of the sale's order of each payment that lists refunds, by the order's id. Square
-     * keeps the return a refund makes in an order of its own, the refund's `order_id`, whose
-     * `return_amounts.tax_money` is the tax given back, and leaves the sale's order as it was: so each
-     * refund the payment lists is read, a refund that failed or was rejected left out, and the return
-     * orders read in one call for each hundred. A payment whose order collected no tax is not read for it.
+     * Each return order the payments' refunds name, by its id, with the tax and the lines it gave back
+     * and the refunds that name it, and the sale's order of each refund that names no line given back.
+     * Square keeps the return a refund makes in an
+     * order of its own, the refund's `order_id`, whose `return_amounts.tax_money` is the tax given back
+     * and whose `returns[].return_line_items` are the lines given back, and leaves the sale's order as it
+     * was. What a return order gave back belongs to the payment its refund names in `payment_id` ("The
+     * ID of the payment associated with this refund",
+     * https://developer.squareup.com/reference/square/objects/PaymentRefund), else to the payment that
+     * lists the refund, and to no other payment of the sale's order ({@see allotted()}): so a payment read
+     * again alone reads what its own refunds gave back. Each refund the payment lists is read once, a
+     * refund that failed or was rejected left out, and the return orders read in one call for each
+     * hundred. A payment's refunds that name one return order are kept as one, at the time and id of the
+     * first, of what they came to together. A line given back is
+     * kept, as a sale's is ({@see orders()}), where the settings name donations. A payment whose order
+     * collected no tax and kept no line is not read for it.
+     *
+     * A refund by an amount alone, with no return order or a return order that lists no line, says
+     * nothing of what was returned, so nothing of a donation is counted as given back by it; its sale's
+     * order is handed back, so that the read can say so. Whether the register makes such a refund of an
+     * itemized sale is to confirm: Square's page for a refund of a payment,
+     * https://developer.squareup.com/reference/square/refunds-api/refund-payment, says nothing of the
+     * return order it makes.
      *
      * @param  list<SquarePayment>  $payments  The payments.
-     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each sale's order says, by its id.
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>, lines: list<array{0: string, 1: Money}>}>  $orders  What each sale's order says, by its id.
      * @param  string  $location  Their location.
      * @param  SquareSettings  $settings  The settings.
-     * @return array<string, Money>|Refusal By the sale's order; a refusal with code `unavailable` where a
-     *                                      refund or a return order could not be read.
+     * @return array{0: array<string, array{tax: ?Money, lines: list<array{0: string, 1: Money}>, refunds: array<string, array{at: int, id: string, amount: ?Money}>}>, 1: list<string>}|Refusal
+     *                                                                                                                                                                                           Each return order read, by its id, its refunds by their payment's id;
+     *                                                                                                                                                                                           and the sale's order of each refund that names no line; a refusal with
+     *                                                                                                                                                                                           code `unavailable` where a refund or a return order could not be read.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws PluginNonsense When a payment lists a refund by an id not of Square's form.
      */
-    private function returnedTax(array $payments, array $orders, string $location, SquareSettings $settings): array|Refusal
+    private function givenBackOfPayments(array $payments, array $orders, string $location, SquareSettings $settings): array|Refusal
     {
-        $byOrder = [];
+        /** @var array<string, array<string, array{sale: string, at: int, id: string, amount: ?Money}>> $byReturn Each return order's refunds, by its payment's id, by the return order's id. */
+        $byReturn = [];
+        $unitemized = [];
         foreach ($payments as $payment) {
             $sale = SquareTerms::filled($payment->getOrderId());
-            if ($sale === null || ($orders[$sale]['tax']->amount ?? 0) <= 0) {
+            $paymentId = SquareTerms::filled($payment->getId());
+            if ($sale === null || $paymentId === null || (($orders[$sale]['tax']->amount ?? 0) <= 0 && ($orders[$sale]['lines'] ?? []) === [])) {
                 continue;
             }
             foreach ($payment->getRefundIds() ?? [] as $refundId) {
@@ -586,34 +761,185 @@ final readonly class SquareReading
                 if ($refund === null) {
                     return self::refused('showing a refund of a payment', $answer instanceof SquareApiException ? $answer : 'status 200');
                 }
-                $order = SquareTerms::filled($refund->getOrderId());
-                if ($order === null || in_array($refund->getStatus(), ['FAILED', 'REJECTED'], true)) {
+                if (in_array($refund->getStatus(), ['FAILED', 'REJECTED'], true)) {
                     continue;
                 }
-                $byOrder[$order] = $sale;
+                $owner = SquareTerms::filled($refund->getPaymentId());
+                $owner = SquareTerms::isId($owner) ? (string) $owner : $paymentId;
+                $order = SquareTerms::filled($refund->getOrderId());
+                if ($order === null) {
+                    $unitemized[] = $sale;
+
+                    continue;
+                }
+                $at = SquareTerms::time($refund->getCreatedAt())?->getTimestamp() ?? PHP_INT_MAX;
+                $amount = SquareTerms::moneyOf($refund->getAmountMoney());
+                $before = $byReturn[$order][$owner] ?? null;
+                if ($before !== null) {
+                    $first = [$before['at'], $before['id']] <=> [$at, $refundId];
+                    $at = $first <= 0 ? $before['at'] : $at;
+                    $refundId = $first <= 0 ? $before['id'] : $refundId;
+                    $amount = $amount === null || $before['amount'] === null || $amount->currency !== $before['amount']->currency ? null : new Money($amount->amount + $before['amount']->amount, $amount->currency);
+                }
+                $byReturn[$order][$owner] = ['sale' => $sale, 'at' => $at, 'id' => (string) $refundId, 'amount' => $amount];
             }
         }
-        $returned = [];
-        foreach (array_chunk(array_keys($byOrder), 100) as $ids) {
+        $returns = [];
+        foreach (array_chunk(array_keys($byReturn), self::ORDER_BATCH) as $ids) {
             $read = $this->ordersOf(array_map('strval', $ids), $location, $settings, 'reading the refunds\' return orders');
             if ($read instanceof Refusal) {
                 return $read;
             }
             foreach ($read as $order) {
                 $id = SquareTerms::filled($order->getId());
-                $tax = SquareTerms::moneyOf($order->getReturnAmounts()?->getTaxMoney());
-                if ($id === null || $tax === null || $tax->amount <= 0 || ! isset($byOrder[$id])) {
+                if ($id === null || ! isset($byReturn[$id])) {
                     continue;
                 }
-                $sale = $byOrder[$id];
-                $before = $returned[$sale] ?? null;
-                if ($before === null || $before->currency === $tax->currency) {
-                    $returned[$sale] = new Money(($before === null ? 0 : $before->amount) + $tax->amount, $tax->currency);
+                $tax = SquareTerms::moneyOf($order->getReturnAmounts()?->getTaxMoney());
+                $lines = [];
+                $listed = 0;
+                if ($settings->donationCatalogIds !== []) {
+                    foreach ($order->getReturns() ?? [] as $return) {
+                        foreach ($return->getReturnLineItems() ?? [] as $line) {
+                            $listed++;
+                            $given = self::line($line->getCatalogObjectId(), $line->getTotalMoney());
+                            if ($given !== null) {
+                                $lines[] = $given;
+                            }
+                        }
+                    }
+                }
+                $refunds = [];
+                foreach ($byReturn[$id] as $owner => $refund) {
+                    if ($settings->donationCatalogIds !== [] && $listed === 0) {
+                        $unitemized[] = $refund['sale'];
+                    }
+                    $refunds[(string) $owner] = ['at' => $refund['at'], 'id' => $refund['id'], 'amount' => $refund['amount']];
+                }
+                $returns[$id] = ['tax' => $tax !== null && $tax->amount > 0 ? $tax : null, 'lines' => $lines, 'refunds' => $refunds];
+            }
+        }
+
+        return [$returns, $unitemized];
+    }
+
+    /**
+     * One warning for a read in which refunds that name no line given back touch orders that hold a
+     * donation, since nothing of their donation is counted as given back. It names how many, and
+     * nothing of a customer and no amount.
+     *
+     * @param  list<string>  $unitemized  The sale's order of each refund that names no line given back.
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>, lines: list<array{0: string, 1: Money}>}>  $orders  What each sale's order says, by its id.
+     * @param  array<string, true>  $donations  The catalogue variations that are donations, by their ids.
+     */
+    private function warnOfUnitemized(array $unitemized, array $orders, array $donations): void
+    {
+        $touching = count(array_filter($unitemized, static fn (string $sale): bool => self::donationOf($orders[$sale]['lines'] ?? [], $donations) !== null));
+        if ($touching > 0) {
+            $this->log->warning('Refunds of register sales that hold a donation name no line given back, so nothing of their donation is read as given back.', ['refunds' => $touching]);
+        }
+    }
+
+    /**
+     * An order's line, or a return order's, as it is kept for its donation: the catalogue variation it
+     * names and its total; null for a line that names none, such as a custom amount, or carries no total
+     * of nothing or more.
+     *
+     * @param  ?string  $variation  The line's `catalog_object_id`.
+     * @param  ?SquareMoney  $total  The line's `total_money`.
+     * @return ?array{0: string, 1: Money}
+     */
+    private static function line(?string $variation, ?SquareMoney $total): ?array
+    {
+        $variation = SquareTerms::filled($variation);
+        $money = SquareTerms::moneyOf($total);
+        if (! SquareTerms::isId($variation) || $money === null || $money->amount < 0) {
+            return null;
+        }
+
+        return [(string) $variation, $money];
+    }
+
+    /**
+     * The catalogue variations of the orders' lines and the lines given back that are donations, by their
+     * ids: each variation is read with its item, in one call of the catalogue's batch read for each
+     * thousand, and is a donation where the settings name its item, one of the item's categories, its
+     * reporting category, or the category the item names in the field Square deprecated for the
+     * categories. Nothing is read where the settings name no donation, or no line names a variation.
+     * A variation deleted since its sale is read too, so a sale of an item taken off the catalogue later
+     * is still read as it was; that Square answers a deleted variation with its item is to confirm.
+     *
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>, lines: list<array{0: string, 1: Money}>}>  $orders  What each sale's order says, by its id.
+     * @param  array<string, array{tax: ?Money, lines: list<array{0: string, 1: Money}>, refunds: array<string, array{at: int, id: string, amount: ?Money}>}>  $returned  Each return order read, by its id.
+     * @param  SquareSettings  $settings  The settings.
+     * @return array<string, true>|Refusal A refusal with code `unavailable` where the catalogue could not be read.
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit.
+     */
+    private function donationVariations(array $orders, array $returned, SquareSettings $settings): array|Refusal
+    {
+        if ($settings->donationCatalogIds === []) {
+            return [];
+        }
+        $variations = [];
+        foreach ([...array_column($orders, 'lines'), ...array_column($returned, 'lines')] as $lines) {
+            foreach ($lines as [$variation]) {
+                $variations[$variation] = true;
+            }
+        }
+        $named = array_fill_keys($settings->donationCatalogIds, true);
+        $donations = [];
+        foreach (array_chunk(array_map('strval', array_keys($variations)), self::CATALOGUE_BATCH) as $ids) {
+            $asked = new BatchGetCatalogObjectsRequest(['objectIds' => $ids, 'includeRelatedObjects' => true, 'includeDeletedObjects' => true]);
+            $answer = $this->sdk->call($settings, 'catalog', false, static fn (SquareClient $square): BatchGetCatalogObjectsResponse => $square->catalog->batchGet($asked));
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if ($answer instanceof SquareApiException) {
+                return self::refused('reading the catalogue items of the register\'s sales', $answer);
+            }
+            $read = [...($answer->getObjects() ?? []), ...($answer->getRelatedObjects() ?? [])];
+            $itemNames = self::itemNames($read);
+            foreach ($read as $object) {
+                if (! $object->isItemVariation()) {
+                    continue;
+                }
+                $variation = $object->asItemVariation();
+                $item = SquareTerms::filled($variation->getItemVariationData()?->getItemId());
+                $names = $item === null ? [] : [$item, ...($itemNames[$item] ?? [])];
+                if (isset($variations[$variation->getId()]) && array_intersect_key($named, array_fill_keys($names, true)) !== []) {
+                    $donations[$variation->getId()] = true;
                 }
             }
         }
 
-        return $returned;
+        return $donations;
+    }
+
+    /**
+     * The categories each catalogue item read names, by the item's id: its categories, its reporting
+     * category, and the category of the field Square deprecated for the categories.
+     *
+     * @param  array<CatalogObject>  $objects  The catalogue objects read.
+     * @return array<string, list<string>>
+     */
+    private static function itemNames(array $objects): array
+    {
+        $items = [];
+        foreach ($objects as $object) {
+            if (! $object->isItem()) {
+                continue;
+            }
+            $item = $object->asItem();
+            $data = $item->getItemData();
+            $categories = array_map(static fn (CatalogObjectCategory $category): ?string => $category->getId(), $data?->getCategories() ?? []);
+            $categories[] = $data?->getReportingCategory()?->getId();
+            $categories[] = $data?->getCategoryId();
+            $items[$item->getId()] = array_values(array_filter(array_map(SquareTerms::filled(...), $categories), static fn (?string $id): bool => $id !== null));
+        }
+
+        return $items;
     }
 
     /**

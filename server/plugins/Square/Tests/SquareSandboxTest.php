@@ -613,7 +613,7 @@ final class SquareSandboxTest extends TestCase
             new PluginContext('Square', new PluginSettings([...$this->settings(), ...$changes]), $store ?? new MemoryPluginStore, new MemoryPluginCache($clock)),
             $sdk,
             new NotificationProof,
-            new SquareReading($sdk),
+            new SquareReading($sdk, $this->app->make(LoggerInterface::class)),
             new NotificationReport,
             $clock,
             $this->app->make(LoggerInterface::class),

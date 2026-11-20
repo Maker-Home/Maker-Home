@@ -117,7 +117,11 @@ final class FakePaymentCompany
     /** @var list<PaymentSettlement> Its payouts. */
     public array $settlements = [];
 
-    /** @var list<PaymentOutsidePayment> The payments taken at it outside this system. */
+    /**
+     * @var list<PaymentOutsidePayment> The payments taken at it outside this system, each as it now
+     *                                  stands, with its donation and when it last changed where a test
+     *                                  scripts them.
+     */
     public array $outside = [];
 
     /**
