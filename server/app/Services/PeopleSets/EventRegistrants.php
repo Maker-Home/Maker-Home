@@ -19,7 +19,9 @@ use Psr\Clock\ClockInterface;
  * for a refund among the canceled. The person registered is in it, never whoever paid for the seat. A
  * person registered who is under 18 is reached as every notice about a person under 18 is: they and each
  * of their guardians of today, so their guardians are in it too. It is chosen with an event on record that
- * is not canceled, and an event not on record holds nobody.
+ * is not canceled, and an event not on record holds nobody. From the moment its event is canceled (EVT-8) it
+ * holds nobody, by the event's own state, whatever the registrations say while the cancel's job runs; a look
+ * back at a moment before the cancel answers who was registered then.
  */
 final readonly class EventRegistrants implements PeopleSet
 {
@@ -47,7 +49,7 @@ final readonly class EventRegistrants implements PeopleSet
 
     /**
      * Whether the person was registered for the event at the moment, or is a guardian of today of a person
-     * under 18 who was.
+     * under 18 who was; never at or after the moment the event was canceled.
      *
      * @param  Person  $person  The person.
      * @param  ?string  $recordId  The event's public id.
@@ -57,7 +59,7 @@ final readonly class EventRegistrants implements PeopleSet
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
         $event = $this->event($recordId);
-        if ($event === null) {
+        if ($event === null || ($event->canceled_at !== null && $event->canceled_at <= $at)) {
             return false;
         }
         if ($this->registrations->registeredAt($event->id, $at, [$person->id]) !== []) {
@@ -83,7 +85,7 @@ final readonly class EventRegistrants implements PeopleSet
 
     /**
      * Everyone registered for the event now, then the guardians of those under 18, each once, in a fixed
-     * number of statements.
+     * number of statements; nobody once the event is canceled.
      *
      * @param  ?string  $recordId  The event's public id.
      * @return list<Person>
@@ -92,7 +94,7 @@ final readonly class EventRegistrants implements PeopleSet
     public function people(?string $recordId): array
     {
         $event = $this->event($recordId);
-        if ($event === null) {
+        if ($event === null || $event->canceled_at !== null) {
             return [];
         }
         $keys = $this->registrations->registeredAt($event->id, \DateTimeImmutable::createFromInterface($this->clock->now()));
