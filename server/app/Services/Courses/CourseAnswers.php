@@ -17,6 +17,7 @@ use App\Http\Resources\Courses\EditableField;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
@@ -49,6 +50,7 @@ use App\Support\Memberships\Money as MoneyValue;
  * instructor application for each, and whether they may apply, is read in two statements at most (EVT-41).
  * Their pictures are read in two statements more (EVT-38), and the documents each carries that the caller may
  * read in two more and one for each audience among them, every one to whoever manages courses (CNT-7, CNT-2).
+ * Which of their lines are set apart in a tax class is read with their rows (PAY-67).
  */
 final readonly class CourseAnswers
 {
@@ -122,6 +124,9 @@ final readonly class CourseAnswers
         $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorPayView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
             || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
+        // Which lines are set apart is the tax table's, shown to a caller who reads or keeps it (PAY-67).
+        $taxShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableManage) === true;
         $pictures = $this->pictures->of($keys);
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
         $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true ? $keys : []);
@@ -170,7 +175,8 @@ final readonly class CourseAnswers
                 $course->updated_at,
                 isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null,
                 $documents[$course->id] ?? [],
-                $everyCourse || $taught === null || $paysShown || in_array($course->id, $taught, true) ? $course : null,
+                $everyCourse || $taught === null || $paysShown || $taxShown || in_array($course->id, $taught, true) ? $course : null,
+                taxClasses: LineTypeTaxClass::setApart($course->seat_tax_class_key, $course->materials_fee_tax_class_key),
             );
         }
 

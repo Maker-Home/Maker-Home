@@ -2,7 +2,7 @@
 
 /*
  * The operations of the pricing tag (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10): the tax table, with
- * the class a service is set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
+ * the class a service, a general event's own line and a course's line are set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -22,6 +22,8 @@ use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
+use App\Http\Controllers\Api\Pricing\SetCourseTaxClass;
+use App\Http\Controllers\Api\Pricing\SetEventTaxClass;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
 use App\Http\Middleware\AnswerStatus;
@@ -30,6 +32,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
@@ -58,6 +61,22 @@ Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SetOnTheCourse),
+    RequireIfMatch::of('eventId'),
+]);
+Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('courseId'),
 ]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),

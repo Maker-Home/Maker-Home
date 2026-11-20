@@ -9,6 +9,7 @@ use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\RetiredProfileFieldUses;
@@ -24,6 +25,7 @@ use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\CoursePicturePathResolver;
 use App\Services\Courses\CoursePictures;
 use App\Services\Courses\CoursePicturesTable;
+use App\Services\Courses\CourseRecordAnswer;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Courses\CourseStudentSets;
@@ -48,7 +50,8 @@ use Illuminate\Support\ServiceProvider;
  * It answers the courses to the other parts through {@see CourseBook}, and who may teach each through
  * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly
  * certified to teach a course active for it ({@see NewlyCertified}), and resolves the path parameters
- * `courseId`, which names its record, and `coursePictureId`, its picture, whose purpose it declares
+ * `courseId`, which names its record, with its answer for the check of a write's `If-Match`
+ * ({@see CourseRecordAnswer}), and `coursePictureId`, its picture, whose purpose it declares
  * ({@see CoursePictures}). A merge of
  * two people moves who is active for each course. It declares how few active instructors a course may have
  * before it needs more (EVT-41), a whole number never under zero.
@@ -93,7 +96,8 @@ final class CoursesServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
-        $this->app->make(PathRecords::class)->register('courseId', fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
+        $this->app->make(PathRecords::class)->register(CourseRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(CourseRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(CourseRecordAnswer::class));
         $this->app->make(PathRecords::class)->register('coursePictureId', fn (): PathRecordResolver => $this->app->make(CoursePicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(CoursePictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));

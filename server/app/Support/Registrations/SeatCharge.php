@@ -9,21 +9,41 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 
 /**
- * What one seat at an event is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40):
- * the seat at the price the person pays, and the event's materials fee beside it where it has one. Both
- * ways of registering bill a seat's lines from it, and the read of an event walk-in code asks the price
- * quote of the same lines ({@see items()}), so what it answers is what is charged.
+ * What one seat at an event is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40,
+ * PAY-67): the seat at the price the person pays, and the event's materials fee beside it where it has one,
+ * each with the tax class the event, or a class's course, sets it apart in. Every line of a seat or a
+ * materials fee billed for an event is built here, so each names its class: both ways of registering bill
+ * a seat's lines from it, the price quote's entries for an event's seat and materials ask it for theirs,
+ * and the read of an event walk-in code asks the price quote of the same lines ({@see items()}), so what it
+ * answers is what is charged. It works out no tax: the price quote's tax rule taxes each line by its class.
  */
 final readonly class SeatCharge
 {
     /**
      * @param  ?Money  $seat  The seat's price; null where the event states none.
      * @param  ?Money  $materialsFee  The materials fee billed with the seat; null where there is none or it is nothing.
+     * @param  ?string  $seatTaxClassKey  The tax class the seat's line is set apart in; null for the class of
+     *                                    the type `classSeat`.
+     * @param  ?string  $materialsFeeTaxClassKey  The tax class the materials fee's line is set apart in; null
+     *                                            for the class of the type `materialsFee`.
      */
     public function __construct(
         public ?Money $seat,
         public ?Money $materialsFee,
+        public ?string $seatTaxClassKey,
+        public ?string $materialsFeeTaxClassKey,
     ) {}
+
+    /**
+     * The same charge with the seat at another price, such as the one a registration was given; the
+     * materials fee and both classes kept.
+     *
+     * @param  ?Money  $seat  The seat's price; null for none.
+     */
+    public function withSeat(?Money $seat): self
+    {
+        return new self($seat, $this->materialsFee, $this->seatTaxClassKey, $this->materialsFeeTaxClassKey);
+    }
 
     /**
      * The seat and the materials fee together, before tax; null where the two cost nothing.
@@ -54,11 +74,35 @@ final readonly class SeatCharge
      */
     public function items(string $forId, string $title, Money $nothing): array
     {
-        $items = [new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}", $this->seat ?? $nothing)];
-        if ($this->materialsFee !== null) {
-            $items[] = new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}", $this->materialsFee);
+        $items = [$this->seatItem($forId, $title, $this->seat ?? $nothing)];
+        $fee = $this->materialsItem($forId, $title);
+        if ($fee !== null) {
+            $items[] = $fee;
         }
 
         return $items;
+    }
+
+    /**
+     * The seat's line, in the seat's class.
+     *
+     * @param  string  $forId  The public id the line is for.
+     * @param  string  $title  The event's title, as the line's words give it.
+     * @param  Money  $price  What the seat is billed at.
+     */
+    public function seatItem(string $forId, string $title, Money $price): DueItem
+    {
+        return new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}", $price, taxClassKey: $this->seatTaxClassKey);
+    }
+
+    /**
+     * The materials fee's line, in the fee's class; null where the seat is billed no fee.
+     *
+     * @param  string  $forId  The public id the line is for.
+     * @param  string  $title  The event's title, as the line's words give it.
+     */
+    public function materialsItem(string $forId, string $title): ?DueItem
+    {
+        return $this->materialsFee === null ? null : new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}", $this->materialsFee, taxClassKey: $this->materialsFeeTaxClassKey);
     }
 }

@@ -8,7 +8,6 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPriceFor;
-use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
 use App\Jobs\NoShows\SendBlockedRegistrationNotice;
@@ -620,13 +619,17 @@ final readonly class EventPurchases
         $items = [];
         $seen = [];
         foreach ($details->lineAttendees as $attendee) {
-            // The fee is billed by the rule a code's read answers, so what it shows is what is billed.
-            $fee = RegistrationChecks::seatCharge($rules, $details->priceFor[$attendee])->materialsFee;
+            // The fee is billed by the rule a code's read answers, so what it shows is what is billed, and
+            // each line in the class the event's rules set it apart in.
+            $charge = RegistrationChecks::seatCharge($rules, $details->priceFor[$attendee]);
             if (! isset($seen[$attendee])) {
                 $seen[$attendee] = true;
-                $items[] = new DueItem(InvoiceLineType::ClassSeat, $event->public_id, "Seat at {$title}", $details->prices[$attendee]);
-            } elseif ($fee !== null) {
-                $items[] = new DueItem(InvoiceLineType::MaterialsFee, $event->public_id, "Materials for {$title}", $fee);
+                $items[] = $charge->seatItem($event->public_id, $title, $details->prices[$attendee]);
+            } else {
+                $fee = $charge->materialsItem($event->public_id, $title);
+                if ($fee !== null) {
+                    $items[] = $fee;
+                }
             }
         }
 

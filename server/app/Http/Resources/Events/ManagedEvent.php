@@ -9,6 +9,7 @@ use App\Enums\Events\EventState;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -21,7 +22,8 @@ use App\Support\PublicId;
  * read here alone. To a caller who may read its roster, its attendance is told as the calendar tells it,
  * and whether they may take it. To a caller who sees money, how its instructors are paid and each one's
  * share (INS-3). Where it is posted, given by its read and its writes, and not by a row of a list
- * (EVT-13, EVT-38).
+ * (EVT-13, EVT-38). To a caller who reads the tax table, which of a general event's lines are set apart in
+ * a tax class of their own (PAY-67).
  */
 final readonly class ManagedEvent
 {
@@ -42,6 +44,7 @@ final readonly class ManagedEvent
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who holds the permission to read the pay of instructors or to set it.
      * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone.
+     * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and null for a class, whose lines its course sets apart. Given only to a caller who holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -61,5 +64,7 @@ final readonly class ManagedEvent
         #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?EventPayArrangement $payArrangement = null,
         /** @var list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone. */
         #[ReadAlone] public ?array $listings = null,
+        /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and null for a class, whose lines its course sets apart. Given only to a caller who holds the permission to read the tax table or to manage it. */
+        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxTableManage)] public ?array $taxClasses = null,
     ) {}
 }

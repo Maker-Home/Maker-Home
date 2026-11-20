@@ -4851,6 +4851,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
+     *
+     * `PUT /api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  InvoiceLineType  $lineType  A type of invoice line.
+     * @param  SetCourseTaxClassRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setCourseTaxClass(string $courseId, InvoiceLineType $lineType, SetCourseTaxClassRequest $body, string $ifMatch): true|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass', ['{courseId}' => rawurlencode((string) $courseId), '{lineType}' => rawurlencode((string) $lineType->value)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Release a claim of a discount code, so the use its order holds is free again.
      *
      * `POST /api/v1/discountCodeClaims/{discountCodeClaimId}/release`, permission money.discountCode.manage.
@@ -4984,6 +5008,30 @@ final readonly class ApiClient
         }
 
         return DiscountCodeClaimList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set one of a general event's own lines, its seat (`classSeat`) or its materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
+     *
+     * `PUT /api/v1/events/{eventId}/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  InvoiceLineType  $lineType  A type of invoice line.
+     * @param  SetEventTaxClassRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventTaxClass(string $eventId, InvoiceLineType $lineType, SetEventTaxClassRequest $body, string $ifMatch): true|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/lineTypes/{lineType}/taxClass', ['{eventId}' => rawurlencode((string) $eventId), '{lineType}' => rawurlencode((string) $lineType->value)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**

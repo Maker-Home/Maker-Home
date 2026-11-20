@@ -41,6 +41,7 @@ use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -423,6 +424,8 @@ final readonly class EventAnswers
             in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
             $pay[$event->id] ?? null,
             $listings[$event->id] ?? null,
+            // Read from the event's own row; a class's lines are its course's to set apart.
+            $event->course_id === null ? LineTypeTaxClass::setApart($event->seat_tax_class_key, $event->materials_fee_tax_class_key) : null,
         ), $events, $calendar, $access);
     }
 

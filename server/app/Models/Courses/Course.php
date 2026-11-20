@@ -59,11 +59,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $instructor_certification_id The certification its teachers hold, made with its first instructor; null until then (CERT-11).
  * @property ?string $roster_type The key of the roster type its classes' instructors use, kept as stored though no part declares it any more; null only on a course read while the migration that adds it is pending.
  * @property ?RosterScope $roster_scope Whom its instructors see; null only on a course read while the migration that adds it is pending.
+ * @property ?string $seat_tax_class_key The key of the tax class the seat of every class of it is set apart in (PAY-67); null for the class of its type.
+ * @property ?string $seat_tax_class_advised_by On whose advice the seat was set apart in that class, which a taxed class requires; null where nobody's was given.
+ * @property ?string $materials_fee_tax_class_key The key of the tax class the materials fee of every class of it is set apart in; null for the class of its type.
+ * @property ?string $materials_fee_tax_class_advised_by On whose advice the materials fee was set apart in that class; null where nobody's was given.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord
 {
     use Audited;
@@ -99,6 +103,10 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'instructor_certification_id' => AuditClass::Ordinary,
             'roster_type' => AuditClass::Ordinary,
             'roster_scope' => AuditClass::Ordinary,
+            'seat_tax_class_key' => AuditClass::Ordinary,
+            'seat_tax_class_advised_by' => AuditClass::Ordinary,
+            'materials_fee_tax_class_key' => AuditClass::Ordinary,
+            'materials_fee_tax_class_advised_by' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

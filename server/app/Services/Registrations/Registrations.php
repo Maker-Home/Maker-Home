@@ -61,7 +61,6 @@ use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationsMade;
-use App\Support\Registrations\SeatCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -850,7 +849,7 @@ final readonly class Registrations
         foreach ($registrations as [$registration]) {
             // The seat at the price it was given, and the fee by the rule a code's read asks the quote of.
             $price = $registration->price();
-            $charge = new SeatCharge($price, RegistrationChecks::seatCharge($rules, $registration->price_for)->materialsFee);
+            $charge = RegistrationChecks::seatCharge($rules, $registration->price_for)->withSeat($price);
             array_push($items, ...$charge->items($registration->public_id, $title, $price));
         }
         if ($ask->donationPriceId !== null) {

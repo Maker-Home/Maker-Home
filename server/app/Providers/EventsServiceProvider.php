@@ -8,6 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Metrics\MetricSource;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
@@ -24,6 +25,7 @@ use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventPicturePathResolver;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
+use App\Services\Events\EventRecordAnswer;
 use App\Services\Events\EventsSearchSource;
 use App\Services\Files\StoredFiles;
 use App\Services\Metrics\MetricSources;
@@ -50,8 +52,9 @@ use Illuminate\Support\ServiceProvider;
  *
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting
- * at which seats stand as few; resolves the path parameters `eventId` and `eventPictureId`, and declares the
- * purpose an event's picture is kept under ({@see EventPictures}); and schedules, hourly, the job that
+ * at which seats stand as few; resolves the path parameters `eventId`, with the event's answer for the
+ * check of a write's `If-Match` ({@see EventRecordAnswer}), and `eventPictureId`, and declares the purpose
+ * an event's picture is kept under ({@see EventPictures}); and schedules, hourly, the job that
  * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). Who teaches an event names
  * a person, so it registers that holder of references to people, and answers whether a person teaches now
  * ({@see Teaching}). It declares the notice to the events role of a class an instructor scheduled
@@ -99,7 +102,8 @@ final class EventsServiceProvider extends ServiceProvider
         $checks->lockFirst(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, EventsSettings::ATTENDANCE_DAYS_LOCK);
 
         $paths = $this->app->make(PathRecords::class);
-        $paths->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $paths->register(EventRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $paths->registerAnswer(EventRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(EventRecordAnswer::class));
         $paths->register('eventPictureId', fn (): PathRecordResolver => $this->app->make(EventPicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(EventPictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));

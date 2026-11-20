@@ -13,6 +13,7 @@ use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course as CourseRecord;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownForRecord;
@@ -45,7 +46,8 @@ use App\Support\PublicId;
  * so for anyone else such a field is left out without asking. Its picture, which every class of it shows
  * as its own, is given to every reader, and left out where it has none. The documents it carries, such as a
  * handout of its classes, are given in its order, those the caller may read, and every one to whoever manages
- * courses (CNT-7, CNT-2).
+ * courses (CNT-7, CNT-2). Which of its lines every class of it sets apart in a tax class of their own is given
+ * to a caller who reads the tax table (PAY-67).
  */
 final readonly class Course implements ShownForRecord
 {
@@ -87,6 +89,7 @@ final readonly class Course implements ShownForRecord
      * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
+     * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), the seat (`classSeat`) before the materials fee (`materialsFee`); empty where neither is. Given only to a caller who holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public PublicId $id,
@@ -120,6 +123,7 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?CoursePicture $picture = null,
         public array $documents = [],
         private ?CourseRecord $record = null,
+        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxTableManage)] public array $taxClasses = [],
     ) {}
 
     /**

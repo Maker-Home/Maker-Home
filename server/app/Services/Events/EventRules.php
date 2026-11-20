@@ -19,11 +19,13 @@ use App\Support\System\SystemSettings;
 
 /**
  * The one place an event's title, text, categories, who can come, the waiver, its prices, its materials
- * fee, the length of a meeting and its seats are read (docs/design.md EVT-1, EVT-2, EVT-6, R570, P6): a
- * general event's from its own record, its categories and its age lines, and a class's from its course at
- * this moment, so that a change to the course holds for every class of it at once. A class that is over or
- * canceled is answered from what it ran at, recorded on it as its course gave it then ({@see ClassRecords}),
- * so that it shows as it ran whatever its course becomes. The prices and seats of any of them then pass the
+ * fee, the length of a meeting, its seats and the tax class each of its two lines is set apart in are read
+ * (docs/design.md EVT-1, EVT-2, EVT-6, PAY-67, R570, P6): a general event's from its own record, its
+ * categories and its age lines, and a class's from its course at this moment, so that a change to the course
+ * holds for every class of it at once. A class that is over or canceled is answered from what it ran at,
+ * recorded on it as its course gave it then ({@see ClassRecords}), so that it shows as it ran whatever its
+ * course becomes; the tax classes of its lines are its course's still, since a line already priced keeps
+ * the class it was priced in (PAY-66). The prices and seats of any of them then pass the
  * one rule of how a person comes and who it is for
  * ({@see EventFacts::pricesAndSeats()}), which the list's `free` filter applies in its query. Every answer,
  * every check at registering, every price charged and publishing read them here. It writes nothing.
@@ -62,14 +64,17 @@ final readonly class EventRules
                     self::money($event->nonmember_price_amount, $event->nonmember_price_currency),
                     self::money($event->materials_fee_amount, $event->materials_fee_currency),
                     $event->seat_limit);
+                // A class's lines are set apart as its course sets them, recorded or not (PAY-66, PAY-67).
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->waiver_asked, $course,
-                    $seats, $member, $nonmember, $materials, $event->length_seconds);
+                    $seats, $member, $nonmember, $materials, $event->length_seconds,
+                    $course === null ? $event->seat_tax_class_key : $course->seatTaxClassKey,
+                    $course === null ? $event->materials_fee_tax_class_key : $course->materialsFeeTaxClassKey);
 
                 continue;
             }
             [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $course->whoCanCome->audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->waiverAsked, $course,
-                $seats, $member, $nonmember, $materials, $course->lengthSeconds);
+                $seats, $member, $nonmember, $materials, $course->lengthSeconds, $course->seatTaxClassKey, $course->materialsFeeTaxClassKey);
         }
 
         return $rules;

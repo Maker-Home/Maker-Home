@@ -7,7 +7,6 @@ namespace App\Services\Registrations;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
-use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Support\Ledger\DueItem;
@@ -40,9 +39,9 @@ final readonly class RegistrationQuotes
     public function seat(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $price = $event === null ? null : $this->charge($event, $ask)->seat;
+        $charge = $event === null ? null : $this->charge($event, $ask);
 
-        return $event === null || $price === null ? null : new DueItem(InvoiceLineType::ClassSeat, $event->public_id, 'Seat at '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $price);
+        return $event === null || $charge?->seat === null ? null : $charge->seatItem($event->public_id, $this->title($event), $charge->seat);
     }
 
     /**
@@ -53,9 +52,9 @@ final readonly class RegistrationQuotes
     public function materials(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $fee = $event === null ? null : $this->charge($event, $ask)->materialsFee;
 
-        return $event === null || $fee === null || $fee->amount <= 0 ? null : new DueItem(InvoiceLineType::MaterialsFee, $event->public_id, 'Materials for '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $fee);
+        // The rule bills no fee of nothing.
+        return $event === null ? null : $this->charge($event, $ask)->materialsItem($event->public_id, $this->title($event));
     }
 
     /**
@@ -68,6 +67,16 @@ final readonly class RegistrationQuotes
     private function charge(Event $event, QuoteAsk $ask): SeatCharge
     {
         return RegistrationChecks::seatCharge($this->events->rulesOf($event), $ask->for === null ? EventPriceFor::Member : $this->checks->priceFor($ask->for));
+    }
+
+    /**
+     * The event's title as a line's words give it, cut to the length a line's words take.
+     *
+     * @param  Event  $event  The event.
+     */
+    private function title(Event $event): string
+    {
+        return mb_substr($this->events->rulesOf($event)->title, 0, 150);
     }
 
     /**

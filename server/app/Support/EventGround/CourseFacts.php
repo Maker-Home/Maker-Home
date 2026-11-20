@@ -9,8 +9,8 @@ use App\Support\Memberships\Money;
 /**
  * What the events part knows of a course, what is taught (docs/design.md EVT-1, R570): its name, its
  * description and its categories, its rules, its prices, its materials fee, the length of a meeting and its
- * seats, which every class of it reads from here, and what a class's registrations open, which a class
- * takes when it is made. A value left out is null, and null is not zero: a class of a course with no
+ * seats, and the tax class each of its two lines is set apart in, which every class of it reads from here,
+ * and what a class's registrations open, which a class takes when it is made. A value left out is null, and null is not zero: a class of a course with no
  * member's price has none. A retired course stays on the events that name it and is offered to no new
  * event.
  */
@@ -32,6 +32,8 @@ final readonly class CourseFacts
      * @param  bool  $retired  Whether the course is retired.
      * @param  EventAccess  $access  What a class's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
      * @param  ?string  $rosterType  The key of the roster type it stores, declared or not; null for a course read while the migration that adds it is pending.
+     * @param  ?string  $seatTaxClassKey  The tax class the seat of every class of it is set apart in (PAY-67); null for the class of its type.
+     * @param  ?string  $materialsFeeTaxClassKey  The tax class the materials fee of every class of it is set apart in; null for the class of its type.
      */
     public function __construct(
         public int $key,
@@ -49,5 +51,7 @@ final readonly class CourseFacts
         public bool $retired,
         public EventAccess $access,
         public ?string $rosterType = null,
+        public ?string $seatTaxClassKey = null,
+        public ?string $materialsFeeTaxClassKey = null,
     ) {}
 }

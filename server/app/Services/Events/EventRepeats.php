@@ -32,7 +32,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
  * Each repeat of a general event begins with a copy of the event's picture, its own, read once and kept
  * under each repeat in the act that makes them (EVT-38); a class's picture is its course's, so its repeats
- * copy none.
+ * copy none. A repeat of a general event is given the tax classes its seat and its materials fee are set
+ * apart in, with their advice, as it is given its prices (PAY-67); a class's are its course's.
  */
 final readonly class EventRepeats
 {
@@ -51,6 +52,7 @@ final readonly class EventRepeats
      * @param  CourseBook  $courses  Whether the course is retired.
      * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
+     * @param  EventTaxClasses  $taxClasses  The classes a general event's lines are set apart in, carried to each repeat.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -61,6 +63,7 @@ final readonly class EventRepeats
         private CourseBook $courses,
         private EventInstructors $instructors,
         private EventPictures $pictures,
+        private EventTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -138,6 +141,7 @@ final readonly class EventRepeats
                     // Registration closes as long before each repeat as it closes before the event repeated, and
                     // each repeat's registrations open what the event's open (R412).
                     $repeat = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
+                    $this->taxClasses->carryToRepeat($locked, $repeat);
                     if ($picture !== null) {
                         $this->pictures->giveCopy($repeat, $picture);
                     }

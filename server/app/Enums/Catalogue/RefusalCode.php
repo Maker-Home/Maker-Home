@@ -589,7 +589,8 @@ enum RefusalCode: string
     /**
      * What a class is, who can come and what it costs are its course's, so a class is never sent them: its
      * title, its text, its categories, who can come, the waiver, its seats, its prices and its materials
-     * fee are changed on the course. fields names each sent (EVT-1, R570).
+     * fee are changed on the course, and so is the tax class its seat and its materials fee are set apart
+     * in (PAY-67). fields names each sent (EVT-1, R570).
      */
     case SetOnTheCourse = 'setOnTheCourse';
 

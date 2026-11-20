@@ -419,7 +419,8 @@ final readonly class RegistrationChecks
     /**
      * What one seat is billed, the one rule of both ways of registering (EVT-3, EVT-5): the member's price
      * for a person priced as a member, and otherwise the nonmember's, or the member's where the event has
-     * none; and the event's materials fee beside it where it is more than nothing.
+     * none; and the event's materials fee beside it where it is more than nothing; each in the tax class the
+     * event's rules set it apart in (PAY-67).
      *
      * @param  EventRuleSet  $rules  The event's rules as they stand.
      * @param  EventPriceFor  $for  Which price the person pays.
@@ -431,6 +432,8 @@ final readonly class RegistrationChecks
         return new SeatCharge(
             $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice),
             $fee !== null && $fee->amount > 0 ? $fee : null,
+            $rules->seatTaxClassKey,
+            $rules->materialsFeeTaxClassKey,
         );
     }
 

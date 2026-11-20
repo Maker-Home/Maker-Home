@@ -539,6 +539,8 @@ final readonly class Courses implements CourseBook
                 $course->retired_at !== null,
                 $access[$course->id],
                 $course->roster_type,
+                $course->seat_tax_class_key,
+                $course->materials_fee_tax_class_key,
             );
         }
 

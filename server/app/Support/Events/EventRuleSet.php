@@ -14,7 +14,9 @@ use App\Support\Memberships\Money;
  * its prices, its materials fee, the length of a meeting and its seats. A general event's are its own; a
  * class's are its course's until it is over or canceled, and then what it ran at, recorded on it once. The
  * prices and seats are as how a person comes and who it is for leave them
- * ({@see EventFacts::pricesAndSeats()}).
+ * ({@see EventFacts::pricesAndSeats()}). The tax class its seat and its materials fee are set apart in
+ * (PAY-67) are a general event's own and a class's course's always, never recorded on a class: a line
+ * already priced keeps the class it was priced in (PAY-66).
  */
 final readonly class EventRuleSet
 {
@@ -30,6 +32,9 @@ final readonly class EventRuleSet
      * @param  ?Money  $nonmemberPrice  A nonmember's price; null for none.
      * @param  ?Money  $materialsFee  The materials fee; null for none.
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
+     * @param  ?string  $seatTaxClassKey  The tax class its seat is set apart in; null for the class of its type.
+     * @param  ?string  $materialsFeeTaxClassKey  The tax class its materials fee is set apart in; null for the
+     *                                            class of its type.
      */
     public function __construct(
         public string $title,
@@ -43,5 +48,7 @@ final readonly class EventRuleSet
         public ?Money $nonmemberPrice,
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
+        public ?string $seatTaxClassKey,
+        public ?string $materialsFeeTaxClassKey,
     ) {}
 }
