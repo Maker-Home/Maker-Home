@@ -59,7 +59,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
 | W-116 | An admin makes a printed code for a person, and a reader checks it | Admin, system admin, the person |
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
-| W-119 | A who's-here screen shows who is in the building (*Not built yet*) | Everyone who comes in, admin |
+| W-119 | A wall display shows who is in the building (*Not built yet*) | Everyone who comes in, admin |
 | W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
@@ -695,17 +695,17 @@ This is proposed, and is built (`design.md` HW-9). The words that the server wor
 **Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
 **Needs:** HW-7, HW-9, ACC-8.
 
-### W-119 A who's-here screen shows who is in the building (*Not built yet*)
+### W-119 A wall display shows who is in the building (*Not built yet*)
 **Who:** everyone who comes in; an admin, in an emergency. **Starts when:** a person is let in at an outside door.
-1. A system admin adds a who's-here screen as hardware and sets it up with its code, as any hardware (W-32). It is a browser, so the admin types the code on the frontend's set-up page.
+1. A system admin adds a wall display as hardware and chooses Who's here as its screen on the Hardware page. On the device the admin types its set-up code once on the command line (W-32).
 2. A person scans at an outside door and is let in. From that moment they are on the roster of who is in the building.
-3. The screen shows the roster: each person by their display name, shortened to fit. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
+3. The wall display shows the roster: each person by their display name, shortened to fit. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
 4. Any later allowed scan in the building, at a door or a tool, keeps the person on the roster. Nobody badges out: a person leaves the roster a set time after their last allowed scan.
 5. An admin who holds the permission reads the same roster on the admin screens.
 
 **Ends with:** a roster at the entrance of who is in the building, read from the access record, with nothing stored.
-**Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script or a key asks who is in the building without the permission (refused: only a who's-here screen and whoever holds the permission read it, a token or a key included, and each read is recorded); the screen's key is used from outside the building (refused); a visitor at the entrance reads the names (accepted by the project lead, `design.md` HW-10).
-**Needs:** HW-10, HW-13, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
+**Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script or a key asks who is in the building without the permission (refused: only a wall display showing who's here and whoever holds the permission read it, a token or a key included, and each read is recorded); a wall display whose screen is another asks for the roster (refused); the display's key is used from outside the building (refused); the display cannot read the roster for five minutes (the names are cleared, and it says when they were last read); a visitor at the entrance reads the names (accepted by the project lead, `design.md` HW-10).
+**Needs:** HW-10, HW-9, HW-14, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
 
 ### W-120 A person signs the waiver at the station (*Next*)
 **Who:** a visitor or a member, with no admin. **Starts when:** a person arrives who has not signed the waiver, or whose signature has run out.
