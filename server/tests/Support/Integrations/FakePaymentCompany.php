@@ -93,6 +93,9 @@ final class FakePaymentCompany
     /** @var array<string, PaymentSavedMethod> Every method it holds, by its token. */
     public array $methods = [];
 
+    /** @var array<string, string> How a later charge to each method ends, by the method's token, in place of the word it was saved with: a card short of funds that works later. */
+    public array $methodsNowEnd = [];
+
     /** @var array<string, string> How a refund of a charge to each method ends, by the method's token. */
     public array $methodRefundsEnd = [];
 

@@ -986,7 +986,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * The outcome a held method's token carries; null for a token it does not hold.
+     * The outcome a held method's token carries, or the one its company now gives it; null for a token it
+     * does not hold.
      *
      * @param  string  $token  The token.
      * @return ?array{0: PaymentOutcome, 1: ?PaymentFailureReason}
@@ -997,7 +998,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             return null;
         }
 
-        return FakePaymentCompany::outcomeOf($match[1]);
+        return FakePaymentCompany::outcomeOf($this->company->methodsNowEnd[$token] ?? $match[1]);
     }
 
     /**

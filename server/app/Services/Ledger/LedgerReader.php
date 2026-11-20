@@ -255,6 +255,69 @@ final readonly class LedgerReader
     }
 
     /**
+     * When each line came to owe nothing (docs/design.md PAY-31, REP-2): the moment of the ledger write
+     * that left it owing nothing for good, after the last moment it owed something, as
+     * {@see FiguresQuery::owedSteps()} reads what it owed after each write. Null for a line that owes now.
+     * Read for every line in one statement.
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @return array<int, ?CarbonImmutable> By row key, for each line asked.
+     */
+    public function settledAt(array $lineKeys): array
+    {
+        if ($lineKeys === []) {
+            return [];
+        }
+        $lastOwing = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 'o')
+            ->selectRaw('o.line_id, max(o.at) filter (where o.owed > 0) as last_owing')->groupBy('o.line_id');
+        $rows = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 'j')
+            ->joinSub($lastOwing, 'lo', 'lo.line_id', '=', 'j.line_id')
+            ->where('j.owed', '=', 0)
+            ->whereRaw('(lo.last_owing is null or j.at > lo.last_owing)')
+            ->groupBy('j.line_id')
+            ->selectRaw('j.line_id, min(j.at) as settled_at')
+            ->get();
+        $settled = array_fill_keys($lineKeys, null);
+        foreach ($rows as $row) {
+            $settled[(int) $row->line_id] = CarbonImmutable::parse((string) $row->settled_at)->utc();
+        }
+
+        return $settled;
+    }
+
+    /**
+     * What each of some lines owed, each at a moment of its own (docs/design.md REP-2), as
+     * {@see FiguresQuery::owedSteps()} reads it: what it owed after the last write made by that moment;
+     * nothing for a line not yet made then. Read for every pair asked in one statement.
+     *
+     * @param  list<array{0: int, 1: \DateTimeImmutable}>  $asked  Each line's row key with its moment.
+     * @return list<int> What each owed, in minor units, in the order asked.
+     */
+    public function owedAtEach(array $asked): array
+    {
+        if ($asked === []) {
+            return [];
+        }
+        $lineKeys = array_values(array_unique(array_map(static fn (array $pair): int => $pair[0], $asked)));
+        $values = [];
+        $bindings = [];
+        foreach ($asked as $position => [$lineKey, $at]) {
+            $values[] = '(?::integer, ?::bigint, ?::timestamptz)';
+            array_push($bindings, $position, $lineKey, $at->format('Y-m-d H:i:s.uP'));
+        }
+        $latest = $this->database->table(FiguresQuery::owedSteps($this->database, $lineKeys), 's')
+            ->whereColumn('s.line_id', '=', 'a.line_id')->whereColumn('s.at', '<=', 'a.at')
+            ->orderByDesc('s.at')->limit(1)->select('s.owed');
+        $owed = array_fill(0, count($asked), 0);
+        $pairs = static fn (QueryBuilder $query): QueryBuilder => $query->fromRaw('(values '.implode(', ', $values).') as v(position, line_id, at)', $bindings);
+        foreach ($this->database->table($pairs, 'a')->leftJoinLateral($latest, 'latest')->selectRaw('a.position, coalesce(latest.owed, 0) as owed')->get() as $row) {
+            $owed[(int) $row->position] = (int) $row->owed;
+        }
+
+        return array_values($owed);
+    }
+
+    /**
      * What is left to return of each of a line's taxes (PAY-69): the tax charged, less what refunds gave back
      * of it and the tax rows of the later lines not void that give back part of the line, by the line's tax
      * row key. A void returns no tax of its own, so it is not counted.

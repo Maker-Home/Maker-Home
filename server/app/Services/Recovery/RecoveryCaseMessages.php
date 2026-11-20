@@ -86,4 +86,25 @@ final readonly class RecoveryCaseMessages
 
         return $last;
     }
+
+    /**
+     * When each message about each of some cases was made, the oldest first, read for them all in one
+     * statement.
+     *
+     * @param  list<string>  $caseIds  The cases' public ids.
+     * @return array<string, list<CarbonImmutable>> By the case's public id; a case with none is left out.
+     */
+    public function momentsOf(array $caseIds): array
+    {
+        if ($caseIds === []) {
+            return [];
+        }
+        $moments = [];
+        foreach (Message::query()->whereIn('notification_key', self::NOTICES)->whereIn(new Expression(self::CASE_ID), $caseIds)
+            ->orderBy('created_at')->orderBy('id')->selectRaw(self::CASE_ID.' as case_id, created_at as at')->toBase()->get() as $row) {
+            $moments[(string) $row->case_id][] = CarbonImmutable::parse((string) $row->at)->utc();
+        }
+
+        return $moments;
+    }
 }

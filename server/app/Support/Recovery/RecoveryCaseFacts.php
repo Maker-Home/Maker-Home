@@ -13,9 +13,11 @@ use App\Services\Recovery\RecoveryReader;
 
 /**
  * What where one case stands is worked out from (docs/design.md PAY-22, P6), read by
- * {@see RecoveryReader} for many cases at once: its lines and what each still owes, whether every one is
- * void, the charges that tried to pay them, its hold not yet released, its closing, which of its
- * retries the schedule ordered, and whether a line of it has ended. Nothing here is stored about the case itself.
+ * {@see RecoveryReader} for many cases at once, now or as it stood at a moment (REP-2): its lines and what
+ * each still owes, whether every one is void, the charges that tried to pay them, its hold not yet
+ * released, its closing, which of its retries the schedule ordered, whether a line of it has ended and
+ * whether the membership it is for has ended, all as at the moment it is read at. Nothing here is stored
+ * about the case itself.
  */
 final readonly class RecoveryCaseFacts
 {
@@ -29,6 +31,8 @@ final readonly class RecoveryCaseFacts
      * @param  ?RecoveryClosure  $closure  Its closing; null where no admin closed it.
      * @param  list<string>  $triedKeys  The origin keys of the schedule's retries of it that were ordered.
      * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says, read for every case at once; asked only of a case that still owes, and false for any other.
+     * @param  bool  $membershipEnded  Whether the membership it is for was lapsed or ended at the moment, by its own standing then; asked only of a case of a membership that still owes, and false for any other.
+     * @param  \DateTimeImmutable  $at  The moment it is read at: now, or a moment before.
      */
     public function __construct(
         public RecoveryCase $case,
@@ -40,6 +44,8 @@ final readonly class RecoveryCaseFacts
         public ?RecoveryClosure $closure,
         public array $triedKeys,
         public bool $lineEnded,
+        public bool $membershipEnded,
+        public \DateTimeImmutable $at,
     ) {}
 
     /**

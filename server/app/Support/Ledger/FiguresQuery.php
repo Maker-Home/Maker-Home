@@ -19,6 +19,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class FiguresQuery
 {
     /**
+     * What a line owes, over its sums as `s`: what it stands at, less what was waived, less what was
+     * paid, and never below nothing; a line that gives back owes nothing ({@see lineFigures()}).
+     */
+    public const string OWED = 'case when s.total < 0 then 0 else greatest(0, greatest(0, s.total - s.voided) - s.waived - s.paid) end';
+
+    /**
      * Where an invoice stands, over the figures {@see invoiceFigures()} joins as `figures`: open or part
      * paid while something is owed, by whether anything was paid; void once nothing is owed where a line
      * was voided whole and none is paid in full; paid otherwise, which takes in an invoice of only lines
@@ -130,11 +136,37 @@ final readonly class FiguresQuery
             ->selectRaw('l.id, l.invoice_id, l.amount + coalesce(t.amount, 0) as total, coalesce(t.amount, 0) as tax, coalesce(a.voided, 0) as voided, coalesce(a.waived, 0) as waived, coalesce(p.amount, 0) - coalesce(g.amount, 0) as paid, coalesce(r.amount, 0) as refunded, coalesce(cr.amount, 0) as credited');
         $judged = $database->table($sums, 's')->selectRaw(
             's.*, case when s.total < 0 then 0 else greatest(0, s.total - s.voided - s.waived) end as charged, '
-            .'case when s.total < 0 then 0 else greatest(0, greatest(0, s.total - s.voided) - s.waived - s.paid) end as owed, '
+            .self::OWED.' as owed, '
             .'case when s.voided > 0 and s.voided >= abs(s.total) then 1 else 0 end as void'
         );
 
         return $database->table($judged, 'j')
             ->selectRaw('j.*, case when j.total >= 0 and j.void = 0 and j.owed = 0 then 1 else 0 end as paid_in_full');
+    }
+
+    /**
+     * What each of some lines owed after each moment a row of it was written (docs/design.md REP-2), as
+     * {@see lineFigures()} decides what is owed, one row for each line and moment: the line itself, its
+     * taxes, its voids and amounts waived, what paid it and what voids gave back of that as credit, each
+     * added up over the rows made by that moment. Rows made at the same moment are counted together.
+     *
+     * Each row has `line_id`, `at` and `owed`.
+     *
+     * @param  ConnectionInterface  $database  The database the rows are in.
+     * @param  list<int>  $lineKeys  The lines, by row key.
+     */
+    public static function owedSteps(ConnectionInterface $database, array $lineKeys): QueryBuilder
+    {
+        $events = $database->table('invoice_lines')->whereIn('id', $lineKeys)->selectRaw('id as line_id, created_at as at, amount as total, 0 as voided, 0 as waived, 0 as paid')
+            ->unionAll($database->table('invoice_line_taxes')->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, created_at, amount, 0, 0, 0'))
+            ->unionAll($database->table('invoice_adjustments')->whereIn('invoice_line_id', $lineKeys)
+                ->selectRaw("invoice_line_id, created_at, 0, case when type = 'void' then amount else 0 end, case when type = 'waive' then amount else 0 end, 0"))
+            ->unionAll($database->table('payment_allocations')->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, created_at, 0, 0, 0, amount'))
+            ->unionAll($database->table('credits')->whereIn('given_back_of_line_id', $lineKeys)->selectRaw('given_back_of_line_id, created_at, 0, 0, 0, -amount'));
+        $window = 'over (partition by e.line_id order by e.at)';
+        $sums = $database->table($events, 'e')
+            ->selectRaw("e.line_id, e.at, sum(e.total) {$window} as total, sum(e.voided) {$window} as voided, sum(e.waived) {$window} as waived, sum(e.paid) {$window} as paid");
+
+        return $database->table($sums, 's')->selectRaw('s.line_id, s.at, '.self::OWED.' as owed');
     }
 }

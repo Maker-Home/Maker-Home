@@ -50,6 +50,17 @@ final readonly class RecoveryRetryKeys
     }
 
     /**
+     * Whether a key is of a retry the schedule made on a day after its case opened ({@see onDay()}),
+     * whatever the days of the schedule are now.
+     *
+     * @param  ?string  $key  The origin key.
+     */
+    public static function isScheduled(?string $key): bool
+    {
+        return $key !== null && preg_match('/^recoveryRetry:[A-Za-z0-9]+:day[0-9]+$/', $key) === 1;
+    }
+
+    /**
      * The case a key is a retry of; null for a key that is not one of the part's.
      *
      * @param  ?string  $key  The origin key.

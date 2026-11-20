@@ -8,6 +8,8 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -15,14 +17,24 @@ use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
+use App\Models\Recovery\RecoveryClosure;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Recovery\RecoveryCaseNotes;
+use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
 use App\Support\ActedBy;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\PublicId;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-23, PAY-26, PAY-35),
@@ -34,6 +46,12 @@ use Carbon\CarbonImmutable;
  * case of a member by the year, held for a promise and contacted before its day for a contact came; one is
  * at its last step, its grace ending within days.
  * The members who lapsed have cases too, ended with their memberships, opened as the load ends.
+ *
+ * So the reports of failed payments have rows for the month before this one, five members by the year
+ * owe for shop materials taken on account, each with a case opened early that month with no saved method:
+ * one paid after an admin logged a contact, one paid with nothing sent, one an admin closed unpaid, and two
+ * still open. A case paid by a retry or after a message is left out: the load has no payment plugin to
+ * retry through and sends no message.
  *
  * A load makes what is not there: a membership with a case open on that morning keeps it, and the notes
  * and the hold are written only on a case this load opened, so a second load on the same day adds
@@ -63,6 +81,29 @@ final readonly class RecoverySamples implements SampleChapter
         70 => ['note' => null, 'contact' => null, 'hold' => null, 'grace' => null],
     ];
 
+    /**
+     * The cases of the month before this one, by roster number, in the whole set alone: what the member
+     * owes for, in minor units; the day of that month its case opened; and how it went: `contact` (an
+     * admin logs a contact two days on and the member pays three days later), `paid` (paid two days on,
+     * with nothing sent), `closed` (an admin closes it unpaid ten days on), or null (still open).
+     */
+    public const array PAST = [
+        51 => ['amount' => 2500, 'opened' => 5, 'went' => 'contact'],
+        52 => ['amount' => 1500, 'opened' => 5, 'went' => 'paid'],
+        53 => ['amount' => 3000, 'opened' => 6, 'went' => 'closed'],
+        54 => ['amount' => 2000, 'opened' => 7, 'went' => null],
+        55 => ['amount' => 1000, 'opened' => 9, 'went' => null],
+    ];
+
+    /** What the members of those cases owe for. */
+    private const string MATERIALS = 'Shop materials taken on account';
+
+    /** What the admin's contact on the case paid after it says. */
+    private const string PAST_CONTACT = 'Called the member, who paid at the front desk.';
+
+    /** Why the admin closed the case left unpaid. */
+    private const string CLOSED_REASON = 'The member returned the materials unused.';
+
     /** How many days on from a hold the member promised to pay. */
     private const int PROMISED_IN_DAYS = 3;
 
@@ -74,6 +115,9 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
      * @param  MembershipStandings  $standings  The membership of a member found already.
      * @param  GraceExtensionWriter  $grace  Extends a membership's grace.
+     * @param  Ledger  $money  Raises what the past month's cases are for, and takes their payments.
+     * @param  RecoveryClosures  $closures  Closes the case left unpaid.
+     * @param  ConnectionInterface  $database  The transaction a closing is made in.
      */
     public function __construct(
         private RecoveryCases $cases,
@@ -83,6 +127,9 @@ final readonly class RecoverySamples implements SampleChapter
         private LedgerReader $ledger,
         private MembershipStandings $standings,
         private GraceExtensionWriter $grace,
+        private Ledger $money,
+        private RecoveryClosures $closures,
+        private ConnectionInterface $database,
     ) {}
 
     /**
@@ -100,7 +147,7 @@ final readonly class RecoverySamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'recovery cases, with notes, holds and an extension of grace';
+        return 'recovery cases, with notes, holds and an extension of grace, and a month of cases before this one';
     }
 
     /**
@@ -149,7 +196,138 @@ final readonly class RecoverySamples implements SampleChapter
             }
         }
 
+        return [...$actions, ...$this->pastActions($context)];
+    }
+
+    /**
+     * The cases of the month before this one, each opened at ten in the morning of its day, with what
+     * came of each on its later day ({@see PAST}). Each is opened only where its invoice is not there, and
+     * followed only where this load opened it.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    private function pastActions(SampleContext $context): array
+    {
+        $actions = [];
+        /** @var \ArrayObject<int, RecoveryCase> $opened The cases this load opened, by roster number. */
+        $opened = new \ArrayObject;
+        $month = CarbonImmutable::parse($context->today())->startOfMonth()->subMonth();
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $past = self::PAST[$sample->number] ?? null;
+            if ($past === null) {
+                continue;
+            }
+            $day = $month->addDays($past['opened'] - 1)->format('Y-m-d');
+            $actions[] = new SampleAction($context->morningOf($day)->modify('+10 hours'), $this->key(), function () use ($context, $sample, $past, $day, $opened): int {
+                $case = $this->openPast($context, $sample, $past['amount'], $day);
+                if ($case === null) {
+                    return 0;
+                }
+                $opened[$sample->number] = $case;
+
+                return 2;
+            });
+            foreach (match ($past['went']) {
+                'contact' => [2 => 'contact', 5 => 'pay'],
+                'paid' => [2 => 'pay'],
+                'closed' => [10 => 'close'],
+                default => [],
+            } as $after => $step) {
+                $on = CarbonImmutable::parse($day)->addDays($after)->format('Y-m-d');
+                $actions[] = new SampleAction($context->morningOf($on)->modify('+11 hours'), $this->key(), function () use ($context, $sample, $step, $on, $opened): int {
+                    $case = $opened[$sample->number] ?? null;
+
+                    return $case instanceof RecoveryCase ? $this->followPast($context, $case, $step, $on) : 0;
+                });
+            }
+        }
+
         return $actions;
+    }
+
+    /**
+     * Raise what a member of the month before owes for shop materials, due that day, and open its case as
+     * one with no saved method; null where an earlier load raised it.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The member.
+     * @param  int  $amount  What they owe, in minor units.
+     * @param  string  $day  The day it is raised and due, `Y-m-d`.
+     *
+     * @throws \LogicException When the invoice or the case is refused.
+     */
+    private function openPast(SampleContext $context, SamplePerson $sample, int $amount, string $day): ?RecoveryCase
+    {
+        $person = $context->people[$sample->number] ?? null;
+        $originKey = 'sample:recovery:'.$sample->number;
+        if (! $person instanceof Person || (new Invoice)->newQuery()->where('origin_key', $originKey)->exists()) {
+            return null;
+        }
+        $forId = PublicId::fromBits(substr(hash('sha256', $originKey, true), 0, 16))->value;
+        $invoice = $this->money->raise(new NewInvoice(
+            $person,
+            LedgerInvoiceType::ByHand,
+            [new PricedLine(new DueItem(InvoiceLineType::Fee, $forId, self::MATERIALS, new Money($amount, $this->ledger->currency())))],
+            $day,
+            originKey: $originKey,
+        ));
+        if (! $invoice instanceof Invoice) {
+            throw new \LogicException("A sample invoice was refused: {$invoice->devMessage}");
+        }
+        $lines = $this->ledger->linesOf($invoice);
+        $caseId = $this->cases->open(new RecoveryOpening(InvoiceLineType::Fee, $forId, $person->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null));
+        $case = is_string($caseId) ? $this->reader->find($caseId) : null;
+        if (! $case instanceof RecoveryCase) {
+            throw new \LogicException('A sample case of the month before was not opened.');
+        }
+
+        return $case;
+    }
+
+    /**
+     * One later step of a case of the month before: an admin's contact, the member's payment at the front
+     * desk, or an admin's closing.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  RecoveryCase  $case  The case.
+     * @param  string  $step  `contact`, `pay` or `close`.
+     * @param  string  $on  The day it is taken, `Y-m-d`.
+     * @return int How many records it made.
+     *
+     * @throws \LogicException When the payment or the closing is refused.
+     */
+    private function followPast(SampleContext $context, RecoveryCase $case, string $step, string $on): int
+    {
+        $admin = ActedBy::person($context->admin());
+        if ($step === 'contact') {
+            $this->notes->add($case, $admin, self::PAST_CONTACT, true);
+
+            return 1;
+        }
+        if ($step === 'close') {
+            $closed = $this->database->transaction(fn (): RecoveryClosure|Refusal => $this->closures->close($case, $admin, self::CLOSED_REASON));
+            if (! $closed instanceof RecoveryClosure) {
+                throw new \LogicException("A sample closing was refused: {$closed->devMessage}");
+            }
+
+            return 1;
+        }
+        $made = 0;
+        foreach ($this->reader->linesOf($case) as $line) {
+            $invoice = (new Invoice)->newQuery()->whereKey($line->invoice_id)->firstOrFail();
+            $owed = $this->ledger->view($invoice)->owed();
+            if ($owed <= 0) {
+                continue;
+            }
+            $paid = $this->money->recordOutsidePayment($invoice, new Money($owed, $this->ledger->currency()), LedgerOutsideMethod::Cash, $on, SampleSetWords::REASONS['cash'], $admin);
+            if ($paid instanceof Refusal) {
+                throw new \LogicException("A sample payment was refused: {$paid->devMessage}");
+            }
+            $made++;
+        }
+
+        return $made;
     }
 
     /**

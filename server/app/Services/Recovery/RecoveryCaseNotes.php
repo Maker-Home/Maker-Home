@@ -130,6 +130,27 @@ final readonly class RecoveryCaseNotes
     }
 
     /**
+     * When each personal contact was logged on each of some cases, the oldest first, read for them all in
+     * one statement.
+     *
+     * @param  list<int>  $caseKeys  The cases' row keys.
+     * @return array<int, list<CarbonImmutable>> By the case's row key; a case with none is left out.
+     */
+    public function contactsOf(array $caseKeys): array
+    {
+        if ($caseKeys === []) {
+            return [];
+        }
+        $contacts = [];
+        foreach (RecoveryCaseNote::query()->whereIn('recovery_case_id', $caseKeys)->where('contact', true)->orderBy('written_at')->orderBy('id')
+            ->toBase()->get(['recovery_case_id', 'written_at']) as $row) {
+            $contacts[(int) $row->recovery_case_id][] = CarbonImmutable::parse((string) $row->written_at)->utc();
+        }
+
+        return $contacts;
+    }
+
+    /**
      * Whether a personal contact is owed on an open case: no contact was logged on or after its day for
      * one. Before that day it is owed on that day, so it stays the case's next step until a contact is
      * logged (PAY-26).
