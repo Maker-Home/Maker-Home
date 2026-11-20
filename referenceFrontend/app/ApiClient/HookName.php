@@ -47,6 +47,7 @@ enum HookName: string
     case AgreementSigned = 'agreement.signed';
     case AgreementVersionPublished = 'agreement.versionPublished';
     case AgreementSignAgainDue = 'agreement.signAgainDue';
+    case AgreementSignatureExpiring = 'agreement.signatureExpiring';
     case RecurringItemStarted = 'recurringItem.started';
     case RecurringItemRenewed = 'recurringItem.renewed';
     case RecurringItemExpiring = 'recurringItem.expiring';

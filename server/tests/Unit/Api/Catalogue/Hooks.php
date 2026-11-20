@@ -48,6 +48,7 @@ final class Hooks
         'agreement.signed' => 'people',
         'agreement.versionPublished' => 'people',
         'agreement.signAgainDue' => 'people',
+        'agreement.signatureExpiring' => 'people',
         'recurringItem.started' => 'store',
         'recurringItem.renewed' => 'store',
         'recurringItem.expiring' => 'store',

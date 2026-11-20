@@ -327,6 +327,71 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
+     * Who of some people stops being current in an agreement by a day because a signature runs out, at a
+     * moment (AGR-10): each who is current in it then, as {@see currentOfEach()} judges them, and is no
+     * longer current from a day after the moment's and on or before the last day, in the organization's
+     * days, because a signature that counts for them reaches the end of the agreement's lifetime. For an
+     * agreement whose signatures never run out it answers nobody. Each is given that day, the first on which
+     * they are no longer current, the number of the version current now, whether they are under 18 then,
+     * and the parts whose counting signature runs out by the last day: for anyone not under 18 the person
+     * alone; for a person under 18 their own part, a parent or guardian's, or both (AGR-8). A person is left
+     * out where something else ends their being current on or before that day: a day to sign again by
+     * (AGR-3), or turning 18 (AGE-7). Nothing is stored. The versions are read in one statement and the
+     * signatures of them all in one more.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Document  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  string  $lastDay  The last day looked at, `Y-m-d`, in the organization's days.
+     * @return array<int, array{expiresOn: string, versionNumber: int, under18: bool, toSign: non-empty-list<AgreementSigner>}> By the people's row keys.
+     */
+    public function expiringOfEach(array $people, Document $agreement, \DateTimeImmutable $at, string $lastDay): array
+    {
+        $lifetime = $agreement->signing_lifetime_days;
+        if ($lifetime === null) {
+            return [];
+        }
+        $today = $this->days->dayOf($at);
+        $expiring = [];
+        foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['age' => $age, 'signatures' => $theirs]) {
+            if (! $this->judged($age, [$agreement], $theirs, $at)[$agreement->id]) {
+                continue;
+            }
+            $under18 = $this->isMinor($age, $at);
+            // The moment each part stops counting: the latest end among its signatures that count now.
+            $runsOut = [];
+            foreach ($this->counting($age, $agreement, $theirs, $at, $under18) as $signature) {
+                $end = $signature->signed_at->addDays($lifetime)->toDateTimeImmutable();
+                $part = $signature->signer()->value;
+                if (! isset($runsOut[$part]) || $end > $runsOut[$part]) {
+                    $runsOut[$part] = $end;
+                }
+            }
+            if ($runsOut === []) {
+                continue;
+            }
+            $expiresOn = $this->days->dayOf(min($runsOut));
+            if ($expiresOn <= $today || $expiresOn > $lastDay) {
+                continue;
+            }
+            $again = $this->againOf($age, $theirs['byAgreement'][$agreement->id], $theirs['numbers'], $theirs['againBy'][$agreement->id] ?? [], $at);
+            if ($again !== null && $again['day'] <= $expiresOn) {
+                continue;
+            }
+            if ($under18 && ! $this->isMinor($age, $this->days->startOf($expiresOn))) {
+                continue;
+            }
+            $toSign = array_values(array_filter($this->signersOf($age, $at), fn (AgreementSigner $part): bool => isset($runsOut[$part->value]) && $this->days->dayOf($runsOut[$part->value]) <= $lastDay));
+            if ($toSign === [] || $theirs['numbers'] === []) {
+                continue;
+            }
+            $expiring[$personId] = ['expiresOn' => $expiresOn, 'versionNumber' => max($theirs['numbers']), 'under18' => $under18, 'toSign' => $toSign];
+        }
+
+        return $expiring;
+    }
+
+    /**
      * Record a signature, inside the caller's transaction: now, or at the moment it was signed where it
      * carries one, held to the version current at that moment. One signed on paper is held to no version:
      * an admin records it against the version on the paper, whichever that is (AGR-7).

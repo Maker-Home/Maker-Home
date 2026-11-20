@@ -135,6 +135,13 @@ enum HookName: string
      */
     case AgreementSignAgainDue = 'agreement.signAgainDue';
 
+    /**
+     * A person's signature of an agreement runs out within the days the organization tells them ahead,
+     * announced once for the day it runs out (AGR-10). It carries the person's id, the agreement's key,
+     * the number of the version current then and the first day they are no longer current.
+     */
+    case AgreementSignatureExpiring = 'agreement.signatureExpiring';
+
     // The services part.
 
     /** A person began to hold an extra service (SVC-2). */
@@ -456,7 +463,8 @@ enum HookName: string
             // The agreements part.
             self::AgreementSigned,
             self::AgreementVersionPublished,
-            self::AgreementSignAgainDue => HookArea::People,
+            self::AgreementSignAgainDue,
+            self::AgreementSignatureExpiring => HookArea::People,
             // The services part.
             self::RecurringItemStarted,
             self::RecurringItemRenewed,

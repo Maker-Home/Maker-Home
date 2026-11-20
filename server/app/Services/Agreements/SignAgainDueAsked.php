@@ -93,13 +93,13 @@ final readonly class SignAgainDueAsked
     }
 
     /**
-     * A day in words.
+     * A day in words, as every notice of the part writes it.
      *
      * @param  string  $day  The day, `Y-m-d`.
      *
      * @throws \LogicException When the day is not `Y-m-d`.
      */
-    private static function day(string $day): string
+    public static function day(string $day): string
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
         if ($date === false) {

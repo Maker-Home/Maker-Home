@@ -12,6 +12,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
+use App\Jobs\Agreements\AnnounceExpiringSignatures;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Files\StoredFile;
@@ -28,6 +29,7 @@ use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Api\PathRecords;
@@ -54,11 +56,13 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds what other parts call by {@see Agreements}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
- * setting with its check, which reads today and the day stored when a value is checked, resolves
+ * settings with their checks, the day's check reading today and the day stored when a value is checked, resolves
  * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
  * people for a merge, and names the signature as a record of a person's fields in the trail. It declares
  * the notice that asks a person to sign a new version again by a day, and schedules the hourly job that
- * announces it, so a version whose day is tomorrow is told today.
+ * announces it, so a version whose day is tomorrow is told today. It declares the notices that tell a
+ * person their signature runs out (AGR-10), and schedules the job that announces them daily at 09:00 in
+ * the organization's time zone.
  */
 final class AgreementsServiceProvider extends ServiceProvider
 {
@@ -76,8 +80,8 @@ final class AgreementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the activity source, declare the setting, register the condition, the path parameters, the holder and the record's
-     * person fields, declare the notice and schedule its job.
+     * Add the activity source, declare the settings, register the condition, the path parameters, the holder and the record's
+     * person fields, declare the notices and schedule their jobs.
      */
     public function boot(): void
     {
@@ -120,8 +124,11 @@ final class AgreementsServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
         $this->app->make(SchedulableJobs::class)->register(AnnounceSignAgain::class);
-        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+        $this->app->make(SchedulableJobs::class)->register(AnnounceExpiringSignatures::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(AnnounceSignAgain::class)->name(AnnounceSignAgain::key())->hourly();
+            $schedule->job(AnnounceExpiringSignatures::class)->name(AnnounceExpiringSignatures::key())->dailyAt('09:00')
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
     }
 }

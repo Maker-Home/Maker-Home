@@ -26,7 +26,7 @@ final readonly class GuardiansOfSignAgainDue implements NotificationReceivers
     public const string CHILD = 'child';
 
     /** The path of a child's page of the portal, before the child's id. */
-    private const string CHILD_PATH = '/portal/profile/children/';
+    public const string CHILD_PATH = '/portal/profile/children/';
 
     /**
      * @param  SignAgainDueAsked  $asked  Whether the person is still asked, and by which day.
