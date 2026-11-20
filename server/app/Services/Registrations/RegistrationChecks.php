@@ -24,6 +24,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Agreements\AgreementDocuments;
+use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
@@ -46,7 +47,9 @@ use App\Support\Registrations\TypedAttendee;
  * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
  * coming with one registered in the same call; the certifications a class's course requires before
  * registering, each person judged by their own holdings and registrations, a certification on its way
- * counting as held (CERT-5), which an admin's registration is not asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats.
+ * counting as held (CERT-5), and at a class of a refresher course the certifications it refreshes, each
+ * held in a state that can still be renewed (CERT-7), neither of which an admin's registration is asked;
+ * that the waiver an event asks is set up; that nobody is registered twice; and the seats.
  *
  * Right after the event's own check comes the block from registering for missed classes (EVT-21): each
  * person who would hold a seat is refused while an approved block of theirs holds, whatever a walk-in code
@@ -93,6 +96,7 @@ final readonly class RegistrationChecks
      * @param  RegistrationBlocks  $blocks  The blocks from registering that hold.
      * @param  AddressOnFile  $onFile  The records an address typed is on file for.
      * @param  EventDays  $eventDays  The organization's day a block ends on.
+     * @param  CertificationHoldings  $holdings  Which certifications a person holds that can still be renewed, for a refresher.
      */
     public function __construct(
         private EventBook $events,
@@ -112,6 +116,7 @@ final readonly class RegistrationChecks
         private RegistrationBlocks $blocks,
         private AddressOnFile $onFile,
         private EventDays $eventDays,
+        private CertificationHoldings $holdings,
     ) {}
 
     /**
@@ -216,6 +221,10 @@ final readonly class RegistrationChecks
             // Nobody typed is on record, so nobody typed holds a certification.
             return self::certificationRequired($required, $attendees[0]->isBuyer ? null : $attendees[0]->name, [$attendees[0]->field => self::lacks($required)]);
         }
+        $refusal = $walkIn || $attendees === [] ? null : $this->refresherRefusal($event, null, $attendees[0]->isBuyer ? null : $attendees[0]->name, [$attendees[0]->field => 'Does not hold the certification this refreshes.']);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $refusal = $this->guestsRefusal($event, $guestCount);
         if ($refusal !== null) {
             return $refusal;
@@ -230,9 +239,10 @@ final readonly class RegistrationChecks
 
     /**
      * Whether each of some people holds what a class's course requires before registering, current or due
-     * for renewal (CERT-5, CERT-6), or has it on its way by a seat in an earlier class that grants it, each
-     * judged by their own holdings and registrations alone: asked among the checks of registering, under
-     * the event's lock, and again of a purchase of seats before it is paid or completed.
+     * for renewal (CERT-5, CERT-6), or has it on its way by a seat in an earlier class that grants it, and,
+     * at a class of a refresher course, each certification it refreshes in a state that can still be
+     * renewed (CERT-7), each judged by their own holdings and registrations alone: asked among the checks of
+     * registering, under the event's lock, and again of a purchase of seats before it is paid or completed.
      *
      * @param  Event  $event  The event; a general event requires nothing.
      * @param  array<int, ?Person>  $people  Who would hold a seat, by their place; null for one typed, who holds none.
@@ -251,6 +261,10 @@ final readonly class RegistrationChecks
                 : $this->onItsWay->missingFor($event, $person, $lock);
             if ($missing !== []) {
                 return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, self::lacks($missing)));
+            }
+            $refusal = $this->refresherRefusal($event, $person, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, 'Does not hold the certification this refreshes.'));
+            if ($refusal !== null) {
+                return $refusal;
             }
         }
 
@@ -308,6 +322,10 @@ final readonly class RegistrationChecks
                 : $this->onItsWay->missingFor($event, $person);
             if ($missing !== []) {
                 return self::certificationRequired($missing, null, []);
+            }
+            $refusal = $this->refresherRefusal($event, $person, null, []);
+            if ($refusal !== null) {
+                return $refusal;
             }
         }
         if ($person !== null) {
@@ -620,6 +638,53 @@ final readonly class RegistrationChecks
             $field,
             certifications: array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $missing),
         );
+    }
+
+    /**
+     * The refusal of a seat at a class of a refresher course to a person who does not hold a certification
+     * it refreshes in a state that can still be renewed now (CERT-7): current, due for renewal, or expired
+     * and not yet lapsed, as {@see CertificationHoldings::renewableAt()} judges it. A lapsed or revoked
+     * holding, or none, does not count, so that person takes the course that grants it. A certification
+     * counts as refreshed by the course as its grant on completion reads it: one that names the course as
+     * its refresher, is renewed by it, and is not deleted. The one check of it, asked wherever what a
+     * class's course requires is asked.
+     *
+     * @param  Event  $event  The event; a general event refreshes nothing.
+     * @param  ?Person  $person  Who would hold the seat; null for one typed or not signed in, who holds none.
+     * @param  ?string  $name  The person's name where another registers them; null for the one who registers.
+     * @param  array<string, string>  $field  The field the refusal names.
+     * @return ?Refusal `certificationRequired` naming the first certification not held, by name.
+     */
+    private function refresherRefusal(Event $event, ?Person $person, ?string $name, array $field): ?Refusal
+    {
+        if ($event->course_id === null) {
+            return null;
+        }
+        $refreshed = array_values(Certification::query()->with('course')->where('refresher_course_id', $event->course_id)->where('renews_by_refresher_course', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
+        if ($refreshed === []) {
+            return null;
+        }
+        $held = $person === null ? [] : $this->holdings->renewableAt($this->holdings->recordsOf([$person->id], array_map(static fn (Certification $certification): int => $certification->id, $refreshed))[$person->id] ?? [], $this->days->now());
+        foreach ($refreshed as $certification) {
+            if (in_array($certification->id, $held, true)) {
+                continue;
+            }
+            $granting = $certification->course_id === null ? null : $certification->course;
+            $only = "Only people who hold {$certification->name} can take its refresher";
+            $message = $name === null
+                ? "{$only}.".($granting === null ? '' : " Take {$granting->name} instead.")
+                : "{$only}, and {$name} does not hold it.".($granting === null ? '' : " Register them for {$granting->name} instead.");
+
+            return new Refusal(
+                RefusalCode::CertificationRequired,
+                $message,
+                'The class\'s course refreshes a certification the person does not hold in a state that can still be renewed; certifications names it.',
+                $field,
+                certifications: [['id' => $certification->public_id, 'name' => $certification->name]],
+            );
+        }
+
+        return null;
     }
 
     /**

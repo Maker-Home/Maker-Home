@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Enums\Certifications\RenewalMethod;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -206,6 +207,20 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
         $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, null, 60, 90, [], null, null, true));
         $this->assertInstanceOf(Certification::class, $required);
         $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
+
+        return $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+    }
+
+    /**
+     * A published class ten days from now of a course that refreshes a certification nobody holds yet,
+     * renewed by that refresher, and granted by no course.
+     */
+    protected function refresherClass(): Event
+    {
+        $facts = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $course = $this->app->make(Courses::class)->record($facts->id);
+        $this->assertInstanceOf(Course::class, $course);
+        $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::RefresherCourse], null, $course, true));
 
         return $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
     }

@@ -168,10 +168,11 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         foreach (array_slice($courses, 0, 3) as $course) {
             $this->asked($course);
             $this->asked($course);
+            // The class is filled before the course becomes a refresher, since only holders register for one.
+            $this->filledClass($course, 24, 1);
             $certification = $this->refreshedBy($course, $keeper);
             $this->grantTo($keeper, $this->people->person(), $certification);
             $this->grantTo($keeper, $this->people->person(), $certification);
-            $this->filledClass($course, 24, 1);
         }
         $read = [];
         $after = $this->statementsOf(static function () use ($demand, $courses, &$read): void {

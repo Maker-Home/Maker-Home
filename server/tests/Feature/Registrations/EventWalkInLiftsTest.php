@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * What an event walk-in code lifts (docs/design.md EVT-40, EVT-3, EVT-4, EVT-12, CERT-5): registration that
  * has closed, an event that has started or ended until its attendance is submitted, a full event, a seat
- * open for the waiting list alone, a certification the course requires, and an event for members. Each is
+ * open for the waiting list alone, a certification the course requires or its refresher asks, and an event for members. Each is
  * refused without the code and taken with it, three ways: a member with a saved method, a member who pays
  * with another card, and a visitor. Each seat taken with a code is confirmed only once it is paid.
  *
@@ -63,6 +63,11 @@ final class EventWalkInLiftsTest extends EventWalkInsTestCase
     public function test_a_certification_the_course_requires_is_lifted(): void
     {
         $this->liftedEachWay(fn (): Event => $this->requiringClass(), 'certificationRequired');
+    }
+
+    public function test_a_refresher_is_lifted_for_a_person_who_does_not_hold_what_it_refreshes(): void
+    {
+        $this->liftedEachWay(fn (): Event => $this->refresherClass(), 'certificationRequired');
     }
 
     public function test_an_event_for_members_is_lifted_for_a_person_who_holds_no_membership(): void
