@@ -81,7 +81,7 @@ func (o *Output) Show(status plugins.Status) error {
 	if status.State == plugins.Ready {
 		o.heading = status.Screen.Text("heading")
 	}
-	answer := status.State == plugins.Allowed || status.State == plugins.Refused
+	answer := status.State == plugins.Allowed || status.State == plugins.Refused || status.State == plugins.SessionEnded
 	if !o.ShowAnswers && answer && !status.Session {
 		return nil
 	}

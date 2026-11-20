@@ -94,7 +94,7 @@ func Run(ctx context.Context, o Options, faults chan FaultChange, updateReady <-
 		wait.Stop()
 	}
 
-	machine.Stop()
+	machine.Stop(time.Now())
 	for _, holder := range holders {
 		close(holder.waiting)
 	}

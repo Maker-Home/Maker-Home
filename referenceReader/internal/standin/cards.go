@@ -90,7 +90,7 @@ func Cards() []Card {
 	cards = append(cards,
 		Card{Scan: "member", Label: "A member", Group: GroupPeople, Scene: "frontDoor", Line1: "Sam R.", Line2: "Welcome in",
 			Does: "Let in at a door. At a machine it opens a session, and is refused where the class is needed."},
-		Card{Scan: "member2", Label: "Another member", Group: GroupPeople, Scene: "laserFree", After: "member", Line1: "In use", Line2: "Wait till it is free",
+		Card{Scan: "member2", Label: "Another member", Group: GroupPeople, Scene: "laserFree", After: "member", Line1: "In use", Line2: "Try again later",
 			Does: "At a machine in use by the first member, refused as in use. The session goes on."},
 		Card{Scan: AllowCard, Label: "A member who has the class", Group: GroupPeople, Scene: "laserNeedsClass", Line1: "Sam R.", Line2: "Laser cutter ready",
 			Does: "Allowed even where the class is needed. At a machine it opens a session."},

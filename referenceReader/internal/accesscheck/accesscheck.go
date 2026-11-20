@@ -101,9 +101,31 @@ func (c *Client) Start(ctx context.Context, credential string) (core.Answer, err
 	return core.Answer(answer), nil
 }
 
-// End tells the server a session this reader opened has ended (ACC-9).
-func (c *Client) End(ctx context.Context, sessionID string) error {
-	return c.call(ctx, http.MethodPost, paths.SessionEnd+url.PathEscape(sessionID)+paths.SessionEndSuffix, nil, nil)
+// endRequest is the body of ending a session: its reason, and the moment it ended.
+type endRequest struct {
+	Reason  string `json:"reason"`
+	EndedAt string `json:"endedAt"`
+}
+
+// EndedAtFormat is how the moment a session ended is written: RFC 3339 in UTC, to the millisecond.
+const EndedAtFormat = "2006-01-02T15:04:05.000Z07:00"
+
+// End tells the server a session this reader opened has ended (ACC-9): PUT
+// /api/v1/toolSessions/{id}/end with the reason and the moment, answered 204. A session that is not
+// this key's or not there (404, or the code notFound), and an end the server cannot read (400
+// malformed), are answered core.ErrEndNotTaken beside the refusal, since sending it again would change
+// nothing.
+func (c *Client) End(ctx context.Context, sessionID, reason string, endedAt time.Time) error {
+	body, err := json.Marshal(endRequest{Reason: reason, EndedAt: endedAt.UTC().Format(EndedAtFormat)})
+	if err != nil {
+		return fmt.Errorf("writing the end of a session: %w", err)
+	}
+	err = c.call(ctx, http.MethodPut, paths.ToolSessions+url.PathEscape(sessionID)+paths.ToolSessionEndSuffix, body, nil)
+	var status *StatusError
+	if errors.As(err, &status) && (status.Status == http.StatusNotFound || status.Code == "notFound" || status.Status == http.StatusBadRequest || status.Code == "malformed") {
+		return fmt.Errorf("%w: %w", core.ErrEndNotTaken, err)
+	}
+	return err
 }
 
 // keyState is the part of the read of who is calling that the reader uses (GET
@@ -138,7 +160,8 @@ type shown struct {
 }
 
 // hardware is the part of the hardware record the reader uses: what it shows, its state, how often
-// the server expects to hear from it, and the name of its location. Every other field, such as its
+// the server expects to hear from it, the name of its location, and the id of the open session its key
+// opened (session, {"id", "startedAt", "endsAt"} or null; only the id is read). Every other field, such as its
 // type, its software or what it says it is, when it was last seen, and when its set-up code runs out,
 // is ignored, under any of their names.
 //
@@ -148,9 +171,10 @@ type shown struct {
 // A state of online, offline or working is a key that works: the reader is being answered.
 type hardware struct {
 	shown
-	State string
-	Every json.RawMessage
-	Place string
+	State   string
+	Every   json.RawMessage
+	Place   string
+	Session string
 }
 
 // hardwareOf reads the hardware in the state read, and is nil where there is none, it is null, or it
@@ -168,6 +192,11 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	read("outOfServiceReason", &found.OutOfServiceReason)
 	read("screen", &found.Screen)
 	found.Demonstration = fields["demonstration"]
+	var session struct {
+		ID string `json:"id"`
+	}
+	read("session", &session)
+	found.Session = session.ID
 	var heartbeat struct {
 		ExpectedEverySeconds json.RawMessage `json:"expectedEverySeconds"`
 	}
@@ -292,6 +321,7 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 			every = paceOf(found.Every)
 		}
 		guarded.Place = plugins.Clean(found.Place)
+		guarded.Session = plugins.Clean(found.Session)
 	}
 	guarded.InService = read.InService == nil || *read.InService
 	guarded.Why = plugins.Clean(read.OutOfServiceReason)

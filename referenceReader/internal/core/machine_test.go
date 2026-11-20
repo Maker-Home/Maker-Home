@@ -48,6 +48,20 @@ type fakeChecker struct {
 	demoEnds time.Time
 	// place is the name of the place the state read names.
 	place string
+	// session is the session the state read names. ends is every end the server took, endTries every
+	// call to end one, and endErrs what the next calls to end one answer, one each, and endErr once
+	// they are used up.
+	session  string
+	ends     []endSent
+	endTries []string
+	endErrs  []error
+	endErr   error
+}
+
+// endSent is one end of a session the server took.
+type endSent struct {
+	id, reason string
+	at         time.Time
 }
 
 func (c *fakeChecker) Report(_ context.Context, faults []Fault) error {
@@ -60,14 +74,25 @@ func (c *fakeChecker) Start(_ context.Context, credential string) (Answer, error
 	return c.answer, c.startErr
 }
 
-func (c *fakeChecker) End(_ context.Context, sessionID string) error {
+func (c *fakeChecker) End(_ context.Context, sessionID, reason string, endedAt time.Time) error {
+	c.endTries = append(c.endTries, sessionID)
+	if len(c.endErrs) > 0 {
+		err := c.endErrs[0]
+		c.endErrs = c.endErrs[1:]
+		if err != nil {
+			return err
+		}
+	} else if c.endErr != nil {
+		return c.endErr
+	}
 	c.ended = append(c.ended, sessionID)
+	c.ends = append(c.ends, endSent{id: sessionID, reason: reason, at: endedAt})
 	return nil
 }
 
 func (c *fakeChecker) State(context.Context) (Guarded, error) {
 	c.stateCalls++
-	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place}, c.stateErr
+	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place, Session: c.session}, c.stateErr
 }
 
 type bench struct {
@@ -197,7 +222,7 @@ func TestTheLatchIsOffAtTheStartAndAtTheStop(t *testing.T) {
 		t.Fatal("the latch was not switched off at the start")
 	}
 	b.scan("mb.v1.one")
-	b.machine.Stop()
+	b.machine.Stop(b.now)
 	if b.latch.on || b.state() != plugins.Unreachable {
 		t.Fatalf("latch on %v, state %v", b.latch.on, b.state())
 	}
@@ -512,11 +537,15 @@ func TestOnAndOffAScanTheServerEndsTheSessionWithSwitchesOffAndTellsItNothing(t 
 	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s1", Seconds: 3600}
 	b.start()
 	b.scan("mb.v1.one")
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Session ended", SessionID: "s1", Seconds: 0}
+	b.checker.answer = Answer{Reason: "sessionEnded", Line1: "Session ended", Line2: "1 h 12 min", SessionID: "s1"}
 	b.after(10 * time.Second)
 	b.scan("mb.v1.two")
-	if b.latch.on || len(b.checker.ended) != 0 || b.state() != plugins.Ready {
-		t.Fatalf("latch on %v, ended %q, state %v", b.latch.on, b.checker.ended, b.state())
+	if line1, line2 := b.lines(); b.latch.on || len(b.checker.endTries) != 0 || b.state() != plugins.SessionEnded || line1 != "Session ended" || line2 != "1 h 12 min" || b.last().Session {
+		t.Fatalf("latch on %v, tried %q, shown %+v", b.latch.on, b.checker.endTries, b.last())
+	}
+	b.after(5 * time.Second)
+	if b.state() != plugins.Ready || len(b.checker.endTries) != 0 {
+		t.Fatalf("tried %q, state %v", b.checker.endTries, b.state())
 	}
 }
 

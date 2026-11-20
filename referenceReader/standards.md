@@ -56,7 +56,7 @@ How the reference reader is written, for the people who write it and the people 
 - A plugin can keep a list of its own the same way. The screen keeps one for its panels.
 - A reader has any number of inputs and outputs, and one latch. Two scanners, or a scanner and a card reader, are two inputs. Several latches, for a controller with several relays, wait until `docs/design.md` ACC-20 gives the shape of a request that names its device.
 - A scanner and a latch are all a reader needs. Every output is optional: a screen, lights and a buzzer are each fitted or not, and the loop does not know which.
-- The loop tells the outputs what state the reader is in: not set up, ready, allowed, refused, the server out of reach, out of service, out of order. Each output shows a state in its own way.
+- The loop tells the outputs what state the reader is in: not set up, ready, allowed, refused, a session ended, the server out of reach, out of service, out of order. Each output shows a state in its own way.
 - An output is only ever handed a status. A status is comparable, and the loop never hands an output the same status twice.
 - Every change of what is shown goes through the loop. The waiting screen the server sends comes with the heartbeat, and the loop puts it in the status.
 - Words in a status are for a person and can name one or a class. An output that keeps what it is given, such as the log, writes the state and the reason's code and never the words.
@@ -170,13 +170,16 @@ In order:
 4. The reader looks for its server and its key and, with both, asks the server for its state. With none, and a screen, it asks the server for a one-time code. Only then is the first status shown. A panel that kept its last picture with no power is drawn once, in full, with what the reader is doing, and never with a "starting" picture first, which would cost a full draw.
 5. Until the Pi's clock is set from the network, the server's certificate is not yet valid. The reader shows "Starting, waiting for the clock to be set". It does not count as a refused key or a server out of reach, and the reader tries again every `keyCheck` seconds.
 6. With no network, the reader says so. With no key it says how to set it up by the server's code, with the address to load a key at, and its own code where the server offers one and it has a screen. With a key the server refuses it is not set up. With the server out of reach it says so. It goes on trying each of these by itself, with no restart.
-7. A restart forgets any session that was open. The latch is off after it, and the server is not told the session ended.
+7. A restart forgets any session that was open, and every end it had not sent. The latch is off after it. Where a state read names a session the reader does not hold, it ends that session at the server as `stopped`, at the moment the program started, once for that id. Where it names the session the reader holds, or none, nothing changes.
 
-On a stop the latch goes off, the outputs are told the reader has stopped, and they have 75 seconds to show it. The service gives the reader 90 seconds before it is killed.
+On a stop the latch goes off, an open session is ended at the server as `stopped` with one try of `callTimeout` at most, the outputs are told the reader has stopped, and they have 75 seconds to show it. The service gives the reader 90 seconds before it is killed.
 
 ## Deciding nothing
 - The server's answer is the only thing that switches the latch on. No setting, flag, build, input or plugin makes the reader allow. A latch plugin switches only when the loop tells it to.
-- During a session the server decides what a scan means. An allowed answer that names the open session with seconds keeps it on for that long from then. One with no seconds says the server has ended it, and the reader switches off and tells it nothing more. A refusal leaves the session as it was. An allowed answer for another session ends the first and tells the server.
+- During a session the server decides what a scan means. An allowed answer that names the open session keeps it on for its seconds from then, or the reader's own time where it gives none. A scan off is answered not allowed, with the reason `sessionEnded`, the session's id and the two lines: where that is the session the reader holds, it switches off and forgets it; otherwise the latch is left as it is. Either way the two lines are shown as a session ended, which is neither a yes nor a refusal, and nothing is sent. A refusal leaves the session as it was. An answer that is not allowed never switches the latch on, whatever else it carries.
+- The reader ends a session at the server with `PUT /api/v1/toolSessions/{id}/end`, its reason and the moment, in UTC to the millisecond: `done` for Done, `timeUp` for its time running out, and `stopped` where the reader switches off for its own cause: a heartbeat that says out of service, which also switches the latch off and shows out of service, entering a demonstration, the latch failing to switch, an allowed answer for another session, a session its state names that it does not hold, and a stop. `idle` is never sent: the reader has no input that says a tool is idle.
+- An end answered 404, or the code `notFound`, or 400 `malformed`, is dropped and logged once with its status, its code and its `MH-Request-Id`. One answered 429 waits for its `Retry-After`. Any other failure, and no answer, keep it to send again: at most 20 are kept, in memory, the oldest dropped with a log line, and they are sent in order, one call at a time, after the server's next answer of any kind but a failure of reach.
+- While the server cannot be reached, a session open before keeps the latch to its own time or Done, as it was allowed online. A new scan is refused.
 - The stand-in server is a separate program and is never part of the reader. At a bench the reader's real request goes to it.
 - A scene is the stand-in acting as a real server for one place. A scene card is a credential like any other: the reader sends it, and the stand-in answers it with a refusal.
 - A scanned credential is sent as it was scanned, less the line ending. It is never changed, kept, logged or shown. What a person sees is the two lines the server sends back.
@@ -187,7 +190,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Only the server's state read starts a demonstration. No setting, flag, build or scanned code starts one.
 - Only the server chooses which demonstration plays. A scene card in a demonstration changes nothing, and says the demonstration is chosen at the server.
 - The latch is never switched on in a demonstration, whatever happens. A demonstration can only keep a door shut.
-- Entering a demonstration ends any session open with the server, as a session ending, and switches the latch off.
+- Entering a demonstration ends any session open at the server as `stopped`, and switches the latch off.
 - A scan in a demonstration is not sent to the server. The demonstration's script answers it. It is still never kept, logged or shown.
 - A session in a demonstration plays as a real one does, on the screen alone: its time, Done, and scanning again.
 - A demonstration's screens are the real ones. The server's page and the reader's log say a demonstration is playing. Every status the loop shows in one carries its name, for an output that wants it.
@@ -237,5 +240,6 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
 - Every card whose scene is also a demonstration is scanned at the whole reader in that demonstration, and shows its card's two lines, or for a scene card the lines that say the demonstration is chosen at the server.
 - Each rule under Demonstrations has a test, in the loop and against the stand-in.
+- Each reason a session is ended with, the ends kept to send later, and a session named in the state that the reader does not hold each have a test in the loop and against the stand-in.
 - Every scene, every card and every demonstration has a picture in `docs/screens`, drawn through the loop, the layouts and the file panel. A picture that differs from the one kept fails the test until it is made again with `REMAKE_SCREENS=1`.
 - `demoCards.pdf` is what `cmd/demoCards` makes from the cards, byte for byte, or a test fails.

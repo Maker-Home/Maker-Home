@@ -263,7 +263,7 @@ func welcome(p *Page, c Content) {
 // with the place at the foot, or for a reader not set up the address its key can be loaded at, and
 // every screen whose layout the reader does not know.
 func plain(p *Page, c Content) {
-	if c.State != plugins.Allowed && c.State != plugins.Refused && c.State != plugins.Ready {
+	if c.State != plugins.Allowed && c.State != plugins.Refused && c.State != plugins.SessionEnded && c.State != plugins.Ready {
 		p.Foot(cmp.Or(c.Address, c.Place))
 	}
 	y := p.Top()

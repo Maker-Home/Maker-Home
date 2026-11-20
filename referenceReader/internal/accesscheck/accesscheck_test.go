@@ -136,15 +136,98 @@ func TestEndingASessionAndReadingTheStateCallTheirAddresses(t *testing.T) {
 		paths = append(paths, r.Method+" "+r.URL.Path)
 		_, _ = w.Write([]byte(`{"inService":false}`))
 	})
-	if err := client.End(context.Background(), "c9"); err != nil {
+	if err := client.End(context.Background(), "c9", core.EndDone, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	guarded, err := client.State(context.Background())
 	if err != nil || guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
-	if paths[0] != "POST /api/v1/access/sessions/c9/end" || paths[1] != "GET /api/v1/integrationKeys/current" {
+	if paths[0] != "PUT /api/v1/toolSessions/c9/end" || paths[1] != "GET /api/v1/integrationKeys/current" {
 		t.Fatalf("paths %q", paths)
+	}
+}
+
+func TestEndingASessionSendsItsReasonAndItsMomentInUTCToTheMillisecond(t *testing.T) {
+	var method, path, key, contentType string
+	var body map[string]any
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		method, path, key, contentType = r.Method, r.URL.Path, r.Header.Get("MH-Integration-Key"), r.Header.Get("Content-Type")
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	ended := time.Date(2030, 1, 2, 10, 4, 5, 123456789, time.FixedZone("east", 5*3600))
+	if err := client.End(context.Background(), "ts_7/a", core.EndTimeUp, ended); err != nil {
+		t.Fatal(err)
+	}
+	if method != http.MethodPut || path != "/api/v1/toolSessions/ts_7/a/end" || key != "mhk_test" || contentType != "application/json" {
+		t.Fatalf("sent %s %s, key %q, type %q", method, path, key, contentType)
+	}
+	if len(body) != 2 || body["reason"] != "timeUp" || body["endedAt"] != "2030-01-02T05:04:05.123Z" {
+		t.Fatalf("body %v", body)
+	}
+}
+
+func TestEndingASessionTellsAnEndTheServerWillNeverTakeFromOneToSendAgain(t *testing.T) {
+	cases := []struct {
+		status int
+		body   string
+		final  bool
+		means  error
+	}{
+		{http.StatusNoContent, ``, false, nil},
+		{http.StatusNotFound, `{"error":{"code":"notFound"}}`, true, core.ErrEndNotTaken},
+		{http.StatusNotFound, ``, true, core.ErrEndNotTaken},
+		{http.StatusForbidden, `{"error":{"code":"notFound"}}`, true, core.ErrEndNotTaken},
+		{http.StatusBadRequest, `{"error":{"code":"malformed"}}`, true, core.ErrEndNotTaken},
+		{http.StatusTooManyRequests, `{"error":{"code":"overLimit"}}`, false, core.ErrOverLimit},
+		{http.StatusInternalServerError, `{"error":{"code":"unexpected"}}`, false, nil},
+		{http.StatusServiceUnavailable, ``, false, nil},
+		{http.StatusUnauthorized, `{"error":{"code":"noCredential"}}`, false, core.ErrKeyRefused},
+	}
+	for _, c := range cases {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("MH-Request-Id", "req-1")
+			if c.status == http.StatusTooManyRequests {
+				w.Header().Set("Retry-After", "12")
+			}
+			w.WriteHeader(c.status)
+			_, _ = w.Write([]byte(c.body))
+		})
+		err := client.End(context.Background(), "ts_1", core.EndDone, time.Now())
+		if c.status == http.StatusNoContent {
+			if err != nil {
+				t.Fatalf("204 answered %v", err)
+			}
+			continue
+		}
+		if err == nil || errors.Is(err, core.ErrEndNotTaken) != c.final || (c.means != nil && !errors.Is(err, c.means)) {
+			t.Fatalf("%d %s answered %v", c.status, c.body, err)
+		}
+		if !strings.Contains(err.Error(), "req-1") {
+			t.Fatalf("%d answered %v, with no request id", c.status, err)
+		}
+		var waiter core.Waiter
+		if c.status == http.StatusTooManyRequests && (!errors.As(err, &waiter) || waiter.RetryAfter() != 12*time.Second) {
+			t.Fatalf("429 answered %v", err)
+		}
+	}
+}
+
+func TestTheStateReadNamesTheSessionTheKeyOpenedOrNone(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"permissionsHeld":[],"hardware":{"state":"online","session":{"id":"ts_9","startedAt":"2030-01-02T15:04:05Z","endsAt":"2030-01-02T19:04:05Z"}}}`: "ts_9",
+		`{"permissionsHeld":[],"hardware":{"state":"online","session":null}}`:                                                                             "",
+		`{"permissionsHeld":[],"hardware":{"state":"online"}}`:                                                                                            "",
+		`{"permissionsHeld":[],"hardware":{"state":"online","session":"ts_9"}}`:                                                                           "",
+		`{"permissionsHeld":[],"session":{"id":"ts_9"}}`:                                                                                                  "",
+	} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) })
+		guarded, err := client.State(context.Background())
+		if err != nil || guarded.Session != want {
+			t.Fatalf("%s read as %q, %v", body, guarded.Session, err)
+		}
 	}
 }
 
@@ -174,7 +257,7 @@ func TestEveryCallNamesTheReaderAndItsVersionAndNothingElse(t *testing.T) {
 	if _, err := client.Start(context.Background(), "x"); err != nil {
 		t.Fatal(err)
 	}
-	if err := client.End(context.Background(), "c9"); err != nil {
+	if err := client.End(context.Background(), "c9", core.EndDone, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := client.State(context.Background()); err != nil {

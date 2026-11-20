@@ -78,7 +78,7 @@ func TestTheReaderStopsForAnUpdateOnlyWhenNothingIsOpen(t *testing.T) {
 	if !b.machine.StopForUpdate() {
 		t.Fatal("the reader would not stop once the session ended")
 	}
-	b.machine.Stop()
+	b.machine.Stop(b.now)
 	if b.latch.on || b.last().Reason != "updating" {
 		t.Fatalf("latch on %v, last %+v", b.latch.on, b.last())
 	}

@@ -53,7 +53,7 @@ func TestADevicesSessionPlaysAsTheServersDoes(t *testing.T) {
 	if other := p.Answer("member2", now); other.Allowed || other.Reason != "inUse" {
 		t.Fatalf("another person was answered %+v", other)
 	}
-	if off := p.Answer("member", now); !off.Allowed || off.SessionID != "demo1" || off.Seconds != 0 || p.Open(now) != "" {
+	if off := p.Answer("member", now); off.Allowed || off.Reason != SessionEnded || off.Line1 != "Session ended" || off.SessionID != "demo1" || off.Seconds != 0 || p.Open(now) != "" {
 		t.Fatalf("scanning again answered %+v", off)
 	}
 	if card := p.Answer("scene:printer", now); card.Allowed || card.Line1 != Chosen[0] {

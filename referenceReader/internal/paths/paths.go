@@ -9,9 +9,10 @@ package paths
 const (
 	// Check is the access check (ACC-8).
 	Check = "/api/v1/access/check"
-	// SessionEnd is ending a session, with the session's id between the two parts.
-	SessionEnd       = "/api/v1/access/sessions/"
-	SessionEndSuffix = "/end"
+	// ToolSessions and ToolSessionEndSuffix are ending a tool's session, PUT with the session's id
+	// between the two parts. The address is the server's own.
+	ToolSessions         = "/api/v1/toolSessions/"
+	ToolSessionEndSuffix = "/end"
 	// State is the read of who is calling, the heartbeat: the key's own state and its hardware.
 	State = "/api/v1/integrationKeys/current"
 	// HardwareKeys takes a set-up code the server showed and answers the hardware's key. It is public:

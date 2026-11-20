@@ -90,6 +90,8 @@ type rig struct {
 	// every call the stand-in was made.
 	handedIn bodies
 	calls    atomic.Int32
+	// cut is set while the stand-in is out of reach: every call is cut off unanswered.
+	cut atomic.Bool
 	// options are what the loop was started with, so that it can be started again.
 	options core.Options
 }
@@ -112,6 +114,9 @@ func (b *bodies) all() []string {
 func (r *rig) keeping(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		r.calls.Add(1)
+		if r.cut.Load() {
+			panic(http.ErrAbortHandler)
+		}
 		if request.Method == http.MethodPost && request.URL.Path == paths.HardwareKeys {
 			body, _ := io.ReadAll(io.LimitReader(request.Body, 1<<16))
 			r.handedIn.add(string(body))
@@ -198,9 +203,16 @@ func (r *rig) run() {
 // restart of the reader's program does. What the options keep, such as a saved key, is kept.
 func (r *rig) restart() {
 	r.t.Helper()
+	r.restartWith(func() {})
+}
+
+// restartWith stops the loop, does what is given while it is stopped, and starts it again.
+func (r *rig) restartWith(between func()) {
+	r.t.Helper()
 	r.stop()
 	_ = r.typed.Close()
 	<-r.done
+	between()
 	r.output.mu.Lock()
 	r.output.shown = nil
 	r.output.mu.Unlock()

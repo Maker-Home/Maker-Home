@@ -294,6 +294,12 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 		"saysItIs":  map[string]string{"name": "makerhome-reader", "version": version},
 		"screen":    Screen{}, "demonstration": nil, "key": nil, "addedBy": nil,
 	}
+	// The open session the key opened, as the server names it, or null.
+	var session any
+	if id, started, ends, open := s.script.Session(s.o.Now()); open {
+		session = map[string]string{"id": id, "startedAt": started.UTC().Format(time.RFC3339), "endsAt": ends.UTC().Format(time.RFC3339)}
+	}
+	record["session"] = session
 	if s.o.Names == NamesHeartbeatInterval {
 		var why any
 		if s.play.OutOfService != "" {

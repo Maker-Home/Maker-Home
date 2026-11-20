@@ -37,7 +37,7 @@ func (m *Machine) demonstrate(now time.Time, name string, ends time.Time) {
 // since an admin believes the reader is not checking.
 func (m *Machine) enterDemonstration(now time.Time, name string) {
 	if m.latchOn {
-		m.endSession(now, "demonstration")
+		m.endSession(now, "demonstration", EndStopped)
 	}
 	m.latchOff()
 	m.briefUntil = time.Time{}
@@ -148,14 +148,16 @@ func (m *Machine) demoScan(now time.Time, credential string) {
 	scripted := m.play.Answer(credential, now)
 	m.o.Log.Info("a demonstration answered a scan from its script, and switched nothing", "demonstration", m.demo, "reason", scripted.Reason)
 	answer := Answer{Allowed: scripted.Allowed, Reason: scripted.Reason, Line1: scripted.Line1, Line2: scripted.Line2, SessionID: scripted.SessionID, Seconds: scripted.Seconds}
+	if answer.Reason == demonstration.SessionEnded {
+		if m.demoOn && m.demoSession == answer.SessionID {
+			m.demoOn, m.demoSession = false, ""
+		}
+		m.showBriefly(now, endedStatus(answer))
+		return
+	}
 	if !answer.Allowed {
 		line1, line2 := refusalWords(answer)
 		m.showBriefly(now, m.withClassLink(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2}))
-		return
-	}
-	if m.demoOn && m.demoSession != "" && answer.SessionID == m.demoSession && answer.Seconds <= 0 {
-		m.demoOn, m.demoSession = false, ""
-		m.briefUntil = time.Time{}
 		return
 	}
 	if m.demoOn && m.demoSession != "" && answer.SessionID != m.demoSession {

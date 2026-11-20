@@ -34,7 +34,7 @@ Scan `scene:laserFree`. Fit a `doneButton` input if you have a button wired.
 11. The waiting screen shows a QR code at the left, and beside it "Laser cutter", "Free" in a box, and "Needs Laser Basics", with "Scan QR for next class" under them and "Scan your badge to use" at the foot. A phone opens the made-up class page from the code.
 12. Scan `member`. The relay clicks on and stays on. The screen shows "Sam R., Laser cutter ready" and "Until" with the time it will end.
 13. Scan `member2`. The screen says "In use" for a few seconds, the relay stays on, and the session screen comes back.
-14. Press Done (or scan `member` again). The relay clicks off and the screen goes back to the device with "Free".
+14. Press Done. The relay clicks off and the screen goes back to the device with "Free". Scanning `member` again instead does the same, with "Session ended" and how long it lasted for a few seconds first.
 15. Scan `scene:laserShort`, then `member`, and wait a minute without pressing Done. The relay clicks off by itself and the device shows "Free".
 16. Scan `scene:printer`, then `member`, and `member` again after a few seconds. The second line says "Session extended" and the relay stays on.
 17. Scan `scene:laserNeedsClass`, then `member`: "Not certified" and "Take Laser Basics" beside the same QR code, and the relay stays off. Scan `allow`: a session opens.

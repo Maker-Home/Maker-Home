@@ -1,7 +1,7 @@
 // Package standin is the stand-in server's handler: it answers the reader's calls as the member system
 // does, for a bench with no member system and for the reader's tests. For the access check, the read of
-// who is calling and a set-up code handed in it answers as the server does, field for field and
-// refusal for refusal. It does more where the server does not yet: it plays a door or a device with sessions, a
+// who is calling, ending a tool's session and a set-up code handed in it answers as the server does,
+// field for field and refusal for refusal. It does more where the server does not yet: it plays a
 // class, out of service, a demonstration, updates, health reports and setting up with a one-time code
 // the reader shows.
 // It is a small test double, never part of the reader, and never guards anything.
@@ -23,6 +23,10 @@
 // Demonstrate, the bench page, or Options.Demonstration, ends by itself at its end, and while it is
 // named every access check is answered with the reason demonstration.RefusalCode, as the server does.
 //
+// A device's session is the server's: the state read names it while it is open, a rescan by its holder
+// ends it (on and off) or extends it (on only), another person's scan is refused as in use, and it ends
+// by itself at its limit. Ending one is PUT at paths.ToolSessions, answered as the server answers it.
+//
 // What a scene answers, by the scanned text, is the demonstration package's script (Play.Answer), and:
 //   - "scene:<name>": plays that scene, and is refused with two lines that name it, so the reader's
 //     own screen confirms it. A name that is no scene is refused as such and changes nothing. A scene
@@ -40,6 +44,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -186,6 +191,22 @@ type Server struct {
 
 	// badges are the badges sent before, each refused if it is sent again.
 	badges map[string]bool
+	// endsHeard are the ends of sessions the stand-in was sent and took, in order.
+	endsHeard []EndHeard
+}
+
+// EndHeard is one end of a session the stand-in took: the session's id, the reason and the moment the
+// reader gave, or zero where it gave none.
+type EndHeard struct {
+	Session, Reason string
+	EndedAt         time.Time
+}
+
+// Ends are the ends of sessions the stand-in took, in order.
+func (s *Server) Ends() []EndHeard {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]EndHeard(nil), s.endsHeard...)
 }
 
 // New makes a Server, playing the scene its options describe, and naming the demonstration they name
@@ -343,7 +364,7 @@ const checkPattern = "POST " + paths.Check
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(checkPattern, s.keyed(s.check))
-	mux.HandleFunc("POST "+paths.SessionEnd+"{id}"+paths.SessionEndSuffix, s.keyed(s.end))
+	mux.HandleFunc("PUT "+paths.ToolSessions+"{id}"+paths.ToolSessionEndSuffix, s.keyed(s.end))
 	mux.HandleFunc("GET "+paths.State, s.keyed(s.state))
 	mux.HandleFunc("PUT "+paths.Health, s.keyed(s.health))
 	mux.HandleFunc("GET "+paths.Release, s.keyed(s.release))
@@ -399,6 +420,9 @@ var callerRefusals = map[string]int{
 // refuseCaller answers a refusal of the caller in the server's shape.
 func refuseCaller(w http.ResponseWriter, code string, fields map[string]string) {
 	status, ok := callerRefusals[code]
+	if code == "notFound" {
+		status, ok = http.StatusNotFound, true
+	}
 	if !ok {
 		status, code = http.StatusInternalServerError, "unexpected"
 	}
@@ -534,11 +558,57 @@ func refusesChecks(r *http.Request, play Scene) bool {
 	return r.Header.Get("MH-Integration-Key") == "notReader" || play.RefuseCaller == "permissionMissing"
 }
 
+// endReasons are the reasons the server takes for ending a session.
+var endReasons = []string{"done", "timeUp", "idle", "stopped"}
+
+// end ends a session as the server does: a body of reason, one of endReasons, and endedAt, an RFC 3339
+// moment or left out for now, and nothing else, or 400 malformed. A session the scene opened is 204 with
+// no body, whether it is open or past its limit, and a repeat, or an end of one scanned off, changes
+// nothing. Any other id is 404 notFound. The reason is logged, and never anything scanned.
 func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
+	var sent map[string]json.RawMessage
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&sent); err != nil {
+		refuseCaller(w, "malformed", map[string]string{"": "the body is not one JSON object"})
+		return
+	}
+	fields := map[string]string{}
+	for name := range sent {
+		if name != "reason" && name != "endedAt" {
+			fields[name] = "this field is not named by the contract"
+		}
+	}
+	var reason, moment string
+	if json.Unmarshal(sent["reason"], &reason) != nil || !slices.Contains(endReasons, reason) {
+		fields["reason"] = "done, timeUp, idle or stopped"
+	}
+	var endedAt time.Time
+	if raw, given := sent["endedAt"]; given {
+		var err error
+		if err = json.Unmarshal(raw, &moment); err == nil {
+			endedAt, err = time.Parse(time.RFC3339Nano, moment)
+		}
+		if err != nil {
+			fields["endedAt"] = "an RFC 3339 moment"
+		}
+	}
+	if len(fields) > 0 {
+		refuseCaller(w, "malformed", fields)
+		return
+	}
+	id := r.PathValue("id")
 	s.mu.Lock()
-	s.script.End(r.PathValue("id"))
+	had, repeat := s.script.Had(id)
+	if had && !repeat {
+		s.script.End(id)
+		s.endsHeard = append(s.endsHeard, EndHeard{Session: id, Reason: reason, EndedAt: endedAt})
+	}
 	s.mu.Unlock()
-	s.o.Log.Info("session ended", "session", r.PathValue("id"), "readerVersion", version)
+	if !had {
+		s.o.Log.Info("an end of a session not found", "readerVersion", version)
+		refuseCaller(w, "notFound", nil)
+		return
+	}
+	s.o.Log.Info("session ended", "session", id, "reason", reason, "repeat", repeat, "readerVersion", version)
 	w.WriteHeader(http.StatusNoContent)
 }
 

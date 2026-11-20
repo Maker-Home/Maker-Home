@@ -44,6 +44,9 @@ type Guarded struct {
 
 	Demonstration     string
 	DemonstrationEnds time.Time
+
+	// Session is the id of the open session the server says this key opened, and empty for none.
+	Session string
 }
 
 // NameUnreadable is the name of a demonstration the server named in a form the reader cannot read. A
@@ -53,11 +56,29 @@ const NameUnreadable = "(unreadable)"
 // Checker is the one caller of the server, with the reader's key.
 type Checker interface {
 	Start(ctx context.Context, credential string) (Answer, error)
-	End(ctx context.Context, sessionID string) error
+	// End tells the server a session this reader opened has ended, for a reason, at a moment. It
+	// answers ErrEndNotTaken where the server will never take that end.
+	End(ctx context.Context, sessionID, reason string, endedAt time.Time) error
 	State(ctx context.Context) (Guarded, error)
 	// Report tells the server the reader's health: every fault it has now, and none when it is well.
 	Report(ctx context.Context, faults []Fault) error
 }
+
+// The reasons a session is ended at the server for. EndDone is Done pressed, EndTimeUp the session's
+// own time running out, and EndStopped the reader switching off for its own cause: out of service, a
+// demonstration, a latch that would not switch, another session, a session it no longer holds, or the
+// program stopping. The server also takes idle, a tool reported idle, which the reference reader never
+// sends: it has no input that says a tool is idle.
+const (
+	EndDone    = "done"
+	EndTimeUp  = "timeUp"
+	EndStopped = "stopped"
+)
+
+// ErrEndNotTaken is an end of a session the server will never take: a session that is not this key's
+// or not there (404, or the code notFound), or an end it cannot read (400 malformed). It is dropped and
+// never sent again.
+var ErrEndNotTaken = errors.New("the server will not take this end of a session")
 
 // Fault is one thing wrong with the reader that the server cannot see for itself: a short code, the
 // part it is in, and a short text in plain words. It never holds a credential or anything about a

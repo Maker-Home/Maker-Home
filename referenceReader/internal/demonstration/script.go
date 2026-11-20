@@ -25,17 +25,21 @@ type Play struct {
 	Prefix  string
 	session *session
 	count   int
+	// opened are the ids of every session the script opened, and ended those ended by an act: an end
+	// sent, Done, or a scan off. One past its limit is over without being ended so.
+	opened, ended map[string]bool
 }
 
 type session struct {
-	id     string
-	person string
-	ends   time.Time
+	id      string
+	person  string
+	started time.Time
+	ends    time.Time
 }
 
 // NewPlay starts playing a demonstration, with no session open.
 func NewPlay(d Demonstration, prefix string) *Play {
-	return &Play{Demonstration: d.Copied(), Prefix: prefix}
+	return &Play{Demonstration: d.Copied(), Prefix: prefix, opened: map[string]bool{}, ended: map[string]bool{}}
 }
 
 // words are the server's words for the reasons of its first slice, and the script's own, each line at
@@ -59,7 +63,7 @@ var words = map[string][2]string{
 	"guardianRequired":     {"Guardian needed", "Come with a guardian"},
 	"agreementMissing":     {"Agreement needed", "Sign the waiver"},
 	"outOfService":         {"Out of service", "Back soon"},
-	"inUse":                {"In use", "Wait till it is free"},
+	"inUse":                {"In use", "Try again later"},
 }
 
 // Words are the script's two lines for a reason, and false for a reason it has no words for.
@@ -100,7 +104,9 @@ func refusal(reason string, bare bool) Answer {
 //   - "allow": allowed, even where the demonstration refuses ordinary scans.
 //   - Anything else: allowed, or refused with the demonstration's reason where it has one. A device
 //     opens a session, and a scan by another person while it is open is refused as in use. A scan by
-//     the same person extends it where the device is on only, and ends it where it is on and off.
+//     the same person extends it from now where the device is on only, and ends it where it is on and
+//     off, answered as the server answers a scan off: not allowed, with the reason SessionEnded, the
+//     session's id, no seconds, and "Session ended" and its length.
 //
 // While it is out of service every scan is refused with outOfService.
 func (p *Play) Answer(credential string, now time.Time) Answer {
@@ -133,25 +139,60 @@ func (p *Play) Answer(credential string, now time.Time) Answer {
 	case p.session != nil && p.session.person != credential:
 		return refusal("inUse", false)
 	case p.session != nil && p.OnAndOff:
-		id := p.session.id
-		p.session = nil
-		return Answer{Allowed: true, Line1: p.Member, Line2: "Session ended", SessionID: id, Seconds: 0}
+		id, length := p.session.id, Length(now.Sub(p.session.started))
+		p.End(id)
+		return Answer{Reason: SessionEnded, Line1: "Session ended", Line2: length, SessionID: id}
 	case p.session != nil:
-		p.session.ends = now.Add(time.Duration(p.Seconds+60) * time.Second)
+		p.session.ends = now.Add(time.Duration(p.Seconds) * time.Second)
 		return Answer{Allowed: true, Line1: p.Member, Line2: "Session extended", SessionID: p.session.id, Seconds: p.Seconds}
 	}
 	p.count++
-	// A session ends by itself a minute after its time, since a reader that restarts in the middle of
-	// one never says it ended.
-	p.session = &session{id: fmt.Sprintf("%s%d", p.Prefix, p.count), person: credential, ends: now.Add(time.Duration(p.Seconds+60) * time.Second)}
+	// A session ends by itself at its limit, as the server's do, so one a reader never says it ended is
+	// over then.
+	p.session = &session{id: fmt.Sprintf("%s%d", p.Prefix, p.count), person: credential, started: now, ends: now.Add(time.Duration(p.Seconds) * time.Second)}
+	p.opened[p.session.id] = true
 	return Answer{Allowed: true, Line1: p.Member, Line2: p.Opened, SessionID: p.session.id, Seconds: p.Seconds}
 }
 
-// End ends the session with this id, if it is the one open.
+// SessionEnded is the reason a scan off is answered with: the server has ended the session it names.
+const SessionEnded = "sessionEnded"
+
+// Length is how long a session lasted, in the words the answer that ends it gives: "1 h 12 min",
+// "12 min", or "Under a minute".
+func Length(d time.Duration) string {
+	hours, minutes := int(d/time.Hour), int(d%time.Hour/time.Minute)
+	switch {
+	case hours > 0:
+		return fmt.Sprintf("%d h %d min", hours, minutes)
+	case minutes > 0:
+		return fmt.Sprintf("%d min", minutes)
+	}
+	return "Under a minute"
+}
+
+// End ends the session with this id, open or past its limit, if the script opened it.
 func (p *Play) End(id string) {
 	if p.session != nil && p.session.id == id {
 		p.session = nil
 	}
+	if p.opened[id] {
+		p.ended[id] = true
+	}
+}
+
+// Had says whether the script opened the session with this id, and whether it has been ended by an
+// act since.
+func (p *Play) Had(id string) (opened, ended bool) {
+	return p.opened[id], p.ended[id]
+}
+
+// Session is the session open now, its id, when it started and when it ends, or false for none.
+func (p *Play) Session(now time.Time) (id string, started, ends time.Time, open bool) {
+	p.expire(now)
+	if p.session == nil {
+		return "", time.Time{}, time.Time{}, false
+	}
+	return p.session.id, p.session.started, p.session.ends, true
 }
 
 // Open is the id of the session open now, and empty for none.
@@ -164,7 +205,7 @@ func (p *Play) Open(now time.Time) string {
 }
 
 func (p *Play) expire(now time.Time) {
-	if p.session != nil && now.After(p.session.ends) {
+	if p.session != nil && !now.Before(p.session.ends) {
 		p.session = nil
 	}
 }

@@ -31,10 +31,13 @@ const (
 	OutOfService
 	// Fault: the server is in reach, and a part of the reader, such as its scanner, is not answering.
 	Fault
+	// SessionEnded: the server ended a session at a scan, which is neither a yes nor a refusal. The
+	// latch is off, or left as it was where the session was not the reader's.
+	SessionEnded
 )
 
 // States is every state, in order.
-var States = []State{NotSetUp, Ready, Allowed, Refused, Unreachable, OutOfService, Fault}
+var States = []State{NotSetUp, Ready, Allowed, Refused, SessionEnded, Unreachable, OutOfService, Fault}
 
 // String is the state's name, as the settings and the log use it.
 func (s State) String() string {
@@ -53,6 +56,8 @@ func (s State) String() string {
 		return "outOfService"
 	case Fault:
 		return "fault"
+	case SessionEnded:
+		return "sessionEnded"
 	}
 	return "unknown"
 }

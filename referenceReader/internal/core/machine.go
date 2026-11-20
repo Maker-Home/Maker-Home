@@ -246,7 +246,30 @@ type Machine struct {
 	demoOn      bool
 	demoOffAt   time.Time
 	demoSession string
+
+	// startedAt is when the program started, the moment a session it no longer holds is ended at.
+	startedAt time.Time
+	// unsent are the ends of sessions the server has not been told yet, oldest first, at most
+	// UnsentEnds. heard is set when the server has answered since they were last tried. told are the
+	// ids of the last sessions this program ended or heard ended, so none is ended twice.
+	unsent []sessionEnd
+	heard  bool
+	told   []string
 }
+
+// sessionEnd is one end of a session to tell the server: the session's id, the reason and the moment.
+// It holds nothing scanned.
+type sessionEnd struct {
+	id, reason string
+	at         time.Time
+}
+
+// UnsentEnds is the most ends of sessions the reader keeps to send later. A restart forgets them: the
+// server's own limit on a session, and the session a restarted reader finds in its state, cover that.
+const UnsentEnds = 20
+
+// toldKept is how many ids of ended sessions the reader remembers.
+const toldKept = 32
 
 // NewMachine makes a Machine. Nothing happens until Start.
 func NewMachine(o Options) *Machine {
@@ -257,17 +280,27 @@ func NewMachine(o Options) *Machine {
 // then shows the first status. The first picture is what the reader is doing, and never a guess: a
 // panel that keeps its last picture with no power is drawn once, in full, when the answer is in.
 func (m *Machine) Start(now time.Time) {
+	m.startedAt = now
 	m.latchOff()
 	m.lasting = m.notSetUp("")
 	m.connect(now)
 	m.started = true
+	m.sendHeard(now)
 	m.publish(now)
 }
 
 // Stop puts the latch off and tells the outputs the reader has stopped, or that it is stopping for an
-// update.
-func (m *Machine) Stop() {
+// update. A session open is ended at the server as stopped, the latch off first, with one try of
+// CallTimeout at most.
+func (m *Machine) Stop(now time.Time) {
+	sessionID := m.sessionID
 	m.latchOff()
+	if sessionID != "" && m.checker != nil {
+		m.remember(sessionID)
+		if err := m.sendEnd(sessionEnd{id: sessionID, reason: EndStopped, at: now}); err != nil {
+			m.o.Log.Error("the server was not told the session ended as the reader stopped", "session", sessionID, "error", err)
+		}
+	}
 	if m.restart {
 		m.o.Show(plugins.Status{State: plugins.Unreachable, Reason: "updating", Line1: "Updating", Line2: "Back in a minute"})
 		return
@@ -312,7 +345,7 @@ func (m *Machine) Next() time.Time {
 func (m *Machine) Tick(now time.Time) {
 	m.forgetBadge(now)
 	if m.latchOn && !now.Before(m.latchOffAt) {
-		m.endSession(now, "timeRanOut")
+		m.endSession(now, "timeRanOut", EndTimeUp)
 	}
 	if m.demoOn && !now.Before(m.demoOffAt) {
 		m.endDemoAnswer()
@@ -327,6 +360,7 @@ func (m *Machine) Tick(now time.Time) {
 	if m.checker != nil && !now.Before(m.nextHeartbeat) {
 		m.heartbeat(now)
 	}
+	m.sendHeard(now)
 	m.publish(now)
 }
 
@@ -375,7 +409,7 @@ func (m *Machine) inputDown() bool {
 func (m *Machine) Handle(now time.Time, event plugins.Event) {
 	if event.Done {
 		if m.latchOn && m.sessionID != "" {
-			m.endSession(now, "done")
+			m.endSession(now, "done", EndDone)
 		}
 		if m.demoOn && m.demoSession != "" {
 			m.endDemoAnswer()
@@ -402,6 +436,7 @@ func (m *Machine) Handle(now time.Time, event plugins.Event) {
 		return
 	}
 	m.scan(now, event.Credential)
+	m.sendHeard(now)
 	m.publish(now)
 }
 
@@ -481,6 +516,10 @@ func (m *Machine) scan(now time.Time, credential string) {
 		return
 	}
 	m.reached()
+	if answer.Reason == demonstration.SessionEnded {
+		m.sessionEnded(now, answer)
+		return
+	}
 	if !answer.Allowed {
 		line1, line2 := refusalWords(answer)
 		m.showBriefly(now, m.withClassLink(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2, Screen: layoutNamed(answer.Layout)}))
@@ -491,14 +530,14 @@ func (m *Machine) scan(now time.Time, credential string) {
 		return
 	}
 	if m.latchOn && m.sessionID != "" {
-		m.tellServerEnded(m.sessionID)
+		m.tellServerEnded(now, m.sessionID, EndStopped)
 	}
 	if err := m.switchOn(); err != nil {
 		m.o.Log.Error("the latch did not switch on", "error", err)
 		m.SetFault(now, FaultChange{Fault: Fault{Code: FaultLatch, Part: "latch", Text: "The latch did not switch on"}, Down: true})
 		m.latchOff()
 		if answer.SessionID != "" {
-			m.tellServerEnded(answer.SessionID)
+			m.tellServerEnded(now, answer.SessionID, EndStopped)
 		}
 		m.showBriefly(now, plugins.Status{State: plugins.Refused, Reason: "latchFault", Line1: "Out of order", Line2: "The latch did not switch: tell a volunteer"})
 		return
@@ -509,20 +548,34 @@ func (m *Machine) scan(now time.Time, credential string) {
 	m.briefUntil = time.Time{}
 }
 
-// sameSession acts on an allowed answer that names the session already open. The server decides what a
-// scan during a session means: an answer with seconds keeps the session going for that long from now,
-// as a device that is on only does, and one with none says the server has ended it, as a device that
-// is on and off does when its member scans off. The server already knows that end, so it is not told.
+// sameSession acts on an allowed answer that names the session already open, as a device that is on
+// only answers its member's scan: the session goes on for its seconds from now, or the reader's own
+// time where it gives none.
 func (m *Machine) sameSession(now time.Time, answer Answer) {
-	if answer.Seconds <= 0 {
-		m.latchOff()
-		m.briefUntil = time.Time{}
-		m.nextHeartbeat = now
-		m.o.Log.Info("the latch is off", "why", "scannedOff")
-		return
-	}
 	m.latchOffAt, m.allowed = m.opened(now, answer)
 	m.briefUntil = time.Time{}
+}
+
+// sessionEnded acts on a scan off: an answer, never allowed, with the reason
+// demonstration.SessionEnded, that says the server has ended the session it names. Where that is the
+// session the reader holds, the latch goes off and the session is forgotten. Otherwise the latch is
+// left as it is. Either way its two lines are shown, and nothing is sent: the server ended it.
+func (m *Machine) sessionEnded(now time.Time, answer Answer) {
+	m.remember(answer.SessionID)
+	if m.sessionID != "" && m.sessionID == answer.SessionID {
+		m.latchOff()
+		m.nextHeartbeat = now
+		m.o.Log.Info("the latch is off", "why", "scannedOff")
+	} else {
+		m.o.Log.Info("the server ended a session the reader does not hold, so nothing is switched", "session", answer.SessionID)
+	}
+	m.showBriefly(now, endedStatus(answer))
+}
+
+// endedStatus is what a scan off shows: its two lines, as a session ended, which is neither a yes nor
+// a refusal.
+func endedStatus(answer Answer) plugins.Status {
+	return plugins.Status{State: plugins.SessionEnded, Reason: answer.Reason, Line1: answer.Line1, Line2: answer.Line2}
 }
 
 // opened is when an allowed answer ends and what is shown until then.
@@ -769,6 +822,13 @@ func (m *Machine) heartbeat(now time.Time) {
 	m.inService, m.why, m.waiting, m.place = guarded.InService, guarded.Why, guarded.Screen, guarded.Place
 	m.mayCheck, m.every = guarded.MayCheck, guarded.Every
 	m.reached()
+	if !m.inService && m.latchOn && m.sessionID != "" {
+		m.endSession(now, "outOfService", EndStopped)
+	}
+	if guarded.Session != "" && m.sessionID == "" && !m.wasTold(guarded.Session) {
+		m.o.Log.Info("the server names a session the reader does not hold, as after a restart, so the reader ends it", "session", guarded.Session)
+		m.endAtServer(now, sessionEnd{id: guarded.Session, reason: EndStopped, at: m.startedAt})
+	}
 	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
 	m.nextHeartbeat = now.Add(m.pace())
 	if !m.mayCheck {
@@ -846,6 +906,9 @@ func (m *Machine) report(now time.Time) {
 
 // failed records that a call did not get an answer. A refused key puts the reader back to notSetUp.
 func (m *Machine) failed(now time.Time, err error) {
+	if callerRefused(err) {
+		m.heard = true
+	}
 	switch {
 	case errors.Is(err, ErrMayNotAsk):
 		m.o.Log.Error("the server says the reader may not ask now, and it asks its state until it may", "error", err)
@@ -916,7 +979,7 @@ var mayNotAsk = plugins.Status{State: plugins.Fault, Reason: "permissionMissing"
 
 // reached records an answer from the server. What is shown then is what the last heartbeat said.
 func (m *Machine) reached() {
-	m.misses = 0
+	m.misses, m.heard = 0, true
 	if !m.mayCheck {
 		m.lasting = mayNotAsk
 		return
@@ -956,9 +1019,10 @@ func (m *Machine) showBriefly(now time.Time, status plugins.Status) {
 	m.brief, m.briefUntil = status, now.Add(m.o.RefusedFor)
 }
 
-// endSession switches the latch off, tells the server, and asks it for the waiting screen at once, so
-// that a device's screen says it is free again without waiting for the next heartbeat.
-func (m *Machine) endSession(now time.Time, why string) {
+// endSession switches the latch off, tells the server the session ended for the reason given, and
+// asks it for the waiting screen at once, so that a device's screen says it is free again without
+// waiting for the next heartbeat. why is the log's word for it.
+func (m *Machine) endSession(now time.Time, why, reason string) {
 	sessionID := m.sessionID
 	m.latchOff()
 	if sessionID != "" {
@@ -966,19 +1030,83 @@ func (m *Machine) endSession(now time.Time, why string) {
 	}
 	m.o.Log.Info("the latch is off", "why", why)
 	if sessionID != "" {
-		m.tellServerEnded(sessionID)
+		m.tellServerEnded(now, sessionID, reason)
 	}
 }
 
-func (m *Machine) tellServerEnded(sessionID string) {
-	if m.checker == nil {
-		return
+// tellServerEnded tells the server a session ended now, for a reason.
+func (m *Machine) tellServerEnded(now time.Time, sessionID, reason string) {
+	m.endAtServer(now, sessionEnd{id: sessionID, reason: reason, at: now})
+}
+
+// endAtServer puts an end on the list of ends to send, after those not sent yet, and sends the list.
+// The oldest is dropped where the list would hold more than UnsentEnds.
+func (m *Machine) endAtServer(now time.Time, end sessionEnd) {
+	m.remember(end.id)
+	m.unsent = append(m.unsent, end)
+	if len(m.unsent) > UnsentEnds {
+		m.o.Log.Error("an end of a session the server was not told is dropped, as the oldest of more than the reader keeps", "session", m.unsent[0].id, "kept", UnsentEnds)
+		m.unsent = slices.Delete(m.unsent, 0, 1)
 	}
+	m.sendEnds(now)
+}
+
+// sendHeard sends the ends not sent yet where the server has answered since they were last tried.
+func (m *Machine) sendHeard(now time.Time) {
+	if m.heard {
+		m.heard = false
+		if len(m.unsent) > 0 {
+			m.sendEnds(now)
+		}
+	}
+}
+
+// sendEnds sends the ends not sent yet, in order, one call at a time. An end the server takes, or will
+// never take, leaves the list: the second is logged once with its status, its code and its request
+// id. A limit of the server's is waited out before the next try. Any other failure, and no answer,
+// keep it and those after it, which are sent again after the server's next answer.
+func (m *Machine) sendEnds(now time.Time) {
+	for len(m.unsent) > 0 && m.checker != nil && !now.Before(m.waitUntil) {
+		end := m.unsent[0]
+		err := m.sendEnd(end)
+		switch {
+		case err == nil:
+			m.o.Log.Info("the server was told a session ended", "session", end.id, "reason", end.reason)
+		case errors.Is(err, ErrEndNotTaken):
+			m.o.Log.Error("the server will not take the end of a session, so it is dropped and not sent again", "session", end.id, "reason", end.reason, "error", err)
+		case errors.Is(err, ErrOverLimit):
+			m.waitUntil = now.Add(retryAfter(err))
+			m.o.Log.Error("the reader is over a limit of the server's, and sends the end of a session once it has waited", "session", end.id, "error", err, "waitFor", retryAfter(err))
+			return
+		default:
+			m.o.Log.Error("the server was not told a session ended, so the end is kept to send later", "session", end.id, "reason", end.reason, "error", err)
+			return
+		}
+		m.unsent = slices.Delete(m.unsent, 0, 1)
+	}
+}
+
+// sendEnd makes one call to end a session, of CallTimeout at most.
+func (m *Machine) sendEnd(end sessionEnd) error {
 	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
 	defer cancel()
-	if err := m.checker.End(ctx, sessionID); err != nil {
-		m.o.Log.Error("the server was not told the session ended", "error", err)
+	return m.checker.End(ctx, end.id, end.reason, end.at)
+}
+
+// remember records the id of a session this program ended or heard ended, so it is never ended again.
+func (m *Machine) remember(id string) {
+	if id == "" || m.wasTold(id) {
+		return
 	}
+	m.told = append(m.told, id)
+	if len(m.told) > toldKept {
+		m.told = slices.Delete(m.told, 0, 1)
+	}
+}
+
+// wasTold says whether this program ended, or heard ended, the session with this id.
+func (m *Machine) wasTold(id string) bool {
+	return slices.Contains(m.told, id)
 }
 
 func (m *Machine) latchOff() {
