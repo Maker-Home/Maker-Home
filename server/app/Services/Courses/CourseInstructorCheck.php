@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Contracts\EventGround\CourseInstructorList;
-use App\Enums\Certifications\CertificationState;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
@@ -178,14 +177,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     public function onAnyListNow(): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$counting, $countingBindings] = $this->standings->countingCondition($today);
 
         return $this->database->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereNull('courses.retired_at')
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
+            ->whereRaw($counting, $countingBindings)
             ->select('certification_holdings.person_id');
     }
 
@@ -228,14 +226,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     private function listing(int $personKey): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$counting, $countingBindings] = $this->standings->countingCondition($today);
 
         return $this->database->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $personKey)
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+            ->whereRaw($counting, $countingBindings);
     }
 
     /**
@@ -249,9 +246,8 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     private function active(QueryBuilder $holdings): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-        $holdings->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        $holdings->whereRaw($counting, $countingBindings);
         if ($this->table->isThere()) {
             $holdings->whereExists(static fn (QueryBuilder $row): QueryBuilder => $row->from('course_active_instructors')
                 ->whereColumn('course_active_instructors.course_id', 'courses.id')

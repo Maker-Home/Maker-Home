@@ -89,7 +89,7 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
 ]);
 // An instructor marks themselves active or not active for a course they teach, while their second factor
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship

@@ -85,7 +85,8 @@ final readonly class ClassGrants implements ClassCertifications
      * @param  int  $eventKey  The class's row key.
      * @param  ActedBy  $by  Who grants it: a person or an integration key.
      * @return true|Refusal A refusal: `certificationHeld`; `renewalMethodNotAllowed` for a renewal of one
-     *                      not renewed by its course; `notFound` for one deleted.
+     *                      not renewed by its course; `notFound` for one deleted; `ownRecord` or
+     *                      `permissionNotHeld` for one that carries permissions `$by` may not grant.
      */
     #[\Override]
     public function grantForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): true|Refusal

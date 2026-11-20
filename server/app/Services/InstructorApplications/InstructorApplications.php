@@ -193,7 +193,8 @@ final readonly class InstructorApplications
      *                                       naming `courseId` for a course retired since, `notFound` for a
      *                                       certification deleted, or what the grant refuses:
      *                                       `notGrantedByHand`, `identityCheckNeeded`,
-     *                                       `renewalMethodNotAllowed`), after which nothing has changed.
+     *                                       `renewalMethodNotAllowed`, `ownRecord`, `permissionNotHeld`),
+     *                                       after which nothing has changed and the application is open.
      */
     public function accept(InstructorApplication $application, ActedBy $by, Caller $caller): InstructorApplication|Refusal
     {

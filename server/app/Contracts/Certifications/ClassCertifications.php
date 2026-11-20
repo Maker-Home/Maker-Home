@@ -56,7 +56,9 @@ interface ClassCertifications
      * @param  ActedBy  $by  Who submitted the attendance, or marked the completion after: a person or an integration key.
      * @return true|Refusal A refusal: `certificationHeld` for a person who holds it, current, before its
      *                      renewal opens; `renewalMethodNotAllowed` for a renewal of one not renewed
-     *                      by its course; `notFound` for a certification deleted.
+     *                      by its course; `notFound` for a certification deleted; `ownRecord` or
+     *                      `permissionNotHeld` for one that carries permissions the one who submits or
+     *                      marks may not grant (PRM-7).
      */
     public function grantForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): true|Refusal;
 

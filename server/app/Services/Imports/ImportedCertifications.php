@@ -18,6 +18,7 @@ use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Refusal;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -33,7 +34,8 @@ use Illuminate\Database\Query\Builder;
  * it once, from the earlier day. A person who holds or once held it, a revoked holding included, is left as
  * they are, so a second run changes nothing and nothing revoked here is given back. Where the holding then
  * stands is worked out as any holding's is. Nothing is announced. A day that is not a day grants nothing
- * from that group, and is listed by the person.
+ * from that group, and is listed by the person. A certification that carries permissions is never granted
+ * by an import (PRM-7): the person is listed, for an admin to grant it by hand.
  *
  * The import revokes nothing: where the run read the source's groups, a person who holds a certification an
  * import brought, from a group the map names, and is no longer in any group that stands for it, is listed as
@@ -122,6 +124,11 @@ final readonly class ImportedCertifications
             foreach ($this->startDays($imported, $person, $map, $names, $today, $tally) as $certificationId => [$certification, $day]) {
                 $wanted[$person->id][$certificationId] = true;
                 $made = $this->holdings->grantFromImport($person, $certification, $day);
+                if ($made instanceof Refusal) {
+                    $tally->unplaced(ImportTally::GROUP_TYPE, $imported->outsideId, $made->message, false, $person->id);
+
+                    continue;
+                }
                 $tally->count($made ? ImportOutcome::Made : ImportOutcome::Unchanged);
             }
         }

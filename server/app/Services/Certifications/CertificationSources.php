@@ -356,6 +356,27 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
+     * Whether a certification carries anything as stored, whatever it gives now: a level above none in some
+     * area, or a permission apart, the global admin permission and a key the catalogue no longer holds
+     * included, so a question of who may grant it fails closed. None while the migration is pending.
+     *
+     * @param  Certification  $certification  The certification, as read.
+     */
+    public function carriesAsStored(Certification $certification): bool
+    {
+        if ($this->missing || ! array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes())) {
+            return false;
+        }
+        foreach (PermissionArea::cases() as $area) {
+            if ($certification->getAttribute(Certification::levelColumn($area)) !== Level::None->value) {
+                return true;
+            }
+        }
+
+        return $this->read(static fn (): bool => CertificationPermissionApart::query()->where('certification_id', $certification->id)->exists()) ?? false;
+    }
+
+    /**
      * The SQL condition of a certification that carries anything, for a query that reads `certifications`;
      * one that matches nothing while the migration is pending.
      *

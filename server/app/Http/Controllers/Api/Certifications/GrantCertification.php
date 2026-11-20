@@ -56,8 +56,11 @@ final readonly class GrantCertification
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
      *                                      `notGrantedByHand`, `identityCheckNeeded`, `certificationHeld` or
-     *                                      `renewalMethodNotAllowed`; `unavailable` for a key while the
-     *                                      update that keeps it has not run.
+     *                                      `renewalMethodNotAllowed`; for a certification that carries
+     *                                      permissions, `ownRecord` for a grant to the caller or a key's
+     *                                      maker and `permissionNotHeld` for a caller who does not hold them
+     *                                      by a role (PRM-7); `unavailable` for a key while the update that
+     *                                      keeps it has not run.
      */
     public function __invoke(GrantCertificationRequest $request, Person $personId): CertificationHolding|Refusal
     {

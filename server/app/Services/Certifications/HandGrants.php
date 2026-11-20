@@ -8,7 +8,6 @@ use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Certifications\Certification;
@@ -227,13 +226,12 @@ final readonly class HandGrants implements CertificationGrants
     private function counting(int $certificationKey): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$counting, $countingBindings] = $this->standings->countingCondition($today);
 
         return CertificationHolding::query()->getQuery()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.certification_id', $certificationKey)
-            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+            ->whereRaw($counting, $countingBindings);
     }
 
     /**

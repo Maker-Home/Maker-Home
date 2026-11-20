@@ -15,6 +15,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RoleGivings;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\SystemAdmins;
@@ -108,6 +109,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(CourseListsMemo::class);
         $this->app->singleton(HoldingUses::class);
         $this->app->singleton(RoleHoldings::class);
+        $this->app->singleton(RoleGivings::class, RoleHoldings::class);
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);
         $this->app->singleton(RoleAnnouncements::class);

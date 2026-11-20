@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\RoleGivings;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -54,7 +55,7 @@ use Psr\Log\LoggerInterface;
  * type all the same, so it is never counted as the role held either. A certification never counts as a
  * role held, limited or not.
  */
-final readonly class RoleHoldings
+final readonly class RoleHoldings implements RoleGivings
 {
     /**
      * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
@@ -215,6 +216,36 @@ final readonly class RoleHoldings
         ksort($grantRows);
 
         return [array_values(RoleGrant::hydrate(array_values($grantRows))->all()), $certified];
+    }
+
+    /**
+     * What a person's roles alone give them now, each holding's permissions everywhere or under its
+     * limit, as {@see of()} reads the roles: three statements at most, and one for a person who holds no
+     * role.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<PermissionGiving>
+     */
+    #[\Override]
+    public function givenByRoles(int $personKey): array
+    {
+        $grants = $this->current()->where('person_id', $personKey)->orderBy('id')->get()->all();
+        if ($grants === []) {
+            return [];
+        }
+        $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
+        $apart = $this->apartOf(array_values($roles->all()));
+        $givings = [];
+        foreach ($grants as $grant) {
+            $role = $roles->get($grant->role_id);
+            $limit = $this->limitOf($grant);
+            if (! $role instanceof Role || $limit === false) {
+                continue;
+            }
+            $givings = [...$givings, ...PermissionGiving::within(LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []), $limit === null ? null : [$limit])];
+        }
+
+        return $givings;
     }
 
     /**

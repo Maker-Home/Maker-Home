@@ -49,6 +49,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * A certification that requires an identity check is granted only to a person whose check is on record
  * (CERT-15): every grant asks {@see lackingIdentityCheck()}, the one question of it, and a renewal asks
  * nothing. The import of existing records does not ask it ({@see grantFromImport()}).
+ *
+ * A certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows
+ * (PRM-7): every grant asks it before anything is written, with the certification read again under a
+ * shared lock, so a set of what it carries and a grant take turns. A renewal of a holding that still
+ * stands is asked only that nobody renews their own. An import grants no such certification, since no
+ * person stands behind it.
  */
 final readonly class CertificationHoldings
 {
@@ -62,6 +68,7 @@ final readonly class CertificationHoldings
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      * @param  HoldingsCache  $holdingsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
+     * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -73,6 +80,7 @@ final readonly class CertificationHoldings
         private NewlyCertified $newlyCertified,
         private KeyColumns $keyColumns,
         private HoldingsCache $holdingsCache,
+        private CarriedPermissionGrants $carried,
     ) {}
 
     /**
@@ -90,8 +98,10 @@ final readonly class CertificationHoldings
      *                                      granted so, `identityCheckNeeded` for one that requires an
      *                                      identity check the person does not have on record,
      *                                      `certificationHeld` for a holder still current before
-     *                                      renewal opens, or `renewalMethodNotAllowed` for a renewal by hand
-     *                                      of one not renewed by a new grant.
+     *                                      renewal opens, `renewalMethodNotAllowed` for a renewal by hand
+     *                                      of one not renewed by a new grant, or for a new holder of one
+     *                                      that carries permissions `ownRecord` or `permissionNotHeld`
+     *                                      ({@see CarriedPermissionGrants::refusal()}).
      */
     public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
     {
@@ -102,6 +112,9 @@ final readonly class CertificationHoldings
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
         return $this->database->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $today, $now): CertificationHolding|Refusal {
+            // Read again under a shared lock: a set of what it carries takes the row for update, so a grant
+            // sent with a set is judged by the set.
+            $certification = Certification::query()->whereKey($certification->id)->sharedLock()->first() ?? $certification;
             $lacking = $this->lackingIdentityCheck([$person->id], [$certification])[$person->id] ?? [];
             if ($lacking !== []) {
                 return self::identityCheckNeeded(array_map(static fn (Certification $each): array => ['id' => $each->public_id, 'name' => $each->name], $lacking));
@@ -123,7 +136,12 @@ final readonly class CertificationHoldings
                     return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by a new grant. It is renewed by its refresher course or by taking its course again.', 'The certification is not renewed by a new grant.');
                 }
                 $startsOn = $this->standings->renewalStartsOn($standing, $today);
-            } else {
+            }
+            $refused = $this->carried->refusal($by, $person, $certification, $renewal);
+            if ($refused !== null) {
+                return $refused;
+            }
+            if ($holding === null) {
                 $holding = new CertificationHolding([
                     'person_id' => $person->id,
                     'certification_id' => $certification->id,
@@ -169,22 +187,29 @@ final readonly class CertificationHoldings
      * the method `import`, by nobody on record and with no note, whose period starts on the day given.
      * Only a person who has never held the certification is granted it: one with a holding on record,
      * revoked or not, is left as they are, so an import never gives back what was revoked here and a second
-     * run changes nothing. Nothing is announced. The certification's row is taken for update, as a grant by
-     * hand takes it, so the two take turns. The caller has its actor set.
+     * run changes nothing. A certification that carries permissions is never granted so: no person stands
+     * behind an import's grant, so it fails closed, and an admin grants it by hand. Nothing is announced. The
+     * certification's row is taken for update, as a grant by hand takes it, so the two take turns. The
+     * caller has its actor set.
      *
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What, not deleted.
      * @param  string  $periodStartsOn  The day its period starts, `Y-m-d`.
-     * @return bool Whether a holding was made; false where the person holds or held one.
+     * @return bool|Refusal Whether a holding was made, false where the person holds or held one; or a
+     *                      refusal with code `permissionNotHeld` for a certification that carries
+     *                      permissions, whose words list the person for an admin.
      */
-    public function grantFromImport(Person $person, Certification $certification, string $periodStartsOn): bool
+    public function grantFromImport(Person $person, Certification $certification, string $periodStartsOn): bool|Refusal
     {
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->database->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool {
-            Certification::query()->whereKey($certification->id)->lockForUpdate()->first();
+        return $this->database->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool|Refusal {
+            $locked = Certification::query()->whereKey($certification->id)->lockForUpdate()->first() ?? $certification;
             if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->exists()) {
                 return false;
+            }
+            if ($this->carried->carries($locked)) {
+                return CarriedPermissionGrants::notImported($locked);
             }
             $holding = new CertificationHolding([
                 'person_id' => $person->id,

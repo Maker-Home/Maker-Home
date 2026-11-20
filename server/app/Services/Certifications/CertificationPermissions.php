@@ -41,8 +41,9 @@ use Illuminate\Database\ConnectionInterface;
  * (`globalAdminOnCertification`); where it reaches its course and no course in use names it for its
  * instructors, or its area and it is managed from none (`limitNotAllowed`); and where it raises what a
  * certification gives that the person, or the key's maker, holds now in a state that counts (`ownRoles`).
- * Lowering is allowed. Every set forgets what callers' holdings gave and announces
- * `certification.permissionsChanged`, of which every system admin is told.
+ * Lowering is allowed. Every set that changes something forgets what callers' holdings gave and
+ * announces `certification.permissionsChanged`, of which every system admin is told; a set that changes
+ * nothing writes nothing, audits nothing and tells nobody.
  */
 final readonly class CertificationPermissions
 {
@@ -113,9 +114,13 @@ final readonly class CertificationPermissions
                     $apartChanged = true;
                 }
             }
+            if (! $locked->isDirty() && ! $apartChanged) {
+                // A set that changes nothing writes nothing and tells nobody.
+                return $locked;
+            }
             if ($locked->isDirty()) {
                 $locked->save();
-            } elseif ($apartChanged) {
+            } else {
                 $locked->touch();
             }
             $this->cache->forget();

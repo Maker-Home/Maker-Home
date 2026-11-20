@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\RoleGivings;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\People\Person;
+use App\Services\IntegrationKeys\ResponsiblePerson;
+use App\Support\ActedBy;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\PermissionGiving;
+use App\Support\Refusal;
+
+/**
+ * Who may make a new holder of a certification that carries permissions (docs/design.md PRM-7, CERT-4,
+ * CERT-11, EVT-41): every such power traces back to a person appointed to a role, so no chain of holders
+ * forms. {@see CertificationHoldings::grant()} asks it of every grant, before it writes anything, so a
+ * grant by hand, adding a course's instructor, accepting an instructor application and a completion that
+ * takes effect in a class all meet it. Revoking never does.
+ *
+ * Whether a certification is guarded is read from what it carries as stored, never from what it gives at
+ * this moment, so one whose area or course is retired, or whose permissions cannot be limited to its
+ * type, is guarded all the same: a later change would give every holder its powers. One that carries
+ * nothing asks nothing, nor does the system's own act (the samples and the command line). Nobody grants
+ * one to themselves, a renewal included, and a key never grants one to its maker. A renewal of a holding
+ * that still stands asks nothing more. A first grant, or one after a lapse or a revocation, of one that
+ * carries something and gives nothing now is refused until a system admin changes what it carries. A person
+ * grants one only where their roles alone cover each permission it gives, under each limit it gives it:
+ * a role held everywhere; for a limit to a course, a role held limited to that course; for a limit to an
+ * area, a role held limited to that area or to an area it sits inside. Holding a permission through a
+ * certification never counts, and anything else fails closed. A personal token is its person. A key
+ * grants one only where it holds each such permission and its maker holds it everywhere through a role,
+ * since a key never holds within a limit.
+ */
+final readonly class CarriedPermissionGrants
+{
+    /**
+     * @param  CertificationSources  $sources  What a certification carries as stored, and what it gives its holders now.
+     * @param  RoleGivings  $roles  What a person holds through their roles alone.
+     * @param  KeyPermissions  $keys  What a key holds now.
+     * @param  ResponsiblePerson  $responsible  The person a key acts for: its maker.
+     */
+    public function __construct(
+        private CertificationSources $sources,
+        private RoleGivings $roles,
+        private KeyPermissions $keys,
+        private ResponsiblePerson $responsible,
+    ) {}
+
+    /**
+     * Whether a certification carries any permission as stored, whether or not a holding would give it now.
+     *
+     * @param  Certification  $certification  The certification, as read.
+     */
+    public function carries(Certification $certification): bool
+    {
+        return $this->sources->carriesAsStored($certification);
+    }
+
+    /**
+     * The refusal of a grant of a certification, or none where the actor may.
+     *
+     * @param  ActedBy  $by  Who grants it: a person, a key, or the system.
+     * @param  Person  $person  Who would hold it.
+     * @param  Certification  $certification  What, as read inside the grant's transaction.
+     * @param  bool  $renewal  Whether the grant renews a holding that still stands, due for renewal or expired.
+     * @return ?Refusal A refusal with code `ownRecord` for a grant to oneself, or to a key's maker, or
+     *                  `permissionNotHeld` for a new holder where the actor's roles do not cover what it
+     *                  gives, or where it carries something and gives nothing now.
+     */
+    public function refusal(ActedBy $by, Person $person, Certification $certification, bool $renewal): ?Refusal
+    {
+        if ($by->isSystem() || ! $this->sources->carriesAsStored($certification)) {
+            return null;
+        }
+        $actor = $this->responsible->of($by);
+        if ($actor !== null && $actor->id === $person->id) {
+            return new Refusal(
+                RefusalCode::OwnRecord,
+                "You can't grant yourself {$certification->name}: it carries permissions. Another person who may grant it can.",
+                'The certification carries permissions, and nobody grants it to themselves, nor a key to its maker.',
+            );
+        }
+        if ($renewal) {
+            return null;
+        }
+        $givings = $this->sources->givings($certification);
+        if ($givings === []) {
+            return new Refusal(
+                RefusalCode::PermissionNotHeld,
+                "You can't grant {$certification->name} now: the permissions it carries don't reach anything at the moment. A system admin changes what it carries first.",
+                'The certification carries permissions as stored and gives none now: its area or course is not in use, or what it carries cannot be limited to its type.',
+            );
+        }
+        $covered = $actor !== null && ($by->key === null
+            ? $this->coveredByRoles($givings, $this->roles->givenByRoles($actor->id))
+            : $this->coveredForKey($givings, $this->keys->heldBy($by->key->publicId()), $this->roles->givenByRoles($actor->id)));
+
+        return $covered ? null : self::notHeld($certification);
+    }
+
+    /**
+     * The refusal of an import's grant of a certification that carries permissions, which no person stands
+     * behind, so it is never made: the words list the person for an admin to grant it by hand.
+     *
+     * @param  Certification  $certification  The certification.
+     */
+    public static function notImported(Certification $certification): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionNotHeld,
+            "Not granted: {$certification->name} carries permissions. Grant it by hand.",
+            'An import grants no certification that carries permissions.',
+        );
+    }
+
+    /**
+     * Whether some roles' givings cover each of a certification's givings.
+     *
+     * @param  list<PermissionGiving>  $givings  What the certification gives.
+     * @param  list<PermissionGiving>  $byRole  What the actor's roles give.
+     */
+    private function coveredByRoles(array $givings, array $byRole): bool
+    {
+        /** @var array<string, list<string>> $chains Each area's chain of public ids, itself first, by its public id. */
+        $chains = [];
+        foreach ($givings as $giving) {
+            if (! $this->covers($giving, $byRole, $chains)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether one of a certification's givings is covered by the actor's roles: one held everywhere; or,
+     * for a giving under a limit, one held under the same limit or, for an area, under an area above it.
+     *
+     * @param  PermissionGiving  $giving  The certification's giving.
+     * @param  list<PermissionGiving>  $byRole  What the actor's roles give.
+     * @param  array<string, list<string>>  $chains  The chains of areas read already, added to.
+     */
+    private function covers(PermissionGiving $giving, array $byRole, array &$chains): bool
+    {
+        $limits = [];
+        foreach ($byRole as $held) {
+            if ($held->permission !== $giving->permission) {
+                continue;
+            }
+            if ($held->limit === null) {
+                return true;
+            }
+            $limits[] = $held->limit;
+        }
+        $limit = $giving->limit;
+        if ($limit === null || $limits === []) {
+            return false;
+        }
+        $within = [$limit->recordId];
+        if ($limit->type === HoldingLimitType::Area) {
+            $chains[$limit->recordId] ??= self::chainOf($limit->recordId);
+            $within = $chains[$limit->recordId];
+        }
+        foreach ($limits as $held) {
+            foreach ($within as $recordId) {
+                if ($held->equals(new HoldingLimit($limit->type, $recordId))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a key covers each of a certification's givings: it holds the permission now, given to it or
+     * through the global admin permission, and its maker's roles give it everywhere.
+     *
+     * @param  list<PermissionGiving>  $givings  What the certification gives.
+     * @param  list<Permission>  $held  What the key holds now.
+     * @param  list<PermissionGiving>  $byMakersRoles  What the maker's roles give.
+     */
+    private function coveredForKey(array $givings, array $held, array $byMakersRoles): bool
+    {
+        $everywhere = [];
+        foreach ($byMakersRoles as $giving) {
+            if ($giving->limit === null) {
+                $everywhere[$giving->permission->value] = true;
+            }
+        }
+        $globalAdmin = in_array(Permission::SystemGlobalAdmin, $held, true);
+        foreach ($givings as $giving) {
+            $permission = $giving->permission;
+            $keyHolds = in_array($permission, $held, true) || ($globalAdmin && ! IntegrationKeyType::ownToAFixedShape($permission));
+            if (! $keyHolds || ! isset($everywhere[$permission->value])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * An area's chain by public id, itself and each area above it; none for an area not on record.
+     *
+     * @param  string  $areaId  The area's public id.
+     * @return list<string>
+     */
+    private static function chainOf(string $areaId): array
+    {
+        $area = Area::query()->where('public_id', $areaId)->first();
+
+        return $area === null ? [] : $area->chain()->publicIds();
+    }
+
+    /**
+     * The refusal of a grant by an actor whose roles do not cover what a certification gives.
+     *
+     * @param  Certification  $certification  The certification.
+     */
+    private static function notHeld(Certification $certification): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionNotHeld,
+            "You can't grant {$certification->name}: it carries permissions you don't hold by a role. A person who holds them by a role, or a system admin, can grant it.",
+            'The certification carries permissions the caller does not hold through a role at every record its limit reaches.',
+        );
+    }
+}

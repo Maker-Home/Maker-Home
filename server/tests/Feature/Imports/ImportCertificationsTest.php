@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
+use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
@@ -22,8 +25,11 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
+use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Certifications\CarriedPermissions;
 
 /**
  * The groups a source's people are in bring the certifications the certification map says each stands
@@ -31,11 +37,14 @@ use Illuminate\Support\Facades\DB;
  * it by the method `import`, from the group's day or the run's, and nothing is announced. A group the map
  * does not name brings nothing, a holding on record, revoked or not, is left as it is, a second run changes
  * nothing, a dry run grants nothing and counts the same, and the import revokes nothing from a person who
- * left a group, and brings one that requires an ID check without it (CERT-15). Each group is a line of the
- * comparison, in counts alone.
+ * left a group, and brings one that requires an ID check without it (CERT-15). It grants none that carries
+ * permissions, since no person stands behind it, and lists the person for an admin to grant it by hand
+ * (PRM-7). Each group is a line of the comparison, in counts alone.
  */
 final class ImportCertificationsTest extends ImportsTestCase
 {
+    use CarriedPermissions;
+
     public function test_a_person_in_a_mapped_group_is_granted_from_the_groups_day_and_a_second_run_changes_nothing(): void
     {
         $source = $this->source(['readsGroups']);
@@ -93,6 +102,40 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame(0, DB::table('identity_checks')->where('person_id', $person->id)->count());
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $orientation->id)->sole();
         $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->method, 'An import grants it without the check (CERT-12, MIG-24).');
+    }
+
+    public function test_a_certification_that_carries_permissions_is_never_granted_and_the_person_is_listed(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $laser = $this->certification('Laser cutter');
+        $steward = $this->carry($this->certification('Shop steward'), [Permission::AccessAreaView]);
+        $this->mapGroups($source, ['g-shop' => [$laser, $steward]]);
+        $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s1', 'Sorrel Sample', [ImportFields::groupField(0) => 'g-shop']));
+
+        $run = $this->importFrom($source);
+
+        $person = $this->person($source, 's1');
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $laser->id)->count(), 'One that carries nothing is granted as before.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $steward->id)->count(), 'One that carries permissions is not.');
+        $this->assertEquals([new UnplacedEntry('groups', 's1', "Not granted: {$steward->name} carries permissions. Grant it by hand.")], $this->notPlacedOf($run));
+        $this->assertInstanceOf(Refusal::class, DB::transaction(fn (): bool|Refusal => $this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $steward, $this->day(0))), 'The grant itself refuses it.');
+    }
+
+    public function test_one_that_carries_permissions_whose_area_is_retired_is_not_granted_either(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $fixture = $this->app->make(AreaFixture::class);
+        $areaFacts = $fixture->area();
+        $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
+        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationFacts('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null, true)), [Permission::AccessAreaView], PermissionsWithin::Area);
+        $fixture->retire($areaFacts);
+        $this->mapGroups($source, ['g-shop' => [$steward]]);
+        $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('certification_id', $steward->id)->count());
+        $this->assertEquals([new UnplacedEntry('groups', 's2', "Not granted: {$steward->name} carries permissions. Grant it by hand.")], $this->notPlacedOf($run));
     }
 
     public function test_a_group_the_source_gives_no_day_for_grants_from_the_runs_day(): void

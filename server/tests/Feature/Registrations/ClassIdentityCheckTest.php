@@ -173,7 +173,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
     {
         [$event, $required] = $this->orientation();
         $person = $this->member(null);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(CertificationHoldings::class)->grantFromImport($person, $required, now()->subYear()->format('Y-m-d'))));
+        $this->assertTrue(DB::transaction(fn (): bool|Refusal => $this->app->make(CertificationHoldings::class)->grantFromImport($person, $required, now()->subYear()->format('Y-m-d'))));
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);

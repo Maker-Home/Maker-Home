@@ -37,7 +37,9 @@ final readonly class AddCourseInstructor
      * @param  Person  $personId  The person the path names.
      * @return CourseInstructor|Refusal The person as the list answers them, or a refusal with code
      *                                  `permissionMissing` for a caller who may not grant the certification or
-     *                                  define it, `notGrantedByHand`, `renewalMethodNotAllowed`, or
+     *                                  define it, `notGrantedByHand`, `renewalMethodNotAllowed`, `ownRecord`
+     *                                  or `permissionNotHeld` for a certification that carries permissions
+     *                                  the caller may not grant (PRM-7), or
      *                                  `unknownReference` naming `courseId` for a retired course.
      */
     public function __invoke(Request $request, Course|CourseForAudience $courseId, Person $personId): CourseInstructor|Refusal

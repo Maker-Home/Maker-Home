@@ -113,6 +113,23 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->assertCount(count($before) + 1, $this->announced($certification), 'It is announced once.');
     }
 
+    public function test_a_set_that_changes_nothing_writes_nothing_audits_nothing_and_tells_nobody(): void
+    {
+        [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
+        $certification = $this->carrying([]);
+        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardAssign], 'everywhere', $as)->assertStatus(200);
+        $announced = count($this->announced($certification));
+        $audited = DB::table('audit_entries')->count();
+        $updatedAt = $this->stored(Certification::class)->whereKey($certification->id)->sole()->updated_at->toIso8601String();
+        $this->travel(1)->minutes();
+
+        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardAssign], 'everywhere', $as)->assertStatus(200);
+
+        $this->assertCount($announced, $this->announced($certification), 'Nobody is told again.');
+        $this->assertSame($audited, DB::table('audit_entries')->count(), 'Nothing is audited.');
+        $this->assertSame($updatedAt, $this->stored(Certification::class)->whereKey($certification->id)->sole()->updated_at->toIso8601String(), 'Nothing is written.');
+    }
+
     public function test_the_global_admin_permission_is_refused_on_a_certification(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
