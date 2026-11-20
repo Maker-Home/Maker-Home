@@ -247,7 +247,9 @@ Route::put('/membershipInvitations/{membershipInvitationId}/response', [SetMembe
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
-    DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::HouseholdConflict, RefusalCode::AlreadyMember, RefusalCode::HouseholdFull, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere),
+    // paymentUnderWay and refundUnderWay hold the accept while the person's own membership's money moves; refundTooLarge,
+    // paymentDisputed, partRefundNotOffered, pluginNotOffered and notFound are the refund's of what is left of it (MEM-2, PAY-41).
+    DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::HouseholdConflict, RefusalCode::AlreadyMember, RefusalCode::HouseholdFull, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::RefundUnderWay, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::PartRefundNotOffered, RefusalCode::PluginNotOffered, RefusalCode::NotFound),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

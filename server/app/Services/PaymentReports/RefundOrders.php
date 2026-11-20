@@ -527,12 +527,8 @@ final readonly class RefundOrders
         }
         $paidLine = $this->paymentsOf($line);
         foreach (Payment::query()->whereIn('id', array_keys($paidLine))->where('payer_person_id', $payer->id)->orderByDesc('id')->get() as $payment) {
-            $from = $this->sourceOf($payment);
-            if ($from instanceof Refusal || $this->disputed($from->charge)) {
-                continue;
-            }
-            $back = min($amount, $this->leftOf($payment)[$paidLine[$payment->id]] ?? 0, $this->stillHolds($payment));
-            if ($back <= 0 || ($back < $from->charged->amount && ! $from->plugin->can(PaymentAbility::RefundsInPart))) {
+            $back = $this->backThrough($payment, min($amount, $this->leftOf($payment)[$paidLine[$payment->id]] ?? 0));
+            if ($back <= 0) {
                 continue;
             }
 
@@ -540,6 +536,32 @@ final readonly class RefundOrders
         }
 
         return null;
+    }
+
+    /**
+     * How much of an amount can go back to the method that paid a payment (PAY-41): nothing for a payment not
+     * taken through a plugin here, one whose charge is disputed, or one whose plugin can no longer be asked;
+     * otherwise the amount, never more than the payment still holds, and nothing where that is less than its
+     * charge took and the plugin gives back only the whole. Read under the payer's lock to be relied on.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  int  $amount  What would go back, in minor units.
+     */
+    public function backThrough(Payment $payment, int $amount): int
+    {
+        if ($amount <= 0) {
+            return 0;
+        }
+        $from = $this->sourceOf($payment);
+        if ($from instanceof Refusal || $this->disputed($from->charge)) {
+            return 0;
+        }
+        $back = min($amount, $this->stillHolds($payment));
+        if ($back <= 0 || ($back < $from->charged->amount && ! $from->plugin->can(PaymentAbility::RefundsInPart))) {
+            return 0;
+        }
+
+        return $back;
     }
 
     /**

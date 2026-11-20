@@ -14,10 +14,12 @@ final readonly class SetMembershipInvitationResponseRequest
      *
      * @param  MembershipInvitationResponse  $response  Accept the place, or decline it.
      * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today. Needed to accept, and refused where it is not in the age group they were invited in on the day they were invited, or is not the date on their record. Written to their record where it holds none.
+     * @param  SetMembershipInvitationResponseRequestRefundAmount|Omitted  $refundAmount  Where the person who signs in with the address pays for a membership of their own, which accepting ends: what is refunded of it to the payment method that paid its present term, as readMembershipInvitation gave it in ownMembership.refundAmount, an amount of nothing where nothing is. Required to accept where ownMembership was given, and refused where the person pays for none and to decline. Checked against what would be refunded now: an amount that is no longer that is refused as malformed.
      */
     public function __construct(
         public MembershipInvitationResponse $response,
         public string|null|Omitted $dateOfBirth = Omitted::Field,
+        public SetMembershipInvitationResponseRequestRefundAmount|Omitted $refundAmount = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class SetMembershipInvitationResponseRequest
         return new self(
             response: Decode::case(MembershipInvitationResponse::class, Decode::asString(Decode::field($data, 'response'))),
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (($data['dateOfBirth']) === null ? null : Decode::asString($data['dateOfBirth'])) : Omitted::Field,
+            refundAmount: array_key_exists('refundAmount', $data) ? (SetMembershipInvitationResponseRequestRefundAmount::fromArray(Decode::asObject($data['refundAmount']))) : Omitted::Field,
         );
     }
 
@@ -46,6 +49,9 @@ final readonly class SetMembershipInvitationResponseRequest
         $fields['response'] = $this->response->value;
         if ($this->dateOfBirth !== Omitted::Field) {
             $fields['dateOfBirth'] = $this->dateOfBirth;
+        }
+        if ($this->refundAmount !== Omitted::Field) {
+            $fields['refundAmount'] = $this->refundAmount->toArray();
         }
 
         return $fields;

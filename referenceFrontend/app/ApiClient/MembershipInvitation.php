@@ -24,6 +24,7 @@ final readonly class MembershipInvitation
      * @param  MembershipInvitationState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out unanswered.
      * @param  \DateTimeImmutable  $createdAt  When it was first sent.
+     * @param  OwnMembershipEnding|null  $ownMembership  The membership of their own that the person who signs in with the address pays for and ends by accepting, or ended by accepting it. Null where they pay for none, and in every answer but the invitation's link's own read and answer.
      */
     public function __construct(
         public string $id,
@@ -36,6 +37,7 @@ final readonly class MembershipInvitation
         public MembershipInvitationState|string $state,
         public \DateTimeImmutable $expiresAt,
         public \DateTimeImmutable $createdAt,
+        public ?OwnMembershipEnding $ownMembership,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class MembershipInvitation
             state: Decode::caseOrValue(MembershipInvitationState::class, Decode::asString(Decode::field($data, 'state'))),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
+            ownMembership: (Decode::field($data, 'ownMembership')) === null ? null : OwnMembershipEnding::fromArray(Decode::asObject(Decode::field($data, 'ownMembership'))),
         );
     }
 
@@ -79,6 +82,7 @@ final readonly class MembershipInvitation
         $fields['state'] = ($this->state instanceof MembershipInvitationState ? $this->state->value : $this->state);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
+        $fields['ownMembership'] = $this->ownMembership === null ? null : $this->ownMembership->toArray();
 
         return $fields;
     }

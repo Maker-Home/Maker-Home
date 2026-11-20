@@ -12,7 +12,8 @@ use App\Support\PublicId;
 
 /**
  * An invitation to take a place on a plan with everything an answer about it names (docs/design.md MEM-2,
- * D271): its membership's id, the payer who invites, the plan the place is on today, and where it stands now.
+ * D271): its membership's id, the payer who invites, the plan the place is on today, where it stands now, and,
+ * for the invitation's own link alone, the membership of their own that the person invited ends by accepting.
  */
 final readonly class InvitationView
 {
@@ -22,6 +23,9 @@ final readonly class InvitationView
      * @param  Person  $payer  The payer of the plan.
      * @param  Plan  $plan  The plan the membership is on today.
      * @param  MembershipInvitationState  $state  Where it stands now.
+     * @param  ?OwnMembershipEnding  $ownMembership  The membership of their own that the person who signs in with
+     *                                               the address invited ends by accepting, or ended; null where there is
+     *                                               none, and in every answer but the link's own.
      */
     public function __construct(
         public MembershipInvitation $invitation,
@@ -29,5 +33,6 @@ final readonly class InvitationView
         public Person $payer,
         public Plan $plan,
         public MembershipInvitationState $state,
+        public ?OwnMembershipEnding $ownMembership = null,
     ) {}
 }

@@ -15,7 +15,8 @@ use App\Support\PublicId;
  * plan, and where it stands. While it is pending it holds a place on the plan; it runs out at `expiresAt`, and
  * the payer can send it again. The link sent to the address reads it and answers it
  * (setMembershipInvitationResponse), once. The payer and an admin read it with the membership, and the link
- * reads it alone.
+ * reads it alone. The link's own read and answer say, in ownMembership, the membership of their own that the
+ * person who signs in with the address ends by accepting, and what of it is given back.
  */
 final readonly class MembershipInvitation
 {
@@ -30,6 +31,7 @@ final readonly class MembershipInvitation
      * @param  MembershipInvitationState  $state  Where it stands now.
      * @param  \DateTimeInterface  $expiresAt  When it runs out unanswered.
      * @param  \DateTimeInterface  $createdAt  When it was first sent.
+     * @param  ?OwnMembershipEnding  $ownMembership  The membership of their own that the person who signs in with the address pays for and ends by accepting, or ended by accepting it. Null where they pay for none, and in every answer but the invitation's link's own read and answer.
      */
     public function __construct(
         public PublicId $id,
@@ -42,6 +44,7 @@ final readonly class MembershipInvitation
         public MembershipInvitationState $state,
         public \DateTimeInterface $expiresAt,
         public \DateTimeInterface $createdAt,
+        public ?OwnMembershipEnding $ownMembership,
     ) {}
 
     /**
@@ -64,6 +67,7 @@ final readonly class MembershipInvitation
             $view->state,
             $invitation->expires_at,
             $invitation->created_at,
+            $view->ownMembership === null ? null : OwnMembershipEnding::of($view->ownMembership),
         );
     }
 }

@@ -13,6 +13,7 @@ use App\Models\Memberships\MembershipInvitation;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Support\Memberships\InvitationView;
+use App\Support\Memberships\OwnMembershipEnding;
 use App\Support\Memberships\PlanPersonView;
 
 /**
@@ -104,10 +105,12 @@ final readonly class PlanPeopleReader
      * @param  Membership  $membership  Its membership.
      * @param  Person  $payer  The person the membership belongs to now.
      * @param  Plan  $plan  The plan it is on today.
+     * @param  ?OwnMembershipEnding  $ownMembership  The membership of their own that the person invited ends by
+     *                                               accepting, for the invitation's own link; null otherwise.
      */
-    public function invitationView(MembershipInvitation $invitation, Membership $membership, Person $payer, Plan $plan): InvitationView
+    public function invitationView(MembershipInvitation $invitation, Membership $membership, Person $payer, Plan $plan, ?OwnMembershipEnding $ownMembership = null): InvitationView
     {
-        return new InvitationView($invitation, $membership->publicId(), $payer, $plan, $invitation->stateAt($this->days->now()));
+        return new InvitationView($invitation, $membership->publicId(), $payer, $plan, $invitation->stateAt($this->days->now()), $ownMembership);
     }
 
     /**

@@ -15,7 +15,7 @@ use Tests\Support\Memberships\ConcurrentPlanPersonAdd;
 /**
  * Invitations accepted together (docs/design.md MEM-2, D271): each accept runs in a process of its own, released
  * together from a gate, so they truly meet on the membership's row and the invitation's. One invitation accepted
- * twice at once is accepted once, and the other press is refused as answered; two invitations accepted at once
+ * twice at once is accepted once, and the other press is answered as the first was; two invitations accepted at once
  * for the last place on a plan give it to one, and the other is refused as the plan being full; two invitations
  * of one new address to two plans accepted at once make one person, and the other is refused as being on a plan
  * already; two adds at once for the last place give it to one; and a child added with an address while that
@@ -39,7 +39,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         ]);
 
         sort($answers);
-        $this->assertSame(['accepted', 'linkRefused'], $answers);
+        $this->assertSame(['accepted', 'accepted'], $answers, 'The second press is answered as the first was.');
         $this->assertSame(1, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->where('person_id', '<>', $membership->person_id)->whereNull('last_day')->count());
         DB::table('jobs')->where('payload', 'like', '%'.$id.'%')->delete();
     }

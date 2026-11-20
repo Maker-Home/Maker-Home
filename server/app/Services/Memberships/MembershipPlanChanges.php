@@ -69,7 +69,6 @@ use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -133,6 +132,7 @@ final readonly class MembershipPlanChanges
      * @param  RefundOrders  $refunds  How much of a move down made now goes back to the payment method, and its refund's order.
      * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  PresentTerms  $terms  The present term's line, what it stands at, and the term it pays for.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -153,6 +153,7 @@ final readonly class MembershipPlanChanges
         private RefundOrders $refunds,
         private RefundsUnderWay $underWay,
         private KeyColumns $keyColumns,
+        private PresentTerms $terms,
     ) {}
 
     /**
@@ -403,7 +404,7 @@ final readonly class MembershipPlanChanges
         if ($changed !== null) {
             throw new PlanChangeRefused($changed);
         }
-        $line = $now ? $this->presentLine($stored, $day) : null;
+        $line = $now ? $this->terms->line($stored, $day) : null;
         if ($line !== null && $this->underWay->heldOf($line) > 0) {
             throw new PlanChangeRefused(new Refusal(
                 RefusalCode::RefundUnderWay,
@@ -627,15 +628,14 @@ final readonly class MembershipPlanChanges
         $paidThrough = $this->standings->factsOf([$membership])[$membership->id]->paidThrough() ?? $today;
         $termEnd = MembershipFacts::addDays($paidThrough < $today ? $today : $paidThrough, 1);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
-        $line = $this->presentLine($membership, $today);
+        $line = $this->terms->line($membership, $today);
         // Only the latest line holding today gives back, and only while it stands above nothing: a line void,
         // one given back whole, or none at all (a term paid at the import source) gives back nothing and is
         // not named, and no earlier line and no plan's price stands in for it (PAY-42, R645).
-        $figures = $line === null ? null : $this->ledgerReader->figures([$line->id])[$line->id];
-        $standing = $figures === null || $figures->void ? 0 : max(0, $figures->standing());
+        $standing = $this->terms->standing($line);
         $named = $standing > 0 ? $line : null;
-        $term = $this->termOf($billingDay, $from->term, $line, $today);
-        $base = $named === null ? 0 : min($from->price_amount, $this->wholeTermStanding($named, $term));
+        $term = $this->terms->term($billingDay, $from->term, $line, $today);
+        $base = $named === null ? 0 : min($from->price_amount, $this->terms->wholeTermStanding($named, $term));
         $prorated = Proration::change($term, $today, new Money($base, $from->price_currency), $to->price(), $to->term);
         // Where nothing is given back, which way the change goes is still the plans' own.
         $direction = PlanChangeDirection::of($named === null ? Proration::change($term, $today, $from->price(), $to->price(), $to->term) : $prorated, $from->term, $to->term);
@@ -687,20 +687,6 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * The line of the ledger that pays for the term holding today: the latest whose days hold today, of this
-     * membership's term lines and the charge lines of its changes applied, void or not, so a second change in
-     * a term is worked from the first change's charge line and never falls back to an earlier line; null
-     * where none is on the ledger here.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $today  Today, `Y-m-d`.
-     */
-    private function presentLine(Membership $membership, string $today): ?InvoiceLine
-    {
-        return $this->linesHolding($membership, $today)[0] ?? null;
-    }
-
-    /**
      * The credit line that gives back all a line still stands at: of each of the line's taxes, what refunds
      * and the later lines that give back part of it have not returned yet, and the rest as its price
      * ({@see LedgerReader::taxLeftOf()}).
@@ -731,25 +717,6 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * The lines that may pay for the term holding today, the latest first, void or not: the membership's
-     * term lines and the charge lines of its changes applied, whose days hold today.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $today  Today, `Y-m-d`.
-     * @return list<InvoiceLine>
-     */
-    private function linesHolding(Membership $membership, string $today): array
-    {
-        $applied = MembershipPlanChange::query()->select('public_id')->where('membership_id', $membership->id)->where('state', PlanChangeState::Applied->value);
-
-        return array_values(InvoiceLine::query()
-            ->where(static fn (Builder $query): Builder => $query
-                ->where(static fn (Builder $term): Builder => $term->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id))
-                ->orWhere(static fn (Builder $charge): Builder => $charge->where('type', InvoiceLineType::PlanChangeCharge->value)->whereIn('for_record', $applied)))
-            ->where('term_starts_on', '<=', $today)->where('term_ends_on', '>=', $today)->orderByDesc('id')->get()->all());
-    }
-
-    /**
      * Take the ledger lock of every payer of the lines that may pay for the term holding today, and of the
      * membership's payer, in the order of their keys, before any figure of them is read (R645, PAY-16): so
      * no void, refund or refund's confirmation of those lines lands between the change's reading of what the
@@ -762,50 +729,10 @@ final readonly class MembershipPlanChanges
     private function lockLedger(Membership $membership): void
     {
         try {
-            $this->ledger->lockPayersOf($this->linesHolding($membership, $this->days->today()), [$this->payerOf($membership)->id]);
+            $this->ledger->lockPayersOf($this->terms->linesHolding($membership, $this->days->today()), [$this->payerOf($membership)->id]);
         } catch (PayerNoLongerStands) {
             throw new PlanChangeRefused(StandardRefusals::notFound());
         }
-    }
-
-    /**
-     * The term holding today, as the billing schedule counts it: from the present line's first day, a
-     * billing day or the billing day before it; from today's where no line is on the ledger here.
-     *
-     * @param  BillingDay  $billingDay  The account's billing day.
-     * @param  PlanTerm  $length  The old plan's term length.
-     * @param  ?InvoiceLine  $line  The present term's line.
-     * @param  string  $today  Today, `Y-m-d`.
-     */
-    private function termOf(BillingDay $billingDay, PlanTerm $length, ?InvoiceLine $line, string $today): Term
-    {
-        $from = $line === null ? $today : ($line->term_starts_on ?? $today);
-        $term = new Term($billingDay, $length, $billingDay->isOn($from) ? $from : $billingDay->onOrBefore($from));
-
-        return $term->covers($today) ? $term : Term::holding($billingDay, $length, $term->firstDay, $today);
-    }
-
-    /**
-     * What the present term's line stands at before tax, for the whole of its term: its price before tax less
-     * what voids, amounts waived, refunds and the later lines that give back part of it took off it, in the
-     * same share ({@see LineFigures::standing()}), and where the line paid for only
-     * part of the term, as much for the whole term at the same rate. Rounded up, in the member's favor.
-     *
-     * @param  InvoiceLine  $line  The line.
-     * @param  Term  $term  The term it pays for.
-     */
-    private function wholeTermStanding(InvoiceLine $line, Term $term): int
-    {
-        $figures = $this->ledgerReader->figures([$line->id])[$line->id];
-        $standing = $figures->standing();
-        if ($figures->total <= 0 || $standing <= 0 || $line->amount <= 0) {
-            return 0;
-        }
-        $beforeTax = self::ceilDivide($line->amount * $standing, $figures->total);
-        $lineStart = $line->term_starts_on ?? $term->firstDay;
-        $lineDays = $lineStart <= $term->firstDay ? $term->days : $term->daysLeftFrom($lineStart);
-
-        return $lineDays >= $term->days || $lineDays <= 0 ? $beforeTax : self::ceilDivide($beforeTax * $term->days, $lineDays);
     }
 
     /**
@@ -827,7 +754,7 @@ final readonly class MembershipPlanChanges
         $payers = [];
         if ($withPayers) {
             $current = Membership::query()->whereKey($membership->id)->firstOrFail();
-            $keys = $this->ledger->payerKeysOfLines($this->linesHolding($current, $this->days->today()), [$this->payerOf($current)->id]);
+            $keys = $this->ledger->payerKeysOfLines($this->terms->linesHolding($current, $this->days->today()), [$this->payerOf($current)->id]);
             $payers = array_values(Person::query()->whereKey(array_values(array_diff($keys, [$holder->id])))->orderBy('id')->get()->all());
         }
         $this->people->hold($holder, ...$payers);
@@ -884,16 +811,5 @@ final readonly class MembershipPlanChanges
         $price = intdiv($termPrice->amount, 100).'.'.str_pad((string) ($termPrice->amount % 100), 2, '0', STR_PAD_LEFT).' '.$termPrice->currency;
 
         return mb_substr($what, 0, 150).", {$days} of {$term->days} days from {$firstDay} to {$term->lastDay}, at {$price} ".($length === PlanTerm::Monthly ? 'a month' : 'a year');
-    }
-
-    /**
-     * An amount above nothing divided by one above nothing, rounded up.
-     *
-     * @param  int  $numerator  What is divided, not below nothing.
-     * @param  int  $denominator  What it is divided by, above nothing.
-     */
-    private static function ceilDivide(int $numerator, int $denominator): int
-    {
-        return intdiv($numerator + $denominator - 1, $denominator);
     }
 }

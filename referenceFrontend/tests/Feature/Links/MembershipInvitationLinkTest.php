@@ -127,7 +127,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     {
         return ['id' => $this->invitationId, 'membershipId' => A::id('membership'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
             'ageBand' => 18, 'payer' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
-            'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT];
+            'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null];
     }
 
     /**

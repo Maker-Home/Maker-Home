@@ -49,7 +49,7 @@ final class PlanPeopleTest extends PortalTestCase
             'invitations' => [[
                 'id' => A::id('invitation'), 'membershipId' => A::id('membershipgood'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
                 'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
-                'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT,
+                'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null,
             ]],
         ] + self::membershipAnswer('good', 'Family');
     }

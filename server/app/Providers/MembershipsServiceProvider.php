@@ -30,6 +30,7 @@ use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
+use App\Services\Memberships\EndedMembershipColumn;
 use App\Services\Memberships\GraceExtensionService;
 use App\Services\Memberships\GraceExtensionsTable;
 use App\Services\Memberships\GraceExtensionWriter;
@@ -116,6 +117,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(MembershipPlans::class);
         $this->app->singleton(TermPlans::class, MembershipPlans::class);
         $this->app->singleton(MembershipPlanChanges::class);
+        $this->app->singleton(EndedMembershipColumn::class);
         $this->app->singleton(GraceExtensionsTable::class);
         $this->app->singleton(GraceExtensionService::class);
         $this->app->singleton(GraceExtensions::class, GraceExtensionService::class);

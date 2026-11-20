@@ -24,8 +24,8 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * SEC-32): the invitation's link reads it and answers it once. Accepting gives the place to the person who signs
  * in with the address, or to a new person made from the legal name with the address confirmed and their set-up link
  * asked for; declining frees the place. The date of birth given is held to the age group invited in and to the
- * one on record. A person on a plan already, or who pays for a membership of their own, is refused. The payer is
- * told the answer.
+ * one on record. A person on a plan already, or who holds a membership an admin gave them, is refused. The payer
+ * is told the answer.
  */
 final class MembershipInvitationTest extends PlanPeopleTestCase
 {
@@ -172,7 +172,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->respond($other, ['response' => 'accepted', 'dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($other))->assertStatus(200);
     }
 
-    public function test_a_person_on_a_plan_already_or_who_pays_for_their_own_membership_is_refused(): void
+    public function test_a_person_on_a_plan_already_or_who_holds_a_membership_an_admin_gave_is_refused(): void
     {
         [$membership, , $as] = $this->familyOfOne();
         $family = $this->fixture->family();
@@ -181,13 +181,13 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $id = $this->invite($membership, $as, $onPlanAddress);
         $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => (string) $onPlan->date_of_birth], $this->linkToken($id))->assertStatus(409)->assertJsonPath('error.code', 'householdConflict');
 
-        $own = $this->fixture->inGoodStanding(null, $this->people->withSignIn());
+        $own = $this->fixture->assigned($this->people->person());
         $holder = $this->stored(Person::class)->whereKey($own->person_id)->sole();
-        $ownAddress = (string) $this->app->make(SignInAddresses::class)->of($holder)?->value;
+        $this->app->make(SignInAddresses::class)->giveFirst($holder, $ownAddress = $this->address());
         $paying = $this->invite($membership, $as, $ownAddress);
-        $this->respond($paying, ['response' => 'accepted', 'dateOfBirth' => (string) $holder->date_of_birth], $this->linkToken($paying))
+        $this->respond($paying, ['response' => 'accepted', 'dateOfBirth' => (string) $holder->date_of_birth, 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $this->linkToken($paying))
             ->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
-            ->assertJsonPath('error.message', 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.');
+            ->assertJsonPath('error.message', 'You can\'t take this place while you hold a membership an admin gave you. Ask an admin to end it, then accept.');
         $this->assertNull($this->invitation($paying)->accepted_at);
         $this->assertNull($this->app->make(Households::class)->placeOf($holder));
     }

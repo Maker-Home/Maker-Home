@@ -24,7 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * An adult invited to take a place on a plan that covers more than one person (docs/design.md MEM-2, D271):
  * the legal name, the address and the age band the payer gave, who invited them, when it runs out, and when it was
- * accepted, declined or canceled, with the person who took the place. It holds a place on the plan while it
+ * accepted, declined or canceled, with the person who took the place, and the membership of their own that
+ * the accept ended, where it ended one. It holds a place on the plan while it
  * waits. Whether it waits, was answered or ran out is worked out from those moments when asked, never stored
  * (P6). Written only through {@see MembershipInvitations}.
  *
@@ -44,11 +45,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?CarbonImmutable $declined_at
  * @property ?CarbonImmutable $canceled_at
  * @property ?int $person_id The person who took the place, once it was accepted.
+ * @property ?int $ended_membership_id The membership of their own that the person's accept ended; null where it ended none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('membership_invitations')]
-#[Fillable(['membership_id', 'legal_name', 'email', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id'])]
+#[Fillable(['membership_id', 'legal_name', 'email', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'ended_membership_id'])]
 final class MembershipInvitation extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -64,7 +66,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'membership_id', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'membership_id', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'ended_membership_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         foreach (['legal_name', 'email'] as $column) {
@@ -87,6 +89,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
             'invited_by_person_id' => AuditReference::toRecord(Person::class),
             'invited_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'person_id' => AuditReference::toRecord(Person::class),
+            'ended_membership_id' => AuditReference::toRecord(Membership::class),
         ];
     }
 
@@ -146,6 +149,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
             'declined_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
             'person_id' => 'integer',
+            'ended_membership_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
