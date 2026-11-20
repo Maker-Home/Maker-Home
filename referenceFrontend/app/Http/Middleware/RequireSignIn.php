@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Public\MembersOnly;
 use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
 use App\Support\Admin\Face;
@@ -34,31 +35,42 @@ use Symfony\Component\HttpFoundation\Response;
  * A part of a page reading itself again ({@see StartBrowserSession::isQuietRead()}) with nobody signed in
  * here is answered as a read that stopped ({@see QuietReadStop}): no silent finish is tried and no
  * sign-in page is given, since no person asked for the read (docs/design.md SEC-21).
+ *
+ * A route whose pages are for members names the option {@see self::FOR_MEMBERS}. There a page read by a
+ * browser the silent finish did not sign in is answered, with status 200, by the page that offers joining
+ * and the sign-in that comes back to it ({@see MembersOnly}, docs/design.md POR-18), in place of the
+ * sending on to the sign-in form. A form sent there is sent on as anywhere else.
  */
 final readonly class RequireSignIn
 {
     /** The middleware's alias in a route file. */
     public const string ALIAS = 'signedIn';
 
+    /** The option that names a route's pages as for members: `signedIn:forMembers`. */
+    public const string FOR_MEMBERS = 'forMembers';
+
     /**
      * @param  SignedInSession  $session  Whether a person is signed in.
      * @param  SignInFlow  $signIn  The silent finish.
      * @param  UrlGenerator  $urls  The sign-in form's path.
+     * @param  MembersOnly  $membersOnly  The page for a visitor where the pages are for members.
      */
     public function __construct(
         private SignedInSession $session,
         private SignInFlow $signIn,
         private UrlGenerator $urls,
+        private MembersOnly $membersOnly,
     ) {}
 
     /**
      * Let a signed-in person through, stop a part's own read, finish a sign-in the server still holds,
-     * and send anyone else to sign in.
+     * show a visitor a page for members the way to join or sign in, and send anyone else to sign in.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
+     * @param  string  ...$options  The route's options: {@see self::FOR_MEMBERS} where its pages are for members.
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string ...$options): Response
     {
         if ($this->session->isSignedIn()) {
             return $next($request);
@@ -73,6 +85,10 @@ final readonly class RequireSignIn
             if (is_string($finished)) {
                 return new RedirectResponse($finished, 303);
             }
+        }
+
+        if ($request->isMethodSafe() && in_array(self::FOR_MEMBERS, $options, true)) {
+            return $this->membersOnly->answer($asked);
         }
 
         return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked], false));
