@@ -471,6 +471,8 @@ final readonly class SquareReading
         $order = SquareTerms::filled($payment->getOrderId());
         $read = $order === null ? null : ($orders[$order] ?? null);
         $tax = $read === null ? null : self::shareOf($read['tax'], $read['tenders'], $id);
+        // To confirm, against Square's Payment object, refunded_money (https://developer.squareup.com/reference/square/objects/Payment):
+        // whether it counts a refund still pending that may later fail. Where it does, a refund the core writes from it stays in the totals for good.
         $givenBack = SquareTerms::moneyOf($payment->getRefundedMoney());
         $donation = $read === null ? null : self::shareOf(self::donationOf($read['lines'], $donations), $read['tenders'], $id);
 

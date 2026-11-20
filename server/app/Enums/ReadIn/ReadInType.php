@@ -12,4 +12,7 @@ enum ReadInType: string
 {
     /** The payouts it paid out, with the charges each carried (PAY-14, PAY-51). */
     case Payouts = 'payouts';
+
+    /** The payments taken at it outside this system, such as at its own register (PAY-61). */
+    case OutsidePayments = 'outsidePayments';
 }

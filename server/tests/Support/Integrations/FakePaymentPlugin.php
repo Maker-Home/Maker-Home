@@ -672,7 +672,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
 
     /**
      * The payments taken outside this system in a period, all on one page: those taken in it, and those
-     * taken before it that changed in it, each as the company holds it now.
+     * taken before it that changed in it, each as the company holds it now; a refusal where the script
+     * says so.
      *
      * @param  PaymentPeriodRequest  $request  The period.
      */
@@ -682,6 +683,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         $this->script->before($this->context->name, 'readOutsidePayments');
         if (! $this->company->has(PaymentAbility::ReportsOutsidePayments)) {
             return $this->refused(PaymentAbility::ReportsOutsidePayments->value);
+        }
+        if ($this->script->refuses($this->context->name, 'readOutsidePayments')) {
+            return new Refusal(RefusalCode::Malformed, 'The company will not report its sales now.', 'The fake was told to refuse reading the payments taken outside.');
         }
 
         return new PaymentOutsidePage(array_values(array_filter(

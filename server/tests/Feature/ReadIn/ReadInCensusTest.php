@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Enums\WorkingTable;
+use App\Models\Concerns\KeptAsWritten;
+use App\Models\ReadIn\OutsideSale;
+use App\Models\ReadIn\OutsideSaleRefund;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
 use Illuminate\Support\Facades\DB;
@@ -14,15 +17,16 @@ use Tests\TestCase;
 /**
  * The read-in part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; a payout adds up and is
- * read once for its plugin, a charge once in its payout; and its marks are a working table, not a record.
+ * read once for its plugin, a charge once in its payout, a sale taken outside once for its plugin; and its
+ * marks are a working table, not a record.
  */
 final class ReadInCensusTest extends TestCase
 {
     /** The part's records. */
-    private const array MODELS = [Payout::class, PayoutCharge::class];
+    private const array MODELS = [Payout::class, PayoutCharge::class, OutsideSale::class, OutsideSaleRefund::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['payouts', 'payout_charges'];
+    private const array TABLES = ['payouts', 'payout_charges', 'outside_sales', 'outside_sale_refunds'];
 
     public function test_every_read_in_model_declares_every_column_and_reference(): void
     {
@@ -50,5 +54,13 @@ final class ReadInCensusTest extends TestCase
         );
         $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'payouts')->where('indexdef', 'like', '%UNIQUE%(plugin_id, company_reference)%')->count());
         $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'payout_charges')->where('indexdef', 'like', '%UNIQUE%(payout_id, company_reference)%')->count());
+    }
+
+    public function test_a_sale_taken_outside_is_read_once_for_its_plugin_and_kept_as_written(): void
+    {
+        $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'outside_sales')->where('indexdef', 'like', '%UNIQUE%(plugin_id, company_reference)%')->count());
+        foreach ([OutsideSale::class, OutsideSaleRefund::class] as $model) {
+            $this->assertContains(KeptAsWritten::class, class_uses($model), 'A sale and its refunds are never changed.');
+        }
     }
 }

@@ -4,38 +4,62 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
+use App\Jobs\ReadIn\ReadOutsideSales;
 use App\Jobs\ReadIn\ReadPayouts;
+use App\Services\ReadIn\OutsideSalesReport;
+use App\Services\ReadIn\OutsideSalesTable;
 use App\Services\ReadIn\PayoutReconciliationReport;
+use App\Services\ReadIn\ReadInReferenceHolder;
 use App\Services\ReadIn\ReconciliationDifferencesReport;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The read-in part (docs/design.md PAY-14, PAY-51, SEC-45): what the payment companies report, read in by
- * the system. For now, the payouts each payment plugin that reports them paid out, with the charges each
- * carried, read daily from where the last read stopped, and the reconciliation that sets them beside the
- * ledger. It writes nothing to the ledger.
+ * The read-in part (docs/design.md PAY-14, PAY-51, PAY-61 to PAY-63, SEC-45): what the payment companies
+ * report, read in by the system. The payouts each payment plugin that reports them paid out, with the
+ * charges each carried, and the reconciliation that sets them beside the ledger; and the sales taken at
+ * each payment company that reports them outside this system, such as at its own register, with what was
+ * given back of each, written to this part's own tables and never to the ledger. Each is read daily from
+ * where the last read stopped. Nothing here writes to the ledger or changes anybody's standing.
  *
- * It registers the job that reads the payouts, so a person may schedule it or run it by hand, schedules
- * it daily, and adds the two reports of the reconciliation to the catalogue of reports.
+ * It registers the jobs that read the payouts and the sales, so a person may schedule them or run them by
+ * hand, schedules each daily, adds the two reports of the reconciliation and the report of the sales to the
+ * catalogue of reports, and registers the part's holder of references to people, for a merge.
  */
 final class ReadInServiceProvider extends ServiceProvider
 {
     /**
-     * Register the job, schedule it, and add the reports.
+     * Bind the guard that asks whether the sales' tables are there, once for the process.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(OutsideSalesTable::class);
+    }
+
+    /**
+     * Register the jobs, schedule them, add the reports and register the holder.
      */
     public function boot(): void
     {
-        $this->app->make(SchedulableJobs::class)->register(ReadPayouts::class);
+        $jobs = $this->app->make(SchedulableJobs::class);
+        $jobs->register(ReadPayouts::class);
+        $jobs->register(ReadOutsideSales::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(ReadPayouts::class)->name(ReadPayouts::key())->daily();
+            $schedule->job(ReadOutsideSales::class)->name(ReadOutsideSales::key())->daily();
         });
 
         $definitions = $this->app->make(ReportDefinitions::class);
         $definitions->add(fn (): ReportDefinition => $this->app->make(PayoutReconciliationReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ReconciliationDifferencesReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(OutsideSalesReport::class));
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReadInReferenceHolder::class));
     }
 }
