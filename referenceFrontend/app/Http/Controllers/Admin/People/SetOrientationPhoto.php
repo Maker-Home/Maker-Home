@@ -10,10 +10,10 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `PUT /admin/people/{personId}/orientationPhoto`: keep the picture chosen or taken as the person's
@@ -35,12 +35,14 @@ final readonly class SetOrientationPhoto
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      * @param  AdminFeedback  $feedback  The refusal for the form's page.
+     * @param  FileUploads  $uploads  The picture, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private AdminFeedback $feedback,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -54,13 +56,13 @@ final readonly class SetOrientationPhoto
         $backTo = $this->urls->route('admin.people.orientationPhoto.edit', ['personId' => $personId]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);
-        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
-        if ($bytes === '') {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [self::FILE_FIELD => 'Choose a photo, or take one.']), self::FORM);
+        $upload = $this->uploads->read($file, 'Choose a photo, or take one.');
+        if ($upload->fault !== null) {
+            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [self::FILE_FIELD => $upload->fault]), self::FORM);
 
             return new RedirectResponse($backTo, 303);
         }
-        $kept = $this->api->setPersonOrientationPhoto($personId, $bytes);
+        $kept = $this->api->setPersonOrientationPhoto($personId, $upload->bytes);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'setPersonOrientationPhoto', self::FORM, $backTo);
         }

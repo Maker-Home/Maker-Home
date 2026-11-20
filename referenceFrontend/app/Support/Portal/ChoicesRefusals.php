@@ -15,6 +15,9 @@ use App\ApiClient\RefusalError;
  */
 final class ChoicesRefusals
 {
+    /** What the photo form says where no picture was chosen. */
+    public const string NO_PHOTO = 'Choose a picture to use as your photo.';
+
     /**
      * The person's list of notices holds none of the key named.
      */
@@ -24,11 +27,13 @@ final class ChoicesRefusals
     }
 
     /**
-     * The photo form was sent with no picture in it, or with one the browser could not send whole.
+     * The photo form was sent with no picture in it, or with one that did not arrive whole.
+     *
+     * @param  string  $message  What the person reads: {@see NO_PHOTO}, or that the picture did not arrive.
      */
-    public static function noPhoto(): Refusal
+    public static function noPhoto(string $message = self::NO_PHOTO): Refusal
     {
-        return self::made(RefusalCode::Malformed, 'Choose a picture to use as your photo.', 'The photo form carried no file that was uploaded whole.');
+        return self::made(RefusalCode::Malformed, $message, 'The photo form carried no file that was uploaded whole.');
     }
 
     /**

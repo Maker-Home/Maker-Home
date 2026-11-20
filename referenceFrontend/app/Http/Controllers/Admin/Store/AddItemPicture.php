@@ -12,10 +12,10 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /admin/store/{itemId}/pictures`: add a picture to an item, after the ones it has (docs/design.md
@@ -40,6 +40,7 @@ final readonly class AddItemPicture
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
      * @param  UrlGenerator  $urls  The item's page.
+     * @param  FileUploads  $uploads  The picture, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
@@ -47,6 +48,7 @@ final readonly class AddItemPicture
         private RefusalsForPeople $refusals,
         private AdminFeedback $feedback,
         private UrlGenerator $urls,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -60,12 +62,12 @@ final readonly class AddItemPicture
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM);
         $file = $request->files->get(self::FILE_FIELD);
-        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
-        if ($bytes === '') {
-            return $this->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose a picture to add.',
+        $upload = $this->uploads->read($file, 'Choose a picture to add.');
+        if ($upload->fault !== null) {
+            return $this->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault,
                 'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null)), $key, $back);
         }
-        $added = $this->api->addItemPicture($itemId, $bytes, $key);
+        $added = $this->api->addItemPicture($itemId, $upload->bytes, $key);
         if ($added instanceof Refusal) {
             return $this->refused($request, $added, $key, $back);
         }

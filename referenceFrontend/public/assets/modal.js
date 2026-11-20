@@ -23,7 +23,9 @@
 // A page that holds a
 // data-mh-modal-body is the form refused, redrawn in the modal with the server's words and the focus on
 // them; any other page (the forgery check, a limit, a fault) has its main part shown in the modal, with
-// Close.
+// Close. A request the web server refused whole as too large (413) leaves the form in the dialog, ready to
+// send again, and public/assets/parts.js draws beside its file field that the file did not arrive (the
+// event mh:file-not-arrived on the form).
 //
 // A page that draws the answers of its own forms inside itself marks its body data-mh-modal-stays (an
 // event's panel). While the dialog holds such a page, everything that follows a press stays in the dialog:
@@ -568,6 +570,14 @@
                 button.disabled = false;
             }
             showLost();
+            return;
+        }
+        if (answer.status === 413) {
+            busy = false;
+            for (const button of submitButtons(form)) {
+                button.disabled = false;
+            }
+            form.dispatchEvent(new CustomEvent('mh:file-not-arrived', { bubbles: true }));
             return;
         }
         const goTo = answer.headers.get(GO_HEADER);

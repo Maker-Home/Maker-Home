@@ -11,10 +11,10 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /admin/documents/{documentId}/files`: put a file on a document from its form (docs/design.md CNT-3,
@@ -45,12 +45,14 @@ final readonly class AddDocumentFile
      * @param  UrlGenerator  $urls  The document's page and the form.
      * @param  AdminFeedback  $feedback  The sentence, or the refusal for the form.
      * @param  RefusalsForPeople  $refusals  The API's refusal, as the form shows it.
+     * @param  FileUploads  $uploads  The file, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -63,15 +65,15 @@ final readonly class AddDocumentFile
     {
         $backTo = $this->urls->route('admin.documents.files.create', ['documentId' => $documentId]);
         $file = $request->files->get(self::FILE_FIELD);
-        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
-        if (! $file instanceof UploadedFile || $bytes === '') {
-            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose a file to add.', [self::FILE_FIELD => 'Choose a file.']), $backTo);
+        $upload = $this->uploads->read($file, 'Choose a file.');
+        if ($upload->fault !== null) {
+            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, $upload->chosen ? $upload->fault : 'Choose a file to add.', [self::FILE_FIELD => $upload->fault]), $backTo);
         }
-        $name = self::nameOf(FormInput::text($request, self::NAME_FIELD), $file->getClientOriginalName());
+        $name = self::nameOf(FormInput::text($request, self::NAME_FIELD), $upload->name);
         if ($name === null) {
             return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
         }
-        $put = $this->api->addDocumentFile($documentId, $name, $bytes);
+        $put = $this->api->addDocumentFile($documentId, $name, $upload->bytes);
         if ($put instanceof Refusal) {
             return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }

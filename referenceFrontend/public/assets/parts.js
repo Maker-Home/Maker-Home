@@ -101,7 +101,12 @@
 // access or of a limit, the session's token run out, an answer at another address or not a page) says
 // so in a notice that stays, in the answer's own words where it has them, and the parts are read again.
 // A named part the answer does not hold is left as it is, and a notice says to reload the page; what was
-// already fetched is drawn and said, never fetched again. Only where this script fails before anything
+// already fetched is drawn and said, never fetched again. A press the web server refused whole as too
+// large (413), which reached nothing behind it, says the sentence the form carries for a file that
+// did not arrive (data-mh-file-not-arrived, with the largest file the frontend reads) beside
+// each file field of the form that holds a file, and in a notice that stays; nothing is read again and
+// the form can be sent again. A form of the modal's dialog refused so (assets/modal.js fires
+// mh:file-not-arrived on it) has the same sentence drawn beside its file fields. Only where this script fails before anything
 // is sent is the form sent as an ordinary form. With script off every form is an ordinary form.
 //
 // It meets public/assets/modal.js by events on the document: a modal whose opener names targets asks
@@ -731,7 +736,7 @@
      */
     const begin = (ids, control) => {
         if (round === null) {
-            round = { ids: new Set(), count: 0, spot: spotOf(control), inDialog: false, last: null, lost: false, go: null, failed: null, said: [], forms: new Set(), buttons: new Set() };
+            round = { ids: new Set(), count: 0, spot: spotOf(control), inDialog: false, last: null, lost: false, go: null, failed: null, said: [], forms: new Set(), buttons: new Set(), tooLarge: [] };
         }
         ids.forEach((id) => round.ids.add(id));
         markBusy(ids, true);
@@ -785,8 +790,9 @@
      * @param {FormData} data What it sends.
      * @param {{action: string, enctype: string}} sending Where it goes, and how it is encoded.
      * @param {string[]} ids The parts it redraws.
+     * @param {HTMLFormElement} form The form pressed.
      */
-    const sendOne = async (current, data, sending, ids) => {
+    const sendOne = async (current, data, sending, ids, form) => {
         const multipart = sending.enctype === 'multipart/form-data';
         const sent = await fetchPage(sending.action, {
             method: 'POST',
@@ -798,6 +804,10 @@
             return;
         }
         const { answer, page } = sent;
+        if (answer.status === 413) {
+            current.tooLarge.push(form);
+            return;
+        }
         const goTo = answer.headers.get(GO_HEADER);
         if (answer.status === 204 && goTo) {
             if (thisPage(goTo)) {
@@ -811,6 +821,59 @@
             current.go = answer.url;
         } else {
             current.failed = failureOf(answer, page);
+        }
+    };
+
+    /**
+     * Say beside a file field that its file did not arrive, as the kit draws a field's refusal: the field
+     * marked invalid, and the sentence under it, in the element its id names for its error where the page
+     * drew one, else in one made with text alone after the field and its hints.
+     *
+     * @param {HTMLInputElement} field The file field.
+     * @param {string} words The sentence.
+     */
+    const refuseField = (field, words) => {
+        field.classList.add('is-invalid');
+        field.setAttribute('aria-invalid', 'true');
+        const id = field.id ? `${field.id}-error` : '';
+        let note = id !== '' ? document.getElementById(id) : null;
+        if (note === null) {
+            note = document.createElement('div');
+            note.className = 'invalid-feedback';
+            if (id !== '') {
+                note.id = id;
+                field.setAttribute('aria-describedby', `${field.getAttribute('aria-describedby') || ''} ${id}`.trim());
+            }
+            let after = field;
+            while (after.nextElementSibling !== null && after.nextElementSibling.classList.contains('form-hint')) {
+                after = after.nextElementSibling;
+            }
+            after.after(note);
+        }
+        note.textContent = words;
+    };
+
+    /**
+     * Say that the file of a form the web server refused as too large did not arrive: beside each of its
+     * file fields that holds a file (or each of them, where none still does), found again by its id where
+     * the form was drawn again; in a notice that stays where the form is not in the modal's dialog; and
+     * make the form ready to send again, since nothing behind the web server saw it.
+     *
+     * @param {HTMLFormElement} form The form.
+     */
+    const notArrived = (form) => {
+        const words = (form.getAttribute('data-mh-file-not-arrived') || '').trim() || FAILED;
+        const fields = Array.from(form.querySelectorAll('input[type="file"][name]'))
+            .map((field) => (field.isConnected || field.id === '' ? field : document.getElementById(field.id)))
+            .filter((field) => field instanceof HTMLInputElement && field.isConnected);
+        const holding = fields.filter((field) => field.files !== null && field.files.length > 0);
+        (holding.length > 0 ? holding : fields).forEach((field) => refuseField(field, words));
+        if (form.closest('dialog[data-mh-modal]') === null) {
+            say({ text: words, error: true });
+        }
+        const ready = form.isConnected ? form : (form.id !== '' ? document.getElementById(form.id) : null);
+        if (ready instanceof HTMLFormElement) {
+            ready.dispatchEvent(new CustomEvent('mh:release', { bubbles: true }));
         }
     };
 
@@ -928,6 +991,7 @@
                 }
                 try {
                     await finish(current);
+                    current.tooLarge.forEach(notArrived);
                 } catch {
                     window.location.assign(window.location.href);
                 }
@@ -948,7 +1012,7 @@
         const ids = idsOf(form.getAttribute('data-mh-target'));
         const current = begin(ids, submitter || document.activeElement);
         current.forms.add(form);
-        enqueue(current, () => sendOne(current, data, sending, ids));
+        enqueue(current, () => sendOne(current, data, sending, ids, form));
     };
 
     /**
@@ -1416,6 +1480,12 @@
         detail.taken = true;
         readElement(detail.address, { method: detail.method === 'POST' ? 'POST' : 'GET', body: detail.body, headers: { Accept: 'text/html' } }, detail.select)
             .then(detail.answer, () => detail.answer(null));
+    });
+
+    document.addEventListener('mh:file-not-arrived', (event) => {
+        if (event.target instanceof HTMLFormElement) {
+            notArrived(event.target);
+        }
     });
 
     document.addEventListener('mh:redraw', (event) => {

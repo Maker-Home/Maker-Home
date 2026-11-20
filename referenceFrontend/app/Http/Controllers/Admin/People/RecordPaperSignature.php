@@ -15,10 +15,10 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /admin/people/{personId}/paperSignatures`: record an agreement the person signed on paper, then
@@ -57,6 +57,7 @@ final readonly class RecordPaperSignature
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  FileUploads  $uploads  The scan, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
@@ -64,6 +65,7 @@ final readonly class RecordPaperSignature
         private FormOutcome $outcome,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -77,12 +79,12 @@ final readonly class RecordPaperSignature
         $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);
-        $scan = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
+        $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
         $version = FormInput::wholeNumber($request, 'versionNumber', 'Some of what you entered is not right.');
-        if ($scan === '' || ! is_int($version)) {
+        if ($scan->fault !== null || ! is_int($version)) {
             return $this->back($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', array_filter([
                 'versionNumber' => is_int($version) ? null : 'Give the number of the version on the paper.',
-                self::FILE_FIELD => $scan === '' ? 'Choose the scan of the paper.' : null,
+                self::FILE_FIELD => $scan->fault,
             ], static fn (?string $fault): bool => $fault !== null)), $backTo);
         }
         $minor = FormInput::text($request, 'minor') === '1';
@@ -102,7 +104,7 @@ final readonly class RecordPaperSignature
         }
         $person = $this->urls->route('admin.people.show', ['personId' => $personId]);
         foreach ($signatures->items as $signature) {
-            $kept = $this->api->setSignatureScan($signature->id, $scan);
+            $kept = $this->api->setSignatureScan($signature->id, $scan->bytes);
             if ($kept instanceof Refusal) {
                 $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
 

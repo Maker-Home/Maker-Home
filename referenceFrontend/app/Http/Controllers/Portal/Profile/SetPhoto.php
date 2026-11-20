@@ -10,12 +10,12 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Support\Kit\FileUploads;
 use App\Support\Portal\ChoicesRefusals;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `PUT /portal/profile/photo`: keep the picture chosen as the person's photo, in place of the one they
@@ -38,6 +38,7 @@ final readonly class SetPhoto
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
      * @param  UrlGenerator  $urls  The profile and the form's own page.
+     * @param  FileUploads  $uploads  The picture, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
@@ -45,6 +46,7 @@ final readonly class SetPhoto
         private RefusalsForPeople $refusals,
         private AdminFeedback $feedback,
         private UrlGenerator $urls,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -59,11 +61,11 @@ final readonly class SetPhoto
             return $this->refused($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
         $file = $request->files->get(self::FILE_FIELD);
-        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
-        if ($bytes === '') {
-            return $this->refused(ChoicesRefusals::noPhoto(), 'setPersonPhoto');
+        $upload = $this->uploads->read($file, ChoicesRefusals::NO_PHOTO);
+        if ($upload->fault !== null) {
+            return $this->refused(ChoicesRefusals::noPhoto($upload->fault), 'setPersonPhoto');
         }
-        $kept = $this->api->setPersonPhoto($token->personId, $bytes);
+        $kept = $this->api->setPersonPhoto($token->personId, $upload->bytes);
         if ($kept instanceof Refusal) {
             return $this->refused($kept, 'setPersonPhoto');
         }

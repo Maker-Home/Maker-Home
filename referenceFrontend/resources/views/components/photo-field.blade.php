@@ -9,17 +9,22 @@
     it sends a chosen file. Take a picture opens a phone's own camera (`camera`: `user`, the one on the
     screen's side, or `environment`, the one on the back), or on a computer shows what the webcam sees,
     with Capture and Cancel; the picture taken is drawn, the preview, with Retake. With script off, or
-    where the camera is refused, the field alone is there.
+    where the camera is refused, the field alone is there. The field is a picture field
+    (App\Enums\PictureField::PersonPhoto, whose limits it carries): where a picture chosen in it is longer than
+    the kit draws a picture, or larger in bytes than the API takes, the same script makes it smaller before
+    it is sent.
 --}}
 @props(['id', 'name', 'label', 'testid', 'required' => false, 'invalid' => false, 'error' => null, 'camera' => 'user'])
 @php
+    $picture = \App\Enums\PictureField::PersonPhoto;
     $error = is_string($error) && $error !== '' ? $error : null;
     $invalid = $invalid || $error !== null;
 @endphp
 <div class="mb-0">
     <label @class(['form-label', 'required' => $required]) for="{{ $id }}">{{ $label }}</label>
     <input type="file" @class(['form-control', 'is-invalid' => $invalid]) id="{{ $id }}" name="{{ $name }}"
-           accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="{{ $id }}-hint{{ $error !== null ? ' '.$id.'-error' : '' }}" @if ($required) required @endif @if ($invalid) aria-invalid="true" @endif>
+           accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="{{ $id }}-hint{{ $error !== null ? ' '.$id.'-error' : '' }}" @if ($required) required @endif @if ($invalid) aria-invalid="true" @endif
+           data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}">
     <div class="form-hint" id="{{ $id }}-hint">A PNG, JPEG, GIF or WebP picture.</div>
     @if ($error !== null)
         <div class="invalid-feedback" id="{{ $id }}-error">{{ $error }}</div>

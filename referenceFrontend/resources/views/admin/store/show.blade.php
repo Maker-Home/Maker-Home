@@ -11,7 +11,10 @@
     included units, what plans include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
     first) and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
-    with its limits under the field and a refusal of the file in the API's words. Each of these is drawn
+    with its limits under the field and a refusal of the file in the API's words. Its field is a picture
+    field (App\Enums\PictureField, public/assets/camera.js, which this page loads): a chosen picture longer
+    than the kit draws one, or larger in bytes than the API takes, is made smaller in the browser before it
+    is sent. Each of these is drawn
     disabled, with the kit's sentence, for a person who lacks the permission: $mayManage for the item and
     its pictures, $mayManageUnits for the units; the picture form's field inside a disabled fieldset. On a
     phone each table is a stack of blocks.
@@ -21,6 +24,7 @@
     drawn empty where the item has none; Make first, Remove and Add a picture redraw the pictures
     (itemPictures), with a refusal inside them. Remove keeps its "are you sure".
 --}}
+@use('App\Enums\PictureField')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
 @use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -28,7 +32,13 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\StoreWords')
 @use('App\Support\Api\ShownRefusal')
+@php
+    $notArrived = app(\App\Support\Kit\FileUploads::class)->notArrived();
+@endphp
 <x-layouts.admin :title="$item->name">
+    <x-slot:scripts>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+    </x-slot:scripts>
     <div id="itemHead" data-mh-part>
         <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">
             <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
@@ -81,14 +91,15 @@
                     @endforeach
                 </ol>
             @endif
-            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture" data-mh-target="itemPictures">
+            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ $notArrived }}" class="mt-3" data-testid="addPicture" data-mh-target="itemPictures">
                 @csrf
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
                     <label class="form-label" for="item-picture">Picture</label>
                     <div class="d-flex flex-wrap gap-2">
                         <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $faults->refusalFor(AddItemPicture::FORM) !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
-                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required data-testid="pictureFile">
+                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required data-testid="pictureFile"
+                               data-mh-picture data-mh-picture-bytes="{{ PictureField::ItemPicture->mostBytes() }}" data-mh-picture-side="{{ PictureField::ItemPicture->longestSide() }}">
                         <x-permitted-action :when="$mayManage" label="Add a picture" testid="addPictureSubmit">
                             <button type="submit" class="btn btn-primary" data-testid="addPictureSubmit">Add a picture</button>
                         </x-permitted-action>

@@ -10,10 +10,10 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 
 /**
  * `PUT /admin/people/{personId}/agreementSignatures/{agreementSignatureId}/scan`: attach the scan of an
@@ -32,12 +32,14 @@ final readonly class AttachScan
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      * @param  AdminFeedback  $feedback  The refusal for the form's page.
+     * @param  FileUploads  $uploads  The scan, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private AdminFeedback $feedback,
+        private FileUploads $uploads,
     ) {}
 
     /**
@@ -52,13 +54,13 @@ final readonly class AttachScan
         $backTo = $this->urls->route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $agreementSignatureId]);
         $file = $request->files->get(RecordPaperSignature::FILE_FIELD);
         $request->files->remove(RecordPaperSignature::FILE_FIELD);
-        $scan = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
-        if ($scan === '') {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => 'Choose the scan of the paper.']), self::FORM);
+        $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
+        if ($scan->fault !== null) {
+            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => $scan->fault]), self::FORM);
 
             return new RedirectResponse($backTo, 303);
         }
-        $kept = $this->api->setSignatureScan($agreementSignatureId, $scan);
+        $kept = $this->api->setSignatureScan($agreementSignatureId, $scan->bytes);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'setSignatureScan', self::FORM, $backTo);
         }

@@ -1,24 +1,44 @@
-// Taking a profile photo with the device's camera (docs/design.md MEM-13, D296), on the photo's form,
-// whether it is a page of its own or shown in the modal over the profile. The form works without this
-// file: its field chooses a file. Where the browser can take a picture, this shows the form's part marked
-// data-mh-camera. On a phone (a coarse pointer) its button opens the phone's own camera, through a file
-// field that asks for it. On a computer it asks the browser for the camera, shows what the camera sees,
-// and Capture takes a still. Either way the picture is drawn on the page, at most MAX_SIDE pixels on its
-// longer side, and put into the form's file field as a JPEG, so the form sends it exactly as it sends a
-// file chosen there. Retake takes another, and choosing a file instead puts that in its place.
+// The script of a picture field: a person's photo (resources/views/components/photo-field.blade.php,
+// docs/design.md MEM-13, D296) and an item's picture, on the pages that draw one, whether the form is a
+// page of its own or shown in the modal. A picture field is a file field marked data-mh-picture, with the
+// largest picture the API takes for it, its bytes (data-mh-picture-bytes) and its longest side in pixels
+// (data-mh-picture-side), from App\Enums\PictureField. The form works without this file: its field
+// chooses a file, which is sent as it was chosen.
+//
+// A picture chosen in such a field that is longer than LONGEST_SIDE on its longer side, or larger in
+// bytes than the field's limit, is made smaller here before it is sent, so a phone's photo is never kept
+// and shown at the size the camera made it: it is drawn upright, as the phone recorded it, on a canvas at
+// most LONGEST_SIDE pixels on its longer side (and never more than the field's own), and put back into
+// the field as a JPEG at QUALITY, so the form sends it exactly as it sends a file chosen there, in place
+// or not. A picture within both is left as it is, and so is a file that is no picture, or one the browser cannot draw (an old browser, a type it
+// cannot read): the original is sent, and the server's own answer stands, since the server still measures
+// and refuses. A press of the form while a picture is being made smaller waits for it, and is then sent.
+// A file field that is no picture field (a document's file, a signature's scan) is never touched.
+//
+// Taking a picture with the device's camera, on a person's photo field. Where the browser can take a
+// picture, this shows the field's part marked data-mh-camera. On a phone (a coarse pointer) its button
+// opens the phone's own camera, through a file field that asks for it. On a computer it asks the browser
+// for the camera, shows what the camera sees, and Capture takes a still. Either way the picture is drawn
+// on the page, at most LONGEST_SIDE pixels on its longer side, and put into the form's file field as a
+// JPEG, so the form sends it exactly as it sends a file chosen there. Retake takes another, and choosing a
+// file instead puts that in its place.
 //
 // A browser or a person that refuses the camera is told so in one sentence and keeps the field. The
 // camera is stopped as soon as a still is taken, on Cancel, when the form leaves the page (the modal
-// closes) and when the page is left. Nothing is kept anywhere: the picture is only in the form's field
-// until the form is sent or the page is left, and this file talks to no address at all.
+// closes) and when the page is left. Nothing is kept anywhere: the picture is only in the form's field,
+// and on a canvas while it is drawn, until the form is sent or the page is left; nothing of it is written
+// to the browser's storage or the console, and this file talks to no address at all.
 'use strict';
 
 (() => {
-    /** The most pixels on the longer side of a picture taken. */
-    const MAX_SIDE = 1600;
+    /** The most pixels on the longer side of a picture taken, or of one made smaller. */
+    const LONGEST_SIDE = 1600;
 
-    /** The quality of the JPEG a picture is sent as, from 0 to 1. */
+    /** The quality of the JPEG a picture taken, or made smaller, is sent as, from 0 to 1. */
     const QUALITY = 0.9;
+
+    /** A picture field: a file field with the API's limits for the picture it takes. */
+    const PICTURE_FIELD = 'input[type="file"][data-mh-picture]';
 
     /** The name the picture is sent under, as a chosen file is sent under its own. */
     const FILE_NAME = 'photo.jpg';
@@ -47,6 +67,156 @@
             return false;
         }
     }
+
+    /**
+     * The most pixels on the longer side a picture for a field is drawn at: LONGEST_SIDE, and never more
+     * than the field's own limit.
+     *
+     * @param {HTMLInputElement} field The picture field.
+     * @returns {number}
+     */
+    function longestFor(field) {
+        const side = Number(field.dataset.mhPictureSide);
+        return side > 0 ? Math.min(LONGEST_SIDE, side) : LONGEST_SIDE;
+    }
+
+    /** The work under way on each picture field, a picture being made smaller, which a press waits for. */
+    const working = new WeakMap();
+
+    /** The file last chosen in each picture field, so a picture made smaller never replaces a later choice. */
+    const chosen = new WeakMap();
+
+    /** The forms whose press waits for that work, so a second press is not sent twice. */
+    const waiting = new WeakSet();
+
+    /**
+     * The name a picture made smaller is sent under: the chosen file's own, as a JPEG.
+     *
+     * @param {string} name The chosen file's name.
+     * @returns {string}
+     */
+    function jpegName(name) {
+        const stem = name.replace(/\.[^.]*$/, '');
+        return (stem || 'picture') + '.jpg';
+    }
+
+    /**
+     * Draw a picture at most a number of pixels on its longer side, as a JPEG; null where the browser
+     * cannot. The canvas is emptied once the JPEG is made, so nothing of the picture is left on it.
+     *
+     * @param {ImageBitmap} bitmap The picture, upright.
+     * @param {number} longest The most pixels on the longer side.
+     * @returns {Promise<Blob|null>}
+     */
+    function smaller(bitmap, longest) {
+        return new Promise((resolve) => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height));
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext('2d');
+            if (!context || typeof canvas.toBlob !== 'function') {
+                resolve(null);
+                return;
+            }
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => {
+                canvas.width = 0;
+                canvas.height = 0;
+                resolve(blob);
+            }, 'image/jpeg', QUALITY);
+        });
+    }
+
+    /**
+     * Make the picture chosen in a picture field smaller where it is longer than it is drawn at or
+     * larger in bytes than the field's limit, and put the smaller one in its place. Where it is within both, is no picture, or cannot be drawn, the
+     * field keeps the file as it was chosen.
+     *
+     * @param {HTMLInputElement} field The picture field.
+     * @param {File} file The file chosen in it.
+     * @returns {Promise<void>}
+     */
+    async function shrink(field, file) {
+        let bitmap;
+        try {
+            bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch {
+            return;
+        }
+        try {
+            const bytes = Number(field.dataset.mhPictureBytes);
+            const over = (bytes > 0 && file.size > bytes) || Math.max(bitmap.width, bitmap.height) > longestFor(field);
+            if (!over) {
+                return;
+            }
+            const blob = await smaller(bitmap, longestFor(field));
+            if (!blob || chosen.get(field) !== file) {
+                return;
+            }
+            const files = new DataTransfer();
+            files.items.add(new File([blob], jpegName(file.name), { type: 'image/jpeg' }));
+            field.files = files.files;
+        } catch {
+            // The browser could not draw it: the file is sent as it was chosen.
+        } finally {
+            bitmap.close();
+        }
+    }
+
+    // A picture chosen in a picture field, on this page or in the modal, is made smaller where it is
+    // longer than it is drawn at or larger in bytes than the field's limit. A file put into the field by this script fires no change.
+    document.addEventListener('change', (event) => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement) || !field.matches(PICTURE_FIELD) || !canHandOver() || typeof createImageBitmap !== 'function') {
+            return;
+        }
+        const file = field.files && field.files[0];
+        chosen.delete(field);
+        if (!file || !file.type.startsWith('image/')) {
+            return;
+        }
+        chosen.set(field, file);
+        const work = shrink(field, file);
+        working.set(field, work);
+        work.finally(() => {
+            if (working.get(field) === work) {
+                working.delete(field);
+            }
+        });
+    });
+
+    // A press of a form whose picture is still being made smaller waits for it, and is then sent as the
+    // press would have been. It is taken on the window as it is captured, before every other script that
+    // sends a form, so none of them sends it first.
+    window.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        const work = Array.from(form.querySelectorAll(PICTURE_FIELD)).map((field) => working.get(field)).filter((job) => job !== undefined);
+        if (work.length === 0 && !waiting.has(form)) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (waiting.has(form)) {
+            return;
+        }
+        waiting.add(form);
+        const submitter = event.submitter instanceof HTMLElement && event.submitter.closest('form') === form ? event.submitter : undefined;
+        Promise.allSettled(work).then(() => {
+            waiting.delete(form);
+            if (!form.isConnected) {
+                return;
+            }
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitter);
+            } else {
+                form.submit();
+            }
+        });
+    }, true);
 
     /**
      * Set up one part of a form that takes a picture, once, and show it where the browser can take one.
@@ -146,7 +316,7 @@
          * @returns {Promise<void>}
          */
         const keep = (source, width, height) => new Promise((resolve) => {
-            const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+            const scale = Math.min(1, longestFor(field) / Math.max(width, height));
             picture.width = Math.max(1, Math.round(width * scale));
             picture.height = Math.max(1, Math.round(height * scale));
             const context = picture.getContext('2d');
@@ -166,6 +336,7 @@
                 const files = new DataTransfer();
                 files.items.add(new File([blob], FILE_NAME, { type: 'image/jpeg' }));
                 field.files = files.files;
+                chosen.delete(field);
                 start.hidden = true;
                 taken.hidden = false;
                 say(READY);
