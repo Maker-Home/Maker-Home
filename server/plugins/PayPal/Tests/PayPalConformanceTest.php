@@ -137,7 +137,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions];
+        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions, PaymentAbility::ReportsSettlements];
     }
 
     /**

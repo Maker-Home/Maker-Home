@@ -14,6 +14,7 @@ use PaypalServerSdkLib\Exceptions\ApiException;
 use PaypalServerSdkLib\Http\ApiResponse;
 use PaypalServerSdkLib\Http\HttpRequest;
 use Plugins\PayPal\PayPalSettings;
+use Plugins\PayPal\PayPalValues;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -24,8 +25,8 @@ use Psr\Http\Message\ResponseInterface;
  * options, the library's request models among them, and answers with the library's own answer, or its
  * exception where no answer came or no access token was given. Each call is also kept as the request the
  * library writes for it, its body the model as the library serializes it, so a test reads it as PayPal
- * would. The legacy confirmation address, the certificate host and the disputes, which the library does
- * not cover, are faked in Laravel's HTTP client, which the plugin still calls them by. A capture, a refund
+ * would. The legacy confirmation address, the certificate host, the disputes and the transaction search,
+ * which the library does not cover, are faked in Laravel's HTTP client, which the plugin still calls them by. A capture, a refund
  * or a dispute a test says PayPal shows ({@see shows()}) is read as PayPal shows it, beside what its orders hold.
  *
  * Each client the library answers for gets an access token at its first call, as the library does, and
@@ -72,6 +73,9 @@ final class RecordedPayPal
 
     /** The host PayPal's answers name in their own links, which is not the host the library calls. */
     public const string LINK_HOST = 'https://api.sandbox.paypal.com';
+
+    /** The account's number, as the transaction search names it. */
+    public const string ACCOUNT_NUMBER = 'C8XQK2MZ7ABCD';
 
     /** The id PayPal's vault gives the customer a method is saved for, of the sandbox's form. */
     public const string CUSTOMER_ID = 'rmJpVkTgHa';
@@ -144,6 +148,21 @@ final class RecordedPayPal
 
     /** @var array<string, array<string, array<string, mixed>>> The captures, refunds and disputes a test says PayPal shows, by type and id. */
     private array $shown = [];
+
+    /** @var list<array<string, mixed>> The account's transactions the search shows, each as its `transaction_info`. */
+    private array $transactions = [];
+
+    /** @var ?array{status: int, name: string, issue: string} How PayPal refuses the next searches; null while it answers them. */
+    private ?array $searchRefusal = null;
+
+    /** How many records a page of the search holds, whatever is asked; null for the size asked. */
+    private ?int $searchPageSize = null;
+
+    /** Whether each page of the search after the first begins again with the last record of the page before. */
+    private bool $searchRepeats = false;
+
+    /** How many searches from now on are answered 401, as for a token run out. */
+    private int $searchTokenRunsOut = 0;
 
     /** @var list<string> The legacy notifications it sent, byte for byte. */
     private array $sent = [];
@@ -412,6 +431,86 @@ final class RecordedPayPal
     }
 
     /**
+     * A transaction of the account, as the transaction search shows it: an id of PayPal's form, its event
+     * code, its time, its amount with its sign, and its fee as PayPal's sample writes one, below nothing
+     * where PayPal kept it.
+     *
+     * @param  string  $code  Its event code, such as `T0006` for a payment received.
+     * @param  \DateTimeImmutable  $at  When it was made.
+     * @param  string  $value  Its amount, such as "45.00", or "-45.00" for money that left the balance.
+     * @param  ?string  $fee  Its fee, such as "-1.61"; null for none.
+     * @param  string  $currency  Its currency.
+     * @param  string  $status  Its status: `S` for completed, as PayPal's search writes it.
+     * @param  ?string  $id  The id of a record it gives again, changed; null for a new one.
+     * @return string Its id.
+     */
+    public function transacts(string $code, \DateTimeImmutable $at, string $value, ?string $fee = null, string $currency = 'USD', string $status = 'S', ?string $id = null): string
+    {
+        $id ??= $this->id();
+        $time = $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:sO');
+        $this->transactions[] = array_filter([
+            'paypal_account_id' => 'LPLWNMTBWMFAY',
+            'transaction_id' => $id,
+            'transaction_event_code' => $code,
+            'transaction_initiation_date' => $time,
+            'transaction_updated_date' => $time,
+            'transaction_amount' => ['currency_code' => $currency, 'value' => $value],
+            'fee_amount' => $fee === null ? null : ['currency_code' => $currency, 'value' => $fee],
+            'transaction_status' => $status,
+            'transaction_subject' => 'Sample transaction',
+            'ending_balance' => ['currency_code' => $currency, 'value' => '0.00'],
+            'available_balance' => ['currency_code' => $currency, 'value' => '0.00'],
+            'protection_eligibility' => '01',
+        ], static fn (mixed $field): bool => $field !== null);
+
+        return $id;
+    }
+
+    /**
+     * PayPal refuses every search from now on: with 403, as it answers a REST app without Transaction
+     * search, or with another status, as when it fails on its side.
+     *
+     * @param  int  $status  The status.
+     */
+    public function refusesSearch(int $status = 403): void
+    {
+        $this->searchRefusal = $status === 403
+            ? ['status' => 403, 'name' => 'NOT_AUTHORIZED', 'issue' => 'PERMISSION_DENIED']
+            : ['status' => $status, 'name' => 'INTERNAL_SERVER_ERROR', 'issue' => 'INTERNAL_SERVER_ERROR'];
+    }
+
+    /**
+     * The search answers pages of a size of its own, and may give the last record of a page again at the
+     * start of the next, as when a record comes in between two pages read.
+     *
+     * @param  int  $size  How many records a page holds.
+     * @param  bool  $repeats  Whether each page after the first begins with the last record of the page before.
+     */
+    public function searchesInPagesOf(int $size, bool $repeats = false): void
+    {
+        $this->searchPageSize = $size;
+        $this->searchRepeats = $repeats;
+    }
+
+    /**
+     * The next searches are answered 401, as PayPal answers a token that has run out, whatever token they carry.
+     *
+     * @param  int  $times  How many.
+     */
+    public function searchTokenRunsOut(int $times = 1): void
+    {
+        $this->searchTokenRunsOut = $times;
+    }
+
+    /**
+     * How many access tokens were asked for.
+     */
+    public function tokensAsked(): int
+    {
+        return count($this->requestsTo('POST', PayPalSettings::API[PayPalSettings::SANDBOX].'/v1/oauth2/token'));
+    }
+
+    /**
      * Send a legacy notification, as PayPal does: it is then confirmed when it comes back exactly.
      *
      * @param  string  $body  Its body.
@@ -491,6 +590,10 @@ final class RecordedPayPal
             return $fault === 'unreachable'
                 ? Factory::failedConnection('Could not resolve host: ipnpb.sandbox.paypal.com')($request)
                 : Factory::response('Service Unavailable', 503, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
+        $search = PayPalSettings::API[PayPalSettings::SANDBOX].'/v1/reporting/transactions';
+        if ($url === $search || str_starts_with($url, $search.'?')) {
+            return $this->searched($request);
         }
         $disputes = PayPalSettings::API[PayPalSettings::SANDBOX].'/v1/customer/disputes/';
         if (str_starts_with($url, $disputes)) {
@@ -1103,6 +1206,80 @@ final class RecordedPayPal
         }
 
         return isset($this->shown['dispute'][$id]) ? self::json($this->shown['dispute'][$id]) : self::notFound();
+    }
+
+    /**
+     * A page of the transaction search, as PayPal's Transaction Search API answers it to the access token it
+     * issued: the transactions made from its start to its end, in the order they were made, which may be at
+     * most 31 days apart, a page of `page_size` from `page`, with the count of pages.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function searched(Request $request): PromiseInterface
+    {
+        if ($request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer '.self::ACCESS_TOKEN)) {
+            return self::json(['error' => 'invalid_token', 'error_description' => 'The token passed in was not found in the system'], 401);
+        }
+        if ($this->failing) {
+            return self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61724'], 500);
+        }
+        if ($this->searchTokenRunsOut > 0) {
+            $this->searchTokenRunsOut--;
+
+            return self::json(['error' => 'invalid_token', 'error_description' => 'Access Token not found in cache'], 401);
+        }
+        if ($this->searchRefusal !== null) {
+            return self::issue($this->searchRefusal['status'], $this->searchRefusal['name'], $this->searchRefusal['issue']);
+        }
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        $start = is_string($query['start_date'] ?? null) ? PayPalValues::time($query['start_date']) : null;
+        $end = is_string($query['end_date'] ?? null) ? PayPalValues::time($query['end_date']) : null;
+        $size = (int) ($query['page_size'] ?? 100);
+        $page = (int) ($query['page'] ?? 1);
+        if ($start === null || $end === null || $end < $start || $end->getTimestamp() - $start->getTimestamp() > 31 * 86_400 || $size < 1 || $size > 500 || $page < 1
+            || ($query['balance_affecting_records_only'] ?? 'Y') !== 'Y') {
+            return self::issue(400, 'INVALID_REQUEST', 'INVALID_REQUEST');
+        }
+        $made = array_values(array_filter($this->transactions, static function (array $info) use ($start, $end): bool {
+            $at = new \DateTimeImmutable((string) $info['transaction_initiation_date']);
+
+            return $at >= $start && $at <= $end;
+        }));
+        usort($made, static fn (array $one, array $other): int => new \DateTimeImmutable((string) $one['transaction_initiation_date']) <=> new \DateTimeImmutable((string) $other['transaction_initiation_date']));
+        $size = $this->searchPageSize ?? $size;
+        $pages = (int) ceil(count($made) / $size);
+        $shown = array_slice($made, ($page - 1) * $size, $size);
+        if ($this->searchRepeats && $page > 1 && $page <= $pages) {
+            array_unshift($shown, $made[($page - 1) * $size - 1]);
+        }
+
+        return self::json([
+            'transaction_details' => array_map(static fn (array $info): array => ['transaction_info' => $info], $shown),
+            'account_number' => self::ACCOUNT_NUMBER,
+            'start_date' => $query['start_date'],
+            'end_date' => $query['end_date'],
+            'last_refreshed_datetime' => $end->format('Y-m-d\\TH:i:sO'),
+            'page' => $page,
+            'total_items' => count($made),
+            'total_pages' => $pages,
+            'links' => [['href' => self::LINK_HOST.'/v1/reporting/transactions?page='.$page, 'rel' => 'self', 'method' => 'GET']],
+        ]);
+    }
+
+    /**
+     * The searches made, each as its query.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public function searches(): array
+    {
+        $searches = [];
+        foreach ($this->requestsTo('GET', PayPalSettings::API[PayPalSettings::SANDBOX].'/v1/reporting/transactions') as $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $searches[] = $query;
+        }
+
+        return $searches;
     }
 
     /**

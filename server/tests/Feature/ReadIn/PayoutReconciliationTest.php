@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ReadIn;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\SubscriptionReportType;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\ReadIn\ReadInType;
+use App\Models\Ledger\Payment;
+use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\Payments\Charge;
+use App\Services\Ledger\Ledger;
+use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\ReadIn\PayoutReconciliationReport;
 use App\Services\ReadIn\Payouts;
 use App\Services\ReadIn\ReadInMarks;
 use App\Services\ReadIn\ReconciliationDifferencesReport;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
@@ -27,6 +36,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
+use Tests\Support\FakeActorContext;
 
 /**
  * The reconciliation of payouts with the ledger (docs/design.md PAY-14, REP-1, REP-2, P6, P7): each payout
@@ -186,6 +196,56 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $differences = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($differences);
         $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], ApiTestCase::withoutTags((array) $differences->json('result.rows.0.cells')));
+    }
+
+    public function test_a_payment_of_a_subscription_the_company_runs_that_a_payout_carried_is_matched_and_one_in_no_payout_is_named(): void
+    {
+        $plugin = $this->fakePlugin();
+        $carried = $this->subscriptionPayment($plugin, 'PAYSUBCARRIED01', 2500);
+        $unpaid = $this->subscriptionPayment($plugin, 'PAYSUBUNPAID01', 1500);
+        $this->payout($plugin, 'po-subscription', 2500, ['PAYSUBCARRIED01']);
+        $this->readUpToDate($plugin);
+
+        $row = $this->rows(PayoutReconciliationReport::class, $plugin)[0]->cells;
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertEquals([new Money(2500, 'USD'), new Money(2500, 'USD'), new Money(0, 'USD')], [$row['gross'], $row['onLedger'], $row['difference']]);
+        $this->assertSame(['notPaidOut'], $this->types($differences), 'The payment the payout carried is on the ledger, and is paid out.');
+        $this->assertSame([$unpaid->public_id, 'PAYSUBUNPAID01'], [$differences[0]->cells['payment'], $differences[0]->cells['companyReference']], 'The payment in no payout is named by the company\'s id for it.');
+        $this->assertNotSame($carried->public_id, $differences[0]->cells['payment']);
+    }
+
+    public function test_a_payment_of_a_subscription_held_for_no_member_is_not_on_the_ledger(): void
+    {
+        $plugin = $this->fakePlugin();
+        $report = new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-NOBODYKNOWN01', Carbon::now()->subHours(2)->toDateTimeImmutable(), 'PAYSUBHELD01', 'Completed', new Money(1500, 'USD'), 1, 'nobody-known@example.org');
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(LegacySubscriptionPayments::class)->received($plugin, $report, 'report-held-01')));
+        $this->assertSame(1, $this->stored(HeldPayment::class)->where('plugin_id', $plugin->recordId)->where('payment_reference', 'PAYSUBHELD01')->count());
+        $this->payout($plugin, 'po-held', 1500, ['PAYSUBHELD01']);
+        $this->readUpToDate($plugin);
+
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
+        $this->assertSame('PAYSUBHELD01', $differences[1]->cells['companyReference']);
+    }
+
+    /**
+     * A payment of a subscription the plugin's company runs itself, on the ledger as the legacy
+     * subscriptions record one, received today and awaiting the treasurer's decision.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  string  $companyId  The company's id for the payment.
+     * @param  int  $amount  How much, in cents.
+     */
+    private function subscriptionPayment(InstalledPlugin $plugin, string $companyId, int $amount): Payment
+    {
+        $payer = $this->people->person(name: 'Subscription Payer');
+        $payment = new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($plugin, $companyId), $this->app->make(MembershipDays::class)->today(), [], pluginId: $plugin->id->value);
+        $recorded = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordAwaitingDecision($payment)));
+        $this->assertInstanceOf(Payment::class, $recorded);
+
+        return $recorded;
     }
 
     /**

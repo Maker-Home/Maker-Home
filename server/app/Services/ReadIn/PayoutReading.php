@@ -172,7 +172,8 @@ final readonly class PayoutReading
 
     /**
      * Say that a plugin's reading stopped at a refusal: at info for one that cannot be asked now, as for a
-     * payout still on its way, and at warning for any other.
+     * payout still on its way, and at warning for any other, with the plugin's own words for what a person
+     * is to do, since nothing else tells an admin that its settings need them.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  Refusal  $refusal  Why.
@@ -185,7 +186,7 @@ final readonly class PayoutReading
 
             return;
         }
-        $this->log->warning('A payment plugin refused to report its payouts, so its mark stays and the next run reads them again', $context);
+        $this->log->warning('A payment plugin refused to report its payouts, so its mark stays and the next run reads them again', [...$context, 'words' => $refusal->message]);
     }
 
     /**

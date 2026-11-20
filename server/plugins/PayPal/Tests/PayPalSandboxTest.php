@@ -10,8 +10,10 @@ use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
@@ -51,6 +53,7 @@ use Plugins\PayPal\LegacyConfirmation;
 use Plugins\PayPal\PayPalAnswer;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalPayments;
+use Plugins\PayPal\PayPalReading;
 use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\PayPalValues;
@@ -131,6 +134,13 @@ use Tests\TestCase;
  *   are, which the plugin's recorded answers assume. Both need a dispute, which a payer opens in a browser.
  * - To confirm: whether PayPal shows a capture, a refund or a dispute as soon as it sends its notification;
  *   one it does not show yet is reported as nothing and logged as a changed body.
+ * - To confirm by the case that searches the account's transactions, which reads the payments the other
+ *   cases made, three hours on: that the search answers the REST app, so Transaction search is on for it;
+ *   that a payment's `transaction_id` is the id of its capture; that `fee_amount` is below nothing on a
+ *   payment and above nothing on a refund; and which `transaction_status` a record that changes the
+ *   balance carries. Still to confirm: what PayPal answers a REST app without Transaction search, which
+ *   needs a second app; and that a legacy subscription's payment has in the search the `txn_id` its
+ *   notification gave, which needs a subscription a payer approves in a browser.
  */
 #[Group('sandbox')]
 final class PayPalSandboxTest extends TestCase
@@ -514,6 +524,48 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
+     * The account's transactions are searched and read as withdrawals, and what was to confirm of them holds.
+     * It only reads: the payments of the sandbox account's last 31 days, up to three hours ago, which the
+     * other cases here made.
+     */
+    public function test_the_account_s_transactions_are_searched_and_read_as_withdrawals_and_what_was_to_confirm_of_them_holds(): void
+    {
+        $settings = $this->settings();
+        $api = $this->api();
+        $clock = $this->app->make(ClockInterface::class);
+        $until = $clock->now()->modify('-'.PayPalReading::SHOWN_AFTER_SECONDS.' seconds');
+        $from = $until->modify('-'.PayPalReading::WINDOW_DAYS.' days');
+
+        $token = $api->accessToken($settings);
+        $this->assertIsString($token, 'PayPal gives the REST app an access token.');
+        $search = $api->searchTransactions($settings, $token, $from, $until, 1);
+
+        $this->assertTrue($search->succeeded(), 'PayPal\'s answer to the transaction search, which needs Transaction search on the REST app: status '.$search->status.', '.($search->issue() ?? 'no issue named'));
+        $details = $search->body['transaction_details'] ?? null;
+        $this->assertIsArray($details);
+        $this->assertIsInt($search->body['total_pages'] ?? null);
+        $statuses = [];
+        foreach ($details as $detail) {
+            $info = is_array($detail) && is_array($detail['transaction_info'] ?? null) ? $detail['transaction_info'] : [];
+            $code = (string) ($info['transaction_event_code'] ?? '');
+            $statuses[] = (string) ($info['transaction_status'] ?? '');
+            $fee = is_array($info['fee_amount'] ?? null) ? (string) ($info['fee_amount']['value'] ?? '') : null;
+            if (str_starts_with($code, 'T00') && ! str_starts_with((string) ($info['transaction_amount']['value'] ?? ''), '-')) {
+                $this->assertTrue($fee === null || str_starts_with($fee, '-') || (float) $fee === 0.0, 'A payment\'s fee is below nothing where PayPal kept one, on '.$code.'.');
+                $capture = $api->getCapture($settings, (string) ($info['transaction_id'] ?? ''));
+                $this->assertInstanceOf(PayPalAnswer::class, $capture);
+                $this->assertTrue($capture->succeeded(), 'A payment\'s transaction id is the id of its capture, on '.$code.': status '.$capture->status.'.');
+            }
+            if ($code === 'T1107' && $fee !== null) {
+                $this->assertFalse(str_starts_with($fee, '-') && (float) $fee !== 0.0, 'A refund\'s fee given back is above nothing.');
+            }
+        }
+        $this->assertSame([], array_values(array_diff(array_unique($statuses), ['S', 'P', 'V', 'D'])), 'The statuses a record that changes the balance carries.');
+        $page = $this->plugin($api)->readSettlements(new PaymentPeriodRequest($from, $until));
+        $this->assertInstanceOf(PaymentSettlementPage::class, $page, $page instanceof Refusal ? $page->message : '');
+    }
+
+    /**
      * An order paid by one of PayPal's sandbox cards, saved in the vault on success. The card is typed here,
      * in the test alone, as PayPal's guide to testing cards in the sandbox does it: the plugin never takes one.
      *
@@ -643,6 +695,7 @@ final class PayPalSandboxTest extends TestCase
             $api,
             new SignedNoticeProof($api, $log),
             new LegacyConfirmation($api),
+            new PayPalReading($api, $clock, $log),
             $clock,
             $log,
         );

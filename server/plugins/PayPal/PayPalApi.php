@@ -30,8 +30,8 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * PayPal's REST API through PayPal's own library, `paypal/paypal-server-sdk`, and, by Laravel's HTTP
- * client, its legacy notifications' confirmation address, its signing certificates and the read of a
- * dispute, which the library does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
+ * client, its legacy notifications' confirmation address, its signing certificates, the read of a
+ * dispute and the transaction search, which the library does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
  * the library's request models and reads PayPal's answers as PayPal writes them.
  *
  * The library makes the REST calls, writes the requests and reads the answers, and chooses the address
@@ -70,6 +70,9 @@ final class PayPalApi
 
     /** How long before PayPal's own end an access token stops being used, in seconds. */
     public const int TOKEN_MARGIN_SECONDS = 60;
+
+    /** The most records one page of the transaction search holds, the most PayPal documents. */
+    public const int SEARCH_PAGE_SIZE = 500;
 
     /** The user agent a confirmation is sent with, as PayPal asks of a listener. */
     public const string USER_AGENT = 'MakerHome-PayPal-Listener';
@@ -242,16 +245,50 @@ final class PayPalApi
      */
     public function getDispute(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
     {
-        $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
-        $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
-        $token = $answer instanceof PayPalAnswer && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
-        if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1) {
-            return $answer instanceof Refusal ? $answer : new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, or try again later.', 'The payment company did not give the plugin an access token.');
+        $token = $this->accessToken($settings);
+        if ($token instanceof Refusal) {
+            return $token;
         }
         $address = PayPalSettings::API[$settings->environment].'/v1/customer/disputes/'.rawurlencode($id);
         $response = $this->send('GET /v1/customer/disputes/{id}', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($address));
 
         return self::answerOf($response->status(), $response->body(), 'GET /v1/customer/disputes/{id}');
+    }
+
+    /**
+     * Read one page of the account's transactions over a time (Transaction Search v1), which the library
+     * does not cover: the page is read by Laravel's client, from the environment's own address, with an
+     * access token the caller asked for once for the whole of its read ({@see accessToken()}). Only the
+     * records that change the account's balance are asked for, with their transaction's details alone, 500
+     * to a page. It only reads.
+     *
+     * PayPal documents the times as RFC 3339 with seconds, at most 31 days apart, and the search as needing
+     * the REST app's Transaction search feature (the scope `https://uri.paypal.com/services/reporting/search/read`).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $token  The access token of the read, which is never logged or kept.
+     * @param  \DateTimeImmutable  $from  The first moment.
+     * @param  \DateTimeImmutable  $until  The last moment, at most 31 days after the first.
+     * @param  int  $page  Which page, from 1.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit.
+     */
+    public function searchTransactions(PayPalSettings $settings, #[\SensitiveParameter] string $token, \DateTimeImmutable $from, \DateTimeImmutable $until, int $page): PayPalAnswer
+    {
+        $utc = new \DateTimeZone('UTC');
+        $query = [
+            'start_date' => $from->setTimezone($utc)->format('Y-m-d\\TH:i:s\\Z'),
+            'end_date' => $until->setTimezone($utc)->format('Y-m-d\\TH:i:s\\Z'),
+            'balance_affecting_records_only' => 'Y',
+            'fields' => 'transaction_info',
+            'page_size' => self::SEARCH_PAGE_SIZE,
+            'page' => $page,
+        ];
+        $address = PayPalSettings::API[$settings->environment].'/v1/reporting/transactions';
+        $response = $this->send('GET /v1/reporting/transactions', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($address, $query));
+
+        return self::answerOf($response->status(), $response->body(), 'GET /v1/reporting/transactions');
     }
 
     /**
@@ -406,6 +443,28 @@ final class PayPalApi
         $body = $answer->getBody();
 
         return self::answerOf((int) $answer->getStatusCode(), is_string($body) ? $body : '', $what);
+    }
+
+    /**
+     * An access token for a call the library does not cover, asked for with the app's credentials through
+     * the library; a refusal when PayPal gave none, and then nothing else is sent. A caller holds it for
+     * the length of its own work alone, and never logs or keeps it.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit.
+     */
+    public function accessToken(PayPalSettings $settings): string|Refusal
+    {
+        $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
+        $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
+        $token = $answer instanceof PayPalAnswer && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
+        if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1) {
+            return $answer instanceof Refusal ? $answer : new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, or try again later.', 'The payment company did not give the plugin an access token.');
+        }
+
+        return $token;
     }
 
     /**

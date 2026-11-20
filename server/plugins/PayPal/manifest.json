@@ -1,11 +1,11 @@
 {
   "name": "PayPal",
   "version": "1.0.0",
-  "description": "Takes payments on the checkout page with PayPal's own button, which opens PayPal's window for a PayPal account, and PayPal's own card fields, which take a card with no PayPal account; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal.",
+  "description": "Takes payments on the checkout page with PayPal's own button, which opens PayPal's window for a PayPal account, and PayPal's own card fields, which take a card with no PayPal account; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal. It reads the account's withdrawals, with the payments, refunds and fees each one carried, from PayPal's transaction search. A withdrawal the bank sends back is still read as a payout, and its return as an adjustment of the withdrawal after it.",
   "capability": "paymentInterface",
   "contractVersion": "1",
   "class": "Plugins\\PayPal\\PayPalPayments",
-  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "asksBack"],
+  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "reportsSettlements", "asksBack"],
   "cancelUrl": "https://www.paypal.com/us/money-hub/article/how-to-cancel-recurring-subscriptions",
   "cancelInstructions": "Sign in to PayPal. Go to Settings, then Payments, and select Automatic payments. Select this merchant, and cancel the payment there.",
   "settings": [
@@ -17,7 +17,7 @@
     {"key": "accountEmail", "type": "text", "secret": false, "description": "The account's primary email address, for the legacy notifications that carry no merchant id. Legacy notifications are confirmed only once both it and the merchant id are set; one meant for any other address reports nothing."}
   ],
   "devModeSetting": "sandbox",
-  "leastAuthority": "A REST app of the account's own, with Accept payments, Advanced Credit and Debit Card Payments and the vault's Save payment methods and nothing else, its webhook subscribed to the capture, refund, dispute and payment token events. PayPal must approve the account for advanced card payments before its card fields take a card, and for charging a saved PayPal account with the payer away. No API user name, password or signature of PayPal's classic API is given: confirming a legacy notification needs none.",
+  "leastAuthority": "A REST app of the account's own, with Accept payments, Advanced Credit and Debit Card Payments, the vault's Save payment methods and Transaction search, and nothing else, its webhook subscribed to the capture, refund, dispute and payment token events. PayPal must approve the account for advanced card payments before its card fields take a card, and for charging a saved PayPal account with the payer away. No API user name, password or signature of PayPal's classic API is given: confirming a legacy notification needs none.",
   "webhook": {"contractVersion": "3", "headers": ["paypal-transmission-sig"], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],

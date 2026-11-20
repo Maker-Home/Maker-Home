@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\KeptPaymentReports;
 use App\Support\Memberships\Money;
@@ -34,8 +35,10 @@ use Carbon\CarbonImmutable;
  * nothing is stored or written.
  *
  * A charge a payout carried is a payment here when the company's id for it is the id of a charge taken
- * here through the same plugin whose payment is on the ledger, or the id given for a payment the import
- * brought. A payout is in a period when it was paid out on one of its days, in the organization's time
+ * here through the same plugin whose payment is on the ledger, the id given for a payment the import
+ * brought, or the id of a payment of a subscription the company runs itself that the ledger holds under
+ * the same plugin ({@see LegacySubscriptionPayments::reference()}). A payment of such a subscription held
+ * for no member is not on the ledger, and so is not a payment here. A payout is in a period when it was paid out on one of its days, in the organization's time
  * zone. A run for a past period reads the payouts read and the payments recorded by that period's end;
  * the reports kept, those that contradict, the marks and the plugins in use are as they stand now, since
  * nothing records them at a past moment.
@@ -107,7 +110,7 @@ final readonly class Reconciliation
         }
         $matched = [];
         foreach ($byPlugin as $pluginKey => $references) {
-            $matched[$pluginKey] = $this->paymentsOf($pluginKey, $references, $query);
+            $matched[$pluginKey] = $this->paymentsOf($plugins[$pluginKey], $references, $query);
         }
         $reconciled = [];
         foreach ($payouts as $payout) {
@@ -215,6 +218,7 @@ final readonly class Reconciliation
         foreach ($plugins as $plugin) {
             $byPublicId[$plugin->public_id] = $plugin;
         }
+        $prefixes = $this->subscriptionPrefixes($plugins);
         $differences = [];
         $payments = Payment::query()->whereIn('plugin', array_keys($byPublicId))->where('method', LedgerPaymentMethod::Plugin->value)
             ->whereBetween('received_on', [$query->from, $query->to])->where('created_at', '<=', $query->atText())->orderBy('id');
@@ -223,6 +227,12 @@ final readonly class Reconciliation
             $inChunk = array_values($chunk->all());
             $charges = Charge::query()->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $inChunk))
                 ->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
+            foreach ($inChunk as $payment) {
+                $start = $prefixes[(string) $payment->plugin] ?? null;
+                if ($start !== null && str_starts_with($payment->reference, $start) && strlen($payment->reference) > strlen($start)) {
+                    $charges[$payment->reference] ??= substr($payment->reference, strlen($start));
+                }
+            }
             $paidOut = [];
             foreach ($byPublicId as $plugin) {
                 $references = array_values(array_filter(array_map(static fn (Payment $payment): ?string => $payment->plugin === $plugin->public_id ? ($charges[$payment->reference] ?? null) : null, $inChunk)));
@@ -328,19 +338,21 @@ final readonly class Reconciliation
 
     /**
      * The payments here of some charges a plugin's payouts carried, by the company's id for the charge:
-     * those of the charges taken here through the plugin, and those the import brought with the id given
-     * for them, recorded by the query's moment.
+     * those of the charges taken here through the plugin, those the import brought with the id given for
+     * them, and those of the subscriptions the company runs itself that the ledger holds under the plugin,
+     * recorded by the query's moment.
      *
-     * @param  int  $pluginKey  The plugin's row key.
+     * @param  PluginRecord  $plugin  The plugin.
      * @param  list<string>  $references  The company's ids for the charges.
      * @param  ReportQuery  $query  The query.
      * @return array<string, Payment>
      */
-    private function paymentsOf(int $pluginKey, array $references, ReportQuery $query): array
+    private function paymentsOf(PluginRecord $plugin, array $references, ReportQuery $query): array
     {
+        $start = $this->subscriptionPrefixes([$plugin->id => $plugin])[$plugin->public_id] ?? null;
         $payments = [];
         foreach (array_chunk(array_values(array_unique($references)), self::BATCH) as $batch) {
-            $charges = Charge::query()->where('plugin_id', $pluginKey)->whereIn('company_reference', $batch)->pluck('company_reference', 'public_id')->all();
+            $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('company_reference', $batch)->pluck('company_reference', 'public_id')->all();
             foreach (Payment::query()->whereIn('reference', array_keys($charges))->where('created_at', '<=', $query->atText())->get() as $payment) {
                 $payments[(string) $charges[$payment->reference]] = $payment;
             }
@@ -348,9 +360,41 @@ final readonly class Reconciliation
             foreach (Payment::query()->whereIn('id', array_keys($imported))->where('created_at', '<=', $query->atText())->get() as $payment) {
                 $payments[(string) $imported[$payment->id]] ??= $payment;
             }
+            if ($start === null) {
+                continue;
+            }
+            $subscribed = [];
+            foreach ($batch as $reference) {
+                $subscribed[$start.$reference] = $reference;
+            }
+            foreach (Payment::query()->where('plugin', $plugin->public_id)->where('method', LedgerPaymentMethod::Plugin->value)->whereIn('reference', array_keys($subscribed))
+                ->where('created_at', '<=', $query->atText())->get() as $payment) {
+                $payments[$subscribed[$payment->reference]] ??= $payment;
+            }
         }
 
         return $payments;
+    }
+
+    /**
+     * The start of the ledger's reference for a payment of a subscription a plugin's company runs itself
+     * ({@see LegacySubscriptionPayments::reference()}), by the plugin's public id, for each plugin that is
+     * installed; the company's id for the payment follows it.
+     *
+     * @param  array<int, PluginRecord>  $plugins  The plugins, by row key.
+     * @return array<string, string>
+     */
+    private function subscriptionPrefixes(array $plugins): array
+    {
+        $prefixes = [];
+        foreach ($plugins as $plugin) {
+            $installed = $this->registry->find($plugin->public_id);
+            if ($installed !== null) {
+                $prefixes[$plugin->public_id] = LegacySubscriptionPayments::reference($installed, '');
+            }
+        }
+
+        return $prefixes;
     }
 
     /**
