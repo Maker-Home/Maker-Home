@@ -40,6 +40,8 @@ final class SponsoredOnlyMigrationTest extends MembershipsTestCase
             $window->during(static function () use ($assigned, $types): void {
                 DB::statement('ALTER TABLE memberships DROP CONSTRAINT memberships_assignment_whole');
                 DB::statement('ALTER TABLE memberships ADD COLUMN assignment_type text');
+                // Memberships other tests of the run left, assigned by a key, could not exist under the old schema.
+                DB::update('UPDATE memberships SET assignment_reason = NULL, assigned_by_integration_key_id = NULL WHERE assignment_reason IS NOT NULL AND assigned_by_person_id IS NULL');
                 DB::update("UPDATE memberships SET assignment_type = 'volunteer' WHERE assignment_reason IS NOT NULL");
                 foreach ($assigned as $place => $membership) {
                     DB::update('UPDATE memberships SET assignment_type = ? WHERE id = ?', [$types[$place], $membership->id]);

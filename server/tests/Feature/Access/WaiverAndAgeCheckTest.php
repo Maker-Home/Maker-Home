@@ -224,6 +224,9 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $room = $this->area($this->keeper['headers']);
         $this->setLines('areas/'.$room, ['notAtAll', 'withGuardian', 'alone']);
         $place = $this->areaOf($room);
+        // The people sign at noon where the organization is, so each moment asked about below comes after their
+        // signatures at whatever hour this runs: the last one is midnight on the server's clock, an evening hour there.
+        $this->travelTo(CarbonImmutable::instance($this->ages()->today())->setTime(12, 0));
         $tomorrow = $this->ages()->today()->modify('+1 day');
         $guardian = $this->member($this->born(42))[0];
         [$turning16] = $this->member(CarbonImmutable::instance($tomorrow)->subYearsNoOverflow(16)->toDateTimeImmutable(), guardian: $guardian);
