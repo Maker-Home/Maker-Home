@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\PricingQuoteWithCredit;
 use App\ApiClient\RegistrationRestsOn;
+use App\Services\Purchases\DiscountCodePart;
+use App\Services\Purchases\DonationLinePart;
 use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\NoShowAppealWords;
@@ -23,6 +26,9 @@ use App\Support\Portal\NoShowAppealWords;
  *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
  *   where there is nothing to pay. Where the server names the waiver as still to sign, the side says so
  *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
+ *   Where there is something to pay and the person was not let in with an event walk-in code, the
+ *   discount code and the donation line (docs/design.md PAY-17, PAY-18), and, with a code or a donation
+ *   kept, the quote's lines and total; every figure is the quote's.
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
  * - {@see BLOCKED}: the server says a block from registering for missed classes holds for them
@@ -123,6 +129,12 @@ final readonly class MemberSide
     /** What the side says, in place of the cancel button, where the server says the person may cancel no more. */
     public const string TOO_LATE_WORDS = 'This event has started, so it is too late to cancel your registration.';
 
+    /** The name of the discount code's forms, as their refusal names them. */
+    public const string CODE_FORM = 'discountCode';
+
+    /** The name of the donation line's forms, as their refusal names them. */
+    public const string DONATION_FORM = 'donation';
+
     /** The form's field that carries the amount the page drew from an event walk-in code's read. */
     public const string AMOUNT_FIELD = 'walkInAmount';
 
@@ -184,6 +196,14 @@ final readonly class MemberSide
      * @param  string  $shownFor  Whom that amount is for: the ids of the person and the children ticked,
      *                            or nothing for the person alone, as the form carries it back
      *                            ({@see SHOWN_FOR_FIELD}).
+     * @param  ?DiscountCodePart  $code  The discount code, where the side registers with something to pay
+     *                                   and no event walk-in code; null where it is not drawn.
+     * @param  ?DonationLinePart  $donation  The donation line, where the code is drawn and a donation is
+     *                                       offered; null where it is not drawn.
+     * @param  ?PricingQuoteWithCredit  $quote  The quote whose lines the side draws, where a code or a
+     *                                          donation is kept; null where the side draws the amount alone.
+     * @param  list<string>  $party  Whom the quote is for, where the person chose who is coming: the
+     *                               ids ticked; empty for the person alone.
      */
     public function __construct(
         public string $state,
@@ -215,7 +235,22 @@ final readonly class MemberSide
         public ?array $walkInCredit = null,
         public ?string $shown = null,
         public string $shownFor = '',
+        public ?DiscountCodePart $code = null,
+        public ?DonationLinePart $donation = null,
+        public ?PricingQuoteWithCredit $quote = null,
+        public array $party = [],
     ) {}
+
+    /**
+     * The hidden fields the forms of the code and the donation carry back, so the side is drawn again for
+     * the same people: who was ticked, where the person chose; none for the person alone.
+     *
+     * @return array<string, string|list<string>>
+     */
+    public function partyFields(): array
+    {
+        return $this->party === [] ? [] : ['whoAsked' => '1', 'who' => $this->party];
+    }
 
     /**
      * Whether the side holds the form that registers.

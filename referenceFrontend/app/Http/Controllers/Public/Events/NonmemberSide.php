@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\PricingQuoteLine;
 use App\Services\Purchases\DiscountCodePart;
+use App\Services\Purchases\DonationLinePart;
 use App\Services\Purchases\RefundWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
@@ -97,6 +98,9 @@ final readonly class NonmemberSide
     /** The name of the discount code's forms on the held step, as their refusal names them. */
     public const string CODE_FORM = 'discountCode';
 
+    /** The name of the donation line's forms on the held step, as their refusal names them. */
+    public const string DONATION_FORM = 'donation';
+
     /** The most children one registration brings, as the server takes them. */
     public const int MOST_CHILDREN = 8;
 
@@ -183,10 +187,11 @@ final readonly class NonmemberSide
      * @param  ?string  $reason  Where it could not be given, the server's words.
      * @param  ?string  $refund  Where it could not be given, where the money is, from the server's answer; null where it gave none.
      * @param  ?string  $email  Where the seats are held or it is done, the email address typed, which the confirmation goes to; null for none kept.
-     * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, as the server priced it last.
+     * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, and a donation added, as the server priced it last.
      * @param  ?DiscountCodePart  $code  Where the seats are held and no payment is under way, the discount code; null where it is not drawn.
      * @param  ?string  $shown  Where the seats are held, the total the server priced them at, as Pay carries it back ({@see AmountShown}); null where none are.
      * @param  ?ShownChallenge  $challenge  Where the side's form pays and public checkout asks a check, the check it draws; null otherwise.
+     * @param  ?DonationLinePart  $donation  Where the code is drawn and a donation is offered, the donation line; null where it is not drawn.
      */
     public function __construct(
         public string $state,
@@ -212,6 +217,7 @@ final readonly class NonmemberSide
         public ?DiscountCodePart $code = null,
         public ?string $shown = null,
         public ?ShownChallenge $challenge = null,
+        public ?DonationLinePart $donation = null,
     ) {}
 
     /**

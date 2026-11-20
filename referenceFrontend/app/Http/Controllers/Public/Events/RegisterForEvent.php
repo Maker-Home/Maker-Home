@@ -7,14 +7,20 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\Money;
 use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RegisterForEventRequest;
+use App\ApiClient\RegisterForEventRequestDonation;
+use App\ApiClient\RegisterForEventRequestDonationAmount;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\SetPurchaseDiscountCodeRequest;
+use App\ApiClient\SetPurchaseDonationRequest;
+use App\ApiClient\SetPurchaseDonationRequestAmount;
 use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\WalkInCodeInput;
 use App\Services\Admin\AdminFeedback;
@@ -64,6 +70,14 @@ use Illuminate\Http\Request;
  * press that ticks other people than the page priced registers nobody: the page is drawn again with who
  * was ticked, its amount quoted for them, and {@see PARTY_PRICED} at the top of the side, so the next press
  * sends the amount for the whole party.
+ *
+ * Without a code, the press also sends the discount code applied and the donation chosen on the panel
+ * ({@see PanelChoices}, docs/design.md PAY-17, PAY-18), so the saved card is charged the amount the side
+ * drew from the quote of both. Where the server refuses the code (`codeRefused`, a code used up since it
+ * was applied), the code is forgotten and the server's words are drawn under its field; nothing was
+ * charged and no seat is held. Once a registration goes through, both are forgotten. With another card,
+ * the code and the donation are set on the purchase before its checkout, and the checkout is for the
+ * `amountDue` of the last answer ({@see self::withAnotherCard()}).
  */
 final readonly class RegisterForEvent
 {
@@ -89,6 +103,7 @@ final readonly class RegisterForEvent
      * @param  HeldPurchases  $held  The seat held for a card that is not saved.
      * @param  PayForEventPurchase  $pay  The checkout of that seat.
      * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the calls carry.
+     * @param  PanelChoices  $choices  The discount code and the donation chosen on the panel, which the calls carry.
      */
     public function __construct(
         private ApiClient $api,
@@ -100,6 +115,7 @@ final readonly class RegisterForEvent
         private HeldPurchases $held,
         private PayForEventPurchase $pay,
         private WalkInCodes $walkIns,
+        private PanelChoices $choices,
     ) {}
 
     /**
@@ -143,17 +159,23 @@ final readonly class RegisterForEvent
             }
             $expected = AmountShown::sent($shown);
         }
+        $code = $walkIn === null ? $this->choices->code($eventId) : null;
+        $donation = $walkIn === null ? $this->choices->donation($eventId) : null;
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field,
+                code: $code ?? Omitted::Field,
+                donation: $donation === null ? Omitted::Field : new RegisterForEventRequestDonation($donation['priceId'],
+                    $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new RegisterForEventRequestDonationAmount($donation['amount'], $donation['currency']))),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {
             $this->walkIns->forgetWhereRefused($eventId, $made);
 
-            return $this->outcome->refused($request, $made, 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
+            return $this->refusedChoosing($request, $eventId, $made, 'registerForEvent', $backTo);
         }
         $this->walkIns->pressed($eventId);
+        $this->choices->forget($eventId);
         $paying = array_filter($made->registrations, static fn (Registration $registration): bool => $registration->state === RegistrationState::AwaitingPayment);
         if ($made->charge === null) {
             return $this->outcome->done($request, $backTo, $paying === [] ? self::DONE : MemberSide::PAYING_WORDS);
@@ -198,20 +220,89 @@ final readonly class RegisterForEvent
         }
         $this->walkIns->pressed($eventId);
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
-        if ($purchase->purchase->amountDue->amount === 0) {
+        $due = $purchase->purchase->amountDue;
+        if ($walkIn === null) {
+            $set = $this->chosenOn($eventId, $purchase->purchase->id, $purchase->secret);
+            if (is_array($set)) {
+                return $this->refusedChoosing($request, $eventId, $set[0], $set[1], $backTo);
+            }
+            $due = $set ?? $due;
+        }
+        if ($due->amount === 0) {
             // The member's credit covers it: it is completed, with no card (PAY-32).
             $completed = $this->api->completePurchase($purchase->purchase->id, new CompletePurchaseRequest($purchase->secret), substr(hash('sha256', $key.'completion'), 0, 32));
 
-            return $completed instanceof Refusal
-                ? $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::REGISTER_FORM, $backTo)
-                : $this->outcome->done($request, $backTo, self::DONE);
+            if ($completed instanceof Refusal) {
+                return $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::REGISTER_FORM, $backTo);
+            }
+            $this->choices->forget($eventId);
+
+            return $this->outcome->done($request, $backTo, self::DONE);
         }
-        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($purchase->purchase->amountDue), $page, $checkoutKey);
+        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($due), $page, $checkoutKey);
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);
         }
+        $this->choices->forget($eventId);
 
         return new RedirectResponse($started, 303);
+    }
+
+    /**
+     * Set the discount code and the donation chosen on the panel on the purchase just opened for another
+     * card, the code first: what the purchase then charges, its `amountDue` as the last answer gives it,
+     * or null where nothing was set. A refusal of either is the server's, with the operation that refused,
+     * and the checkout is not started.
+     *
+     * @param  string  $eventId  The event.
+     * @param  string  $purchaseId  The purchase.
+     * @param  string  $secret  The purchase's secret.
+     * @return Money|array{0: Refusal, 1: string}|null
+     */
+    private function chosenOn(string $eventId, string $purchaseId, #[\SensitiveParameter] string $secret): Money|array|null
+    {
+        $due = null;
+        $code = $this->choices->code($eventId);
+        if ($code !== null) {
+            $set = $this->api->setPurchaseDiscountCode($purchaseId, new SetPurchaseDiscountCodeRequest($secret, $code));
+            if ($set instanceof Refusal) {
+                return [$set, 'setPurchaseDiscountCode'];
+            }
+            $due = $set->amountDue;
+        }
+        $donation = $this->choices->donation($eventId);
+        if ($donation !== null) {
+            $set = $this->api->setPurchaseDonation($purchaseId, new SetPurchaseDonationRequest($secret, $donation['priceId'],
+                $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($donation['amount'], $donation['currency'])));
+            if ($set instanceof Refusal) {
+                return [$set, 'setPurchaseDonation'];
+            }
+            $due = $set->amountDue;
+        }
+
+        return $due;
+    }
+
+    /**
+     * Back to the event's page with a refusal of a call that carried the panel's choices: a code the
+     * server refuses (`codeRefused`) is forgotten, and its words drawn under the code's field; any other
+     * refusal at the top of the side, with both choices kept.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  Refusal  $refusal  The server's refusal.
+     * @param  string  $operation  The operation that refused, for the log.
+     * @param  string  $backTo  The event's page.
+     */
+    private function refusedChoosing(Request $request, string $eventId, Refusal $refusal, string $operation, string $backTo): RedirectResponse
+    {
+        if ($refusal->error->code === RefusalCode::CodeRefused->value && $this->choices->code($eventId) !== null) {
+            $this->choices->forgetCode($eventId);
+
+            return $this->outcome->refused($request, $refusal, $operation, MemberSide::CODE_FORM, $backTo);
+        }
+
+        return $this->outcome->refused($request, $refusal, $operation, MemberSide::REGISTER_FORM, $backTo);
     }
 
     /**

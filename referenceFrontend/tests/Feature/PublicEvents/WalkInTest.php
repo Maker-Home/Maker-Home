@@ -181,6 +181,22 @@ final class WalkInTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'), 'No quote: the amount is the code\'s read\'s own.');
     }
 
+    public function test_a_person_let_in_with_a_code_is_offered_no_discount_code_and_no_donation(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptMembersEvent(['yours' => self::yours(false, 'forMembers', 'This is for members.')]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertStringContainsString('Register and pay $35.00', $side);
+        $this->assertStringNotContainsString('data-testid="discountCode"', $side, 'The amount is the code\'s read\'s, with no quote behind it.');
+        $this->assertStringNotContainsString('data-testid="donationLine"', $side);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'No donation is read.');
+    }
+
     public function test_the_amount_is_the_codes_price_alone_where_the_event_has_a_materials_fee(): void
     {
         $this->signInAsMember();

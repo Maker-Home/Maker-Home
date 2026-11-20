@@ -18,8 +18,9 @@
       right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
       panel's window (never a tick), and that it can be signed later; each priced line a rule changed,
-      with its discounts by the server's words; while no payment is under way, the discount code
-      (<x-discount-code>); then "Pay" with the amount, or
+      with its discounts by the server's words, and a donation added as "Donation: {item name}"; while no
+      payment is under way, the discount code (<x-discount-code>) and under it the donation line
+      (<x-donation-line>), whose choices and "No donation" act in place as the code does; then "Pay" with the amount, or
       "Finish registering" where there is nothing to pay; and
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
@@ -170,7 +171,7 @@
         @if ($side->lines !== [])
             <ul class="list-unstyled mb-2" data-testid="eventPurchaseLines">
                 @foreach ($side->lines as $line)
-                    @include('public.purchases.priceLine', ['line' => $line])
+                    @include('public.purchases.priceLine', ['line' => $line, 'addedDonation' => true])
                 @endforeach
             </ul>
         @endif
@@ -178,6 +179,9 @@
             <div class="mb-3">
                 <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"
                                  :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done" />
+                @if ($side->donation !== null)
+                    <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART" />
+                @endif
             </div>
         @endif
         @if (! $side->mustSign())

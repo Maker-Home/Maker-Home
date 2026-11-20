@@ -12,7 +12,11 @@
       terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
       form carries back, so the press charges the saved card no amount this page did not show; where the server names the waiver as still to sign, above the button the offer to sign it
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
-      never a tick;
+      never a tick; where there is something to pay and no event walk-in code, under the price the
+      discount code (<x-discount-code>) and the donation line (<x-donation-line>), whose presses act in
+      place and redraw this side (ShowEvent::YOURS), each carrying back who was ticked so the side is
+      quoted again for the same people; with a code or a donation kept, the quote's lines, each discount
+      under its line and the donation as "Donation: {item name}", then the total, every figure the quote's;
     - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, and "Cancel my registration"
       behind a box that says first what is given back, and, where later registrations rest on it, that it
       cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
@@ -52,6 +56,7 @@
 @use('App\Http\Controllers\Portal\NoShows\NoShowAppealForm')
 @use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MoneyAmount')
 @php
     $ticked = old('who');
     $chosen = is_array($ticked) ? array_values(array_filter($ticked, 'is_string')) : null;
@@ -69,9 +74,24 @@
     @if ($side->registers() && $side->waitlistWords !== null)
         <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
     @endif
+    @if ($side->registers() && $side->quote !== null)
+        <ul class="list-unstyled mb-2" data-testid="eventLines">
+            @foreach ($side->quote->lines as $line)
+                @include('public.purchases.priceLine', ['line' => $line, 'addedDonation' => true])
+            @endforeach
+        </ul>
+        <p class="fw-bold d-flex justify-content-between mb-1" data-testid="eventTotal"><span>Total</span><span>{{ MoneyAmount::shown($side->quote->total->amount, $side->quote->total->currency) }}</span></p>
+    @endif
     @if ($side->registers() && $side->walkInCredit !== null)
         <p class="d-flex justify-content-between mb-1" data-testid="eventCredit"><span>Credit</span><span>−{{ $side->walkInCredit[0] }}</span></p>
         <p class="fw-bold d-flex justify-content-between" data-testid="eventDue"><span>You pay</span><span>{{ $side->walkInCredit[1] }}</span></p>
+    @endif
+    @if ($side->registers() && $side->code !== null)
+        <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS"
+                         :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done" :fields="$side->partyFields()" />
+    @endif
+    @if ($side->registers() && $side->donation !== null)
+        <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" />
     @endif
     @if ($side->registers())
         <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-mh-page data-testid="eventRegisterForm">

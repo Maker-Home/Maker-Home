@@ -48,7 +48,7 @@ use Tests\TestCase;
  *
  * The box's own view draws the one form every box sends, declared by the box's properties where it is
  * drawn, so it is read there and not in its own file. A kit part whose presses take the target the page
- * gives the part (PRESS_PARTS: a box, or the forms of a discount code) is read in its own file like any
+ * gives the part (PRESS_PARTS: a box, or the forms of a discount code or of a donation line) is read in its own file like any
  * view, where those presses, as many as it names and nothing else, may name their target by the property
  * (TARGET_BY_PROPERTY), and where each place that draws it must give one the check can read.
  *
@@ -76,7 +76,7 @@ final class InPlaceDeclaredTest extends TestCase
     private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
-    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code'];
+    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line'];
 
     /**
      * @var array<string, array{0: string, 1: string, 2: int}> The view of each part of PRESS_PARTS, with the tag each of its presses
@@ -86,6 +86,7 @@ final class InPlaceDeclaredTest extends TestCase
      */
     private const array TARGET_BY_PROPERTY = [
         'resources/views/components/discount-code.blade.php' => ['<form ', 'data-mh-target="…"', 2],
+        'resources/views/components/donation-line.blade.php' => ['<form ', 'data-mh-target="…"', 3],
         'resources/views/components/recurring.blade.php' => ['<x-confirm-action ', ':target="$target"', 1],
     ];
 

@@ -2,7 +2,8 @@
     The page of one joining (App\Http\Controllers\Public\Join\ShowJoining), at the reading width, drawn by
     where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
     address on file adds the way to sign in), what is paid line by line with each line's discounts and
-    taxes and the total, then, while no payment is under way, the discount code (<x-discount-code>), by when to finish,
+    taxes and the total, a donation added as "Donation: {item name}", then, while no payment is under way, the discount code (<x-discount-code>)
+    and under it the donation line (<x-donation-line>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
     to with "Change it"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one; while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
@@ -10,7 +11,7 @@
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
     started, in the server's words, then where the money is as the server says it (RefundWords), with "Done". Every press is a plain form and works with script off. The
-    discount code's Apply and Remove act in place: they redraw "What you pay" and the card that pays
+    discount code's Apply and Remove, and the donation line's choices and "No donation", act in place: they redraw "What you pay" and the card that pays
     (ShowJoining::PRICE), so the button's amount follows the server's new total; every other press is a
     step of joining and loads the page.
 --}}
@@ -99,7 +100,7 @@
         <x-card title="What you pay" id="joinPriceTitle" testid="joinPrice" part="joinPrice">
             <ul class="list-unstyled mb-2" data-testid="joinLines">
                 @foreach ($purchase->price->lines as $line)
-                    @include('public.purchases.priceLine', ['line' => $line])
+                    @include('public.purchases.priceLine', ['line' => $line, 'addedDonation' => true])
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-2"><span>Total</span><span data-testid="joinTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
@@ -107,6 +108,9 @@
             @if ($codeOpen)
                 <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
                                  :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage" />
+                @if ($donation !== null)
+                    <x-donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE" />
+                @endif
             @elseif ($codeRefusal !== null)
                 <div class="mt-3" data-testid="discountCodeRefused"><x-refusal :refusal="$codeRefusal" /></div>
             @endif

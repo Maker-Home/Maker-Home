@@ -11,9 +11,12 @@ use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Services\Purchases\DonationLine;
+use App\Services\Purchases\DonationLinePart;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -56,6 +59,9 @@ final readonly class ShowJoining
     /** The name of the discount code's forms, as their refusal names them. */
     public const string CODE_FORM = 'discountCode';
 
+    /** The name of the donation line's forms, as their refusal names them. */
+    public const string DONATION_FORM = 'donation';
+
     /** What the discount code's presses redraw: what is paid, and the card with the button that pays its total. */
     public const string PRICE = 'joinPrice joinPay';
 
@@ -72,6 +78,7 @@ final readonly class ShowJoining
      * @param  ClockInterface  $clock  The time now.
      * @param  UrlGenerator  $urls  Its page, which its checkouts go back to.
      * @param  Factory  $views  Blade.
+     * @param  DonationLine  $donations  The donations the page offers under the code.
      */
     public function __construct(
         private ApiClient $api,
@@ -83,6 +90,7 @@ final readonly class ShowJoining
         private ClockInterface $clock,
         private UrlGenerator $urls,
         private Factory $views,
+        private DonationLine $donations,
     ) {}
 
     /**
@@ -131,6 +139,32 @@ final readonly class ShowJoining
             'codeRefusal' => $faults->refusalFor(self::CODE_FORM),
             'codeDone' => DiscountCodeWords::doneOf($faults->done),
             'codeKey' => $this->keys->forForm($request, self::CODE_FORM),
+            'donation' => $this->donationLine($request, $purchase, $faults),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    /**
+     * The donation line under the code (docs/design.md PAY-18), while the joining is open and no payment
+     * is under way and a donation is offered; null otherwise.
+     *
+     * @param  Request  $request  The request, for the key of its forms.
+     * @param  Purchase|ShownRefusal  $purchase  The purchase, or the refusal of its read.
+     * @param  FormFaults  $faults  What the last press left.
+     */
+    private function donationLine(Request $request, Purchase|ShownRefusal $purchase, FormFaults $faults): ?DonationLinePart
+    {
+        if (! $purchase instanceof Purchase || $purchase->state !== PurchaseState::Open || $purchase->paymentUnderWay) {
+            return null;
+        }
+        $offered = $this->donations->choices();
+
+        return $offered === [] ? null : new DonationLinePart(
+            $this->urls->route('join.donation', ['purchaseId' => $purchase->id], false),
+            $offered,
+            null,
+            DonationLine::given($purchase->price->lines),
+            $this->keys->forForm($request, self::DONATION_FORM),
+            $faults->refusalFor(self::DONATION_FORM),
+        );
     }
 }

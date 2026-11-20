@@ -20,6 +20,8 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Services\Purchases\DonationLine;
+use App\Services\Purchases\DonationLinePart;
 use App\Services\Purchases\RefundWords;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -42,7 +44,8 @@ use Psr\Clock\ClockInterface;
  *   parent too, since a guardian is an adult.
  * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
  *   the purchase asks, for whom and whether it is signed, the total it was priced at, and each line a
- *   rule changed with its adjustments. While no payment is under way, the discount code, applied or not
+ *   rule changed with its adjustments, and a donation added. While no payment is under way, the donation line
+ *   under the code (PAY-18), where a donation is offered, and the discount code, applied or not
  *   as `discountCodeApplied` says, with the refusal of its last press beside it; where it is not drawn,
  *   or the seats are no longer held, that refusal is drawn at the top of the side.
  * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
@@ -77,6 +80,7 @@ final readonly class NonmemberSides
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  ClockInterface  $clock  Now, for whether the hold's time is past.
      * @param  UrlGenerator  $urls  The page that signs an agreement.
+     * @param  DonationLine  $donations  The donations the held step offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -86,6 +90,7 @@ final readonly class NonmemberSides
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private UrlGenerator $urls,
+        private DonationLine $donations,
     ) {}
 
     /**
@@ -102,8 +107,9 @@ final readonly class NonmemberSides
     {
         $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event));
         $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
+        $donationRefusal = $faults->refusalFor(NonmemberSide::DONATION_FORM);
         $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
-        $refusal = $held ?? $codeRefusal;
+        $refusal = $held ?? $codeRefusal ?? $donationRefusal;
         $kept = $this->held->find($event->id);
         if ($kept === null) {
             return $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn, walkInAmount: $walkInAmount);
@@ -128,7 +134,7 @@ final readonly class NonmemberSides
 
         return match ($purchase->state) {
             PurchaseState::Open => $purchase->expiresAt > $now
-                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $held, $codeRefusal, $faults->done)
+                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $held, $codeRefusal, $faults->done, $donationRefusal)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
             PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
             PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason, refund: RefundWords::of($purchase)),
@@ -202,8 +208,9 @@ final readonly class NonmemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press of the step's other forms.
      * @param  ?ShownRefusal  $codeRefusal  The refusal of the last press of the discount code.
      * @param  ?string  $done  What the last press did.
+     * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
      */
-    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?ShownRefusal $codeRefusal, ?string $done): NonmemberSide
+    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?ShownRefusal $codeRefusal, ?string $done, ?ShownRefusal $donationRefusal = null): NonmemberSide
     {
         $total = $purchase->price->total;
         $until = $purchase->expiresAt->setTimezone($this->organization->zone())->format(self::TIME);
@@ -214,9 +221,18 @@ final readonly class NonmemberSides
             $codeRefusal,
             DiscountCodeWords::doneOf($done),
         );
+        $offered = $code === null ? [] : $this->donations->choices();
+        $donation = $offered === [] ? null : new DonationLinePart(
+            $this->urls->route('events.purchaseDonation', ['eventId' => $event->id, 'purchaseId' => $purchase->id], false),
+            $offered,
+            null,
+            DonationLine::given($purchase->price->lines),
+            $this->keys->forForm($request, NonmemberSide::DONATION_FORM),
+            $donationRefusal,
+        );
 
         return new NonmemberSide(
-            NonmemberSide::HELD, $closing, $refusal ?? ($code === null ? $codeRefusal : null), $code?->done === null ? $done : null,
+            NonmemberSide::HELD, $closing, $refusal ?? ($code === null ? $codeRefusal : null) ?? ($donation === null ? $donationRefusal : null), $code?->done === null ? $done : null,
             key: $this->keys->forForm($request, NonmemberSide::HELD_FORM),
             paid: $total->amount > 0,
             purchaseId: $purchase->id,
@@ -234,8 +250,9 @@ final readonly class NonmemberSides
             ], $purchase->agreements),
             total: $total->amount > 0 ? MoneyAmount::shown($total->amount, $total->currency) : 'Free',
             email: $email,
-            lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [])),
+            lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [] || DonationLine::isDonation($line))),
             code: $code,
+            donation: $donation,
             shown: AmountShown::field($purchase->amountDue),
             challenge: $this->challenge($request, $total->amount > 0),
         );

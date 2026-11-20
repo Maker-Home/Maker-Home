@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Join;
 
 use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Http\Controllers\Public\Events\PanelChoices;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SessionSignInStore;
@@ -14,7 +15,8 @@ use Tests\TestCase;
 
 /**
  * A sign-in keeps none of what this browser kept for whoever started it (docs/design.md SEC-19): a seat a
- * visitor held, a joining, or a checkout, so the member who signs in after them never pays it.
+ * visitor held, a joining, or a checkout, so the member who signs in after them never pays it; nor the
+ * discount code and donation another person chose on an event's panel.
  */
 final class SignInForgetsWhatWasKeptTest extends TestCase
 {
@@ -33,5 +35,20 @@ final class SignInForgetsWhatWasKeptTest extends TestCase
         }
         $this->assertSame('kept', $session->get('portal.somethingElse'), 'What is not kept for whoever started it stays.');
         $this->assertSame('access', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
+    }
+
+    public function test_signing_in_over_another_persons_panel_choices_starts_with_none(): void
+    {
+        $session = $this->app->make(Session::class);
+        $eventId = 'eventxxxxxxxxxxxxxxxxx';
+        $choices = new PanelChoices($session);
+        $choices->keepCode($eventId, 'SAMPLE-SPRING');
+        $choices->keepDonation($eventId, 'pricexxxxxxxxxxxxxxxxx', 1250, 'USD');
+
+        $this->app->make(SessionSignInStore::class)->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+        $this->assertFalse($session->has(PanelChoices::SESSION), 'A sign-in forgets the choices made on events\' panels.');
+        $this->assertNull($choices->code($eventId));
+        $this->assertNull($choices->donation($eventId));
     }
 }
